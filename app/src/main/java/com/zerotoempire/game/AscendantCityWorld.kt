@@ -32,6 +32,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.lazy.rememberLazyListState
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -65,8 +68,38 @@ private val CORE_ERA_SPRITES = intArrayOf(
 internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMode: BuyMode) {
     val visible = remember(state.businesses, state.lifetimeCash) { ContentUnlocks.visibleBusinesses(state) }
     val era = EmpireEras.current(state.lifetimeCash)
-    LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val ascensionReady = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { AscendantCompactHud(state) }
+        if (ascensionReady) {
+            // The only production path to ascension used to live in an unused
+            // private tab. Surface it at the top and scroll to the real card.
+            item {
+                Surface(
+                    color = EmpireColors.Gold.copy(alpha = .12f),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)
+                        .border(1.dp, EmpireColors.Gold.copy(alpha = .45f), RoundedCornerShape(14.dp))
+                        .clickable(role = Role.Button) {
+                            val target = (listState.layoutInfo.totalItemsCount - 2).coerceAtLeast(0)
+                            scope.launch { listState.animateScrollToItem(target) }
+                        },
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("ASCENSION READY", color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                            Text("Reset this run for permanent Legacy power", color = EmpireColors.TextSecondary, fontSize = 10.sp)
+                        }
+                        Text("VIEW →", color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    }
+                }
+            }
+        }
         // Make the economy playable without hunting through a long district list.
         // Quotes and purchases use the same ViewModel path as every business lot.
         item {
@@ -131,6 +164,8 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
         item { PurchaseModeRailWorld(vm, buyMode) }
         item { Text("DISTRICT NETWORK", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp) }
         visible.drop(4).forEach { business -> item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) } }
+        item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
+        item { Box(Modifier.padding(horizontal = 14.dp)) { PremiumAscensionCard(vm, state) } }
         item { Spacer(Modifier.height(22.dp)) }
     }
 }

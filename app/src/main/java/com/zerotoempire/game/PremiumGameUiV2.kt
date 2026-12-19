@@ -139,7 +139,7 @@ private fun PremiumEmpireTab(vm: GameViewModel, state: GameState, buyMode: BuyMo
 }
 
 @Composable private fun PremiumLockedAsset(state:GameState,next:Business){val threshold=ContentUnlocks.thresholdForBusiness(next.id);val progress=ContentUnlocks.progressToNextUnlock(state);Surface(color=EmpireColors.Surface.copy(alpha=.58f),shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text("NEXT ASSET CLASSIFIED",color=EmpireColors.Violet,fontSize=10.sp,fontWeight=FontWeight.Black,letterSpacing=1.5.sp);Spacer(Modifier.height(4.dp));Text("Unlock at ${moneyV2(threshold)} lifetime capital",color=EmpireColors.TextPrimary,fontSize=13.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(9.dp));LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth().height(5.dp),color=EmpireColors.Violet,trackColor=EmpireColors.SurfaceHigh)}}}
-@Composable private fun PremiumAscensionCard(vm:GameViewModel,state:GameState){
+@Composable internal fun PremiumAscensionCard(vm:GameViewModel,state:GameState){
     val targetPoints=Progression.prestigeReward(state.lifetimeCash)
     val gain=(targetPoints-state.prestigePoints).coerceAtLeast(0)
     var confirmAscension by remember { mutableStateOf(false) }

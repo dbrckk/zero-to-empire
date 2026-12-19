@@ -31,6 +31,13 @@ The player starts with a tiny street stand and compounds their way through incre
 - Offline earnings with capped, validated elapsed time
 - Deterministic economy formulas
 
+## Core-loop fixes — 19 December 2026
+
+- **Ascension is reachable from the main Empire screen**: the previously unused private ascension card is rendered at the end of the world feed with the Legacy advisor ribbon, and a top `ASCENSION READY` banner scrolls straight to it when `LateGame.recommendedPrestige` is true.
+- **Offline return dialog**: credited idle income is now surfaced in a modal (`WELCOME BACK`, amount, paid vs away time) with `COLLECT PROFITS` and an optional `WATCH AD ×2` action.
+- **Remove Ads no longer disables optional rewarded videos** (the Store copy already promised this): rewarded placements remain available while interstitials stay disabled.
+- Emulator smoke now asserts and dismisses the offline dialog; `testDebugUnitTest` and `lintDebug` pass locally.
+
 ## Release candidate status — 19 October 2026
 
 - **235/235 canonical game assets approved and installed**: the character promotion pipeline passed full runtime checks, debug build, unit tests, Android lint and unsigned release bundle assembly.

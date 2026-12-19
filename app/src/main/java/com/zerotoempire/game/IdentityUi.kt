@@ -27,6 +27,7 @@ fun EmpireRoot(vm: GameViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
     val celebration by vm.celebration.collectAsStateWithLifecycle()
+    val offlineReward by vm.offlineReward.collectAsStateWithLifecycle()
     val eraIndex = EmpireEras.current(state.lifetimeCash).index
     var previousEra by remember { mutableIntStateOf(eraIndex) }
     var eraTransitionVisible by remember { mutableStateOf(false) }
@@ -60,6 +61,67 @@ fun EmpireRoot(vm: GameViewModel = viewModel()) {
             )
         }
         EraTransitionOverlay(eraIndex = eraIndex, visible = eraTransitionVisible, modifier = Modifier.fillMaxSize())
+        // The offline reward was calculated and credited by GameViewModel but
+        // never surfaced, so the strongest idle return moment stayed silent.
+        if (meta.onboardingCompleted) {
+            offlineReward?.let { reward ->
+                OfflineReturnDialog(
+                    reward = reward,
+                    onCollect = vm::dismissOfflineReward,
+                    onDouble = vm::requestDoubleOfflineAd
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OfflineReturnDialog(reward: OfflineReward, onCollect: () -> Unit, onDouble: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = {},
+        containerColor = EmpireColors.SurfaceHigh,
+        title = {
+            Column {
+                Text("WELCOME BACK", color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text("Your empire kept working", color = EmpireColors.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Black)
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("+${moneyV2(reward.cash)}", color = EmpireColors.GoldBright, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                Text(
+                    "${formatOfflineDuration(reward.paidSeconds)} of automated production collected (away for ${formatOfflineDuration(reward.elapsedSeconds)}).",
+                    color = EmpireColors.TextSecondary,
+                    fontSize = 12.sp
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onCollect,
+                modifier = Modifier.heightIn(min = 48.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = EmpireColors.Gold, contentColor = EmpireColors.Void)
+            ) {
+                Text("COLLECT PROFITS", fontWeight = FontWeight.Black)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDouble, enabled = reward.eligible, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("WATCH AD ×2", fontWeight = FontWeight.Black)
+            }
+        }
+    )
+}
+
+private fun formatOfflineDuration(seconds: Long): String {
+    val safe = seconds.coerceAtLeast(0L)
+    val hours = safe / 3600L
+    val minutes = (safe % 3600L) / 60L
+    return when {
+        hours > 0L -> "${hours}h ${minutes.toString().padStart(2, '0')}m"
+        minutes > 0L -> "${minutes}m"
+        else -> "${safe}s"
     }
 }
 

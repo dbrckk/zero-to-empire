@@ -4,7 +4,6 @@ import android.app.Activity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /** Bridges provider-neutral gameplay reward requests to the AdMob gateway. */
 @Composable
@@ -13,18 +12,19 @@ fun RewardedController(
     adsAllowed: Boolean,
     vm: GameViewModel
 ) {
-    val meta = vm.meta.collectAsStateWithLifecycle().value
     val gateway = remember(activity) { AdMobRewardedGateway(activity.applicationContext) }
 
-    LaunchedEffect(adsAllowed, meta.adsRemoved) {
-        val enabled = adsAllowed && !meta.adsRemoved
+    LaunchedEffect(adsAllowed) {
+        // Remove Ads only removes non-rewarded advertising. Optional rewarded
+        // videos remain available, matching the Store description.
+        val enabled = adsAllowed
         gateway.setEnabled(enabled)
         if (enabled) gateway.preload()
     }
 
-    LaunchedEffect(activity, gateway, vm, adsAllowed, meta.adsRemoved) {
+    LaunchedEffect(activity, gateway, vm, adsAllowed) {
         vm.rewardedRequests.collect { placement ->
-            if (!adsAllowed || meta.adsRemoved) {
+            if (!adsAllowed) {
                 vm.onRewardedUnavailable(placement)
                 return@collect
             }
