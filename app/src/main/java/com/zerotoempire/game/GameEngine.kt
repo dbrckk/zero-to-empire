@@ -12,7 +12,7 @@ data class Business(
 ) {
     val nextCost: Double get() = EconomyMath.growthCost(baseCost, level)
     val rawIncomePerSecond: Double get() = EconomyMath.finite(baseIncome * level.coerceAtLeast(0) * GameEconomy.milestoneMultiplier(level))
-    val nextMilestone: Int? get() = listOf(10, 25, 50, 100, 250, 500, 1000).firstOrNull { it > level }
+    val nextMilestone: Int? get() = GameEconomy.nextMilestoneLevel(level)
 }
 
 data class GameState(
@@ -23,15 +23,23 @@ data class GameState(
     val hiredManagerIds: Set<Int> = emptySet(),
     val upgradeRanks: Map<String, Int> = emptyMap(),
     val gems: Int = 0,
-    val boostEndsAtMillis: Long = 0L
+    val boostEndsAtMillis: Long = 0L,
+    /**
+     * Best run-lifetime capital ever reached. Survives ascensions and keeps the
+     * empire era, endgame atmosphere and transcendence bonus persistent.
+     * Defaults to the current run lifetime so pure state constructions behave as before.
+     */
+    val allTimeCash: Double = lifetimeCash
 ) {
+    /** Era/title/transcendence reference: never decreases when a new run starts. */
+    val eraLifetimeCash: Double get() = EconomyMath.finite(maxOf(lifetimeCash, allTimeCash))
     val prestigeUpgradeRank: Int get() = upgradeRanks["prestige"] ?: 0
     val incomeUpgradeRank: Int get() = upgradeRanks["income"] ?: 0
     val tapUpgradeRank: Int get() = upgradeRanks["tap"] ?: 0
     val prestigeMultiplier: Double get() = EconomyMath.finite(1.0 + prestigePoints.coerceAtLeast(0) * (0.12 * (1.0 + prestigeUpgradeRank * .08)))
     val legacyMasteryMultiplier: Double get() = EconomyMath.finite(LateGame.legacyMasteryMultiplier(prestigePoints))
     val portfolioDepthMultiplier: Double get() = EconomyMath.finite(LateGame.portfolioDepthMultiplier(businesses))
-    val transcendenceMultiplier: Double get() = EconomyMath.finite(EndgameProgression.transcendenceMultiplier(lifetimeCash))
+    val transcendenceMultiplier: Double get() = EconomyMath.finite(EndgameProgression.transcendenceMultiplier(eraLifetimeCash))
     val globalUpgradeMultiplier: Double get() = EconomyMath.finite(1.0 + incomeUpgradeRank * .10)
     val boostMultiplier: Double get() = if (System.currentTimeMillis() < boostEndsAtMillis) 2.0 else 1.0
     val eventMultiplier: Double get() = LiveOps.currentEvent(LocalDate.now())?.incomeMultiplier ?: 1.0
@@ -61,7 +69,7 @@ data class GameState(
 
     val tapValue: Double
         get() = EconomyMath.finite((1.0 + incomePerSecond * .05) * prestigeMultiplier * legacyMasteryMultiplier * transcendenceMultiplier * (1.0 + tapUpgradeRank * .25))
-    val empireLevel: Int get() = EmpireEras.current(lifetimeCash).index
+    val empireLevel: Int get() = EmpireEras.current(eraLifetimeCash).index
 }
 
 fun defaultBusinesses() = listOf(

@@ -62,11 +62,4 @@ object Celebrations {
 }
 
 /** Compatibility facade backed exclusively by the premium SoundPool engine. */
-class GameAudioEngine {
-    fun tap() = GameSfxBus.play(PremiumSfxCue.TAP)
-    fun purchase() = GameSfxBus.play(PremiumSfxCue.PURCHASE)
-    fun reward() = GameSfxBus.play(PremiumSfxCue.REWARD)
-    fun milestone() = GameSfxBus.play(PremiumSfxCue.MILESTONE)
-    fun prestige() = GameSfxBus.play(PremiumSfxCue.PRESTIGE)
-    fun release() = Unit
-}
+// (Legacy GameAudioEngine facade removed; GameSfxBus is the single SFX entry point.)

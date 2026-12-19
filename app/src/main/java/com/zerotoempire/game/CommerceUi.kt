@@ -1,5 +1,6 @@
 package com.zerotoempire.game
 
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -35,6 +36,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
     var showStore by remember { mutableStateOf(false) }
     var showPrivacyPolicy by remember { mutableStateOf(false) }
     var owned by remember { mutableStateOf<Set<StoreProduct>>(emptySet()) }
+    var prices by remember { mutableStateOf<Map<StoreProduct, String>>(emptyMap()) }
     var purchaseInFlight by remember { mutableStateOf<StoreProduct?>(null) }
     var pendingPurchases by remember { mutableStateOf<Set<StoreProduct>>(emptySet()) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -44,7 +46,8 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
     DisposableEffect(billing, activity) {
         billing.connect()
         if (activity != null && consent != null) consent.gather { canRequestAds, _ -> adsAllowed = canRequestAds; rewarded.setEnabled(canRequestAds); privacyOptionsRequired = consent.isPrivacyOptionsRequired(); if (canRequestAds) rewarded.preload() }
-        billing.restore { result -> val restored = result.products; if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }; if (purchaseInFlight == null) pendingPurchases = result.pendingProducts; vm.applyEntitlements(restored, authoritativePermanentEntitlements = result is RestoreResult.Success) }
+        billing.restore { result -> val restored = result.products; if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }; if (purchaseInFlight == null) pendingPurchases = result.pendingProducts; vm.applyEntitlements(restored, authoritativePermanentEntitlements = result is RestoreResult.Success); billing.queryPrices { found -> if (found.isNotEmpty()) prices = found } }
+        billing.queryPrices { found -> if (found.isNotEmpty()) prices = found }
         onDispose { rewarded.setEnabled(false); billing.disconnect() }
     }
     DisposableEffect(lifecycleOwner, billing) {
@@ -70,15 +73,16 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
         EmpireRoot(vm)
         if (activity != null) {
             Row(modifier = Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 86.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalButton(onClick = { showStore = true }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(vertical = 9.dp)) { MetaSprite(MetaSpriteKind.STORE, 23.dp); Spacer(Modifier.width(5.dp)); Text("STORE", fontSize = 9.sp, fontWeight = FontWeight.Black) }
-                FilledTonalButton(onClick = vm::requestProfitBoostAd, enabled = adsAllowed, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(vertical = 9.dp)) { MetaSprite(MetaSpriteKind.BOOST, 23.dp, active = adsAllowed); Spacer(Modifier.width(5.dp)); Text("×2 BOOST", fontSize = 9.sp, fontWeight = FontWeight.Black) }
-                if (privacyOptionsRequired && consent != null) TextButton(onClick = { consent.showPrivacyOptions { error -> adsAllowed = consent.canRequestAds(); rewarded.setEnabled(adsAllowed); privacyOptionsRequired = consent.isPrivacyOptionsRequired(); if (adsAllowed) rewarded.preload(); if (error != null) status = error } }, modifier = Modifier.weight(.8f).heightIn(min = 48.dp)) { Text("PRIVACY", fontSize = 8.sp) }
+                FilledTonalButton(onClick = { showStore = true }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(vertical = 9.dp)) { MetaSprite(MetaSpriteKind.STORE, 23.dp); Spacer(Modifier.width(5.dp)); Text(stringResource(R.string.store), fontSize = 11.sp, fontWeight = FontWeight.Black) }
+                FilledTonalButton(onClick = vm::requestProfitBoostAd, enabled = adsAllowed, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(vertical = 9.dp)) { MetaSprite(MetaSpriteKind.BOOST, 23.dp, active = adsAllowed); Spacer(Modifier.width(5.dp)); Text(stringResource(R.string.boost_cta), fontSize = 11.sp, fontWeight = FontWeight.Black) }
+                if (privacyOptionsRequired && consent != null) TextButton(onClick = { consent.showPrivacyOptions { error -> adsAllowed = consent.canRequestAds(); rewarded.setEnabled(adsAllowed); privacyOptionsRequired = consent.isPrivacyOptionsRequired(); if (adsAllowed) rewarded.preload(); if (error != null) status = error } }, modifier = Modifier.weight(.8f).heightIn(min = 48.dp)) { Text(stringResource(R.string.privacy), fontSize = 10.sp) }
             }
         }
     }
     status?.let { message -> AlertDialog(onDismissRequest = { status = null }, confirmButton = { TextButton(onClick = { status = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text("OK") } }, text = { Text(message) }) }
     if (showStore && activity != null) StoreDialog(
         owned = owned + buildSet { if (meta.adsRemoved) add(StoreProduct.REMOVE_ADS); if (meta.starterPackOwned) add(StoreProduct.STARTER_PACK) },
+        prices = prices,
         purchaseInFlight = purchaseInFlight,
         pendingPurchases = pendingPurchases,
         onDismiss = { showStore = false },
@@ -137,6 +141,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
 @Composable
 private fun StoreDialog(
     owned: Set<StoreProduct>,
+    prices: Map<StoreProduct, String>,
     purchaseInFlight: StoreProduct?,
     pendingPurchases: Set<StoreProduct>,
     onDismiss: () -> Unit,
@@ -152,7 +157,7 @@ private fun StoreDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MetaSprite(MetaSpriteKind.STORE, 34.dp)
                 Spacer(Modifier.width(8.dp))
-                Text("EMPIRE STORE", color = EmpireColors.Gold, fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.store_title), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
             }
         },
         text = {
@@ -160,28 +165,28 @@ private fun StoreDialog(
                 modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("Purchases are handled by Google Play. Prices and final confirmation are shown by Google Play.", color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                Text(stringResource(R.string.store_legal), color = EmpireColors.TextSecondary, fontSize = 12.sp)
                 if (pendingPurchases.isNotEmpty()) {
                     Text(
-                        "PAYMENT PENDING — Google Play has not confirmed this transaction yet. You can safely close and reopen the Store.",
+                        stringResource(R.string.store_pending_notice),
                         color = EmpireColors.Gold,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
-                StoreRow("REMOVE ADS", "Lifetime removal of non-rewarded advertising. Reward videos remain optional.", StoreProduct.REMOVE_ADS in owned, purchaseInFlight, pendingPurchases, StoreProduct.REMOVE_ADS, MetaSpriteKind.LEGACY) { onPurchase(StoreProduct.REMOVE_ADS) }
-                StoreRow("STARTER PACK", "250 gems + 30 min ×2 income. One-time purchase.", StoreProduct.STARTER_PACK in owned, purchaseInFlight, pendingPurchases, StoreProduct.STARTER_PACK, MetaSpriteKind.BOOST) { onPurchase(StoreProduct.STARTER_PACK) }
-                StoreRow("120 GEMS", "Consumable gem pack.", false, purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
-                StoreRow("650 GEMS", "Consumable gem pack.", false, purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
-                OutlinedButton(onClick = onRestore, enabled = purchaseInFlight == null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("RESTORE PURCHASES") }
-                TextButton(onClick = onPrivacyPolicy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("PRIVACY POLICY") }
+                StoreRow(stringResource(R.string.store_remove_ads), stringResource(R.string.store_remove_ads_desc), StoreProduct.REMOVE_ADS in owned, prices[StoreProduct.REMOVE_ADS], purchaseInFlight, pendingPurchases, StoreProduct.REMOVE_ADS, MetaSpriteKind.LEGACY) { onPurchase(StoreProduct.REMOVE_ADS) }
+                StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purchaseInFlight, pendingPurchases, StoreProduct.STARTER_PACK, MetaSpriteKind.BOOST) { onPurchase(StoreProduct.STARTER_PACK) }
+                StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
+                StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
+                OutlinedButton(onClick = onRestore, enabled = purchaseInFlight == null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.restore_purchases)) }
+                TextButton(onClick = onPrivacyPolicy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.privacy_policy)) }
                 if (onDiagnostics != null) {
-                    TextButton(onClick = onDiagnostics, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("BILLING DIAGNOSTICS") }
+                    TextButton(onClick = onDiagnostics, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.billing_diagnostics)) }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("CLOSE") }
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.close)) }
         }
     )
 }
@@ -191,6 +196,7 @@ private fun StoreRow(
     title: String,
     subtitle: String,
     owned: Boolean,
+    price: String?,
     purchaseInFlight: StoreProduct?,
     pendingPurchases: Set<StoreProduct>,
     product: StoreProduct,
@@ -206,7 +212,10 @@ private fun StoreRow(
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black)
-                Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 10.sp)
+                Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                if (!owned && !price.isNullOrBlank()) {
+                    Text(price, color = EmpireColors.GoldBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
             }
             Spacer(Modifier.width(8.dp))
             Button(
@@ -216,7 +225,7 @@ private fun StoreRow(
                     .heightIn(min = 48.dp)
                     .semantics { contentDescription = when { owned -> "$title owned"; pending -> "$title payment pending Google Play confirmation"; processing -> "$title purchase processing"; else -> "Buy $title" } }
             ) {
-                Text(when { owned -> "OWNED"; pending -> "PENDING"; processing -> "PROCESSING…"; else -> "BUY" }, fontSize = 10.sp)
+                Text(when { owned -> stringResource(R.string.owned); pending -> stringResource(R.string.pending); processing -> stringResource(R.string.processing); else -> stringResource(R.string.buy) }, fontSize = 10.sp)
             }
         }
     }

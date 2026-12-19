@@ -28,7 +28,7 @@ object ContentUnlocks {
         lifetimeCash >= thresholdForBusiness(id)
 
     fun visibleBusinesses(state: GameState): List<Business> =
-        state.businesses.filter { isBusinessVisible(it.id, state.lifetimeCash) }
+        state.businesses.filter { isBusinessVisible(it.id, state.eraLifetimeCash) }
 
     /**
      * Keeps the manager screen useful on phones by putting the next actionable hires first.
@@ -37,7 +37,7 @@ object ContentUnlocks {
     fun visibleManagers(state: GameState): List<Manager> =
         Managers.catalog
             .asSequence()
-            .filter { isBusinessVisible(it.businessId, state.lifetimeCash) }
+            .filter { isBusinessVisible(it.businessId, state.eraLifetimeCash) }
             .sortedWith(
                 compareBy<Manager> {
                     when {
@@ -50,7 +50,7 @@ object ContentUnlocks {
             .toList()
 
     fun nextHiddenBusiness(state: GameState): Business? =
-        state.businesses.firstOrNull { !isBusinessVisible(it.id, state.lifetimeCash) }
+        state.businesses.firstOrNull { !isBusinessVisible(it.id, state.eraLifetimeCash) }
 
     fun progressToNextUnlock(state: GameState): Float {
         val next = nextHiddenBusiness(state) ?: return 1f
@@ -58,6 +58,6 @@ object ContentUnlocks {
         if (!threshold.isFinite() || threshold <= 0.0) return 0f
         val previousThreshold = thresholdForBusiness((next.id - 1).coerceAtLeast(0))
         val span = (threshold - previousThreshold).coerceAtLeast(1.0)
-        return ((state.lifetimeCash - previousThreshold) / span).toFloat().coerceIn(0f, 1f)
+        return ((state.eraLifetimeCash - previousThreshold) / span).toFloat().coerceIn(0f, 1f)
     }
 }

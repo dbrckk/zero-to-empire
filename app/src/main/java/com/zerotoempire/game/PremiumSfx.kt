@@ -128,6 +128,7 @@ class PremiumSfxEngine(context: Context) {
 
 object GameSfxBus {
     @Volatile private var engine: PremiumSfxEngine? = null
+    @Volatile private var enabled = true
 
     @Synchronized
     fun attach(engine: PremiumSfxEngine) {
@@ -135,7 +136,12 @@ object GameSfxBus {
         this.engine = engine
     }
 
-    fun play(cue: PremiumSfxCue, volume: Float = 1f) = engine?.play(cue, volume) ?: Unit
+    fun play(cue: PremiumSfxCue, volume: Float = 1f) {
+        if (!enabled) return
+        engine?.play(cue, volume) ?: Unit
+    }
+
+    fun setEnabled(value: Boolean) { enabled = value }
 
     @Synchronized
     fun detach(expected: PremiumSfxEngine) {

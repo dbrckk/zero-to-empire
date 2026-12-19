@@ -1,5 +1,6 @@
 package com.zerotoempire.game
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,7 +27,7 @@ fun PremiumUpgradeTreeScreen(vm: GameViewModel, state: GameState) {
                 onClick = vm::activateProfitBoost,
                 modifier = Modifier.fillMaxWidth().height(50.dp)
             ) {
-                Text("⚡ WATCH REWARD  •  ×2 PROFITS", fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.upgrades_boost), fontWeight = FontWeight.Black)
             }
         }
     }

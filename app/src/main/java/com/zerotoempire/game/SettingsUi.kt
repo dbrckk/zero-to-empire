@@ -1,0 +1,240 @@
+package com.zerotoempire.game
+
+import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+/**
+ * In-game settings: audio and haptics controls, language preference, save export/import,
+ * stats, and a double-confirmed local reset. Preferences live outside the game save
+ * so they survive an empire reset.
+ */
+@Composable
+fun SettingsDialog(
+    vm: GameViewModel,
+    state: GameState,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val activity = remember(context) { context.findSettingsActivity() }
+    val settings by GameSettings.state.collectAsStateWithLifecycle()
+    val meta by vm.meta.collectAsStateWithLifecycle()
+    val clipboard = remember(context) {
+        context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+    }
+    var status by remember { mutableStateOf<String?>(null) }
+    var confirmReset by remember { mutableStateOf(false) }
+    val telemetry = remember(context) { LocalGrowthTelemetry(context.applicationContext) }
+    LaunchedEffect(Unit) { telemetry.track(GrowthEvent.SettingsOpened("hud")) }
+
+    val onLabel = stringResource(R.string.settings_on)
+    val offLabel = stringResource(R.string.settings_off)
+    val copiedLabel = stringResource(R.string.settings_copied)
+    val importedLabel = stringResource(R.string.settings_imported)
+    val invalidLabel = stringResource(R.string.settings_invalid)
+    val noClipboardLabel = stringResource(R.string.settings_no_clipboard)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = EmpireColors.SurfaceHigh,
+        title = {
+            Column {
+                Text(stringResource(R.string.settings_title), color = EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text(stringResource(R.string.settings_subtitle), color = EmpireColors.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Black)
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier.heightIn(max = 500.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                SettingsSection(stringResource(R.string.settings_audio))
+                SettingsToggleRow(stringResource(R.string.settings_music), if (settings.musicEnabled) onLabel else offLabel, settings.musicEnabled) {
+                    GameSettings.setMusicEnabled(!settings.musicEnabled)
+                }
+                Text(stringResource(R.string.settings_volume, (settings.musicVolume * 100).toInt()), color = EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Slider(
+                    value = settings.musicVolume,
+                    onValueChange = { GameSettings.setMusicVolume(it) },
+                    valueRange = 0f..1f,
+                    enabled = settings.musicEnabled,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                SettingsToggleRow(stringResource(R.string.settings_sfx), if (settings.sfxEnabled) onLabel else offLabel, settings.sfxEnabled) {
+                    GameSettings.setSfxEnabled(!settings.sfxEnabled)
+                }
+                SettingsToggleRow(stringResource(R.string.settings_vibrations), if (settings.hapticsEnabled) onLabel else offLabel, settings.hapticsEnabled) {
+                    GameSettings.setHapticsEnabled(!settings.hapticsEnabled)
+                }
+
+                SettingsSection(stringResource(R.string.settings_language))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LanguageButton(stringResource(R.string.settings_english), settings.language == GameSettings.LANGUAGE_EN, Modifier.weight(1f)) {
+                        GameSettings.setLanguage(GameSettings.LANGUAGE_EN)
+                        activity?.recreate()
+                    }
+                    LanguageButton(stringResource(R.string.settings_french), settings.language == GameSettings.LANGUAGE_FR, Modifier.weight(1f)) {
+                        GameSettings.setLanguage(GameSettings.LANGUAGE_FR)
+                        activity?.recreate()
+                    }
+                    LanguageButton(stringResource(R.string.settings_auto), settings.language == GameSettings.LANGUAGE_SYSTEM, Modifier.weight(1f)) {
+                        GameSettings.setLanguage(GameSettings.LANGUAGE_SYSTEM)
+                        activity?.recreate()
+                    }
+                }
+
+                SettingsSection(stringResource(R.string.settings_save))
+                SettingsActionRow(stringResource(R.string.settings_export)) {
+                    val payload = vm.exportSave()
+                    clipboard?.setPrimaryClip(ClipData.newPlainText("ZERO EMPIRE SAVE", payload))
+                    status = if (clipboard != null) "$copiedLabel (${payload.length})" else noClipboardLabel
+                }
+                SettingsActionRow(stringResource(R.string.settings_import)) {
+                    val raw = clipboard?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+                    status = if (vm.importSave(raw)) importedLabel else invalidLabel
+                }
+                SettingsActionRow(stringResource(R.string.settings_reset), accent = EmpireColors.Gold) { confirmReset = true }
+
+                SettingsSection(stringResource(R.string.settings_stats))
+                SettingsStatRow(stringResource(R.string.settings_all_time), EmpireNumberFormat.money(state.eraLifetimeCash))
+                SettingsStatRow(stringResource(R.string.settings_era), EmpireEras.current(state.eraLifetimeCash).name)
+                SettingsStatRow(stringResource(R.string.settings_ascensions), meta.prestigeCount.toString())
+                SettingsStatRow(stringResource(R.string.settings_taps), meta.totalTaps.toString())
+                SettingsStatRow(stringResource(R.string.settings_purchases), meta.totalPurchases.toString())
+                SettingsStatRow(stringResource(R.string.settings_dynasty), stringResource(R.string.settings_dynasty_rank, DynastyProgression.status(state, meta).rank.level))
+
+                status?.let { message ->
+                    Spacer(Modifier.height(4.dp))
+                    Text(message, color = EmpireColors.GoldBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.close), fontWeight = FontWeight.Black) }
+        }
+    )
+
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            containerColor = EmpireColors.SurfaceHigh,
+            title = { Text(stringResource(R.string.settings_reset_title), color = EmpireColors.Gold, fontWeight = FontWeight.Black) },
+            text = {
+                Text(
+                    stringResource(R.string.settings_reset_body),
+                    color = EmpireColors.TextSecondary,
+                    fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        confirmReset = false
+                        onDismiss()
+                        vm.resetSave()
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) { Text(stringResource(R.string.settings_reset_confirm), fontWeight = FontWeight.Black) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmReset = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+}
+
+@Composable
+private fun SettingsSection(title: String) {
+    Text(title, color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+}
+
+@Composable
+private fun SettingsToggleRow(label: String, value: String, active: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = if (active) EmpireColors.Cyan.copy(alpha = .10f) else EmpireColors.Surface,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text(value, color = if (active) EmpireColors.Cyan else EmpireColors.TextSecondary, fontWeight = FontWeight.Black, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun LanguageButton(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) EmpireColors.Violet.copy(alpha = .28f) else EmpireColors.Surface,
+        modifier = modifier.heightIn(min = 48.dp)
+    ) {
+        Row(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = if (selected) EmpireColors.TextPrimary else EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Black)
+        }
+    }
+}
+
+@Composable
+private fun SettingsActionRow(label: String, accent: androidx.compose.ui.graphics.Color = EmpireColors.Cyan, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = accent.copy(alpha = .10f),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = accent, fontWeight = FontWeight.Black, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun SettingsStatRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, color = EmpireColors.TextSecondary, fontSize = 11.sp)
+        Text(value, color = EmpireColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Black)
+    }
+}
+
+private tailrec fun Context.findSettingsActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findSettingsActivity()
+    else -> null
+}

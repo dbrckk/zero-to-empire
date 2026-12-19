@@ -1,5 +1,6 @@
 package com.zerotoempire.game
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -54,21 +55,21 @@ fun PremiumUpgradeTree(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "PERMANENT LAB",
+                            stringResource(R.string.upgrades_lab),
                             color = EmpireColors.Violet,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = 1.7.sp
                         )
                         Text(
-                            "EMPIRE TECHNOLOGY TREE",
+                            stringResource(R.string.upgrades_tree),
                             color = EmpireColors.TextPrimary,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Black
                         )
                     }
                     Text(
-                        "${state.gems} GEMS",
+                        stringResource(R.string.upgrades_gems, state.gems),
                         color = EmpireColors.GoldBright,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Black
@@ -84,16 +85,16 @@ fun PremiumUpgradeTree(
                 Spacer(Modifier.height(7.dp))
                 Row(Modifier.fillMaxWidth()) {
                     Text(
-                        "TIER $unlockedTier/${UpgradeProgression.TIER_COUNT}",
+                        stringResource(R.string.upgrades_tier, unlockedTier, UpgradeProgression.TIER_COUNT),
                         color = EmpireColors.Cyan,
-                        fontSize = 9.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Black
                     )
                     Spacer(Modifier.weight(1f))
                     Text(
-                        "$mastered/${nodes.size} MASTERED  •  ${(overall * 100).toInt()}%",
+                        stringResource(R.string.upgrades_mastered_progress, mastered, nodes.size, (overall * 100).toInt()),
                         color = EmpireColors.TextSecondary,
-                        fontSize = 9.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -155,10 +156,10 @@ private fun UpgradeTreeNode(
         UpgradeNodeState.LOCKED -> EmpireColors.TextSecondary
     }
     val status = when (node.state) {
-        UpgradeNodeState.MASTERED -> "MASTERED"
-        UpgradeNodeState.IN_PROGRESS -> "IN DEVELOPMENT"
-        UpgradeNodeState.AVAILABLE -> "AVAILABLE"
-        UpgradeNodeState.LOCKED -> "LOCKED"
+        UpgradeNodeState.MASTERED -> stringResource(R.string.upgrades_mastered)
+        UpgradeNodeState.IN_PROGRESS -> stringResource(R.string.upgrades_in_development)
+        UpgradeNodeState.AVAILABLE -> stringResource(R.string.upgrades_available)
+        UpgradeNodeState.LOCKED -> stringResource(R.string.upgrades_locked)
     }
 
     Surface(
@@ -193,9 +194,9 @@ private fun UpgradeTreeNode(
                 Spacer(Modifier.size(11.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "TIER ${node.tier}  •  $status",
+                        stringResource(R.string.upgrades_node_tier, node.tier, status),
                         color = accent,
-                        fontSize = 9.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Black,
                         letterSpacing = .8.sp
                     )
@@ -210,7 +211,7 @@ private fun UpgradeTreeNode(
                     Text(
                         description,
                         color = EmpireColors.TextSecondary,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -227,21 +228,21 @@ private fun UpgradeTreeNode(
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "RANK ${node.rank}/${node.maxRank}",
+                    stringResource(R.string.upgrades_rank, node.rank, node.maxRank),
                     color = EmpireColors.TextSecondary,
-                    fontSize = 9.sp,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.weight(1f))
                 Text(
                     when {
-                        mastered -> "COMPLETE"
-                        locked -> "INVEST IN PREVIOUS TIER"
-                        shortfall > 0 -> "NEED $shortfall GEMS"
-                        else -> "$gemCost GEMS"
+                        mastered -> stringResource(R.string.upgrades_complete)
+                        locked -> stringResource(R.string.upgrades_invest_previous)
+                        shortfall > 0 -> stringResource(R.string.upgrades_need_gems, shortfall)
+                        else -> stringResource(R.string.upgrades_cost_gems, gemCost)
                     },
                     color = if (canBuy) EmpireColors.GoldBright else EmpireColors.TextSecondary,
-                    fontSize = 9.sp,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Black
                 )
             }
@@ -260,13 +261,13 @@ private fun UpgradeTreeNode(
             ) {
                 Text(
                     when {
-                        mastered -> "MASTERED"
-                        locked -> "LOCKED"
-                        shortfall > 0 -> "NEED $shortfall GEMS"
-                        else -> "INVEST  •  $gemCost GEMS"
+                        mastered -> stringResource(R.string.upgrades_mastered)
+                        locked -> stringResource(R.string.upgrades_locked)
+                        shortfall > 0 -> stringResource(R.string.upgrades_need_gems, shortfall)
+                        else -> stringResource(R.string.upgrades_invest, gemCost)
                     },
                     fontWeight = FontWeight.Black,
-                    fontSize = 10.sp
+                    fontSize = 11.sp
                 )
             }
         }

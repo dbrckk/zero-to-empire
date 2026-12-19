@@ -38,6 +38,20 @@ The player starts with a tiny street stand and compounds their way through incre
 - **Remove Ads no longer disables optional rewarded videos** (the Store copy already promised this): rewarded placements remain available while interstitials stay disabled.
 - Emulator smoke now asserts and dismisses the offline dialog; `testDebugUnitTest` and `lintDebug` pass locally.
 
+## Idle quality pass — 19 December 2026
+
+- **Persistent empire era**: `GameState.allTimeCash` survives ascension, so era visuals, endgame atmosphere, transcendence bonus and asset unlocks keep progressing instead of resetting to Scrapy Start.
+- **Milestones continue past level 1000**: production doubles at every ×2 level beyond 1000 through one source of truth (`GameEconomy.nextMilestoneLevel`), and milestone purchases grant a Reward Chest (gems + timed ×2 boost).
+- **Live feedback surfaced**: weekend LiveOps events and the active ×2 boost now appear in the HUD with a live countdown (`EmpirePulseBar`); a single celebration overlay owns milestone/era popups.
+- **Settings sheet** from the HUD gear: music and SFX toggles + volume, vibration toggle, language (English / Français / Auto), save export and import via clipboard, all-time stats and a double-confirmed local reset. Audio and haptic playback honour these settings.
+- **Hardened saves**: versioned sanitized JSON export/import (`SaveTransfer`) plus an atomic local JSON backup that is automatically recovered if the DataStore file is emptied or corrupted.
+- **French localization** of the main UI chrome through `values/strings.xml` + `values-fr/strings.xml`, `localeConfig` and an in-app language switch; content catalogs (business, manager, mission and achievement text) remain English for now.
+- **Previously dormant UI wired**: richer Command Center (`PremiumGoalsCenter`), progression strip, viral milestone share chip and reward chests; dead tabs, screens and legacy stubs removed. The Store shows localized Google Play Billing prices when available.
+- **Accessibility**: larger minimum label sizes, 48 dp controls, haptics on Power Core taps and purchases, semantics for the Power Core, settings button and asset cards.
+- Emulator functional smoke additionally asserts the ascension card and the settings sheet.
+- Local verification on this pass: `testDebugUnitTest`, `lintDebug` and `assembleDebug` pass; hosted CI and emulator smoke remain to be run on the new head.
+- Local verification on this pass: `testDebugUnitTest`, `lintDebug` and `assembleDebug` pass; hosted CI and emulator smoke remain to be run on the new head.
+
 ## Release candidate status — 19 October 2026
 
 - **235/235 canonical game assets approved and installed**: the character promotion pipeline passed full runtime checks, debug build, unit tests, Android lint and unsigned release bundle assembly.

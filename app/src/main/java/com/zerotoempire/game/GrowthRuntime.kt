@@ -29,7 +29,8 @@ fun GrowthRuntimeRoot(vm: GameViewModel = viewModel()) {
     val meta = vm.meta.collectAsStateWithLifecycle().value
     val celebration = vm.celebration.collectAsStateWithLifecycle().value
     val adsAllowed = PrivacyConsentManager.adsAllowed.collectAsStateWithLifecycle().value
-    val eraIndex = EmpireEras.current(state.lifetimeCash).index
+    val offlineReward = vm.offlineReward.collectAsStateWithLifecycle().value
+    val eraIndex = EmpireEras.current(state.eraLifetimeCash).index
 
     DisposableEffect(lifecycleOwner, vm) {
         val observer = LifecycleEventObserver { _, event ->
@@ -60,6 +61,12 @@ fun GrowthRuntimeRoot(vm: GameViewModel = viewModel()) {
     }
     LaunchedEffect(celebration?.accent) {
         if (celebration?.accent == "REWARDED") telemetry.track(GrowthEvent.FirstRewardedCompleted)
+    }
+    LaunchedEffect(state.prestigePoints) {
+        if (state.prestigePoints > 0) telemetry.track(GrowthEvent.AscensionCompleted(state.prestigePoints, 0L))
+    }
+    LaunchedEffect(offlineReward) {
+        offlineReward?.let { reward -> telemetry.track(GrowthEvent.OfflineRewardShown(reward.cash, reward.paidSeconds)) }
     }
 
     SfxRuntime(vm)

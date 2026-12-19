@@ -55,7 +55,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 _offlineReward.value = reward
             }
             _state.value = restored
-            val eraIndex = EmpireEras.current(restored.lifetimeCash).index
+            val eraIndex = EmpireEras.current(restored.eraLifetimeCash).index
             _meta.value = save.meta.copy(gems = restored.gems, boostEndsAtMillis = restored.boostEndsAtMillis, highestEraSeen = maxOf(save.meta.highestEraSeen, eraIndex))
             loaded = true
             if (appForeground) persistNow()
@@ -278,8 +278,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = s.copy(cash = (s.cash - actualCost).coerceAtLeast(0.0), businesses = s.businesses.map { if (it.id == id) updatedBusiness else it })
         _meta.value = _meta.value.copy(totalPurchases = safeLongAdd(_meta.value.totalPurchases, actualCount.toLong()))
         val crossed = BulkPurchase.crossedMilestones(b.level, newLevel)
-        if (crossed.isNotEmpty()) _celebration.value = Celebrations.milestone(updatedBusiness.copy(level = crossed.last()))
-        else if (actualCount >= 10) _celebration.value = MajorCelebration("MASS EXPANSION", "+$actualCount ${b.name} levels", "▲", "EXPANSION")
+        if (crossed.isNotEmpty()) {
+            val top = crossed.last()
+            val chest = RewardChest.milestone(top)
+            val after = _state.value
+            val newGems = safeGemAdd(after.gems, chest.gems)
+            val boostBase = maxOf(System.currentTimeMillis(), after.boostEndsAtMillis)
+            val boostEnd = boostBase + chest.boostMinutes * 60_000L
+            _state.value = after.copy(gems = newGems, boostEndsAtMillis = boostEnd)
+            _meta.value = _meta.value.copy(gems = newGems, boostEndsAtMillis = boostEnd)
+            _celebration.value = MajorCelebration(
+                "POWER SPIKE ×${GameEconomy.milestoneMultiplier(top).toInt()}",
+                "${b.name} LV $top • +${chest.gems} gems • +${chest.boostMinutes} min ×2",
+                "◆",
+                "MILESTONE"
+            )
+        } else if (actualCount >= 10) _celebration.value = MajorCelebration("MASS EXPANSION", "+$actualCount ${b.name} levels", "▲", "EXPANSION")
         scheduleSave(); return BulkQuote(actualCount, actualCost)
     }
 
@@ -300,7 +314,44 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         scheduleSave()
     }
 
-    private fun checkEraUnlock(s:GameState){val era=EmpireEras.current(s.lifetimeCash);if(era.index>_meta.value.highestEraSeen){_meta.value=_meta.value.copy(highestEraSeen=era.index);_celebration.value=Celebrations.era(era);scheduleSave()}}
+    fun exportSave(): String = SaveTransfer.encode(_state.value, _meta.value)
+
+    /** Sanitizes and applies an exported save payload. Returns false when the payload is invalid. */
+    fun importSave(raw: String): Boolean {
+        val (importedState, importedMeta) = SaveTransfer.decode(raw) ?: return false
+        val sanitizedMeta = importedMeta.copy(
+            gems = importedState.gems,
+            boostEndsAtMillis = importedState.boostEndsAtMillis,
+            highestEraSeen = maxOf(importedMeta.highestEraSeen, EmpireEras.current(importedState.eraLifetimeCash).index),
+            onboardingCompleted = true
+        )
+        _state.value = importedState
+        _meta.value = sanitizedMeta
+        _offlineReward.value = null
+        _buyMode.value = BuyMode.X1
+        _celebration.value = MajorCelebration("SAVE RESTORED", "Your empire has been imported.", "◆", "SAVE")
+        scheduleSave()
+        return true
+    }
+
+    /** Wipes all local progress and restarts from a fresh empire after double confirmation in the UI. */
+    fun resetSave() {
+        viewModelScope.launch {
+            saveJob?.cancel()
+            saveJob = null
+            saveDirty = false
+            repository.clear()
+            purchaseCreditLedger = PurchaseCreditLedger()
+            _state.value = GameState()
+            _meta.value = PlayerMeta()
+            _offlineReward.value = null
+            _celebration.value = null
+            _buyMode.value = BuyMode.X1
+            if (loaded) persistNow()
+        }
+    }
+
+    private fun checkEraUnlock(s:GameState){val era=EmpireEras.current(s.eraLifetimeCash);if(era.index>_meta.value.highestEraSeen){_meta.value=_meta.value.copy(highestEraSeen=era.index);_celebration.value=Celebrations.era(era);scheduleSave()}}
     private fun syncMetaCurrency(){_meta.value=_meta.value.copy(gems=_state.value.gems)}
     private fun scheduleSave(){
         if (!loaded) return

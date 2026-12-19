@@ -242,7 +242,7 @@ adb exec-out screencap -p > "$EVIDENCE/initial.png"
 # A fresh or restored emulator can enter the onboarding at different persisted
 # points. Intermediate pages expose CONTINUE, while the final page exposes the
 # explicit BUILD MY EMPIRE CTA. Accept only those known actions and keep the
-# whole flow bounded to the five visual onboarding steps.
+# whole flow bounded to the few visual onboarding steps.
 complete_onboarding_if_present
 
 # Real screenshots from the running Android app. Keep them unaltered;
@@ -382,12 +382,30 @@ click_node "MANAGERS" "offline-manager-tab"
 assert_ui_contains "HIRED" "offline-manager-still-hired"
 click_node "EMPIRE" "offline-return-empire"
 
+# The ascension card lives at the end of the world feed: prove it is reachable
+# in the shipped screen, not only compiled.
+adb shell input swipe 540 1700 540 400 350
+sleep 1
+adb shell input swipe 540 1700 540 400 350
+sleep 1
+adb shell input swipe 540 1700 540 400 350
+sleep 1
+assert_ui_contains "ASCENSION" "ascension-card-visible"
+
 click_node "STORE" "before-store"
 assert_ui_contains "EMPIRE STORE" "store-open"
 assert_ui_contains "RESTORE PURCHASES" "store-contents"
 adb exec-out screencap -p > "$EVIDENCE/play-store-preview/05-store.png" || fail "screenshot-capture-failed:store"
 test -s "$EVIDENCE/play-store-preview/05-store.png" || fail "empty-screenshot:store"
 click_node "CLOSE" "store-before-close"
+sleep 1
+
+# Settings sheet: audio, haptics, language, save export/import and reset.
+click_node "SETTINGS" "before-settings"
+assert_ui_contains "MUSIC" "settings-audio"
+assert_ui_contains "EXPORT SAVE TO CLIPBOARD" "settings-save"
+assert_ui_contains "RESET EMPIRE" "settings-reset"
+click_node "CLOSE" "settings-before-close"
 sleep 1
 check_alive
 

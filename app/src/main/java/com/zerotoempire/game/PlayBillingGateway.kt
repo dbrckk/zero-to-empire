@@ -150,6 +150,34 @@ class PlayBillingGateway(
         startRestoreQuery()
     }
 
+    override fun queryPrices(onResult: (Map<StoreProduct, String>) -> Unit) {
+        if (!billingClient.isReady) {
+            connect()
+            onResult(emptyMap())
+            return
+        }
+        val products = StoreProduct.entries.map { product ->
+            QueryProductDetailsParams.Product.newBuilder()
+                .setProductId(product.productId)
+                .setProductType(BillingClient.ProductType.INAPP)
+                .build()
+        }
+        val params = QueryProductDetailsParams.newBuilder().setProductList(products).build()
+        billingClient.queryProductDetailsAsync(params) { result, detailsResult ->
+            if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+                onResult(emptyMap())
+                return@queryProductDetailsAsync
+            }
+            val prices = mutableMapOf<StoreProduct, String>()
+            detailsResult.productDetailsList.forEach { details ->
+                val product = StoreProductResolver.resolve(listOf(details.productId)) ?: return@forEach
+                val offer = details.oneTimePurchaseOfferDetails ?: details.oneTimePurchaseOfferDetailsList?.firstOrNull()
+                offer?.formattedPrice?.takeIf { it.isNotBlank() }?.let { prices[product] = it }
+            }
+            onResult(prices)
+        }
+    }
+
     private fun startRestoreQuery() {
         if (restoreInFlight || restoreCallbacks.isEmpty()) return
         if (!billingClient.isReady) {

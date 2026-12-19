@@ -170,18 +170,28 @@ class AdaptiveMusicEngine(context: Context) {
 
 object GameMusicBus {
     @Volatile private var engine: AdaptiveMusicEngine? = null
+    @Volatile private var enabled = true
 
     @Synchronized
     fun attach(engine: AdaptiveMusicEngine) {
         this.engine?.release()
         this.engine = engine
         engine.start()
+        if (!enabled) engine.pausePlayback()
     }
 
-    fun resume() = engine?.resumePlayback() ?: Unit
+    fun resume() {
+        if (enabled) engine?.resumePlayback()
+    }
     fun pause() = engine?.pausePlayback() ?: Unit
     fun setEmpireLevel(level: Int) = engine?.setEmpireLevel(level) ?: Unit
     fun setVolume(volume: Float) = engine?.setVolume(volume) ?: Unit
+
+    fun setEnabled(value: Boolean) {
+        enabled = value
+        val current = engine ?: return
+        if (value) current.resumePlayback() else current.pausePlayback()
+    }
 
     @Synchronized
     fun detach(expected: AdaptiveMusicEngine) {

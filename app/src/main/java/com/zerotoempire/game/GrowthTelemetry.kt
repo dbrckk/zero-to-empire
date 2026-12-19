@@ -13,6 +13,9 @@ sealed interface GrowthEvent {
     data object StoreOpened : GrowthEvent
     data class PurchaseCompleted(val productId: String) : GrowthEvent
     data class InterstitialShown(val breakPoint: NaturalBreakPoint) : GrowthEvent
+    data class OfflineRewardShown(val cash: Double, val paidSeconds: Long) : GrowthEvent
+    data class AscensionCompleted(val prestigePoints: Int, val runSeconds: Long) : GrowthEvent
+    data class SettingsOpened(val source: String) : GrowthEvent
 }
 
 interface GrowthTelemetry {
@@ -33,6 +36,9 @@ class LocalGrowthTelemetry(context: Context) : GrowthTelemetry {
             GrowthEvent.StoreOpened -> null
             is GrowthEvent.PurchaseCompleted -> null
             is GrowthEvent.InterstitialShown -> null
+            is GrowthEvent.OfflineRewardShown -> null
+            is GrowthEvent.AscensionCompleted -> null
+            is GrowthEvent.SettingsOpened -> null
         }
         if (key != null && prefs.getBoolean(key, false)) return
         if (key != null) prefs.edit().putBoolean(key, true).apply()

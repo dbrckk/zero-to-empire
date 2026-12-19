@@ -68,7 +68,10 @@ for term in required_in_app_terms:
     if term not in in_app:
         raise SystemExit(f"In-app privacy policy is missing required term: {term}")
 
-if 'Text("PRIVACY POLICY")' not in commerce or "PrivacyPolicyDialog" not in commerce:
+if (
+    'Text("PRIVACY POLICY")' not in commerce
+    and 'stringResource(R.string.privacy_policy)' not in commerce
+) or "PrivacyPolicyDialog" not in commerce:
     raise SystemExit("Store no longer exposes the in-app privacy policy.")
 
 for source in ("marketing/privacy-policy.md", "marketing/data-safety.md"):

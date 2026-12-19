@@ -1,7 +1,5 @@
 package com.zerotoempire.game
 
-import kotlin.math.min
-
 data class RewardDay(val day: Int, val gems: Int, val multiplierMinutes: Int = 0, val special: String? = null)
 
 object LoginCalendar {
@@ -22,21 +20,4 @@ object RewardChest {
         level >= 100 -> ChestReward(20, 15, "GOLD VAULT")
         else -> ChestReward(5, 5, "SUPPLY DROP")
     }
-}
-
-data class OnboardingState(val step: Int = 0, val completed: Boolean = false) {
-    fun advance(): OnboardingState {
-        val next = min(step + 1, 5)
-        return copy(step = next, completed = next >= 5)
-    }
-}
-
-object OnboardingCopy {
-    val steps = listOf(
-        "Tap the core to generate your first capital.",
-        "Buy your first asset. Assets generate income every second while you play.",
-        "Scale assets to reach powerful milestone multipliers.",
-        "Hire managers to boost production and keep their assets earning while you're away.",
-        "Ascend when growth slows. Every legacy makes the next empire stronger."
-    )
 }

@@ -1,5 +1,6 @@
 package com.zerotoempire.game
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -64,9 +65,14 @@ fun PremiumGoalsCenter(
     ) {
         item {
             Column {
-                Text("COMMAND CENTER", color = EmpireColors.TextPrimary, fontSize = 27.sp, fontWeight = FontWeight.Black)
-                Text("Daily, weekly and long-term objectives", color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                Text(stringResource(R.string.goals_title), color = EmpireColors.TextPrimary, fontSize = 27.sp, fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.goals_subtitle), color = EmpireColors.TextSecondary, fontSize = 11.sp)
             }
+        }
+
+        item { PremiumProgressionStrip(state) }
+        if (ViralMilestones.latestUnlocked(state.eraLifetimeCash) != null) {
+            item { Row(Modifier.fillMaxWidth()) { ViralShareChip(state) } }
         }
 
         item {
@@ -76,9 +82,9 @@ fun PremiumGoalsCenter(
                 modifier = Modifier.fillMaxWidth().border(1.dp, EmpireColors.Cyan.copy(alpha = .22f), RoundedCornerShape(24.dp))
             ) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("CAMPAIGN STATUS", color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                    Text(stringResource(R.string.goals_campaign_status), color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
                     Spacer(Modifier.height(5.dp))
-                    Text("Dynasty Rank ${dynasty.rank.level}", color = EmpireColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                    Text(stringResource(R.string.goals_dynasty_rank, dynasty.rank.level), color = EmpireColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Black)
                     Text(dynasty.rank.title, color = EmpireColors.GoldBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(12.dp))
                     LinearProgressIndicator(
@@ -89,9 +95,9 @@ fun PremiumGoalsCenter(
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        GoalStat("MISSIONS", "$missionDone/${missions.size}", missionReady)
-                        GoalStat("ACHIEVEMENTS", "$achievementDone/${achievements.size}", achievementReady)
-                        GoalStat("STREAK", "${meta.streakDays}D", 0)
+                        GoalStat(stringResource(R.string.goals_missions_stat), "$missionDone/${missions.size}", missionReady)
+                        GoalStat(stringResource(R.string.goals_achievements_stat), "$achievementDone/${achievements.size}", achievementReady)
+                        GoalStat(stringResource(R.string.goals_streak_stat), "${meta.streakDays}D", 0)
                     }
                 }
             }
@@ -105,10 +111,10 @@ fun PremiumGoalsCenter(
                 modifier = Modifier.fillMaxWidth().border(1.dp, EmpireColors.Gold.copy(alpha = .24f), RoundedCornerShape(22.dp))
             ) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("DAILY DROP", color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
-                    Text("${meta.streakDays} day streak", color = EmpireColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                    Text(stringResource(R.string.goals_daily_drop), color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                    Text(stringResource(R.string.goals_day_streak, meta.streakDays), color = EmpireColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Black)
                     Text(
-                        if (claimable) "Reward ready. Keep the streak alive." else "Today's reward secured.",
+                        if (claimable) stringResource(R.string.goals_daily_ready) else stringResource(R.string.goals_daily_done),
                         color = EmpireColors.TextSecondary,
                         fontSize = 10.sp
                     )
@@ -119,19 +125,19 @@ fun PremiumGoalsCenter(
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                         shape = RoundedCornerShape(14.dp)
                     ) {
-                        Text(if (claimable) "CLAIM DAILY REWARD" else "CLAIMED TODAY", fontWeight = FontWeight.Black, fontSize = 10.sp)
+                        Text(if (claimable) stringResource(R.string.goals_claim_daily) else stringResource(R.string.goals_claimed_today), fontWeight = FontWeight.Black, fontSize = 10.sp)
                     }
                 }
             }
         }
 
         item {
-            GoalSectionHeader("WEEKLY OPERATION", "Rotating objective with premium rewards")
+            GoalSectionHeader(stringResource(R.string.goals_weekly_operation), stringResource(R.string.goals_weekly_subtitle))
         }
         item { ChallengeDock(vm, Modifier.fillMaxWidth()) }
 
         item {
-            GoalSectionHeader("MISSIONS", if (missionReady > 0) "$missionReady reward${if (missionReady == 1) "" else "s"} ready" else "Short-term progression")
+            GoalSectionHeader(stringResource(R.string.goals_missions), if (missionReady > 0) stringResource(if (missionReady == 1) R.string.goals_missions_ready else R.string.goals_missions_ready_plural, missionReady) else stringResource(R.string.goals_missions_short))
         }
         items(visibleMissions, key = { it.id }) { mission ->
             PremiumGoalCard(
@@ -139,8 +145,8 @@ fun PremiumGoalsCenter(
                 subtitle = "+${mission.rewardGems} gems",
                 progress = mission.fraction,
                 stateLabel = when {
-                    mission.claimed -> "DONE"
-                    mission.completed -> "CLAIM"
+                    mission.claimed -> stringResource(R.string.goals_done)
+                    mission.completed -> stringResource(R.string.goals_claim)
                     else -> "${(mission.fraction * 100).toInt()}%"
                 },
                 enabled = mission.completed && !mission.claimed,
@@ -151,8 +157,8 @@ fun PremiumGoalsCenter(
 
         item {
             GoalSectionHeader(
-                "ACHIEVEMENTS",
-                if (achievementReady > 0) "$achievementReady unlocked reward${if (achievementReady == 1) "" else "s"}" else "Permanent campaign milestones"
+                stringResource(R.string.goals_achievements),
+                if (achievementReady > 0) stringResource(if (achievementReady == 1) R.string.goals_achievements_ready else R.string.goals_achievements_ready_plural, achievementReady) else stringResource(R.string.goals_achievements_short)
             )
         }
         items(visibleAchievements, key = { it.id }) { achievement ->
@@ -161,9 +167,9 @@ fun PremiumGoalsCenter(
                 subtitle = achievement.description,
                 progress = if (achievement.unlocked) 1f else 0f,
                 stateLabel = when {
-                    achievement.claimed -> "DONE"
+                    achievement.claimed -> stringResource(R.string.goals_done)
                     achievement.unlocked -> "+${achievement.rewardGems} GEMS"
-                    else -> "LOCKED"
+                    else -> stringResource(R.string.goals_locked)
                 },
                 enabled = achievement.unlocked && !achievement.claimed,
                 accent = if (achievement.unlocked) EmpireColors.Violet else EmpireColors.TextSecondary,
@@ -177,8 +183,8 @@ fun PremiumGoalsCenter(
 private fun GoalStat(label: String, value: String, ready: Int) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, color = EmpireColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Black)
-        Text(label, color = EmpireColors.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-        if (ready > 0) Text("$ready READY", color = EmpireColors.GoldBright, fontSize = 8.sp, fontWeight = FontWeight.Black)
+        Text(label, color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        if (ready > 0) Text(stringResource(R.string.goals_ready, ready), color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black)
     }
 }
 
@@ -186,7 +192,7 @@ private fun GoalStat(label: String, value: String, ready: Int) {
 private fun GoalSectionHeader(title: String, subtitle: String) {
     Column {
         Text(title, color = EmpireColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-        Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 10.sp)
+        Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp)
     }
 }
 
@@ -213,14 +219,14 @@ private fun PremiumGoalCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 TextButton(
                     onClick = onClick,
                     enabled = enabled,
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text(stateLabel, color = if (enabled) accent else EmpireColors.TextSecondary, fontWeight = FontWeight.Black, fontSize = 9.sp)
+                    Text(stateLabel, color = if (enabled) accent else EmpireColors.TextSecondary, fontWeight = FontWeight.Black, fontSize = 10.sp)
                 }
             }
             Spacer(Modifier.height(6.dp))

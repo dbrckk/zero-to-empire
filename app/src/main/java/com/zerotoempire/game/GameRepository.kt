@@ -4,7 +4,10 @@ import android.content.Context
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import java.io.File
 
 private val Context.gameDataStore by preferencesDataStore(
     name = "zero_empire_save_v2",
@@ -15,6 +18,7 @@ class GameRepository(private val context: Context) {
     private object Keys {
         val cash = doublePreferencesKey("cash")
         val lifetime = doublePreferencesKey("lifetime")
+        val allTimeCash = doublePreferencesKey("all_time_cash")
         val prestige = intPreferencesKey("prestige")
         val gems = intPreferencesKey("gems")
         val taps = longPreferencesKey("taps")
@@ -43,8 +47,23 @@ class GameRepository(private val context: Context) {
 
     data class Save(val state: GameState, val meta: PlayerMeta, val lastSeenMillis: Long, val creditedPurchaseTokens: Set<String>)
 
+    private val backupFile: File
+        get() = File(context.filesDir, "zero_empire_backup.json")
+
     suspend fun load(): Save {
         val p = context.gameDataStore.data.first()
+        // A corrupted DataStore file is replaced by empty preferences. If that happens,
+        // recover the last known-good JSON backup instead of silently wiping the empire.
+        if (p.asMap().isEmpty()) {
+            val restored = withContext(Dispatchers.IO) {
+                runCatching { backupFile.takeIf { it.isFile }?.readText() }.getOrNull()
+            }?.let { SaveTransfer.decode(it) }
+            if (restored != null) {
+                val (state, meta) = restored
+                save(state, meta, now = System.currentTimeMillis())
+                return Save(state, meta, 0L, emptySet())
+            }
+        }
         val businesses = defaultBusinesses().map { business ->
             business.copy(level = (p[Keys.level(business.id)] ?: 0).coerceAtLeast(0))
         }
@@ -56,6 +75,9 @@ class GameRepository(private val context: Context) {
         val rawLifetime = p[Keys.lifetime] ?: 10.0
         val cash = if (rawCash.isFinite() && rawCash >= 0.0) rawCash.coerceAtMost(EconomyMath.MAX_VALUE) else 10.0
         val lifetime = if (rawLifetime.isFinite() && rawLifetime >= 0.0) rawLifetime.coerceIn(10.0, EconomyMath.MAX_VALUE) else maxOf(10.0, cash)
+        val rawAllTime = p[Keys.allTimeCash] ?: 0.0
+        val storedAllTime = if (rawAllTime.isFinite() && rawAllTime >= 0.0) rawAllTime.coerceAtMost(EconomyMath.MAX_VALUE) else 0.0
+        val allTime = maxOf(storedAllTime, lifetime, cash)
         val gems = (p[Keys.gems] ?: 0).coerceAtLeast(0)
         val taps = (p[Keys.taps] ?: 0L).coerceAtLeast(0L)
         val purchases = (p[Keys.purchases] ?: 0L).coerceAtLeast(0L)
@@ -72,7 +94,8 @@ class GameRepository(private val context: Context) {
             hiredManagerIds = managers,
             upgradeRanks = upgrades,
             gems = gems,
-            boostEndsAtMillis = (p[Keys.boostEnd] ?: 0L).coerceAtLeast(0L)
+            boostEndsAtMillis = (p[Keys.boostEnd] ?: 0L).coerceAtLeast(0L),
+            allTimeCash = allTime
         )
         val meta = PlayerMeta(
             gems = gems,
@@ -101,6 +124,7 @@ class GameRepository(private val context: Context) {
         context.gameDataStore.edit { p ->
             p[Keys.cash] = EconomyMath.finite(s.cash)
             p[Keys.lifetime] = EconomyMath.finite(s.lifetimeCash)
+            p[Keys.allTimeCash] = EconomyMath.finite(maxOf(s.allTimeCash, s.lifetimeCash, s.cash))
             p[Keys.prestige] = s.prestigePoints.coerceAtLeast(0)
             p[Keys.gems] = s.gems.coerceAtLeast(0)
             p[Keys.taps] = m.totalTaps.coerceAtLeast(0L)
@@ -126,5 +150,22 @@ class GameRepository(private val context: Context) {
             Managers.catalog.forEach { p[Keys.manager(it.businessId)] = it.businessId in s.hiredManagerIds }
             Upgrades.catalog.forEach { upgrade -> p[Keys.upgrade(upgrade.id)] = (s.upgradeRanks[upgrade.id] ?: 0).coerceIn(0, upgrade.maxRank) }
         }
+        val backup = SaveTransfer.encode(s, m)
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val tmp = File(context.filesDir, "zero_empire_backup.json.tmp")
+                tmp.writeText(backup)
+                if (!tmp.renameTo(backupFile)) {
+                    backupFile.writeText(backup)
+                    tmp.delete()
+                }
+            }
+        }
+    }
+
+    /** Clears the stored save and its JSON backup (used by the explicit reset-save action). */
+    suspend fun clear() {
+        context.gameDataStore.edit { it.clear() }
+        withContext(Dispatchers.IO) { runCatching { backupFile.delete() } }
     }
 }

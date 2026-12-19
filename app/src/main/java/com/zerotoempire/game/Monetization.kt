@@ -30,6 +30,8 @@ interface PurchaseGateway {
      * multiple interrupted purchases of the same consumable must each be credited exactly once.
      */
     fun restore(onResult: (RestoreResult) -> Unit)
+    /** Localized storefront prices keyed by product. Empty when Billing is unavailable. */
+    fun queryPrices(onResult: (Map<StoreProduct, String>) -> Unit) { onResult(emptyMap()) }
 }
 
 enum class StoreProduct(val productId: String, val consumable: Boolean) {
@@ -68,10 +70,3 @@ sealed interface RestoreResult {
         override val pendingProducts: Set<StoreProduct> = emptySet()
     ) : RestoreResult
 }
-
-data class MonetizationState(
-    val adsRemoved: Boolean = false,
-    val starterPackOwned: Boolean = false,
-    val billingReady: Boolean = false,
-    val rewardedReady: Boolean = false
-)

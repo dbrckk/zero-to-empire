@@ -14,7 +14,6 @@ data class BulkQuote(val count: Int, val totalCost: Double) {
 object BulkPurchase {
     private const val GROWTH = 1.15
     private const val MAX_SAFE_LEVELS = 1_000_000
-    private val milestones = listOf(10, 25, 50, 100, 250, 500, 1000)
 
     fun cost(business: Business, count: Int): Double =
         EconomyMath.geometricCost(business.baseCost, business.level, count)
@@ -31,9 +30,8 @@ object BulkPurchase {
     }
 
     fun levelsToNextMilestone(business: Business): Int {
-        val next = milestones.firstOrNull { it > business.level }
-            ?: if (business.level <= Int.MAX_VALUE - 1000) (((business.level / 1000) + 1) * 1000) else Int.MAX_VALUE
-        return (next - business.level).coerceAtLeast(1)
+        val next = GameEconomy.nextMilestoneLevel(business.level) ?: Int.MAX_VALUE
+        return (next.toLong() - business.level.toLong()).coerceAtLeast(1L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     }
 
     fun quote(business: Business, cash: Double, mode: BuyMode): BulkQuote {
@@ -62,5 +60,6 @@ object BulkPurchase {
     }
 
     fun crossedMilestones(fromLevel: Int, toLevel: Int): List<Int> =
-        if (toLevel <= fromLevel) emptyList() else milestones.filter { it > fromLevel && it <= toLevel }
+        if (toLevel <= fromLevel) emptyList()
+        else GameEconomy.milestoneLevelsUpTo(toLevel).filter { it > fromLevel }
 }

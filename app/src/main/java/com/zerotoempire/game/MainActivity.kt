@@ -4,16 +4,31 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private lateinit var sfxEngine: PremiumSfxEngine
     private lateinit var musicEngine: AdaptiveMusicEngine
     private var motionPolicyReceiverRegistered = false
+
+    override fun attachBaseContext(newBase: Context) {
+        val language = GameSettings.savedLanguage(newBase)
+        if (language == GameSettings.LANGUAGE_FR || language == GameSettings.LANGUAGE_EN) {
+            val locale = Locale.forLanguageTag(language)
+            Locale.setDefault(locale)
+            val configuration = Configuration(newBase.resources.configuration)
+            configuration.setLocale(locale)
+            super.attachBaseContext(newBase.createConfigurationContext(configuration))
+        } else {
+            super.attachBaseContext(newBase)
+        }
+    }
 
     private val motionPolicyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -26,6 +41,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         MotionQuality.refresh(this)
+        GameSettings.init(applicationContext)
         registerMotionPolicyReceiver()
 
         sfxEngine = PremiumSfxEngine(applicationContext)

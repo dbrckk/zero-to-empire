@@ -20,16 +20,3 @@ object ViralMilestones {
     fun latestUnlocked(lifetimeCash: Double): ShareMilestone? =
         catalog.lastOrNull { lifetimeCash >= it.minimumLifetimeCash }
 }
-
-data class ReferralState(val invited: Int = 0, val qualified: Int = 0)
-
-object ReferralRewards {
-    fun gemsForQualifiedFriends(count: Int): Int = when {
-        count >= 20 -> 500
-        count >= 10 -> 200
-        count >= 5 -> 75
-        count >= 3 -> 30
-        count >= 1 -> 10
-        else -> 0
-    }
-}

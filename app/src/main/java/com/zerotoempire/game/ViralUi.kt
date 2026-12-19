@@ -1,5 +1,6 @@
 package com.zerotoempire.game
 
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,7 +21,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun ViralShareChip(state: GameState) {
-    val milestone = ViralMilestones.latestUnlocked(state.lifetimeCash) ?: return
+    val milestone = ViralMilestones.latestUnlocked(state.eraLifetimeCash) ?: return
     val context = LocalContext.current
     Surface(
         onClick = {
@@ -46,7 +47,7 @@ fun ViralShareChip(state: GameState) {
         ) {
             MetaSprite(MetaSpriteKind.SHARE, size = 24.dp)
             Spacer(Modifier.width(6.dp))
-            Text("SHARE MILESTONE", color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
+            Text(stringResource(R.string.share_milestone), color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
         }
     }
 }

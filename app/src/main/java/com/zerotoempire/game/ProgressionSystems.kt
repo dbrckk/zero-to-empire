@@ -68,7 +68,8 @@ object Progression {
             prestigePoints = totalPoints,
             gems = state.gems.coerceAtLeast(0),
             upgradeRanks = state.upgradeRanks,
-            boostEndsAtMillis = state.boostEndsAtMillis.coerceAtLeast(0L)
+            boostEndsAtMillis = state.boostEndsAtMillis.coerceAtLeast(0L),
+            allTimeCash = maxOf(state.allTimeCash, state.lifetimeCash)
         )
     }
 

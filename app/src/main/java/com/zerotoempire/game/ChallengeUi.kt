@@ -1,5 +1,6 @@
 package com.zerotoempire.game
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -46,12 +47,12 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                     MetaSprite(MetaSpriteKind.ACHIEVEMENT, 42.dp, active = true, progress = dynasty.progress)
                     Spacer(Modifier.width(11.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("DYNASTY RANK ${dynasty.rank.level}", color = EmpireColors.Violet, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.3.sp)
+                        Text(stringResource(R.string.dynasty_rank_label, dynasty.rank.level), color = EmpireColors.Violet, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.3.sp)
                         Text(dynasty.rank.title.uppercase(), color = EmpireColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Black)
                         Text(
-                            if (dynasty.next == null) "APEX DYNASTY • MAXIMUM RANK" else "Next: Rank ${dynasty.next.level} • ${dynasty.next.title}",
+                            if (dynasty.next == null) stringResource(R.string.dynasty_apex) else stringResource(R.string.dynasty_next, dynasty.next.level, dynasty.next.title),
                             color = EmpireColors.TextSecondary,
-                            fontSize = 9.sp
+                            fontSize = 10.sp
                         )
                     }
                     Text("${dynasty.rank.level}/${DynastyProgression.MAX_RANK}", color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
@@ -65,9 +66,9 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Permanent renown grows through ascensions, eras, purchases, taps and streaks.",
+                    stringResource(R.string.dynasty_renown_hint),
                     color = Color.White.copy(alpha = .48f),
-                    fontSize = 9.sp
+                    fontSize = 10.sp
                 )
             }
         }
@@ -81,10 +82,10 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
             MetaSprite(MetaSpriteKind.MISSION, 25.dp, active = unclaimed > 0)
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Text("WEEKLY COMMAND", fontSize = 10.sp, fontWeight = FontWeight.Black)
-                Text("$completed/${challenges.size} objectives complete", color = EmpireColors.TextSecondary, fontSize = 9.sp)
+                Text(stringResource(R.string.weekly_command), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.weekly_complete_count, completed, challenges.size), color = EmpireColors.TextSecondary, fontSize = 10.sp)
             }
-            Text(if (unclaimed > 0) "$unclaimed CLAIM" else "OPEN", color = if (unclaimed > 0) EmpireColors.Gold else EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
+            Text(if (unclaimed > 0) stringResource(R.string.weekly_claim_count, unclaimed) else stringResource(R.string.open), color = if (unclaimed > 0) EmpireColors.Gold else EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Black)
         }
     }
 
@@ -103,7 +104,7 @@ private fun ChallengeDialog(
     onClaim: (String) -> Boolean,
     onDismiss: () -> Unit
 ) {
-    val haptics = LocalHapticFeedback.current
+    val haptic = rememberHapticPlayer()
     val orderedChallenges = remember(challenges) { ChallengeOrdering.forCommandCenter(challenges) }
 
     AlertDialog(
@@ -111,8 +112,8 @@ private fun ChallengeDialog(
         containerColor = EmpireColors.SurfaceHigh,
         title = {
             Column {
-                Text("WEEKLY COMMAND", color = EmpireColors.Gold, fontWeight = FontWeight.Black)
-                Text(ChallengeRotation.weeklyKey(LocalDate.now()), color = EmpireColors.TextSecondary, fontSize = 10.sp)
+                Text(stringResource(R.string.weekly_command), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
+                Text(ChallengeRotation.weeklyKey(LocalDate.now()), color = EmpireColors.TextSecondary, fontSize = 11.sp)
             }
         },
         text = {
@@ -126,7 +127,7 @@ private fun ChallengeDialog(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(challenge.title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black)
-                                    Text(challenge.description, color = EmpireColors.TextSecondary, fontSize = 10.sp)
+                                    Text(challenge.description, color = EmpireColors.TextSecondary, fontSize = 11.sp)
                                 }
                                 Spacer(Modifier.width(8.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -147,21 +148,21 @@ private fun ChallengeDialog(
                                 else -> "${challenge.progress.toLong()} / ${challenge.target.toLong()}"
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(progressText, color = EmpireColors.TextSecondary, fontSize = 9.sp, modifier = Modifier.weight(1f))
+                                Text(progressText, color = EmpireColors.TextSecondary, fontSize = 10.sp, modifier = Modifier.weight(1f))
                                 Spacer(Modifier.width(8.dp))
                                 Button(
-                                    onClick = { if (onClaim(challenge.id)) haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
+                                    onClick = { if (onClaim(challenge.id)) haptic(HapticFeedbackType.LongPress) },
                                     enabled = challenge.completed && !challenge.claimed,
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                     modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
                                     Text(
                                         when {
-                                            challenge.claimed -> "DONE"
-                                            challenge.completed -> "CLAIM"
-                                            else -> "IN PROGRESS"
+                                            challenge.claimed -> stringResource(R.string.goals_done)
+                                            challenge.completed -> stringResource(R.string.goals_claim)
+                                            else -> stringResource(R.string.in_progress)
                                         },
-                                        fontSize = 9.sp,
+                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.Black
                                     )
                                 }
@@ -175,7 +176,7 @@ private fun ChallengeDialog(
             TextButton(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = 48.dp)
-            ) { Text("CLOSE") }
+            ) { Text(stringResource(R.string.close)) }
         }
     )
 }

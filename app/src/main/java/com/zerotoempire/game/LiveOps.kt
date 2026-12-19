@@ -19,18 +19,3 @@ object LiveOps {
         else -> null
     }
 }
-
-data class DailyQuest(
-    val id: String,
-    val label: String,
-    val target: Int,
-    val rewardGems: Int
-)
-
-object DailyQuests {
-    val quests = listOf(
-        DailyQuest("tap_daily", "Make 100 power taps", 100, 5),
-        DailyQuest("buy_daily", "Buy 30 business levels", 30, 7),
-        DailyQuest("boost_daily", "Activate a profit boost", 1, 8)
-    )
-}
