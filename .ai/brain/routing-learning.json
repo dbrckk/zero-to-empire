@@ -21,30 +21,6 @@
       ],
       "tests": [],
       "useful": [
-        "tools/sprites/verify_local_character_bundle.py"
-      ]
-    },
-    {
-      "rejected": [],
-      "task": "Finish canonical 235/235 strict DONE with genuine semantic character animation, runtime integration and green Android CI",
-      "terms": [
-        "235/235",
-        "android",
-        "animation",
-        "canonical",
-        "character",
-        "ci",
-        "done",
-        "finish",
-        "genuine",
-        "green",
-        "integration",
-        "runtime",
-        "semantic",
-        "strict"
-      ],
-      "tests": [],
-      "useful": [
         "tools/sprites/render_chatgpt_originals.py"
       ]
     },
@@ -1861,6 +1837,40 @@
       "useful": [
         "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt"
       ]
+    },
+    {
+      "rejected": [],
+      "task": "Expose ascension on the playable Empire screen, surface the offline reward modal and keep optional rewarded ads after Remove Ads; preserve existing Android CI smoke checks",
+      "terms": [
+        "ads",
+        "after",
+        "android",
+        "ascension",
+        "checks",
+        "ci",
+        "empire",
+        "existing",
+        "expose",
+        "keep",
+        "modal",
+        "offline",
+        "optional",
+        "playable",
+        "preserve",
+        "remove",
+        "reward",
+        "rewarded",
+        "screen",
+        "smoke",
+        "surface"
+      ],
+      "tests": [],
+      "useful": [
+        "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+        "app/src/main/java/com/zerotoempire/game/IdentityUi.kt",
+        "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+        "app/src/main/java/com/zerotoempire/game/RewardedController.kt"
+      ]
     }
   ],
   "generated_by": "dbrckk/repo-brain-learning-v1",
@@ -2097,6 +2107,12 @@
       "tools/sprites/kaggle_building_family_factory_v17.py": 8,
       "tools/sprites/kaggle_character_sheet_factory_v1.py": 4
     },
+    "ads": {
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4
+    },
     "advance": {
       "kaggle/github_mass_factory.py": 16,
       "tools/sprites/action_contact.py": 8,
@@ -2136,9 +2152,12 @@
     },
     "after": {
       "app/src/debug/java/com/zerotoempire/game/CharacterReviewActivity.kt": 12,
-      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 24,
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 28,
       "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt": 8,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
       "app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt": 8,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4,
       "kaggle/github_mass_factory.py": 8,
       "tools/sprites/archive_character_candidates.py": 8,
       "tools/sprites/asset_queue_utils.py": 16,
@@ -2191,12 +2210,15 @@
     "android": {
       "app/build.gradle.kts": 4,
       "app/src/debug/java/com/zerotoempire/game/CharacterReviewActivity.kt": 40,
-      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 32,
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 36,
       "app/src/main/java/com/zerotoempire/game/CanonicalCharacterRaster.kt": 4,
       "app/src/main/java/com/zerotoempire/game/CharacterReviewGallery.kt": 4,
       "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt": 8,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
       "app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt": 24,
       "app/src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4,
       "app/src/test/java/com/zerotoempire/game/AmbientCharacterMotionTest.kt": 4,
       "app/src/test/java/com/zerotoempire/game/CanonicalCharacterRasterTest.kt": 4,
       "kaggle/github_mass_factory.py": 40,
@@ -2223,9 +2245,6 @@
       "tools/sprites/build_original_offline_review.py": 8,
       "tools/sprites/build_tech_review_board.py": 16,
       "tools/sprites/character_acceptance_policy.py": 4,
-      "tools/sprites/character_anchor_pair_salvage.py": 4,
-      "tools/sprites/character_approved_idle_fallback.py": 4,
-      "tools/sprites/character_cargo_identity_lock.py": 4,
       "tools/sprites/character_ground_shadow_cleanup.py": 12,
       "tools/sprites/character_head_identity_lock.py": 8,
       "tools/sprites/character_review_matrix.py": 8,
@@ -2365,6 +2384,12 @@
       "tools/sprites/promote_ter07_v3.py": 4,
       "tools/sprites/reconcile_strict_approvals.py": 4,
       "tools/sprites/ter07_energy_conduit_candidate.py": 8
+    },
+    "ascension": {
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4
     },
     "asset": {
       "tools/sprites/asset_queue_utils.py": 4,
@@ -2631,8 +2656,11 @@
       "tools/sprites/asset_queue_utils.py": 4
     },
     "checks": {
-      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 8,
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 12,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
       "app/src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4,
       "tools/android/parse_emulator_performance.py": 4
     },
     "chr-eng-repair": {
@@ -2645,7 +2673,11 @@
     "ci": {
       "app/build.gradle.kts": 4,
       "app/src/debug/java/com/zerotoempire/game/CharacterReviewActivity.kt": 32,
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
       "app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt": 12,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4,
       "app/src/test/java/com/zerotoempire/game/AmbientCharacterMotionTest.kt": 4,
       "kaggle/github_mass_factory.py": 28,
       "tools/android/audit_character_runtime.py": 8,
@@ -2924,6 +2956,12 @@
       "tools/sprites/kaggle_building_family_factory_v16.py": 4,
       "tools/sprites/kaggle_building_family_factory_v17.py": 4
     },
+    "empire": {
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4
+    },
     "emulator": {
       "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 8,
       "app/src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt": 4,
@@ -3005,9 +3043,19 @@
     "exhausted": {
       "tools/sprites/asset_wave_orchestrator.py": 4
     },
+    "existing": {
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4
+    },
     "expose": {
       "app/src/debug/java/com/zerotoempire/game/CharacterReviewActivity.kt": 4,
-      "app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt": 4
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4
     },
     "fallback": {
       "tools/sprites/asset_queue_utils.py": 4,
@@ -3439,6 +3487,12 @@
       "tools/sprites/kaggle_character_sheet_factory_v1.py": 12,
       "tools/sprites/pollinations_character_sheet_factory.py": 4
     },
+    "keep": {
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4
+    },
     "kick": {
       "tools/sprites/asset_queue_utils.py": 12,
       "tools/sprites/asset_wave_orchestrator.py": 4,
@@ -3496,6 +3550,12 @@
     },
     "missing": {
       "tools/sprites/test_local_character_action_fx.py": 4
+    },
+    "modal": {
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4
     },
     "model": {
       "tools/sprites/kaggle_building_family_factory_v16.py": 4,
@@ -3586,6 +3646,12 @@
       "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 8,
       "app/src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt": 4,
       "tools/android/parse_emulator_performance.py": 4
+    },
+    "offline": {
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4
     },
     "only": {
       "app/src/debug/java/com/zerotoempire/game/CharacterReviewActivity.kt": 12,
@@ -3694,6 +3760,12 @@
       "kaggle/github_mass_factory.py": 4,
       "tools/sprites/kaggle_character_sheet_factory_v1.py": 4
     },
+    "optional": {
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4
+    },
     "original": {
       "tools/sprites/build_original_offline_review.py": 4
     },
@@ -3729,6 +3801,12 @@
       "tools/sprites/local_character_contact_gait.py": 4,
       "tools/sprites/render_chatgpt_originals.py": 4
     },
+    "playable": {
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4
+    },
     "pollinations": {
       "tools/sprites/asset_queue_utils.py": 8,
       "tools/sprites/asset_wave_orchestrator.py": 4,
@@ -3750,6 +3828,10 @@
       "tools/sprites/asset_queue_utils.py": 4
     },
     "preserve": {
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4,
       "tools/sprites/asset_queue_utils.py": 4,
       "tools/sprites/kaggle_building_family_factory_v17.py": 4,
       "tools/sprites/render_chatgpt_originals.py": 4
@@ -4108,6 +4190,12 @@
     "remaining": {
       "tools/sprites/build_original_offline_review.py": 4
     },
+    "remove": {
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4
+    },
     "renders": {
       "tools/sprites/render_chatgpt_originals.py": 4
     },
@@ -4248,6 +4336,18 @@
       "tools/sprites/promote_ter07_v3.py": 4,
       "tools/sprites/reconcile_strict_approvals.py": 4
     },
+    "reward": {
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4
+    },
+    "rewarded": {
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4
+    },
     "rig": {
       "tools/sprites/test_local_character_action_fx.py": 4
     },
@@ -4337,6 +4437,12 @@
     "scale-ladder": {
       "tools/sprites/kaggle_building_family_factory_v16.py": 4,
       "tools/sprites/kaggle_building_family_factory_v17.py": 4
+    },
+    "screen": {
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4
     },
     "self-healing": {
       "tools/sprites/asset_wave_orchestrator.py": 4
@@ -4430,8 +4536,11 @@
       "tools/sprites/kaggle_character_sheet_factory_v1.py": 4
     },
     "smoke": {
-      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 8,
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 12,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
       "app/src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4,
       "tools/android/parse_emulator_performance.py": 4
     },
     "socket": {
@@ -4641,6 +4750,12 @@
       "tools/sprites/tests/test_character_role_contact_sheet.py": 8,
       "tools/sprites/verify_character_action_candidates.py": 4,
       "tools/sprites/verify_character_idle_candidates.py": 4
+    },
+    "surface": {
+      "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt": 4,
+      "app/src/main/java/com/zerotoempire/game/RewardedController.kt": 4
     },
     "targeted": {
       "tools/sprites/asset_queue_utils.py": 4,

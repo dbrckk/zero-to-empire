@@ -1,18 +1,20 @@
 # Change impact
 
-Base: b18b9fcd583a89d7cee07fc7b60962f96ef1d579
-Head: db99cbd7183aa54e070dcd815cec330ddaa2e0f8
+Base: 290b1ce51fdcd174caa248dc101e83b99c8988a1
+Head: 48dfee03f74beb593288ccc2592292acc351178c
 
 ## Changed files
-- A .github/workflows/play-internal-draft.yml
-- M .github/workflows/production-release.yml
-- A marketing/PLAY_INTERNAL_DRAFT_AUTOMATION.md
-- A tools/marketing/play_internal_draft.py
-- A tools/marketing/test_play_internal_draft.py
+- M .gitignore
+- M README.md
+- M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
+- M app/src/main/java/com/zerotoempire/game/IdentityUi.kt
+- M app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt
+- M app/src/main/java/com/zerotoempire/game/RewardedController.kt
+- M tools/android/emulator_functional_smoke.sh
 
 ## Affected areas
-- .github
-- marketing
+- (root)
+- app
 - tools
 
 ## Related test candidates

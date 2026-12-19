@@ -1085,6 +1085,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.lazy.rememberLazyListState
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -1118,8 +1121,38 @@ private val CORE_ERA_SPRITES = intArrayOf(
 internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMode: BuyMode) {
     val visible = remember(state.businesses, state.lifetimeCash) { ContentUnlocks.visibleBusinesses(state) }
     val era = EmpireEras.current(state.lifetimeCash)
-    LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val ascensionReady = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { AscendantCompactHud(state) }
+        if (ascensionReady) {
+            // The only production path to ascension used to live in an unused
+            // private tab. Surface it at the top and scroll to the real card.
+            item {
+                Surface(
+                    color = EmpireColors.Gold.copy(alpha = .12f),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)
+                        .border(1.dp, EmpireColors.Gold.copy(alpha = .45f), RoundedCornerShape(14.dp))
+                        .clickable(role = Role.Button) {
+                            val target = (listState.layoutInfo.totalItemsCount - 2).coerceAtLeast(0)
+                            scope.launch { listState.animateScrollToItem(target) }
+                        },
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("ASCENSION READY", color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                            Text("Reset this run for permanent Legacy power", color = EmpireColors.TextSecondary, fontSize = 10.sp)
+                        }
+                        Text("VIEW →", color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    }
+                }
+            }
+        }
         // Make the economy playable without hunting through a long district list.
         // Quotes and purchases use the same ViewModel path as every business lot.
         item {
@@ -1184,6 +1217,8 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
         item { PurchaseModeRailWorld(vm, buyMode) }
         item { Text("DISTRICT NETWORK", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp) }
         visible.drop(4).forEach { business -> item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) } }
+        item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
+        item { Box(Modifier.padding(horizontal = 14.dp)) { PremiumAscensionCard(vm, state) } }
         item { Spacer(Modifier.height(22.dp)) }
     }
 }
@@ -7491,6 +7526,7 @@ fun EmpireRoot(vm: GameViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
     val celebration by vm.celebration.collectAsStateWithLifecycle()
+    val offlineReward by vm.offlineReward.collectAsStateWithLifecycle()
     val eraIndex = EmpireEras.current(state.lifetimeCash).index
     var previousEra by remember { mutableIntStateOf(eraIndex) }
     var eraTransitionVisible by remember { mutableStateOf(false) }
@@ -7524,6 +7560,67 @@ fun EmpireRoot(vm: GameViewModel = viewModel()) {
             )
         }
         EraTransitionOverlay(eraIndex = eraIndex, visible = eraTransitionVisible, modifier = Modifier.fillMaxSize())
+        // The offline reward was calculated and credited by GameViewModel but
+        // never surfaced, so the strongest idle return moment stayed silent.
+        if (meta.onboardingCompleted) {
+            offlineReward?.let { reward ->
+                OfflineReturnDialog(
+                    reward = reward,
+                    onCollect = vm::dismissOfflineReward,
+                    onDouble = vm::requestDoubleOfflineAd
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OfflineReturnDialog(reward: OfflineReward, onCollect: () -> Unit, onDouble: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = {},
+        containerColor = EmpireColors.SurfaceHigh,
+        title = {
+            Column {
+                Text("WELCOME BACK", color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text("Your empire kept working", color = EmpireColors.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Black)
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("+${moneyV2(reward.cash)}", color = EmpireColors.GoldBright, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                Text(
+                    "${formatOfflineDuration(reward.paidSeconds)} of automated production collected (away for ${formatOfflineDuration(reward.elapsedSeconds)}).",
+                    color = EmpireColors.TextSecondary,
+                    fontSize = 12.sp
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onCollect,
+                modifier = Modifier.heightIn(min = 48.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = EmpireColors.Gold, contentColor = EmpireColors.Void)
+            ) {
+                Text("COLLECT PROFITS", fontWeight = FontWeight.Black)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDouble, enabled = reward.eligible, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("WATCH AD ×2", fontWeight = FontWeight.Black)
+            }
+        }
+    )
+}
+
+private fun formatOfflineDuration(seconds: Long): String {
+    val safe = seconds.coerceAtLeast(0L)
+    val hours = safe / 3600L
+    val minutes = (safe % 3600L) / 60L
+    return when {
+        hours > 0L -> "${hours}h ${minutes.toString().padStart(2, '0')}m"
+        minutes > 0L -> "${minutes}m"
+        else -> "${safe}s"
     }
 }
 
@@ -10196,7 +10293,7 @@ private fun PremiumEmpireTab(vm: GameViewModel, state: GameState, buyMode: BuyMo
 }
 
 @Composable private fun PremiumLockedAsset(state:GameState,next:Business){val threshold=ContentUnlocks.thresholdForBusiness(next.id);val progress=ContentUnlocks.progressToNextUnlock(state);Surface(color=EmpireColors.Surface.copy(alpha=.58f),shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text("NEXT ASSET CLASSIFIED",color=EmpireColors.Violet,fontSize=10.sp,fontWeight=FontWeight.Black,letterSpacing=1.5.sp);Spacer(Modifier.height(4.dp));Text("Unlock at ${moneyV2(threshold)} lifetime capital",color=EmpireColors.TextPrimary,fontSize=13.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(9.dp));LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth().height(5.dp),color=EmpireColors.Violet,trackColor=EmpireColors.SurfaceHigh)}}}
-@Composable private fun PremiumAscensionCard(vm:GameViewModel,state:GameState){
+@Composable internal fun PremiumAscensionCard(vm:GameViewModel,state:GameState){
     val targetPoints=Progression.prestigeReward(state.lifetimeCash)
     val gain=(targetPoints-state.prestigePoints).coerceAtLeast(0)
     var confirmAscension by remember { mutableStateOf(false) }
@@ -12149,7 +12246,6 @@ import android.app.Activity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /** Bridges provider-neutral gameplay reward requests to the AdMob gateway. */
 @Composable
@@ -12158,18 +12254,19 @@ fun RewardedController(
     adsAllowed: Boolean,
     vm: GameViewModel
 ) {
-    val meta = vm.meta.collectAsStateWithLifecycle().value
     val gateway = remember(activity) { AdMobRewardedGateway(activity.applicationContext) }
 
-    LaunchedEffect(adsAllowed, meta.adsRemoved) {
-        val enabled = adsAllowed && !meta.adsRemoved
+    LaunchedEffect(adsAllowed) {
+        // Remove Ads only removes non-rewarded advertising. Optional rewarded
+        // videos remain available, matching the Store description.
+        val enabled = adsAllowed
         gateway.setEnabled(enabled)
         if (enabled) gateway.preload()
     }
 
-    LaunchedEffect(activity, gateway, vm, adsAllowed, meta.adsRemoved) {
+    LaunchedEffect(activity, gateway, vm, adsAllowed) {
         vm.rewardedRequests.collect { placement ->
-            if (!adsAllowed || meta.adsRemoved) {
+            if (!adsAllowed) {
                 vm.onRewardedUnavailable(placement)
                 return@collect
             }

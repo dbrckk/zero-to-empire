@@ -13810,6 +13810,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.lazy.rememberLazyListState
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -13843,8 +13846,38 @@ private val CORE_ERA_SPRITES = intArrayOf(
 internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMode: BuyMode) {
     val visible = remember(state.businesses, state.lifetimeCash) { ContentUnlocks.visibleBusinesses(state) }
     val era = EmpireEras.current(state.lifetimeCash)
-    LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val ascensionReady = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { AscendantCompactHud(state) }
+        if (ascensionReady) {
+            // The only production path to ascension used to live in an unused
+            // private tab. Surface it at the top and scroll to the real card.
+            item {
+                Surface(
+                    color = EmpireColors.Gold.copy(alpha = .12f),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)
+                        .border(1.dp, EmpireColors.Gold.copy(alpha = .45f), RoundedCornerShape(14.dp))
+                        .clickable(role = Role.Button) {
+                            val target = (listState.layoutInfo.totalItemsCount - 2).coerceAtLeast(0)
+                            scope.launch { listState.animateScrollToItem(target) }
+                        },
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("ASCENSION READY", color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                            Text("Reset this run for permanent Legacy power", color = EmpireColors.TextSecondary, fontSize = 10.sp)
+                        }
+                        Text("VIEW →", color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    }
+                }
+            }
+        }
         // Make the economy playable without hunting through a long district list.
         // Quotes and purchases use the same ViewModel path as every business lot.
         item {
@@ -13909,6 +13942,8 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
         item { PurchaseModeRailWorld(vm, buyMode) }
         item { Text("DISTRICT NETWORK", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp) }
         visible.drop(4).forEach { business -> item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) } }
+        item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
+        item { Box(Modifier.padding(horizontal = 14.dp)) { PremiumAscensionCard(vm, state) } }
         item { Spacer(Modifier.height(22.dp)) }
     }
 }
@@ -20216,6 +20251,7 @@ fun EmpireRoot(vm: GameViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
     val celebration by vm.celebration.collectAsStateWithLifecycle()
+    val offlineReward by vm.offlineReward.collectAsStateWithLifecycle()
     val eraIndex = EmpireEras.current(state.lifetimeCash).index
     var previousEra by remember { mutableIntStateOf(eraIndex) }
     var eraTransitionVisible by remember { mutableStateOf(false) }
@@ -20249,6 +20285,67 @@ fun EmpireRoot(vm: GameViewModel = viewModel()) {
             )
         }
         EraTransitionOverlay(eraIndex = eraIndex, visible = eraTransitionVisible, modifier = Modifier.fillMaxSize())
+        // The offline reward was calculated and credited by GameViewModel but
+        // never surfaced, so the strongest idle return moment stayed silent.
+        if (meta.onboardingCompleted) {
+            offlineReward?.let { reward ->
+                OfflineReturnDialog(
+                    reward = reward,
+                    onCollect = vm::dismissOfflineReward,
+                    onDouble = vm::requestDoubleOfflineAd
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OfflineReturnDialog(reward: OfflineReward, onCollect: () -> Unit, onDouble: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = {},
+        containerColor = EmpireColors.SurfaceHigh,
+        title = {
+            Column {
+                Text("WELCOME BACK", color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text("Your empire kept working", color = EmpireColors.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Black)
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("+${moneyV2(reward.cash)}", color = EmpireColors.GoldBright, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                Text(
+                    "${formatOfflineDuration(reward.paidSeconds)} of automated production collected (away for ${formatOfflineDuration(reward.elapsedSeconds)}).",
+                    color = EmpireColors.TextSecondary,
+                    fontSize = 12.sp
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onCollect,
+                modifier = Modifier.heightIn(min = 48.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = EmpireColors.Gold, contentColor = EmpireColors.Void)
+            ) {
+                Text("COLLECT PROFITS", fontWeight = FontWeight.Black)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDouble, enabled = reward.eligible, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("WATCH AD ×2", fontWeight = FontWeight.Black)
+            }
+        }
+    )
+}
+
+private fun formatOfflineDuration(seconds: Long): String {
+    val safe = seconds.coerceAtLeast(0L)
+    val hours = safe / 3600L
+    val minutes = (safe % 3600L) / 60L
+    return when {
+        hours > 0L -> "${hours}h ${minutes.toString().padStart(2, '0')}m"
+        minutes > 0L -> "${minutes}m"
+        else -> "${safe}s"
     }
 }
 
@@ -22921,7 +23018,7 @@ private fun PremiumEmpireTab(vm: GameViewModel, state: GameState, buyMode: BuyMo
 }
 
 @Composable private fun PremiumLockedAsset(state:GameState,next:Business){val threshold=ContentUnlocks.thresholdForBusiness(next.id);val progress=ContentUnlocks.progressToNextUnlock(state);Surface(color=EmpireColors.Surface.copy(alpha=.58f),shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text("NEXT ASSET CLASSIFIED",color=EmpireColors.Violet,fontSize=10.sp,fontWeight=FontWeight.Black,letterSpacing=1.5.sp);Spacer(Modifier.height(4.dp));Text("Unlock at ${moneyV2(threshold)} lifetime capital",color=EmpireColors.TextPrimary,fontSize=13.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(9.dp));LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth().height(5.dp),color=EmpireColors.Violet,trackColor=EmpireColors.SurfaceHigh)}}}
-@Composable private fun PremiumAscensionCard(vm:GameViewModel,state:GameState){
+@Composable internal fun PremiumAscensionCard(vm:GameViewModel,state:GameState){
     val targetPoints=Progression.prestigeReward(state.lifetimeCash)
     val gain=(targetPoints-state.prestigePoints).coerceAtLeast(0)
     var confirmAscension by remember { mutableStateOf(false) }
@@ -24874,7 +24971,6 @@ import android.app.Activity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /** Bridges provider-neutral gameplay reward requests to the AdMob gateway. */
 @Composable
@@ -24883,18 +24979,19 @@ fun RewardedController(
     adsAllowed: Boolean,
     vm: GameViewModel
 ) {
-    val meta = vm.meta.collectAsStateWithLifecycle().value
     val gateway = remember(activity) { AdMobRewardedGateway(activity.applicationContext) }
 
-    LaunchedEffect(adsAllowed, meta.adsRemoved) {
-        val enabled = adsAllowed && !meta.adsRemoved
+    LaunchedEffect(adsAllowed) {
+        // Remove Ads only removes non-rewarded advertising. Optional rewarded
+        // videos remain available, matching the Store description.
+        val enabled = adsAllowed
         gateway.setEnabled(enabled)
         if (enabled) gateway.preload()
     }
 
-    LaunchedEffect(activity, gateway, vm, adsAllowed, meta.adsRemoved) {
+    LaunchedEffect(activity, gateway, vm, adsAllowed) {
         vm.rewardedRequests.collect { placement ->
-            if (!adsAllowed || meta.adsRemoved) {
+            if (!adsAllowed) {
                 vm.onRewardedUnavailable(placement)
                 return@collect
             }
@@ -29899,6 +29996,25 @@ check_alive() {
   adb shell pidof "$PKG" | tr -d '\r\n' | grep -Eq '^[0-9]+' || fail "process-not-alive"
 }
 
+# The offline return dialog is intentional and blocks the tab bar. Dismiss it
+# by its real CTA when a short unplanned background gap produced a reward.
+dismiss_offline_dialog_if_present() {
+  local name="$1"
+  dump_ui "$name"
+  if python3 - "$EVIDENCE/$name.xml" <<'PY_PROBE'
+import sys,xml.etree.ElementTree as ET
+for node in ET.parse(sys.argv[1]).getroot().iter('node'):
+    label=(node.attrib.get('text','')+' '+node.attrib.get('content-desc','')).lower()
+    if "welcome back" in label and node.attrib.get('bounds','') not in ('','[0,0][0,0]'):
+        raise SystemExit(0)
+raise SystemExit(1)
+PY_PROBE
+  then
+    click_node "COLLECT PROFITS" "$name-collect"
+    sleep 1
+  fi
+}
+
 dismiss_launcher_anr_if_present() {
   local attempt probe coords x y
   for attempt in 1 2 3 4 5 6; do
@@ -30024,6 +30140,7 @@ adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/debug-seed-restart.txt"
 sleep 3
 check_alive
+dismiss_offline_dialog_if_present "debug-seed-offline-check"
 dump_ui "after-debug-seed"
 SEEDED_CAPITAL=$(python3 "$SCRIPT_DIR/ui_economy_probe.py" capital "$EVIDENCE/after-debug-seed.xml") || fail "capital-probe-failed:after-debug-seed"
 if ! python3 - "$SEEDED_CAPITAL" <<'PY'
@@ -30074,6 +30191,10 @@ check_alive
 # require a visible economy delta. This validates that the offline interval was
 # actually applied instead of merely restoring the same persisted snapshot.
 dump_ui "after-offline-empire"
+# The return dialog is the intended visible surface for the credited reward;
+# assert its copy and reward CTA, then collect it through the real button.
+assert_ui_contains "WELCOME BACK" "offline-welcome-dialog"
+assert_ui_contains "COLLECT PROFITS" "offline-collect-cta"
 python3 - "$EVIDENCE/before-offline.xml" "$EVIDENCE/after-offline-empire.xml" <<'PY'
 import sys,xml.etree.ElementTree as ET
 def visible(path):
@@ -30090,6 +30211,8 @@ if before == after:
     raise SystemExit(2)
 print("OFFLINE_ECONOMY_PASS=1")
 PY
+click_node "COLLECT PROFITS" "offline-collect"
+sleep 1
 click_node "MANAGERS" "offline-manager-tab"
 assert_ui_contains "HIRED" "offline-manager-still-hired"
 click_node "EMPIRE" "offline-return-empire"
@@ -30108,6 +30231,7 @@ sleep 2
 adb shell am start -W -n "$ACT" > "$EVIDENCE/relaunch.txt"
 sleep 3
 check_alive
+dismiss_offline_dialog_if_present "relaunch-offline-check"
 assert_ui_contains "EMPIRE" "after-relaunch"
 
 adb shell am force-stop "$PKG"
@@ -30115,6 +30239,7 @@ sleep 1
 adb shell am start -W -n "$ACT" > "$EVIDENCE/restart.txt"
 sleep 3
 check_alive
+dismiss_offline_dialog_if_present "restart-offline-check"
 assert_ui_contains "EMPIRE" "after-force-stop-restart"
 assert_ui_contains "LV 1" "after-force-stop-restart-level"
 # Manager ownership is durable state too; verify it survives a hard process restart,
@@ -30132,6 +30257,7 @@ adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/cycle2-restart.txt"
 sleep 3
 check_alive
+dismiss_offline_dialog_if_present "cycle2-offline-check"
 assert_ui_contains "LV 1" "cycle2-level"
 click_node "MANAGERS" "cycle2-manager-tab"
 assert_ui_contains "HIRED" "cycle2-manager"
@@ -30151,6 +30277,7 @@ sleep 1
 adb shell am start -W -n "$ACT" > "$EVIDENCE/autosave-restart.txt"
 sleep 3
 check_alive
+dismiss_offline_dialog_if_present "autosave-offline-check"
 assert_ui_contains "LV 1" "autosave-restart-level"
 click_node "MANAGERS" "autosave-restart-manager-tab"
 assert_ui_contains "HIRED" "autosave-restart-manager"
@@ -43379,6 +43506,13 @@ The player starts with a tiny street stand and compounds their way through incre
 - Ad provider abstraction
 - Offline earnings with capped, validated elapsed time
 - Deterministic economy formulas
+
+## Core-loop fixes — 19 December 2026
+
+- **Ascension is reachable from the main Empire screen**: the previously unused private ascension card is rendered at the end of the world feed with the Legacy advisor ribbon, and a top `ASCENSION READY` banner scrolls straight to it when `LateGame.recommendedPrestige` is true.
+- **Offline return dialog**: credited idle income is now surfaced in a modal (`WELCOME BACK`, amount, paid vs away time) with `COLLECT PROFITS` and an optional `WATCH AD ×2` action.
+- **Remove Ads no longer disables optional rewarded videos** (the Store copy already promised this): rewarded placements remain available while interstitials stay disabled.
+- Emulator smoke now asserts and dismisses the offline dialog; `testDebugUnitTest` and `lintDebug` pass locally.
 
 ## Release candidate status — 19 October 2026
 

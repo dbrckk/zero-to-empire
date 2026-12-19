@@ -33,16 +33,23 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-10-20T19:42:26Z
+Generated: 2026-12-19T02:35:31Z
 
 ### Git
 - Branch: `main`
-- Head: `db99cbd7183a`
-- Commit date: 2026-10-20T15:42:07-04:00
-- Commit: feat(play): verified signed AAB handoff to explicit internal draft (#246)
+- Head: `48dfee03f74b`
+- Commit date: 2026-12-19T02:35:14Z
+- Commit: feat(play): surface ascension, offline return dialog and rewarded ads after Remove Ads
 - Tracked files: 1856
 
 ### Recently changed files
+- `.gitignore`
+- `README.md`
+- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
+- `app/src/main/java/com/zerotoempire/game/IdentityUi.kt`
+- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
+- `app/src/main/java/com/zerotoempire/game/RewardedController.kt`
+- `tools/android/emulator_functional_smoke.sh`
 - `.github/workflows/play-internal-draft.yml`
 - `.github/workflows/production-release.yml`
 - `marketing/PLAY_INTERNAL_DRAFT_AUTOMATION.md`
@@ -50,8 +57,6 @@ Generated: 2026-10-20T19:42:26Z
 - `tools/marketing/test_play_internal_draft.py`
 - `tools/marketing/test_validate_production_credentials.py`
 - `tools/marketing/validate_production_credentials.py`
-- `.github/workflows/play-console-media-pack.yml`
-- `tools/marketing/pack_play_console_submission.py`
 
 ### Project signals
 - `build.gradle.kts`

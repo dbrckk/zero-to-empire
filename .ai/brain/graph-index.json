@@ -551,6 +551,29 @@
     },
     {
       "dependencies": [
+        "app/src/main/java/com/zerotoempire/game/EconomyMath.kt",
+        "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
+        "app/src/main/java/com/zerotoempire/game/LiveOps.kt"
+      ],
+      "dependents": [
+        "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "app/src/main/java/com/zerotoempire/game/IdentityUi.kt",
+        "app/src/test/java/com/zerotoempire/game/EconomyInvariantTest.kt",
+        "app/src/test/java/com/zerotoempire/game/EconomyTest.kt",
+        "app/src/test/java/com/zerotoempire/game/LongCampaignInvariantTest.kt",
+        "app/src/test/java/com/zerotoempire/game/OfflineAutomationTest.kt",
+        "app/src/test/java/com/zerotoempire/game/OfflineProgressBoundaryTest.kt",
+        "app/src/test/java/com/zerotoempire/game/OfflineProgressLifecycleTest.kt",
+        "app/src/test/java/com/zerotoempire/game/OfflineTemporalTest.kt",
+        "app/src/test/java/com/zerotoempire/game/PlayableFlowTest.kt",
+        "app/src/test/java/com/zerotoempire/game/ProgressionCycleTest.kt"
+      ],
+      "in_degree": 11,
+      "out_degree": 3,
+      "path": "app/src/main/java/com/zerotoempire/game/OfflineProgress.kt"
+    },
+    {
+      "dependencies": [
         "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
         "app/src/main/java/com/zerotoempire/game/MotionQuality.kt"
       ],
@@ -572,28 +595,6 @@
       "path": "app/src/main/java/com/zerotoempire/game/EmpireArt.kt"
     },
     {
-      "dependencies": [
-        "app/src/main/java/com/zerotoempire/game/EconomyMath.kt",
-        "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
-        "app/src/main/java/com/zerotoempire/game/LiveOps.kt"
-      ],
-      "dependents": [
-        "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-        "app/src/test/java/com/zerotoempire/game/EconomyInvariantTest.kt",
-        "app/src/test/java/com/zerotoempire/game/EconomyTest.kt",
-        "app/src/test/java/com/zerotoempire/game/LongCampaignInvariantTest.kt",
-        "app/src/test/java/com/zerotoempire/game/OfflineAutomationTest.kt",
-        "app/src/test/java/com/zerotoempire/game/OfflineProgressBoundaryTest.kt",
-        "app/src/test/java/com/zerotoempire/game/OfflineProgressLifecycleTest.kt",
-        "app/src/test/java/com/zerotoempire/game/OfflineTemporalTest.kt",
-        "app/src/test/java/com/zerotoempire/game/PlayableFlowTest.kt",
-        "app/src/test/java/com/zerotoempire/game/ProgressionCycleTest.kt"
-      ],
-      "in_degree": 10,
-      "out_degree": 3,
-      "path": "app/src/main/java/com/zerotoempire/game/OfflineProgress.kt"
-    },
-    {
       "dependencies": [],
       "dependents": [
         "tools/sprites/audit_character_candidates.py",
@@ -612,6 +613,25 @@
       "in_degree": 12,
       "out_degree": 0,
       "path": "tools/sprites/character_semantic_gate.py"
+    },
+    {
+      "dependencies": [
+        "app/src/main/java/com/zerotoempire/game/BulkPurchase.kt",
+        "app/src/main/java/com/zerotoempire/game/CanonicalCharacterRaster.kt",
+        "app/src/main/java/com/zerotoempire/game/ContentUnlocks.kt",
+        "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
+        "app/src/main/java/com/zerotoempire/game/GameFeel.kt",
+        "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
+        "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
+        "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
+        "app/src/main/java/com/zerotoempire/game/LateGame.kt",
+        "app/src/main/java/com/zerotoempire/game/MotionQuality.kt"
+      ],
+      "dependents": [],
+      "in_degree": 0,
+      "out_degree": 11,
+      "path": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt"
     },
     {
       "dependencies": [
@@ -672,21 +692,21 @@
     },
     {
       "dependencies": [
-        "app/src/main/java/com/zerotoempire/game/BulkPurchase.kt",
-        "app/src/main/java/com/zerotoempire/game/CanonicalCharacterRaster.kt",
-        "app/src/main/java/com/zerotoempire/game/ContentUnlocks.kt",
-        "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
         "app/src/main/java/com/zerotoempire/game/GameFeel.kt",
-        "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
         "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
         "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "app/src/main/java/com/zerotoempire/game/GrowthTelemetry.kt",
         "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
-        "app/src/main/java/com/zerotoempire/game/MotionQuality.kt"
+        "app/src/main/java/com/zerotoempire/game/Managers.kt",
+        "app/src/main/java/com/zerotoempire/game/MetaSpriteArt.kt",
+        "app/src/main/java/com/zerotoempire/game/OfflineProgress.kt",
+        "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+        "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt"
       ],
       "dependents": [],
       "in_degree": 0,
       "out_degree": 10,
-      "path": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt"
+      "path": "app/src/main/java/com/zerotoempire/game/IdentityUi.kt"
     },
     {
       "dependencies": [
@@ -743,23 +763,6 @@
     },
     {
       "dependencies": [
-        "app/src/main/java/com/zerotoempire/game/GameFeel.kt",
-        "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
-        "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-        "app/src/main/java/com/zerotoempire/game/GrowthTelemetry.kt",
-        "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
-        "app/src/main/java/com/zerotoempire/game/Managers.kt",
-        "app/src/main/java/com/zerotoempire/game/MetaSpriteArt.kt",
-        "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
-        "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt"
-      ],
-      "dependents": [],
-      "in_degree": 0,
-      "out_degree": 9,
-      "path": "app/src/main/java/com/zerotoempire/game/IdentityUi.kt"
-    },
-    {
-      "dependencies": [
         "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
         "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt"
       ],
@@ -789,6 +792,22 @@
       "in_degree": 5,
       "out_degree": 2,
       "path": "app/src/main/java/com/zerotoempire/game/ContentUnlocks.kt"
+    },
+    {
+      "dependencies": [
+        "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
+        "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt"
+      ],
+      "dependents": [
+        "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+        "app/src/main/java/com/zerotoempire/game/AscensionAdvisor.kt",
+        "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
+        "app/src/test/java/com/zerotoempire/game/LateGameTest.kt",
+        "app/src/test/java/com/zerotoempire/game/PrestigeResetTest.kt"
+      ],
+      "in_degree": 5,
+      "out_degree": 2,
+      "path": "app/src/main/java/com/zerotoempire/game/LateGame.kt"
     },
     {
       "dependencies": [
@@ -868,21 +887,6 @@
       "in_degree": 0,
       "out_degree": 7,
       "path": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt"
-    },
-    {
-      "dependencies": [
-        "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
-        "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt"
-      ],
-      "dependents": [
-        "app/src/main/java/com/zerotoempire/game/AscensionAdvisor.kt",
-        "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
-        "app/src/test/java/com/zerotoempire/game/LateGameTest.kt",
-        "app/src/test/java/com/zerotoempire/game/PrestigeResetTest.kt"
-      ],
-      "in_degree": 4,
-      "out_degree": 2,
-      "path": "app/src/main/java/com/zerotoempire/game/LateGame.kt"
     },
     {
       "dependencies": [
@@ -1318,7 +1322,7 @@
       "path": "app/src/main/java/com/zerotoempire/game/InterstitialPolicy.kt"
     }
   ],
-  "edge_count": 599,
+  "edge_count": 601,
   "generated_by": "dbrckk/repo-brain-v7-graph",
   "node_count": 265,
   "schema_version": 1

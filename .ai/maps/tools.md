@@ -879,6 +879,25 @@ check_alive() {
   adb shell pidof "$PKG" | tr -d '\r\n' | grep -Eq '^[0-9]+' || fail "process-not-alive"
 }
 
+# The offline return dialog is intentional and blocks the tab bar. Dismiss it
+# by its real CTA when a short unplanned background gap produced a reward.
+dismiss_offline_dialog_if_present() {
+  local name="$1"
+  dump_ui "$name"
+  if python3 - "$EVIDENCE/$name.xml" <<'PY_PROBE'
+import sys,xml.etree.ElementTree as ET
+for node in ET.parse(sys.argv[1]).getroot().iter('node'):
+    label=(node.attrib.get('text','')+' '+node.attrib.get('content-desc','')).lower()
+    if "welcome back" in label and node.attrib.get('bounds','') not in ('','[0,0][0,0]'):
+        raise SystemExit(0)
+raise SystemExit(1)
+PY_PROBE
+  then
+    click_node "COLLECT PROFITS" "$name-collect"
+    sleep 1
+  fi
+}
+
 dismiss_launcher_anr_if_present() {
   local attempt probe coords x y
   for attempt in 1 2 3 4 5 6; do
@@ -1004,6 +1023,7 @@ adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/debug-seed-restart.txt"
 sleep 3
 check_alive
+dismiss_offline_dialog_if_present "debug-seed-offline-check"
 dump_ui "after-debug-seed"
 SEEDED_CAPITAL=$(python3 "$SCRIPT_DIR/ui_economy_probe.py" capital "$EVIDENCE/after-debug-seed.xml") || fail "capital-probe-failed:after-debug-seed"
 if ! python3 - "$SEEDED_CAPITAL" <<'PY'
@@ -1054,6 +1074,10 @@ check_alive
 # require a visible economy delta. This validates that the offline interval was
 # actually applied instead of merely restoring the same persisted snapshot.
 dump_ui "after-offline-empire"
+# The return dialog is the intended visible surface for the credited reward;
+# assert its copy and reward CTA, then collect it through the real button.
+assert_ui_contains "WELCOME BACK" "offline-welcome-dialog"
+assert_ui_contains "COLLECT PROFITS" "offline-collect-cta"
 python3 - "$EVIDENCE/before-offline.xml" "$EVIDENCE/after-offline-empire.xml" <<'PY'
 import sys,xml.etree.ElementTree as ET
 def visible(path):
@@ -1070,6 +1094,8 @@ if before == after:
     raise SystemExit(2)
 print("OFFLINE_ECONOMY_PASS=1")
 PY
+click_node "COLLECT PROFITS" "offline-collect"
+sleep 1
 click_node "MANAGERS" "offline-manager-tab"
 assert_ui_contains "HIRED" "offline-manager-still-hired"
 click_node "EMPIRE" "offline-return-empire"
@@ -1088,6 +1114,7 @@ sleep 2
 adb shell am start -W -n "$ACT" > "$EVIDENCE/relaunch.txt"
 sleep 3
 check_alive
+dismiss_offline_dialog_if_present "relaunch-offline-check"
 assert_ui_contains "EMPIRE" "after-relaunch"
 
 adb shell am force-stop "$PKG"
@@ -1095,6 +1122,7 @@ sleep 1
 adb shell am start -W -n "$ACT" > "$EVIDENCE/restart.txt"
 sleep 3
 check_alive
+dismiss_offline_dialog_if_present "restart-offline-check"
 assert_ui_contains "EMPIRE" "after-force-stop-restart"
 assert_ui_contains "LV 1" "after-force-stop-restart-level"
 # Manager ownership is durable state too; verify it survives a hard process restart,
@@ -1112,6 +1140,7 @@ adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/cycle2-restart.txt"
 sleep 3
 check_alive
+dismiss_offline_dialog_if_present "cycle2-offline-check"
 assert_ui_contains "LV 1" "cycle2-level"
 click_node "MANAGERS" "cycle2-manager-tab"
 assert_ui_contains "HIRED" "cycle2-manager"
@@ -1131,6 +1160,7 @@ sleep 1
 adb shell am start -W -n "$ACT" > "$EVIDENCE/autosave-restart.txt"
 sleep 3
 check_alive
+dismiss_offline_dialog_if_present "autosave-offline-check"
 assert_ui_contains "LV 1" "autosave-restart-level"
 click_node "MANAGERS" "autosave-restart-manager-tab"
 assert_ui_contains "HIRED" "autosave-restart-manager"
