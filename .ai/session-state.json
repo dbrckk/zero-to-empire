@@ -3,7 +3,7 @@
   "updated_at": "2026-12-19",
   "task": "Ship the idle quality pass on main: settings/audio/haptics, English/French UI chrome, persistent empire era, milestones beyond 1000 with reward chests, save export/import + backup recovery, live event/boost HUD, single celebration, Goals Center/share/strip wiring, localized store prices, accessibility and dead-code cleanup",
   "branch": "main",
-  "last_observed_head": "48c90a64052a62085ae080a26230bd65c935bbc3",
+  "last_observed_head": "dc7f2996067e80e9d3021b5934ff8b3ac50610c4",
   "state": {
     "strict_done": 219,
     "target_total": 235,
@@ -341,7 +341,7 @@
       "verification": "local testDebugUnitTest/lintDebug/assembleDebug PASS; emulator smoke updated but not run locally"
     }
   },
-  "last_completed": "P0 core-loop surfaces (ascension entry, offline modal, rewarded-after-Remove-Ads) were already shipped on 48dfee03. Remaining improvement plan implemented: SettingsDialog (music/SFX/volume, haptics, EN/FR/Auto language, clipboard save export/import, stats, double-confirmed reset) backed by GameSettings; persistent era via GameState.allTimeCash + DataStore all_time_cash key and JSON backup recovery; milestone scaling beyond 1000 with RewardChest gems/boost; EmpirePulseBar weekend event + boost countdown; single celebration overlay (PremiumMilestoneCelebration/EraTransitionOverlay duplicates removed); PremiumGoalsCenter, PremiumProgressionStrip and ViralShareChip wired; Google Play localized price query; values/strings.xml + values-fr + localeConfig + in-app language switch; accessibility bumps and 48dp controls; haptics honours settings; dead files/stubs removed. Local verification: :app:testDebugUnitTest PASS, :app:lintDebug PASS, :app:assembleDebug PASS (98 MB debug APK). tools/android/emulator_functional_smoke.sh updated for ascension card and settings sheet, not executed locally (no emulator).",
+  "last_completed": "P0 core-loop surfaces (ascension entry, offline modal, rewarded-after-Remove-Ads) were already shipped on 48dfee03. Remaining improvement plan implemented: SettingsDialog (music/SFX/volume, haptics, EN/FR/Auto language, clipboard save export/import, stats, double-confirmed reset) backed by GameSettings; persistent era via GameState.allTimeCash + DataStore all_time_cash key and JSON backup recovery; milestone scaling beyond 1000 with RewardChest gems/boost; EmpirePulseBar weekend event + boost countdown; single celebration overlay (PremiumMilestoneCelebration/EraTransitionOverlay duplicates removed); PremiumGoalsCenter, PremiumProgressionStrip and ViralShareChip wired; Google Play localized price query; values/strings.xml + values-fr + localeConfig + in-app language switch; accessibility bumps and 48dp controls; haptics honours settings; dead files/stubs removed. Committed as dc7f2996. Local verification: :app:testDebugUnitTest PASS, :app:lintDebug PASS, :app:assembleDebug PASS (98 MB debug APK). tools/android/emulator_functional_smoke.sh updated for ascension card and settings sheet, not executed locally (no emulator).",
   "next_actions": [
     "Run hosted Android CI and Android Emulator Smoke on the new head (smoke now asserts ascension card and settings sheet).",
     "Extend French localization to content catalogs (business/manager/achievement/mission text) and store status alerts.",
