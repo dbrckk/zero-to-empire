@@ -328,13 +328,12 @@
     "gradle :app:testDebugUnitTest PASS",
     "gradle :app:lintDebug PASS"
    ],
-   "hosted_ci": "pending"
+   "hosted_ci": "Android CI 50432508366 SUCCESS; Android Emulator Smoke 50432508341 SUCCESS; Repository standards 50432510037 SUCCESS"
   }
  },
- "last_completed": "Core-loop UI/P0 fixes implemented locally: ascension card + advisor + ASCENSION READY jump banner in AscendantCityEmpireWorld; offline reward modal in IdentityUi; RewardedController no longer disabled by Remove Ads; emulator smoke asserts and dismisses the offline dialog. Local testDebugUnitTest and lintDebug pass; hosted Android CI/emulator smoke pending for this head.",
+ "last_completed": "Core-loop UI/P0 fixes implemented on 48dfee0: ascension card + advisor + ASCENSION READY jump banner in AscendantCityEmpireWorld; offline reward modal in IdentityUi; RewardedController no longer disabled by Remove Ads; emulator smoke asserts and dismisses the offline dialog. Hosted verification on 48dfee0: Android CI 50432508366 SUCCESS, Android Emulator Smoke 50432508341 SUCCESS (real UI flow incl. WELCOME BACK / COLLECT PROFITS), Repository standards 50432510037 SUCCESS; local testDebugUnitTest and lintDebug PASS.",
  "next_actions": [
-  "Push and verify hosted Android CI + Emulator Smoke on the new head; fix any smoke flow interaction with the offline dialog.",
-  "Run the API 35 emulator functional smoke to capture real evidence of the WELCOME BACK dialog and ascension card.",
-  "Resume visual-semantic review of the 16 pending CHR art actions (no automatic strict promotions)."
+  "Continue visual-semantic review of the 16 pending CHR art actions (no automatic strict promotions).",
+  "Keep the offline-dialog smoke helper in sync with any future dialog copy changes."
  ]
 }
