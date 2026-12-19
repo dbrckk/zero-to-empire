@@ -42,30 +42,36 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-19T02:35:31Z
+Generated: 2026-12-19T14:17:04Z
 
 ### Git
 - Branch: `main`
-- Head: `48dfee03f74b`
-- Commit date: 2026-12-19T02:35:14Z
-- Commit: feat(play): surface ascension, offline return dialog and rewarded ads after Remove Ads
-- Tracked files: 1856
+- Head: `023ba9c9f59d`
+- Commit date: 2026-12-19T14:16:40Z
+- Commit: docs(state): record idle quality pass verification on dc7f2996
+- Tracked files: 1859
 
 ### Recently changed files
-- `.gitignore`
 - `README.md`
+- `app/src/main/AndroidManifest.xml`
+- `app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt`
+- `app/src/main/java/com/zerotoempire/game/Analytics.kt`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
-- `app/src/main/java/com/zerotoempire/game/IdentityUi.kt`
-- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
-- `app/src/main/java/com/zerotoempire/game/RewardedController.kt`
-- `tools/android/emulator_functional_smoke.sh`
-- `.github/workflows/play-internal-draft.yml`
-- `.github/workflows/production-release.yml`
-- `marketing/PLAY_INTERNAL_DRAFT_AUTOMATION.md`
-- `tools/marketing/play_internal_draft.py`
-- `tools/marketing/test_play_internal_draft.py`
-- `tools/marketing/test_validate_production_credentials.py`
-- `tools/marketing/validate_production_credentials.py`
+- `app/src/main/java/com/zerotoempire/game/BulkPurchase.kt`
+- `app/src/main/java/com/zerotoempire/game/BulkQuoteDock.kt`
+- `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`
+- `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
+- `app/src/main/java/com/zerotoempire/game/ContentUnlocks.kt`
+- `app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt`
+- `app/src/main/java/com/zerotoempire/game/GameEconomy.kt`
+- `app/src/main/java/com/zerotoempire/game/GameEngine.kt`
+- `app/src/main/java/com/zerotoempire/game/GameFeel.kt`
+- `app/src/main/java/com/zerotoempire/game/GameHaptics.kt`
+- `app/src/main/java/com/zerotoempire/game/GameRepository.kt`
+- `app/src/main/java/com/zerotoempire/game/GameSettings.kt`
+- `app/src/main/java/com/zerotoempire/game/GameViewModel.kt`
+- `app/src/main/java/com/zerotoempire/game/GrowthRuntime.kt`
+- `app/src/main/java/com/zerotoempire/game/GrowthTelemetry.kt`
 
 ### Project signals
 - `build.gradle.kts`

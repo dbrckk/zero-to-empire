@@ -6,13 +6,13 @@
     "requested_max_files": 12,
     "score_margin": 6,
     "tier": "narrow",
-    "top_score": 49
+    "top_score": 58
   },
   "cache": {
-    "fingerprint": "3db4ae5d72fa94a3b1bab2b9676009bdd7f7cd8db24b697851030659aefc27b3",
+    "fingerprint": "bf00dd26ba03ed4ae88a0f9e4cf3b57e23425cbd96ec602cb0e03eb693e92506",
     "hit": false
   },
-  "candidate_count": 178,
+  "candidate_count": 188,
   "fallback": "If bounded context is insufficient, expand only to budget.expand_to, then use architecture/segmented maps and targeted source search.",
   "files": [
     {
@@ -23,9 +23,11 @@
       ],
       "path": "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
       "reasons": [
+        "impact",
+        "recently-changed",
         "search-index"
       ],
-      "score": 49,
+      "score": 58,
       "symbols": [
         "Business",
         "GameState",
@@ -41,9 +43,11 @@
       ],
       "path": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
       "reasons": [
+        "impact",
+        "recently-changed",
         "search-index"
       ],
-      "score": 43,
+      "score": 52,
       "symbols": [
         "AdaptiveMusicEngine",
         "GameMusicBus",
@@ -57,6 +61,7 @@
         "resume",
         "resumePlayback",
         "setEmpireLevel",
+        "setEnabled",
         "setVolume",
         "start"
       ]
@@ -69,24 +74,20 @@
       ],
       "path": "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
       "reasons": [
+        "impact",
+        "recently-changed",
         "search-index"
       ],
-      "score": 43,
+      "score": 48,
       "symbols": [
         "Celebrations",
         "EmpireEra",
         "EmpireEras",
-        "GameAudioEngine",
         "MajorCelebration",
         "current",
         "era",
         "milestone",
-        "next",
-        "prestige",
-        "purchase",
-        "release",
-        "reward",
-        "tap"
+        "next"
       ]
     }
   ],

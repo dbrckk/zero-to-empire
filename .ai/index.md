@@ -11,5 +11,5 @@ Large repository detected. Prefer the relevant segmented map before .ai/repo-map
 
 ## Segmented maps
 - .ai/maps/tools.md (174 source/config files)
-- .ai/maps/app.md (158 source/config files)
+- .ai/maps/app.md (157 source/config files)
 - .ai/maps/docs.md (1 source/config files)

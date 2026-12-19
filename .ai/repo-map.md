@@ -167,13 +167,11 @@ app/
               AdaptiveMusic.kt
               AdMobInterstitialGateway.kt
               AdMobRewardedGateway.kt
-              Analytics.kt
               AscendantCityWorld.kt
               AscensionAdvisor.kt
               BillingDiagnostics.kt
               BillingFailurePolicy.kt
               BulkPurchase.kt
-              BulkQuoteDock.kt
               BusinessGroup01Art.kt
               BusinessGroup01Evolution.kt
               BusinessGroup02Art.kt
@@ -202,6 +200,7 @@ app/
               EmpireArtCompat.kt
               EmpireCoreArt.kt
               EmpireNumberFormat.kt
+              EmpirePulseBar.kt
               EndgameAtmosphere.kt
               EndgameBusinessSprites.kt
               EndgameManagerPortrait.kt
@@ -212,8 +211,9 @@ app/
               FullScreenAdActivityPolicy.kt
               GameEconomy.kt
               GameEngine.kt
-              GameFeel.kt
+              GameHaptics.kt
               GameRepository.kt
+              GameSettings.kt
               GameTheme.kt
               GameViewModel.kt
               GrowthRuntime.kt
@@ -243,11 +243,8 @@ app/
               PlayBillingGateway.kt
               PowerCoreTapImpact.kt
               PremiumGameFeel.kt
-              PremiumGameFeelOverlay.kt
-              PremiumGameFeelV2.kt
               PremiumGameUiV2.kt
               PremiumGoalsCenter.kt
-              PremiumMotion.kt
               PremiumSfx.kt
               PremiumSprites.kt
               PremiumUiCompat.kt
@@ -263,6 +260,8 @@ app/
               ReviewedTerrainLayer.kt
               RewardedController.kt
               RewardRequestGate.kt
+              SaveTransfer.kt
+              SettingsUi.kt
               SfxRuntime.kt
               SingularityLensPulse.kt
               StellarFlare.kt
@@ -13510,18 +13509,28 @@ class AdaptiveMusicEngine(context: Context) {
 
 object GameMusicBus {
     @Volatile private var engine: AdaptiveMusicEngine? = null
+    @Volatile private var enabled = true
 
     @Synchronized
     fun attach(engine: AdaptiveMusicEngine) {
         this.engine?.release()
         this.engine = engine
         engine.start()
+        if (!enabled) engine.pausePlayback()
     }
 
-    fun resume() = engine?.resumePlayback() ?: Unit
+    fun resume() {
+        if (enabled) engine?.resumePlayback()
+    }
     fun pause() = engine?.pausePlayback() ?: Unit
     fun setEmpireLevel(level: Int) = engine?.setEmpireLevel(level) ?: Unit
     fun setVolume(volume: Float) = engine?.setVolume(volume) ?: Unit
+
+    fun setEnabled(value: Boolean) {
+        enabled = value
+        val current = engine ?: return
+        if (value) current.resumePlayback() else current.pausePlayback()
+    }
 
     @Synchronized
     fun detach(expected: AdaptiveMusicEngine) {
@@ -13750,37 +13759,15 @@ class AdMobRewardedGateway(private val context: Context) : RewardedAdGateway {
 }
 ```
 
-## File: app/src/main/java/com/zerotoempire/game/Analytics.kt
-```kotlin
-package com.zerotoempire.game
-
-/** Small analytics boundary: no vendor SDK leaks into gameplay code. */
-interface GameAnalytics {
-    fun track(event: GameEvent)
-}
-
-sealed interface GameEvent {
-    data class SessionStarted(val returningPlayer: Boolean) : GameEvent
-    data class BusinessPurchased(val businessId: Int, val newLevel: Int) : GameEvent
-    data class ManagerHired(val businessId: Int) : GameEvent
-    data class PrestigeUsed(val pointsEarned: Int, val runSeconds: Long) : GameEvent
-    data class RewardedAdCompleted(val placement: RewardPlacement) : GameEvent
-    data class MissionClaimed(val missionId: String) : GameEvent
-    data class TutorialStep(val step: Int) : GameEvent
-}
-
-object NoOpAnalytics : GameAnalytics {
-    override fun track(event: GameEvent) = Unit
-}
-```
-
 ## File: app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
 ```kotlin
 package com.zerotoempire.game
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -13821,6 +13808,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -13844,13 +13832,15 @@ private val CORE_ERA_SPRITES = intArrayOf(
  */
 @Composable
 internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMode: BuyMode) {
-    val visible = remember(state.businesses, state.lifetimeCash) { ContentUnlocks.visibleBusinesses(state) }
-    val era = EmpireEras.current(state.lifetimeCash)
+    val visible = remember(state.businesses, state.eraLifetimeCash) { ContentUnlocks.visibleBusinesses(state) }
+    val era = EmpireEras.current(state.eraLifetimeCash)
+    var showSettings by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val ascensionReady = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { AscendantCompactHud(state) }
+        item { AscendantCompactHud(state, onOpenSettings = { showSettings = true }) }
+        item { EmpirePulseBar(state) }
         if (ascensionReady) {
             // The only production path to ascension used to live in an unused
             // private tab. Surface it at the top and scroll to the real card.
@@ -13870,10 +13860,10 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("ASCENSION READY", color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
-                            Text("Reset this run for permanent Legacy power", color = EmpireColors.TextSecondary, fontSize = 10.sp)
+                            Text(stringResource(R.string.ascension_ready), color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                            Text(stringResource(R.string.ascension_ready_hint), color = EmpireColors.TextSecondary, fontSize = 10.sp)
                         }
-                        Text("VIEW →", color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                        Text(stringResource(R.string.view_arrow), color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
                     }
                 }
             }
@@ -13899,22 +13889,22 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("NEXT INVESTMENT", color = EmpireColors.Gold, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                            Text(stringResource(R.string.next_investment), color = EmpireColors.Gold, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                             Text(business.name, color = EmpireColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text("LV ${business.level} → ${business.level + quote.count}", color = EmpireColors.Cyan, fontSize = 10.sp)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text(if (canBuy) "BUY +${quote.count}" else "SAVE FOR +${quote.count}", color = if (canBuy) EmpireColors.GoldBright else EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                            Text(if (canBuy) stringResource(R.string.buy_plus, quote.count) else stringResource(R.string.save_for_plus, quote.count), color = if (canBuy) EmpireColors.GoldBright else EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Black)
                             Text(moneyV2(quote.cost), color = EmpireColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             if (!canBuy && state.incomePerSecond > 0.0 && state.incomePerSecond.isFinite()) {
                                 val remaining = (quote.cost - state.cash).coerceAtLeast(0.0)
                                 val seconds = remaining / state.incomePerSecond
                                 val waitLabel = when {
-                                    !seconds.isFinite() -> "KEEP EARNING"
-                                    seconds < 60.0 -> "< 1 MIN"
-                                    seconds < 3600.0 -> "≈ ${kotlin.math.ceil(seconds / 60.0).toLong()} MIN"
-                                    seconds < 86400.0 -> "≈ ${kotlin.math.ceil(seconds / 3600.0).toLong()} HR"
-                                    else -> "≈ ${kotlin.math.ceil(seconds / 86400.0).toLong()} DAYS"
+                                    !seconds.isFinite() -> stringResource(R.string.keep_earning)
+                                    seconds < 60.0 -> stringResource(R.string.lt_one_min)
+                                    seconds < 3600.0 -> stringResource(R.string.eta_min, kotlin.math.ceil(seconds / 60.0).toLong())
+                                    seconds < 86400.0 -> stringResource(R.string.eta_hr, kotlin.math.ceil(seconds / 3600.0).toLong())
+                                    else -> stringResource(R.string.eta_days, kotlin.math.ceil(seconds / 86400.0).toLong())
                                 }
                                 Text(waitLabel, color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
@@ -13929,7 +13919,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     EraChip(era.index + 1, era.name)
                     Surface(color = EmpireColors.DeepSpace.copy(alpha = .82f), shape = RoundedCornerShape(14.dp)) {
-                        Text("${visible.size}/14 DISTRICTS", Modifier.padding(horizontal = 10.dp, vertical = 7.dp), color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                        Text(stringResource(R.string.districts_count, visible.size), Modifier.padding(horizontal = 10.dp, vertical = 7.dp), color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
                     }
                 }
                 visible.take(4).getOrNull(0)?.let { AscendantHeroLot(vm, it, state, buyMode, Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 142.dp), false) }
@@ -13940,29 +13930,44 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
             }
         }
         item { PurchaseModeRailWorld(vm, buyMode) }
-        item { Text("DISTRICT NETWORK", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp) }
+        item { Text(stringResource(R.string.district_network), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp) }
         visible.drop(4).forEach { business -> item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) } }
         item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
         item { Box(Modifier.padding(horizontal = 14.dp)) { PremiumAscensionCard(vm, state) } }
         item { Spacer(Modifier.height(22.dp)) }
     }
+    if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })
 }
 
 @Composable
-private fun AscendantCompactHud(state: GameState) {
+private fun AscendantCompactHud(state: GameState, onOpenSettings: () -> Unit) {
+    val settingsLabel = stringResource(R.string.hud_settings)
     Surface(color = EmpireColors.Surface.copy(alpha = .94f), shape = RoundedCornerShape(0.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("CAPITAL", color = EmpireColors.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text(stringResource(R.string.hud_capital), color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                 Text(moneyV2(state.cash), color = EmpireColors.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Black)
             }
-            HudChip("+${moneyV2(state.incomePerSecond)}/s", EmpireColors.Success); Spacer(Modifier.width(6.dp)); HudChip("◆ ${state.gems}", EmpireColors.Violet); Spacer(Modifier.width(6.dp)); HudChip("×${String.format("%.1f", state.boostMultiplier)}", EmpireColors.Gold)
+            HudChip("+${moneyV2(state.incomePerSecond)}/s", EmpireColors.Success)
+            Spacer(Modifier.width(6.dp))
+            HudChip("◆ ${state.gems}", EmpireColors.Violet)
+            Spacer(Modifier.width(6.dp))
+            Surface(
+                onClick = onOpenSettings,
+                color = EmpireColors.SurfaceHigh,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.height(48.dp).semantics { contentDescription = settingsLabel }
+            ) {
+                Box(Modifier.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+                    Text("⚙", color = EmpireColors.Gold, fontSize = 19.sp)
+                }
+            }
         }
     }
 }
 
 @Composable private fun HudChip(text: String, accent: Color) { Surface(color = accent.copy(alpha = .11f), shape = RoundedCornerShape(12.dp), modifier = Modifier.border(1.dp, accent.copy(alpha = .25f), RoundedCornerShape(12.dp))) { Text(text, Modifier.padding(horizontal = 8.dp, vertical = 7.dp), color = accent, fontSize = 10.sp, fontWeight = FontWeight.Black) } }
-@Composable private fun EraChip(number: Int, name: String) { Surface(color = EmpireColors.DeepSpace.copy(alpha = .88f), shape = RoundedCornerShape(15.dp), modifier = Modifier.border(1.dp, EmpireColors.Gold.copy(alpha = .25f), RoundedCornerShape(15.dp))) { Column(Modifier.padding(horizontal = 11.dp, vertical = 7.dp)) { Text("ERA $number", color = EmpireColors.Gold, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp); Text(name.uppercase(), color = EmpireColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Black) } } }
+@Composable private fun EraChip(number: Int, name: String) { Surface(color = EmpireColors.DeepSpace.copy(alpha = .88f), shape = RoundedCornerShape(15.dp), modifier = Modifier.border(1.dp, EmpireColors.Gold.copy(alpha = .25f), RoundedCornerShape(15.dp))) { Column(Modifier.padding(horizontal = 11.dp, vertical = 7.dp)) { Text(stringResource(R.string.era_short, number), color = EmpireColors.Gold, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp); Text(name.uppercase(), color = EmpireColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Black) } } }
 
 @Composable
 internal fun AscendantCityStage(
@@ -14037,19 +14042,106 @@ internal fun AscendantCityStage(
 }
 
 @Composable
-private fun AscendantHeroLot(vm: GameViewModel,business: Business,state: GameState,mode: BuyMode,modifier: Modifier,alignRight: Boolean){
- val quote=vm.bulkQuote(business.id,mode);val affordable=quote.count>0&&state.cash>=quote.cost;val income=state.businessIncome(business)*state.permanentIncomeMultiplier*state.boostMultiplier*state.eventMultiplier;val accent=if(affordable)EmpireColors.Gold else EmpireColors.Cyan
- Column(modifier.width(178.dp).clickable(enabled=affordable,role=Role.Button){vm.buyBulk(business.id,mode)},horizontalAlignment=if(alignRight)Alignment.End else Alignment.Start){Box(Modifier.fillMaxWidth().height(92.dp),contentAlignment=if(alignRight)Alignment.CenterEnd else Alignment.CenterStart){Canvas(Modifier.fillMaxSize()){val baseY=size.height*.76f;val left=if(alignRight)size.width*.18f else 0f;drawOval(Color.Black.copy(alpha=.34f),Offset(left,baseY),Size(size.width*.76f,size.height*.18f));drawLine(accent.copy(alpha=.22f),Offset(left+8f,baseY+8f),Offset(left+size.width*.65f,baseY+2f),3f)};WorldBusinessVisual(business.id,business.level,88.dp)};Surface(color=EmpireColors.DeepSpace.copy(alpha=.84f),shape=RoundedCornerShape(12.dp),modifier=Modifier.border(1.dp,accent.copy(alpha=.28f),RoundedCornerShape(12.dp))){Row(Modifier.padding(horizontal=8.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(business.name,color=EmpireColors.TextPrimary,fontSize=10.sp,fontWeight=FontWeight.Black,maxLines=1,overflow=TextOverflow.Ellipsis);Text("LV ${business.level} • ${moneyV2(income)}/s",color=EmpireColors.Cyan,fontSize=8.sp,fontWeight=FontWeight.Bold)};Spacer(Modifier.width(5.dp));Column(horizontalAlignment=Alignment.End){Text(if(quote.count>0)"+${quote.count}" else "—",color=if(affordable)EmpireColors.GoldBright else EmpireColors.TextSecondary,fontSize=9.sp,fontWeight=FontWeight.Black);Text(if(quote.count>0)moneyV2(quote.cost) else "LOCKED",color=EmpireColors.TextSecondary,fontSize=7.sp,fontWeight=FontWeight.Bold)}}}}
+private fun AscendantHeroLot(
+    vm: GameViewModel,
+    business: Business,
+    state: GameState,
+    mode: BuyMode,
+    modifier: Modifier,
+    alignRight: Boolean
+) {
+    val quote = vm.bulkQuote(business.id, mode)
+    val affordable = quote.count > 0 && state.cash >= quote.cost
+    val income = state.businessIncome(business) * state.permanentIncomeMultiplier * state.boostMultiplier * state.eventMultiplier
+    val accent = if (affordable) EmpireColors.Gold else EmpireColors.Cyan
+    val haptic = rememberHapticPlayer()
+    Column(
+        modifier.width(178.dp).clickable(enabled = affordable, role = Role.Button) {
+            haptic(HapticFeedbackType.LongPress)
+            vm.buyBulk(business.id, mode)
+        },
+        horizontalAlignment = if (alignRight) Alignment.End else Alignment.Start
+    ) {
+        Box(Modifier.fillMaxWidth().height(92.dp), contentAlignment = if (alignRight) Alignment.CenterEnd else Alignment.CenterStart) {
+            Canvas(Modifier.fillMaxSize()) {
+                val baseY = size.height * .76f
+                val left = if (alignRight) size.width * .18f else 0f
+                drawOval(Color.Black.copy(alpha = .34f), Offset(left, baseY), Size(size.width * .76f, size.height * .18f))
+                drawLine(accent.copy(alpha = .22f), Offset(left + 8f, baseY + 8f), Offset(left + size.width * .65f, baseY + 2f), 3f)
+            }
+            WorldBusinessVisual(business.id, business.level, 88.dp)
+        }
+        Surface(
+            color = EmpireColors.DeepSpace.copy(alpha = .84f),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.border(1.dp, accent.copy(alpha = .28f), RoundedCornerShape(12.dp)).semantics {
+                contentDescription = "${business.name}, level ${business.level}, ${moneyV2(income)} per second"
+            }
+        ) {
+            Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(business.name, color = EmpireColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("LV ${business.level} • ${moneyV2(income)}/s", color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.width(5.dp))
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(if (quote.count > 0) "+${quote.count}" else "—", color = if (affordable) EmpireColors.GoldBright else EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                    Text(if (quote.count > 0) moneyV2(quote.cost) else stringResource(R.string.goals_locked), color = EmpireColors.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
 }
 
-@Composable private fun AscendantWorldLot(vm:GameViewModel,business:Business,state:GameState,mode:BuyMode,row:Int){val quote=vm.bulkQuote(business.id,mode);val affordable=quote.count>0&&state.cash>=quote.cost;val income=state.businessIncome(business)*state.permanentIncomeMultiplier*state.boostMultiplier*state.eventMultiplier;val alignRight=row%2!=0;Row(Modifier.fillMaxWidth().padding(horizontal=14.dp),horizontalArrangement=if(alignRight)Arrangement.End else Arrangement.Start,verticalAlignment=Alignment.CenterVertically){Surface(color=EmpireColors.Surface.copy(alpha=.94f),shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth(.96f).border(1.dp,if(affordable)EmpireColors.Gold.copy(alpha=.38f) else Color.White.copy(alpha=.07f),RoundedCornerShape(18.dp)).clickable(enabled=affordable,role=Role.Button){vm.buyBulk(business.id,mode)}){Row(Modifier.padding(horizontal=10.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically){Box(Modifier.size(68.dp),contentAlignment=Alignment.Center){WorldBusinessVisual(business.id,business.level,66.dp)};Spacer(Modifier.width(9.dp));Column(Modifier.weight(1f)){Text(business.name,color=EmpireColors.TextPrimary,fontSize=15.sp,fontWeight=FontWeight.Black,maxLines=1,overflow=TextOverflow.Ellipsis);Text("LV ${business.level} • ${moneyV2(income)}/s",color=EmpireColors.Cyan,fontSize=9.sp,fontWeight=FontWeight.Bold)};Column(horizontalAlignment=Alignment.End){Text(if(quote.count>0)"+${quote.count}" else "—",color=if(affordable)EmpireColors.GoldBright else EmpireColors.TextSecondary,fontSize=11.sp,fontWeight=FontWeight.Black);Text(if(quote.count>0)moneyV2(quote.cost) else "LOCKED",color=EmpireColors.TextSecondary,fontSize=8.sp,fontWeight=FontWeight.Bold)}}}}}
+@Composable
+private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: GameState, mode: BuyMode, row: Int) {
+    val quote = vm.bulkQuote(business.id, mode)
+    val affordable = quote.count > 0 && state.cash >= quote.cost
+    val income = state.businessIncome(business) * state.permanentIncomeMultiplier * state.boostMultiplier * state.eventMultiplier
+    val alignRight = row % 2 != 0
+    val haptic = rememberHapticPlayer()
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+        horizontalArrangement = if (alignRight) Arrangement.End else Arrangement.Start,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            color = EmpireColors.Surface.copy(alpha = .94f),
+            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier.fillMaxWidth(.96f)
+                .border(1.dp, if (affordable) EmpireColors.Gold.copy(alpha = .38f) else Color.White.copy(alpha = .07f), RoundedCornerShape(18.dp))
+                .semantics { contentDescription = "${business.name}, level ${business.level}, ${moneyV2(income)} per second, ready to buy ${quote.count} for ${moneyV2(quote.cost)}" }
+                .clickable(enabled = affordable, role = Role.Button) {
+                    haptic(if (quote.count >= 25) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
+                    vm.buyBulk(business.id, mode)
+                }
+        ) {
+            Row(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(68.dp), contentAlignment = Alignment.Center) {
+                    WorldBusinessVisual(business.id, business.level, 66.dp)
+                }
+                Spacer(Modifier.width(9.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(business.name, color = EmpireColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("LV ${business.level} • ${moneyV2(income)}/s", color = EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(if (quote.count > 0) "+${quote.count}" else "—", color = if (affordable) EmpireColors.GoldBright else EmpireColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                    Text(if (quote.count > 0) moneyV2(quote.cost) else stringResource(R.string.goals_locked), color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun AscendantCorePlaza(state:GameState,tap:()->Unit,modifier:Modifier=Modifier){
  val context=LocalContext.current
+ val haptic=rememberHapticPlayer()
+ val coreLabel=stringResource(R.string.power_core_desc, moneyV2(state.tapValue))
  // Decode only the current era's core texture. Loading all seven eagerly
  // retained six unused bitmaps on every device, even at the first era.
- val coreIndex=EmpireEras.current(state.lifetimeCash).index.coerceIn(0,6)
+ val coreIndex=EmpireEras.current(state.eraLifetimeCash).index.coerceIn(0,6)
  val coreResource=CORE_ERA_SPRITES[coreIndex]
  val coreSprite=remember(context.resources,coreResource){
   ImageBitmap.imageResource(context.resources,coreResource)
@@ -14068,15 +14160,32 @@ private fun AscendantCorePlaza(state:GameState,tap:()->Unit,modifier:Modifier=Mo
  Box(modifier.fillMaxWidth().height(118.dp),contentAlignment=Alignment.Center){
   Box(Modifier.size(118.dp).background(Brush.radialGradient(listOf(EmpireColors.Gold.copy(alpha=.22f),EmpireColors.Cyan.copy(alpha=.08f),Color.Transparent)),CircleShape))
   Canvas(Modifier.size(110.dp)){val frame=cyanFrame.coerceIn(0,7);val side=minOf(size.width,size.height).toInt();drawImage(image=cyanPulseSheet,srcOffset=IntOffset((frame%4)*128,(frame/4)*128),srcSize=IntSize(128,128),dstOffset=IntOffset(((size.width-side)/2f).toInt(),((size.height-side)/2f).toInt()),dstSize=IntSize(side,side))}
-  Surface(color=EmpireColors.DeepSpace.copy(alpha=.42f),shape=CircleShape,modifier=Modifier.size(98.dp).border(2.dp,EmpireColors.Gold.copy(alpha=.48f),CircleShape).semantics { contentDescription = "Power Core: collect ${moneyV2(state.tapValue)}" }.clickable(role=Role.Button){pulseToken+=1;tap()}){
+  Surface(color=EmpireColors.DeepSpace.copy(alpha=.42f),shape=CircleShape,modifier=Modifier.size(98.dp).border(2.dp,EmpireColors.Gold.copy(alpha=.48f),CircleShape).semantics { contentDescription = coreLabel }.clickable(role=Role.Button){haptic(HapticFeedbackType.TextHandleMove);pulseToken+=1;tap()}){
    Box(contentAlignment=Alignment.Center){Canvas(Modifier.size(88.dp)){val side=minOf(size.width,size.height).toInt();drawImage(image=coreSprite,srcOffset=IntOffset.Zero,srcSize=IntSize(coreSprite.width,coreSprite.height),dstOffset=IntOffset(((size.width-side)/2f).toInt(),((size.height-side)/2f).toInt()),dstSize=IntSize(side,side))}}
   }
   if(pulseFrame>=0 && pulseSheet!=null){Canvas(Modifier.size(118.dp)){val frame=pulseFrame.coerceIn(0,7);val side=minOf(size.width,size.height).toInt();drawImage(image=pulseSheet,srcOffset=IntOffset((frame%4)*128,(frame/4)*128),srcSize=IntSize(128,128),dstOffset=IntOffset(((size.width-side)/2f).toInt(),((size.height-side)/2f).toInt()),dstSize=IntSize(side,side))}}
-  Surface(color=EmpireColors.DeepSpace.copy(alpha=.90f),shape=RoundedCornerShape(10.dp),modifier=Modifier.align(Alignment.BottomCenter)){Text("POWER CORE  +${moneyV2(state.tapValue)}",Modifier.padding(horizontal=9.dp,vertical=5.dp),color=EmpireColors.GoldBright,fontSize=9.sp,fontWeight=FontWeight.Black)}
+  Surface(color=EmpireColors.DeepSpace.copy(alpha=.90f),shape=RoundedCornerShape(10.dp),modifier=Modifier.align(Alignment.BottomCenter)){Text(stringResource(R.string.power_core_label, moneyV2(state.tapValue)),Modifier.padding(horizontal=9.dp,vertical=5.dp),color=EmpireColors.GoldBright,fontSize=9.sp,fontWeight=FontWeight.Black)}
  }
 }
 
-@Composable private fun PurchaseModeRailWorld(vm:GameViewModel,selected:BuyMode){val modes=listOf(BuyMode.X1 to "×1",BuyMode.X10 to "×10",BuyMode.X25 to "×25",BuyMode.MILESTONE to "NEXT",BuyMode.MAX to "MAX");Row(Modifier.fillMaxWidth().padding(horizontal=14.dp),horizontalArrangement=Arrangement.spacedBy(5.dp)){modes.forEach{(mode,label)->val active=mode==selected;Surface(color=if(active)EmpireColors.Violet else EmpireColors.Surface,shape=RoundedCornerShape(12.dp),modifier=Modifier.weight(1f).height(42.dp).clickable{vm.setBuyMode(mode)}){Box(contentAlignment=Alignment.Center){Text(label,color=if(active)Color.White else EmpireColors.TextSecondary,fontSize=9.sp,fontWeight=FontWeight.Black)}}}}}
+@Composable
+private fun PurchaseModeRailWorld(vm: GameViewModel, selected: BuyMode) {
+    val modes = listOf(BuyMode.X1 to "×1", BuyMode.X10 to "×10", BuyMode.X25 to "×25", BuyMode.MILESTONE to "NEXT", BuyMode.MAX to "MAX")
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        modes.forEach { (mode, label) ->
+            val active = mode == selected
+            Surface(
+                color = if (active) EmpireColors.Violet else EmpireColors.Surface,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.weight(1f).height(48.dp).clickable(role = Role.RadioButton) { vm.setBuyMode(mode) }
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(label, color = if (active) Color.White else EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                }
+            }
+        }
+    }
+}
 ```
 
 ## File: app/src/main/java/com/zerotoempire/game/AscensionAdvisor.kt
@@ -14263,7 +14372,6 @@ data class BulkQuote(val count: Int, val totalCost: Double) {
 object BulkPurchase {
     private const val GROWTH = 1.15
     private const val MAX_SAFE_LEVELS = 1_000_000
-    private val milestones = listOf(10, 25, 50, 100, 250, 500, 1000)
 
     fun cost(business: Business, count: Int): Double =
         EconomyMath.geometricCost(business.baseCost, business.level, count)
@@ -14280,9 +14388,8 @@ object BulkPurchase {
     }
 
     fun levelsToNextMilestone(business: Business): Int {
-        val next = milestones.firstOrNull { it > business.level }
-            ?: if (business.level <= Int.MAX_VALUE - 1000) (((business.level / 1000) + 1) * 1000) else Int.MAX_VALUE
-        return (next - business.level).coerceAtLeast(1)
+        val next = GameEconomy.nextMilestoneLevel(business.level) ?: Int.MAX_VALUE
+        return (next.toLong() - business.level.toLong()).coerceAtLeast(1L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     }
 
     fun quote(business: Business, cash: Double, mode: BuyMode): BulkQuote {
@@ -14311,110 +14418,8 @@ object BulkPurchase {
     }
 
     fun crossedMilestones(fromLevel: Int, toLevel: Int): List<Int> =
-        if (toLevel <= fromLevel) emptyList() else milestones.filter { it > fromLevel && it <= toLevel }
-}
-```
-
-## File: app/src/main/java/com/zerotoempire/game/BulkQuoteDock.kt
-```kotlin
-package com.zerotoempire.game
-
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.util.Locale
-import kotlin.math.abs
-
-@Composable
-fun BulkQuoteDock(vm: GameViewModel, modifier: Modifier = Modifier) {
-    val state by vm.state.collectAsStateWithLifecycle()
-    val mode by vm.buyMode.collectAsStateWithLifecycle()
-    val candidates = state.businesses.mapNotNull { business ->
-        val quote = vm.bulkQuote(business.id, mode)
-        if (!quote.valid) null else Triple(business, quote, quote.totalCost <= state.cash)
-    }
-    if (candidates.isEmpty()) return
-
-    Surface(
-        color = EmpireColors.Void.copy(alpha = .93f),
-        shape = RoundedCornerShape(18.dp),
-        shadowElevation = 12.dp,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(Modifier.padding(10.dp)) {
-            val label = when (mode) {
-                BuyMode.X1 -> "×1"
-                BuyMode.X10 -> "×10"
-                BuyMode.X25 -> "×25"
-                BuyMode.MILESTONE -> "MILESTONE"
-                BuyMode.MAX -> "MAX"
-            }
-            Text(
-                "BULK PURCHASE • $label",
-                color = EmpireColors.Gold,
-                fontWeight = FontWeight.Black,
-                fontSize = 10.sp,
-                modifier = Modifier.semantics {
-                    contentDescription = "Bulk purchase"
-                    stateDescription = "$label mode selected"
-                }
-            )
-            Spacer(Modifier.height(7.dp))
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                candidates.forEach { (business, quote, affordable) ->
-                    val affordability = if (affordable) "Available" else "Not enough cash"
-                    Button(
-                        onClick = { vm.buyBulk(business.id, mode) },
-                        enabled = affordable,
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .semantics {
-                                contentDescription = "Buy ${quote.count} levels of ${business.name} for ${compactMoney(quote.totalCost)} using $label mode"
-                                stateDescription = affordability
-                            },
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Column {
-                            Text(business.name, fontWeight = FontWeight.Black, fontSize = 10.sp)
-                            Text("+${quote.count} LV • ${compactMoney(quote.totalCost)}", fontSize = 9.sp)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun compactMoney(value: Double): String {
-    val v = abs(value)
-    val units = listOf(1e18 to "Qi", 1e15 to "Q", 1e12 to "T", 1e9 to "B", 1e6 to "M", 1e3 to "K")
-    val u = units.firstOrNull { v >= it.first }
-    return if (u != null) "$${String.format(Locale.US, "%.2f", value / u.first)}${u.second}"
-    else "$${String.format(Locale.US, "%.0f", value)}"
+        if (toLevel <= fromLevel) emptyList()
+        else GameEconomy.milestoneLevelsUpTo(toLevel).filter { it > fromLevel }
 }
 ```
 
@@ -16514,6 +16519,7 @@ object BalanceGuard {
 ```kotlin
 package com.zerotoempire.game
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16560,12 +16566,12 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                     MetaSprite(MetaSpriteKind.ACHIEVEMENT, 42.dp, active = true, progress = dynasty.progress)
                     Spacer(Modifier.width(11.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("DYNASTY RANK ${dynasty.rank.level}", color = EmpireColors.Violet, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.3.sp)
+                        Text(stringResource(R.string.dynasty_rank_label, dynasty.rank.level), color = EmpireColors.Violet, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.3.sp)
                         Text(dynasty.rank.title.uppercase(), color = EmpireColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Black)
                         Text(
-                            if (dynasty.next == null) "APEX DYNASTY • MAXIMUM RANK" else "Next: Rank ${dynasty.next.level} • ${dynasty.next.title}",
+                            if (dynasty.next == null) stringResource(R.string.dynasty_apex) else stringResource(R.string.dynasty_next, dynasty.next.level, dynasty.next.title),
                             color = EmpireColors.TextSecondary,
-                            fontSize = 9.sp
+                            fontSize = 10.sp
                         )
                     }
                     Text("${dynasty.rank.level}/${DynastyProgression.MAX_RANK}", color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
@@ -16579,9 +16585,9 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Permanent renown grows through ascensions, eras, purchases, taps and streaks.",
+                    stringResource(R.string.dynasty_renown_hint),
                     color = Color.White.copy(alpha = .48f),
-                    fontSize = 9.sp
+                    fontSize = 10.sp
                 )
             }
         }
@@ -16595,10 +16601,10 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
             MetaSprite(MetaSpriteKind.MISSION, 25.dp, active = unclaimed > 0)
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Text("WEEKLY COMMAND", fontSize = 10.sp, fontWeight = FontWeight.Black)
-                Text("$completed/${challenges.size} objectives complete", color = EmpireColors.TextSecondary, fontSize = 9.sp)
+                Text(stringResource(R.string.weekly_command), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.weekly_complete_count, completed, challenges.size), color = EmpireColors.TextSecondary, fontSize = 10.sp)
             }
-            Text(if (unclaimed > 0) "$unclaimed CLAIM" else "OPEN", color = if (unclaimed > 0) EmpireColors.Gold else EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Black)
+            Text(if (unclaimed > 0) stringResource(R.string.weekly_claim_count, unclaimed) else stringResource(R.string.open), color = if (unclaimed > 0) EmpireColors.Gold else EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Black)
         }
     }
 
@@ -16617,7 +16623,7 @@ private fun ChallengeDialog(
     onClaim: (String) -> Boolean,
     onDismiss: () -> Unit
 ) {
-    val haptics = LocalHapticFeedback.current
+    val haptic = rememberHapticPlayer()
     val orderedChallenges = remember(challenges) { ChallengeOrdering.forCommandCenter(challenges) }
 
     AlertDialog(
@@ -16625,8 +16631,8 @@ private fun ChallengeDialog(
         containerColor = EmpireColors.SurfaceHigh,
         title = {
             Column {
-                Text("WEEKLY COMMAND", color = EmpireColors.Gold, fontWeight = FontWeight.Black)
-                Text(ChallengeRotation.weeklyKey(LocalDate.now()), color = EmpireColors.TextSecondary, fontSize = 10.sp)
+                Text(stringResource(R.string.weekly_command), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
+                Text(ChallengeRotation.weeklyKey(LocalDate.now()), color = EmpireColors.TextSecondary, fontSize = 11.sp)
             }
         },
         text = {
@@ -16640,7 +16646,7 @@ private fun ChallengeDialog(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(challenge.title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black)
-                                    Text(challenge.description, color = EmpireColors.TextSecondary, fontSize = 10.sp)
+                                    Text(challenge.description, color = EmpireColors.TextSecondary, fontSize = 11.sp)
                                 }
                                 Spacer(Modifier.width(8.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -16661,21 +16667,21 @@ private fun ChallengeDialog(
                                 else -> "${challenge.progress.toLong()} / ${challenge.target.toLong()}"
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(progressText, color = EmpireColors.TextSecondary, fontSize = 9.sp, modifier = Modifier.weight(1f))
+                                Text(progressText, color = EmpireColors.TextSecondary, fontSize = 10.sp, modifier = Modifier.weight(1f))
                                 Spacer(Modifier.width(8.dp))
                                 Button(
-                                    onClick = { if (onClaim(challenge.id)) haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
+                                    onClick = { if (onClaim(challenge.id)) haptic(HapticFeedbackType.LongPress) },
                                     enabled = challenge.completed && !challenge.claimed,
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                     modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
                                     Text(
                                         when {
-                                            challenge.claimed -> "DONE"
-                                            challenge.completed -> "CLAIM"
-                                            else -> "IN PROGRESS"
+                                            challenge.claimed -> stringResource(R.string.goals_done)
+                                            challenge.completed -> stringResource(R.string.goals_claim)
+                                            else -> stringResource(R.string.in_progress)
                                         },
-                                        fontSize = 9.sp,
+                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.Black
                                     )
                                 }
@@ -16689,7 +16695,7 @@ private fun ChallengeDialog(
             TextButton(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = 48.dp)
-            ) { Text("CLOSE") }
+            ) { Text(stringResource(R.string.close)) }
         }
     )
 }
@@ -17023,6 +17029,7 @@ fun CinematicRuntimeTransitionOverlay(
 ```kotlin
 package com.zerotoempire.game
 
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -17058,6 +17065,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
     var showStore by remember { mutableStateOf(false) }
     var showPrivacyPolicy by remember { mutableStateOf(false) }
     var owned by remember { mutableStateOf<Set<StoreProduct>>(emptySet()) }
+    var prices by remember { mutableStateOf<Map<StoreProduct, String>>(emptyMap()) }
     var purchaseInFlight by remember { mutableStateOf<StoreProduct?>(null) }
     var pendingPurchases by remember { mutableStateOf<Set<StoreProduct>>(emptySet()) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -17067,7 +17075,8 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
     DisposableEffect(billing, activity) {
         billing.connect()
         if (activity != null && consent != null) consent.gather { canRequestAds, _ -> adsAllowed = canRequestAds; rewarded.setEnabled(canRequestAds); privacyOptionsRequired = consent.isPrivacyOptionsRequired(); if (canRequestAds) rewarded.preload() }
-        billing.restore { result -> val restored = result.products; if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }; if (purchaseInFlight == null) pendingPurchases = result.pendingProducts; vm.applyEntitlements(restored, authoritativePermanentEntitlements = result is RestoreResult.Success) }
+        billing.restore { result -> val restored = result.products; if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }; if (purchaseInFlight == null) pendingPurchases = result.pendingProducts; vm.applyEntitlements(restored, authoritativePermanentEntitlements = result is RestoreResult.Success); billing.queryPrices { found -> if (found.isNotEmpty()) prices = found } }
+        billing.queryPrices { found -> if (found.isNotEmpty()) prices = found }
         onDispose { rewarded.setEnabled(false); billing.disconnect() }
     }
     DisposableEffect(lifecycleOwner, billing) {
@@ -17093,15 +17102,16 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
         EmpireRoot(vm)
         if (activity != null) {
             Row(modifier = Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 86.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalButton(onClick = { showStore = true }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(vertical = 9.dp)) { MetaSprite(MetaSpriteKind.STORE, 23.dp); Spacer(Modifier.width(5.dp)); Text("STORE", fontSize = 9.sp, fontWeight = FontWeight.Black) }
-                FilledTonalButton(onClick = vm::requestProfitBoostAd, enabled = adsAllowed, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(vertical = 9.dp)) { MetaSprite(MetaSpriteKind.BOOST, 23.dp, active = adsAllowed); Spacer(Modifier.width(5.dp)); Text("×2 BOOST", fontSize = 9.sp, fontWeight = FontWeight.Black) }
-                if (privacyOptionsRequired && consent != null) TextButton(onClick = { consent.showPrivacyOptions { error -> adsAllowed = consent.canRequestAds(); rewarded.setEnabled(adsAllowed); privacyOptionsRequired = consent.isPrivacyOptionsRequired(); if (adsAllowed) rewarded.preload(); if (error != null) status = error } }, modifier = Modifier.weight(.8f).heightIn(min = 48.dp)) { Text("PRIVACY", fontSize = 8.sp) }
+                FilledTonalButton(onClick = { showStore = true }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(vertical = 9.dp)) { MetaSprite(MetaSpriteKind.STORE, 23.dp); Spacer(Modifier.width(5.dp)); Text(stringResource(R.string.store), fontSize = 11.sp, fontWeight = FontWeight.Black) }
+                FilledTonalButton(onClick = vm::requestProfitBoostAd, enabled = adsAllowed, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(vertical = 9.dp)) { MetaSprite(MetaSpriteKind.BOOST, 23.dp, active = adsAllowed); Spacer(Modifier.width(5.dp)); Text(stringResource(R.string.boost_cta), fontSize = 11.sp, fontWeight = FontWeight.Black) }
+                if (privacyOptionsRequired && consent != null) TextButton(onClick = { consent.showPrivacyOptions { error -> adsAllowed = consent.canRequestAds(); rewarded.setEnabled(adsAllowed); privacyOptionsRequired = consent.isPrivacyOptionsRequired(); if (adsAllowed) rewarded.preload(); if (error != null) status = error } }, modifier = Modifier.weight(.8f).heightIn(min = 48.dp)) { Text(stringResource(R.string.privacy), fontSize = 10.sp) }
             }
         }
     }
     status?.let { message -> AlertDialog(onDismissRequest = { status = null }, confirmButton = { TextButton(onClick = { status = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text("OK") } }, text = { Text(message) }) }
     if (showStore && activity != null) StoreDialog(
         owned = owned + buildSet { if (meta.adsRemoved) add(StoreProduct.REMOVE_ADS); if (meta.starterPackOwned) add(StoreProduct.STARTER_PACK) },
+        prices = prices,
         purchaseInFlight = purchaseInFlight,
         pendingPurchases = pendingPurchases,
         onDismiss = { showStore = false },
@@ -17160,6 +17170,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
 @Composable
 private fun StoreDialog(
     owned: Set<StoreProduct>,
+    prices: Map<StoreProduct, String>,
     purchaseInFlight: StoreProduct?,
     pendingPurchases: Set<StoreProduct>,
     onDismiss: () -> Unit,
@@ -17175,7 +17186,7 @@ private fun StoreDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MetaSprite(MetaSpriteKind.STORE, 34.dp)
                 Spacer(Modifier.width(8.dp))
-                Text("EMPIRE STORE", color = EmpireColors.Gold, fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.store_title), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
             }
         },
         text = {
@@ -17183,28 +17194,28 @@ private fun StoreDialog(
                 modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("Purchases are handled by Google Play. Prices and final confirmation are shown by Google Play.", color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                Text(stringResource(R.string.store_legal), color = EmpireColors.TextSecondary, fontSize = 12.sp)
                 if (pendingPurchases.isNotEmpty()) {
                     Text(
-                        "PAYMENT PENDING — Google Play has not confirmed this transaction yet. You can safely close and reopen the Store.",
+                        stringResource(R.string.store_pending_notice),
                         color = EmpireColors.Gold,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
-                StoreRow("REMOVE ADS", "Lifetime removal of non-rewarded advertising. Reward videos remain optional.", StoreProduct.REMOVE_ADS in owned, purchaseInFlight, pendingPurchases, StoreProduct.REMOVE_ADS, MetaSpriteKind.LEGACY) { onPurchase(StoreProduct.REMOVE_ADS) }
-                StoreRow("STARTER PACK", "250 gems + 30 min ×2 income. One-time purchase.", StoreProduct.STARTER_PACK in owned, purchaseInFlight, pendingPurchases, StoreProduct.STARTER_PACK, MetaSpriteKind.BOOST) { onPurchase(StoreProduct.STARTER_PACK) }
-                StoreRow("120 GEMS", "Consumable gem pack.", false, purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
-                StoreRow("650 GEMS", "Consumable gem pack.", false, purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
-                OutlinedButton(onClick = onRestore, enabled = purchaseInFlight == null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("RESTORE PURCHASES") }
-                TextButton(onClick = onPrivacyPolicy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("PRIVACY POLICY") }
+                StoreRow(stringResource(R.string.store_remove_ads), stringResource(R.string.store_remove_ads_desc), StoreProduct.REMOVE_ADS in owned, prices[StoreProduct.REMOVE_ADS], purchaseInFlight, pendingPurchases, StoreProduct.REMOVE_ADS, MetaSpriteKind.LEGACY) { onPurchase(StoreProduct.REMOVE_ADS) }
+                StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purchaseInFlight, pendingPurchases, StoreProduct.STARTER_PACK, MetaSpriteKind.BOOST) { onPurchase(StoreProduct.STARTER_PACK) }
+                StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
+                StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
+                OutlinedButton(onClick = onRestore, enabled = purchaseInFlight == null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.restore_purchases)) }
+                TextButton(onClick = onPrivacyPolicy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.privacy_policy)) }
                 if (onDiagnostics != null) {
-                    TextButton(onClick = onDiagnostics, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("BILLING DIAGNOSTICS") }
+                    TextButton(onClick = onDiagnostics, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.billing_diagnostics)) }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("CLOSE") }
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.close)) }
         }
     )
 }
@@ -17214,6 +17225,7 @@ private fun StoreRow(
     title: String,
     subtitle: String,
     owned: Boolean,
+    price: String?,
     purchaseInFlight: StoreProduct?,
     pendingPurchases: Set<StoreProduct>,
     product: StoreProduct,
@@ -17229,7 +17241,10 @@ private fun StoreRow(
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black)
-                Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 10.sp)
+                Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                if (!owned && !price.isNullOrBlank()) {
+                    Text(price, color = EmpireColors.GoldBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
             }
             Spacer(Modifier.width(8.dp))
             Button(
@@ -17239,7 +17254,7 @@ private fun StoreRow(
                     .heightIn(min = 48.dp)
                     .semantics { contentDescription = when { owned -> "$title owned"; pending -> "$title payment pending Google Play confirmation"; processing -> "$title purchase processing"; else -> "Buy $title" } }
             ) {
-                Text(when { owned -> "OWNED"; pending -> "PENDING"; processing -> "PROCESSING…"; else -> "BUY" }, fontSize = 10.sp)
+                Text(when { owned -> stringResource(R.string.owned); pending -> stringResource(R.string.pending); processing -> stringResource(R.string.processing); else -> stringResource(R.string.buy) }, fontSize = 10.sp)
             }
         }
     }
@@ -17284,7 +17299,7 @@ object ContentUnlocks {
         lifetimeCash >= thresholdForBusiness(id)
 
     fun visibleBusinesses(state: GameState): List<Business> =
-        state.businesses.filter { isBusinessVisible(it.id, state.lifetimeCash) }
+        state.businesses.filter { isBusinessVisible(it.id, state.eraLifetimeCash) }
 
     /**
      * Keeps the manager screen useful on phones by putting the next actionable hires first.
@@ -17293,7 +17308,7 @@ object ContentUnlocks {
     fun visibleManagers(state: GameState): List<Manager> =
         Managers.catalog
             .asSequence()
-            .filter { isBusinessVisible(it.businessId, state.lifetimeCash) }
+            .filter { isBusinessVisible(it.businessId, state.eraLifetimeCash) }
             .sortedWith(
                 compareBy<Manager> {
                     when {
@@ -17306,7 +17321,7 @@ object ContentUnlocks {
             .toList()
 
     fun nextHiddenBusiness(state: GameState): Business? =
-        state.businesses.firstOrNull { !isBusinessVisible(it.id, state.lifetimeCash) }
+        state.businesses.firstOrNull { !isBusinessVisible(it.id, state.eraLifetimeCash) }
 
     fun progressToNextUnlock(state: GameState): Float {
         val next = nextHiddenBusiness(state) ?: return 1f
@@ -17314,7 +17329,7 @@ object ContentUnlocks {
         if (!threshold.isFinite() || threshold <= 0.0) return 0f
         val previousThreshold = thresholdForBusiness((next.id - 1).coerceAtLeast(0))
         val span = (threshold - previousThreshold).coerceAtLeast(1.0)
-        return ((state.lifetimeCash - previousThreshold) / span).toFloat().coerceIn(0f, 1f)
+        return ((state.eraLifetimeCash - previousThreshold) / span).toFloat().coerceIn(0f, 1f)
     }
 }
 ```
@@ -18419,6 +18434,97 @@ object EmpireNumberFormat {
 }
 ```
 
+## File: app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt
+```kotlin
+package com.zerotoempire.game
+
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+
+/**
+ * Surfaces the weekend live event and the active ×2 profit boost with a live countdown.
+ * Both multipliers were already applied by the economy but were invisible to players.
+ */
+@Composable
+fun EmpirePulseBar(state: GameState, modifier: Modifier = Modifier) {
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(state.boostEndsAtMillis) {
+        while (true) {
+            nowMillis = System.currentTimeMillis()
+            delay(1_000L)
+        }
+    }
+    val event = LiveOps.currentEvent()
+    val boostRemaining = (state.boostEndsAtMillis - nowMillis).coerceAtLeast(0L)
+    if (event == null && boostRemaining <= 0L) return
+
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (event != null) {
+            Surface(
+                color = EmpireColors.Gold.copy(alpha = .12f),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.weight(1f).border(1.dp, EmpireColors.Gold.copy(alpha = .30f), RoundedCornerShape(14.dp))
+                    .semantics { stateDescription = "${event.name} live event, income multiplied by ${event.incomeMultiplier}" }
+            ) {
+                Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp)) {
+                    Text("${event.icon} ${event.name.uppercase()}  ×${event.incomeMultiplier}", color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = .8.sp)
+                    Text(event.description, color = EmpireColors.TextSecondary, fontSize = 10.sp)
+                }
+            }
+        }
+        if (boostRemaining > 0L) {
+            Surface(
+                color = EmpireColors.Cyan.copy(alpha = .12f),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.border(1.dp, EmpireColors.Cyan.copy(alpha = .30f), RoundedCornerShape(14.dp))
+                    .semantics { stateDescription = "Profit boost active for ${formatBoostRemaining(boostRemaining)}" }
+            ) {
+                Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp)) {
+                    Text(stringResource(R.string.pulse_boost), color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = .8.sp)
+                    Text(formatBoostRemaining(boostRemaining), color = EmpireColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                }
+            }
+        }
+    }
+}
+
+private fun formatBoostRemaining(millis: Long): String {
+    val totalSeconds = (millis / 1000L).coerceAtLeast(0L)
+    val hours = totalSeconds / 3600L
+    val minutes = (totalSeconds % 3600L) / 60L
+    val seconds = totalSeconds % 60L
+    return when {
+        hours > 0L -> "${hours}h ${minutes.toString().padStart(2, '0')}m"
+        minutes > 0L -> "${minutes}m ${seconds.toString().padStart(2, '0')}s"
+        else -> "${seconds}s"
+    }
+}
+```
+
 ## File: app/src/main/java/com/zerotoempire/game/EndgameAtmosphere.kt
 ```kotlin
 package com.zerotoempire.game
@@ -19287,18 +19393,58 @@ package com.zerotoempire.game
  * Keep balance formulas here so gameplay, offline progress and tests use the same model.
  */
 object GameEconomy {
-    private val milestones = listOf(
-        1000 to 128.0,
-        500 to 64.0,
-        250 to 32.0,
-        100 to 16.0,
-        50 to 8.0,
+    /** Authored milestones, ascending. Beyond 1000, each doubling multiplies production again. */
+    private val baseMilestones = listOf(
+        10 to 2.0,
         25 to 4.0,
-        10 to 2.0
+        50 to 8.0,
+        100 to 16.0,
+        250 to 32.0,
+        500 to 64.0,
+        1000 to 128.0
     )
 
-    fun milestoneMultiplier(level: Int): Double =
-        milestones.firstOrNull { (requiredLevel, _) -> level >= requiredLevel }?.second ?: 1.0
+    fun milestoneMultiplier(level: Int): Double {
+        if (level < 10) return 1.0
+        var multiplier = 1.0
+        for ((requiredLevel, value) in baseMilestones) {
+            if (level >= requiredLevel) multiplier = value
+        }
+        if (level < 2000) return multiplier
+        var threshold = 2000
+        while (threshold <= level) {
+            multiplier *= 2.0
+            if (threshold > Int.MAX_VALUE / 2) break
+            threshold *= 2
+        }
+        return EconomyMath.finite(multiplier)
+    }
+
+    /**
+     * Single source of truth for the next rewarding level. Used by the business model,
+     * bulk-purchase "next milestone" quoting and UI gauges so none of them can drift.
+     */
+    fun nextMilestoneLevel(level: Int): Int? {
+        if (level < 0) return 10
+        baseMilestones.firstOrNull { it.first > level }?.let { return it.first }
+        var threshold = 2000L
+        while (threshold <= level.toLong()) {
+            threshold *= 2L
+            if (threshold > Int.MAX_VALUE.toLong()) return null
+        }
+        return threshold.toInt()
+    }
+
+    /** Every milestone level at or below [level], ascending. */
+    fun milestoneLevelsUpTo(level: Int): List<Int> {
+        val result = baseMilestones.map { it.first }.filter { it <= level }.toMutableList()
+        var threshold = 2000L
+        while (threshold <= level.toLong() && threshold <= Int.MAX_VALUE.toLong()) {
+            result += threshold.toInt()
+            threshold *= 2L
+        }
+        return result
+    }
 }
 ```
 
@@ -19318,7 +19464,7 @@ data class Business(
 ) {
     val nextCost: Double get() = EconomyMath.growthCost(baseCost, level)
     val rawIncomePerSecond: Double get() = EconomyMath.finite(baseIncome * level.coerceAtLeast(0) * GameEconomy.milestoneMultiplier(level))
-    val nextMilestone: Int? get() = listOf(10, 25, 50, 100, 250, 500, 1000).firstOrNull { it > level }
+    val nextMilestone: Int? get() = GameEconomy.nextMilestoneLevel(level)
 }
 
 data class GameState(
@@ -19329,15 +19475,23 @@ data class GameState(
     val hiredManagerIds: Set<Int> = emptySet(),
     val upgradeRanks: Map<String, Int> = emptyMap(),
     val gems: Int = 0,
-    val boostEndsAtMillis: Long = 0L
+    val boostEndsAtMillis: Long = 0L,
+    /**
+     * Best run-lifetime capital ever reached. Survives ascensions and keeps the
+     * empire era, endgame atmosphere and transcendence bonus persistent.
+     * Defaults to the current run lifetime so pure state constructions behave as before.
+     */
+    val allTimeCash: Double = lifetimeCash
 ) {
+    /** Era/title/transcendence reference: never decreases when a new run starts. */
+    val eraLifetimeCash: Double get() = EconomyMath.finite(maxOf(lifetimeCash, allTimeCash))
     val prestigeUpgradeRank: Int get() = upgradeRanks["prestige"] ?: 0
     val incomeUpgradeRank: Int get() = upgradeRanks["income"] ?: 0
     val tapUpgradeRank: Int get() = upgradeRanks["tap"] ?: 0
     val prestigeMultiplier: Double get() = EconomyMath.finite(1.0 + prestigePoints.coerceAtLeast(0) * (0.12 * (1.0 + prestigeUpgradeRank * .08)))
     val legacyMasteryMultiplier: Double get() = EconomyMath.finite(LateGame.legacyMasteryMultiplier(prestigePoints))
     val portfolioDepthMultiplier: Double get() = EconomyMath.finite(LateGame.portfolioDepthMultiplier(businesses))
-    val transcendenceMultiplier: Double get() = EconomyMath.finite(EndgameProgression.transcendenceMultiplier(lifetimeCash))
+    val transcendenceMultiplier: Double get() = EconomyMath.finite(EndgameProgression.transcendenceMultiplier(eraLifetimeCash))
     val globalUpgradeMultiplier: Double get() = EconomyMath.finite(1.0 + incomeUpgradeRank * .10)
     val boostMultiplier: Double get() = if (System.currentTimeMillis() < boostEndsAtMillis) 2.0 else 1.0
     val eventMultiplier: Double get() = LiveOps.currentEvent(LocalDate.now())?.incomeMultiplier ?: 1.0
@@ -19367,7 +19521,7 @@ data class GameState(
 
     val tapValue: Double
         get() = EconomyMath.finite((1.0 + incomePerSecond * .05) * prestigeMultiplier * legacyMasteryMultiplier * transcendenceMultiplier * (1.0 + tapUpgradeRank * .25))
-    val empireLevel: Int get() = EmpireEras.current(lifetimeCash).index
+    val empireLevel: Int get() = EmpireEras.current(eraLifetimeCash).index
 }
 
 fun defaultBusinesses() = listOf(
@@ -19388,61 +19542,25 @@ fun defaultBusinesses() = listOf(
 )
 ```
 
-## File: app/src/main/java/com/zerotoempire/game/GameFeel.kt
+## File: app/src/main/java/com/zerotoempire/game/GameHaptics.kt
 ```kotlin
 package com.zerotoempire.game
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.runtime.Stable
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
-import kotlin.random.Random
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-/** Transient presentation events. They never alter economy state. */
-sealed interface JuiceEvent {
-    data class CashBurst(val amount: Double, val x: Float = .5f, val y: Float = .5f) : JuiceEvent
-    data class PurchasePop(val businessId: Int) : JuiceEvent
-    data class Milestone(val businessId: Int, val level: Int) : JuiceEvent
-    data class PrestigeBurst(val points: Int) : JuiceEvent
-}
-
-data class SparkParticle(
-    val id: Long,
-    val angle: Float,
-    val distance: Float,
-    val size: Float
-)
-
-object ParticleFactory {
-    fun burst(count: Int = 14): List<SparkParticle> = List(count.coerceIn(4, 40)) {
-        SparkParticle(
-            id = System.nanoTime() + it,
-            angle = Random.nextFloat() * 360f,
-            distance = 35f + Random.nextFloat() * 90f,
-            size = 3f + Random.nextFloat() * 7f
-        )
+/** Central haptic playback honouring the in-game VIBRATIONS setting. */
+@Composable
+fun rememberHapticPlayer(): (HapticFeedbackType) -> Unit {
+    val haptic = LocalHapticFeedback.current
+    val enabled = GameSettings.state.collectAsStateWithLifecycle().value.hapticsEnabled
+    return remember(haptic, enabled) {
+        { type -> if (enabled) haptic.performHapticFeedback(type) }
     }
 }
-
-@Stable
-class PressMotion {
-    val scale = Animatable(1f)
-    suspend fun pulse() = coroutineScope {
-        launch { scale.animateTo(.91f, spring(stiffness = Spring.StiffnessHigh)) }
-        launch {
-            scale.animateTo(1.04f, spring(dampingRatio = .45f, stiffness = Spring.StiffnessMedium))
-            scale.animateTo(1f, spring(dampingRatio = .55f))
-        }
-    }
-}
-
-enum class HapticCue { TAP, PURCHASE, MILESTONE, REWARD, PRESTIGE }
-
-interface HapticGateway { fun play(cue: HapticCue) }
-interface AudioGateway { fun play(cue: AudioCue) }
-enum class AudioCue { TAP, COIN, PURCHASE, MILESTONE, REWARD, PRESTIGE, UI_OPEN }
 ```
 
 ## File: app/src/main/java/com/zerotoempire/game/GameRepository.kt
@@ -19453,7 +19571,10 @@ import android.content.Context
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import java.io.File
 
 private val Context.gameDataStore by preferencesDataStore(
     name = "zero_empire_save_v2",
@@ -19464,6 +19585,7 @@ class GameRepository(private val context: Context) {
     private object Keys {
         val cash = doublePreferencesKey("cash")
         val lifetime = doublePreferencesKey("lifetime")
+        val allTimeCash = doublePreferencesKey("all_time_cash")
         val prestige = intPreferencesKey("prestige")
         val gems = intPreferencesKey("gems")
         val taps = longPreferencesKey("taps")
@@ -19492,8 +19614,23 @@ class GameRepository(private val context: Context) {
 
     data class Save(val state: GameState, val meta: PlayerMeta, val lastSeenMillis: Long, val creditedPurchaseTokens: Set<String>)
 
+    private val backupFile: File
+        get() = File(context.filesDir, "zero_empire_backup.json")
+
     suspend fun load(): Save {
         val p = context.gameDataStore.data.first()
+        // A corrupted DataStore file is replaced by empty preferences. If that happens,
+        // recover the last known-good JSON backup instead of silently wiping the empire.
+        if (p.asMap().isEmpty()) {
+            val restored = withContext(Dispatchers.IO) {
+                runCatching { backupFile.takeIf { it.isFile }?.readText() }.getOrNull()
+            }?.let { SaveTransfer.decode(it) }
+            if (restored != null) {
+                val (state, meta) = restored
+                save(state, meta, now = System.currentTimeMillis())
+                return Save(state, meta, 0L, emptySet())
+            }
+        }
         val businesses = defaultBusinesses().map { business ->
             business.copy(level = (p[Keys.level(business.id)] ?: 0).coerceAtLeast(0))
         }
@@ -19505,6 +19642,9 @@ class GameRepository(private val context: Context) {
         val rawLifetime = p[Keys.lifetime] ?: 10.0
         val cash = if (rawCash.isFinite() && rawCash >= 0.0) rawCash.coerceAtMost(EconomyMath.MAX_VALUE) else 10.0
         val lifetime = if (rawLifetime.isFinite() && rawLifetime >= 0.0) rawLifetime.coerceIn(10.0, EconomyMath.MAX_VALUE) else maxOf(10.0, cash)
+        val rawAllTime = p[Keys.allTimeCash] ?: 0.0
+        val storedAllTime = if (rawAllTime.isFinite() && rawAllTime >= 0.0) rawAllTime.coerceAtMost(EconomyMath.MAX_VALUE) else 0.0
+        val allTime = maxOf(storedAllTime, lifetime, cash)
         val gems = (p[Keys.gems] ?: 0).coerceAtLeast(0)
         val taps = (p[Keys.taps] ?: 0L).coerceAtLeast(0L)
         val purchases = (p[Keys.purchases] ?: 0L).coerceAtLeast(0L)
@@ -19521,7 +19661,8 @@ class GameRepository(private val context: Context) {
             hiredManagerIds = managers,
             upgradeRanks = upgrades,
             gems = gems,
-            boostEndsAtMillis = (p[Keys.boostEnd] ?: 0L).coerceAtLeast(0L)
+            boostEndsAtMillis = (p[Keys.boostEnd] ?: 0L).coerceAtLeast(0L),
+            allTimeCash = allTime
         )
         val meta = PlayerMeta(
             gems = gems,
@@ -19550,6 +19691,7 @@ class GameRepository(private val context: Context) {
         context.gameDataStore.edit { p ->
             p[Keys.cash] = EconomyMath.finite(s.cash)
             p[Keys.lifetime] = EconomyMath.finite(s.lifetimeCash)
+            p[Keys.allTimeCash] = EconomyMath.finite(maxOf(s.allTimeCash, s.lifetimeCash, s.cash))
             p[Keys.prestige] = s.prestigePoints.coerceAtLeast(0)
             p[Keys.gems] = s.gems.coerceAtLeast(0)
             p[Keys.taps] = m.totalTaps.coerceAtLeast(0L)
@@ -19575,6 +19717,112 @@ class GameRepository(private val context: Context) {
             Managers.catalog.forEach { p[Keys.manager(it.businessId)] = it.businessId in s.hiredManagerIds }
             Upgrades.catalog.forEach { upgrade -> p[Keys.upgrade(upgrade.id)] = (s.upgradeRanks[upgrade.id] ?: 0).coerceIn(0, upgrade.maxRank) }
         }
+        val backup = SaveTransfer.encode(s, m)
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val tmp = File(context.filesDir, "zero_empire_backup.json.tmp")
+                tmp.writeText(backup)
+                if (!tmp.renameTo(backupFile)) {
+                    backupFile.writeText(backup)
+                    tmp.delete()
+                }
+            }
+        }
+    }
+
+    /** Clears the stored save and its JSON backup (used by the explicit reset-save action). */
+    suspend fun clear() {
+        context.gameDataStore.edit { it.clear() }
+        withContext(Dispatchers.IO) { runCatching { backupFile.delete() } }
+    }
+}
+```
+
+## File: app/src/main/java/com/zerotoempire/game/GameSettings.kt
+```kotlin
+package com.zerotoempire.game
+
+import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+data class GameSettingsState(
+    val musicEnabled: Boolean = true,
+    val sfxEnabled: Boolean = true,
+    val hapticsEnabled: Boolean = true,
+    val musicVolume: Float = 0.55f,
+    val language: String = "system"
+)
+
+/** Small persisted presentation-preferences store (audio, haptics, language). */
+object GameSettings {
+    const val LANGUAGE_SYSTEM = "system"
+    const val LANGUAGE_EN = "en"
+    const val LANGUAGE_FR = "fr"
+    private const val PREFS = "zero_empire_settings"
+
+    @Volatile private var prefs: SharedPreferences? = null
+    private val _state = MutableStateFlow(GameSettingsState())
+    val state: StateFlow<GameSettingsState> = _state.asStateFlow()
+
+    fun init(context: Context) {
+        val appContext = context.applicationContext
+        if (prefs != null) {
+            applyAudio(_state.value)
+            return
+        }
+        val p = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs = p
+        val loaded = GameSettingsState(
+            musicEnabled = p.getBoolean("music_enabled", true),
+            sfxEnabled = p.getBoolean("sfx_enabled", true),
+            hapticsEnabled = p.getBoolean("haptics_enabled", true),
+            musicVolume = p.getFloat("music_volume", 0.55f).coerceIn(0f, 1f),
+            language = p.getString("language", LANGUAGE_SYSTEM) ?: LANGUAGE_SYSTEM
+        )
+        _state.value = loaded
+        applyAudio(loaded)
+    }
+
+    fun setMusicEnabled(enabled: Boolean) = update { it.copy(musicEnabled = enabled) }
+    fun setSfxEnabled(enabled: Boolean) = update { it.copy(sfxEnabled = enabled) }
+    fun setHapticsEnabled(enabled: Boolean) = update { it.copy(hapticsEnabled = enabled) }
+    fun setMusicVolume(volume: Float) = update { it.copy(musicVolume = volume.coerceIn(0f, 1f)) }
+
+    fun setLanguage(language: String) {
+        val normalized = when (language) {
+            LANGUAGE_FR, LANGUAGE_EN -> language
+            else -> LANGUAGE_SYSTEM
+        }
+        update { it.copy(language = normalized) }
+    }
+
+    /** Reads the selected language without needing [init] (safe from attachBaseContext). */
+    fun savedLanguage(context: Context): String =
+        prefs?.getString("language", LANGUAGE_SYSTEM)
+            ?: context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString("language", LANGUAGE_SYSTEM)
+            ?: LANGUAGE_SYSTEM
+
+    private fun update(transform: (GameSettingsState) -> GameSettingsState) {
+        val next = transform(_state.value)
+        _state.value = next
+        prefs?.edit()
+            ?.putBoolean("music_enabled", next.musicEnabled)
+            ?.putBoolean("sfx_enabled", next.sfxEnabled)
+            ?.putBoolean("haptics_enabled", next.hapticsEnabled)
+            ?.putFloat("music_volume", next.musicVolume)
+            ?.putString("language", next.language)
+            ?.apply()
+        applyAudio(next)
+    }
+
+    private fun applyAudio(settings: GameSettingsState) {
+        GameMusicBus.setEnabled(settings.musicEnabled)
+        GameMusicBus.setVolume(settings.musicVolume * 0.35f)
+        GameSfxBus.setEnabled(settings.sfxEnabled)
     }
 }
 ```
@@ -19671,7 +19919,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 _offlineReward.value = reward
             }
             _state.value = restored
-            val eraIndex = EmpireEras.current(restored.lifetimeCash).index
+            val eraIndex = EmpireEras.current(restored.eraLifetimeCash).index
             _meta.value = save.meta.copy(gems = restored.gems, boostEndsAtMillis = restored.boostEndsAtMillis, highestEraSeen = maxOf(save.meta.highestEraSeen, eraIndex))
             loaded = true
             if (appForeground) persistNow()
@@ -19894,8 +20142,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = s.copy(cash = (s.cash - actualCost).coerceAtLeast(0.0), businesses = s.businesses.map { if (it.id == id) updatedBusiness else it })
         _meta.value = _meta.value.copy(totalPurchases = safeLongAdd(_meta.value.totalPurchases, actualCount.toLong()))
         val crossed = BulkPurchase.crossedMilestones(b.level, newLevel)
-        if (crossed.isNotEmpty()) _celebration.value = Celebrations.milestone(updatedBusiness.copy(level = crossed.last()))
-        else if (actualCount >= 10) _celebration.value = MajorCelebration("MASS EXPANSION", "+$actualCount ${b.name} levels", "▲", "EXPANSION")
+        if (crossed.isNotEmpty()) {
+            val top = crossed.last()
+            val chest = RewardChest.milestone(top)
+            val after = _state.value
+            val newGems = safeGemAdd(after.gems, chest.gems)
+            val boostBase = maxOf(System.currentTimeMillis(), after.boostEndsAtMillis)
+            val boostEnd = boostBase + chest.boostMinutes * 60_000L
+            _state.value = after.copy(gems = newGems, boostEndsAtMillis = boostEnd)
+            _meta.value = _meta.value.copy(gems = newGems, boostEndsAtMillis = boostEnd)
+            _celebration.value = MajorCelebration(
+                "POWER SPIKE ×${GameEconomy.milestoneMultiplier(top).toInt()}",
+                "${b.name} LV $top • +${chest.gems} gems • +${chest.boostMinutes} min ×2",
+                "◆",
+                "MILESTONE"
+            )
+        } else if (actualCount >= 10) _celebration.value = MajorCelebration("MASS EXPANSION", "+$actualCount ${b.name} levels", "▲", "EXPANSION")
         scheduleSave(); return BulkQuote(actualCount, actualCost)
     }
 
@@ -19916,7 +20178,44 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         scheduleSave()
     }
 
-    private fun checkEraUnlock(s:GameState){val era=EmpireEras.current(s.lifetimeCash);if(era.index>_meta.value.highestEraSeen){_meta.value=_meta.value.copy(highestEraSeen=era.index);_celebration.value=Celebrations.era(era);scheduleSave()}}
+    fun exportSave(): String = SaveTransfer.encode(_state.value, _meta.value)
+
+    /** Sanitizes and applies an exported save payload. Returns false when the payload is invalid. */
+    fun importSave(raw: String): Boolean {
+        val (importedState, importedMeta) = SaveTransfer.decode(raw) ?: return false
+        val sanitizedMeta = importedMeta.copy(
+            gems = importedState.gems,
+            boostEndsAtMillis = importedState.boostEndsAtMillis,
+            highestEraSeen = maxOf(importedMeta.highestEraSeen, EmpireEras.current(importedState.eraLifetimeCash).index),
+            onboardingCompleted = true
+        )
+        _state.value = importedState
+        _meta.value = sanitizedMeta
+        _offlineReward.value = null
+        _buyMode.value = BuyMode.X1
+        _celebration.value = MajorCelebration("SAVE RESTORED", "Your empire has been imported.", "◆", "SAVE")
+        scheduleSave()
+        return true
+    }
+
+    /** Wipes all local progress and restarts from a fresh empire after double confirmation in the UI. */
+    fun resetSave() {
+        viewModelScope.launch {
+            saveJob?.cancel()
+            saveJob = null
+            saveDirty = false
+            repository.clear()
+            purchaseCreditLedger = PurchaseCreditLedger()
+            _state.value = GameState()
+            _meta.value = PlayerMeta()
+            _offlineReward.value = null
+            _celebration.value = null
+            _buyMode.value = BuyMode.X1
+            if (loaded) persistNow()
+        }
+    }
+
+    private fun checkEraUnlock(s:GameState){val era=EmpireEras.current(s.eraLifetimeCash);if(era.index>_meta.value.highestEraSeen){_meta.value=_meta.value.copy(highestEraSeen=era.index);_celebration.value=Celebrations.era(era);scheduleSave()}}
     private fun syncMetaCurrency(){_meta.value=_meta.value.copy(gems=_state.value.gems)}
     private fun scheduleSave(){
         if (!loaded) return
@@ -19979,7 +20278,8 @@ fun GrowthRuntimeRoot(vm: GameViewModel = viewModel()) {
     val meta = vm.meta.collectAsStateWithLifecycle().value
     val celebration = vm.celebration.collectAsStateWithLifecycle().value
     val adsAllowed = PrivacyConsentManager.adsAllowed.collectAsStateWithLifecycle().value
-    val eraIndex = EmpireEras.current(state.lifetimeCash).index
+    val offlineReward = vm.offlineReward.collectAsStateWithLifecycle().value
+    val eraIndex = EmpireEras.current(state.eraLifetimeCash).index
 
     DisposableEffect(lifecycleOwner, vm) {
         val observer = LifecycleEventObserver { _, event ->
@@ -20010,6 +20310,12 @@ fun GrowthRuntimeRoot(vm: GameViewModel = viewModel()) {
     }
     LaunchedEffect(celebration?.accent) {
         if (celebration?.accent == "REWARDED") telemetry.track(GrowthEvent.FirstRewardedCompleted)
+    }
+    LaunchedEffect(state.prestigePoints) {
+        if (state.prestigePoints > 0) telemetry.track(GrowthEvent.AscensionCompleted(state.prestigePoints, 0L))
+    }
+    LaunchedEffect(offlineReward) {
+        offlineReward?.let { reward -> telemetry.track(GrowthEvent.OfflineRewardShown(reward.cash, reward.paidSeconds)) }
     }
 
     SfxRuntime(vm)
@@ -20061,6 +20367,9 @@ sealed interface GrowthEvent {
     data object StoreOpened : GrowthEvent
     data class PurchaseCompleted(val productId: String) : GrowthEvent
     data class InterstitialShown(val breakPoint: NaturalBreakPoint) : GrowthEvent
+    data class OfflineRewardShown(val cash: Double, val paidSeconds: Long) : GrowthEvent
+    data class AscensionCompleted(val prestigePoints: Int, val runSeconds: Long) : GrowthEvent
+    data class SettingsOpened(val source: String) : GrowthEvent
 }
 
 interface GrowthTelemetry {
@@ -20081,6 +20390,9 @@ class LocalGrowthTelemetry(context: Context) : GrowthTelemetry {
             GrowthEvent.StoreOpened -> null
             is GrowthEvent.PurchaseCompleted -> null
             is GrowthEvent.InterstitialShown -> null
+            is GrowthEvent.OfflineRewardShown -> null
+            is GrowthEvent.AscensionCompleted -> null
+            is GrowthEvent.SettingsOpened -> null
         }
         if (key != null && prefs.getBoolean(key, false)) return
         if (key != null) prefs.edit().putBoolean(key, true).apply()
@@ -20210,14 +20522,7 @@ object Celebrations {
 }
 
 /** Compatibility facade backed exclusively by the premium SoundPool engine. */
-class GameAudioEngine {
-    fun tap() = GameSfxBus.play(PremiumSfxCue.TAP)
-    fun purchase() = GameSfxBus.play(PremiumSfxCue.PURCHASE)
-    fun reward() = GameSfxBus.play(PremiumSfxCue.REWARD)
-    fun milestone() = GameSfxBus.play(PremiumSfxCue.MILESTONE)
-    fun prestige() = GameSfxBus.play(PremiumSfxCue.PRESTIGE)
-    fun release() = Unit
-}
+// (Legacy GameAudioEngine facade removed; GameSfxBus is the single SFX entry point.)
 ```
 
 ## File: app/src/main/java/com/zerotoempire/game/IdentityUi.kt
@@ -20232,6 +20537,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -20252,45 +20558,30 @@ fun EmpireRoot(vm: GameViewModel = viewModel()) {
     val meta by vm.meta.collectAsStateWithLifecycle()
     val celebration by vm.celebration.collectAsStateWithLifecycle()
     val offlineReward by vm.offlineReward.collectAsStateWithLifecycle()
-    val eraIndex = EmpireEras.current(state.lifetimeCash).index
-    var previousEra by remember { mutableIntStateOf(eraIndex) }
-    var eraTransitionVisible by remember { mutableStateOf(false) }
-
-    LaunchedEffect(eraIndex) {
-        if (eraIndex > previousEra && meta.onboardingCompleted) {
-            eraTransitionVisible = true
-            GameSfxBus.play(PremiumSfxCue.PRESTIGE)
-            delay(1550)
-            eraTransitionVisible = false
-        }
-        previousEra = eraIndex
-    }
+    val eraIndex = EmpireEras.current(state.eraLifetimeCash).index
 
     Box(Modifier.fillMaxSize()) {
         PremiumZeroToEmpireApp(vm)
-        if (meta.onboardingCompleted) {
-            PremiumMilestoneCelebration(state = state, modifier = Modifier.fillMaxSize())
-        }
         if (!meta.onboardingCompleted) {
             OnboardingOverlay(
                 onTapSound = { GameSfxBus.play(PremiumSfxCue.UI, .85f) },
                 onComplete = { GameSfxBus.play(PremiumSfxCue.REWARD); vm.completeOnboarding() }
             )
         }
+        // A single celebration surface owns major milestone/era feedback. The
+        // visual-only CinematicRuntimeTransitionOverlay in GrowthRuntime adds a
+        // short, non-blocking punctuation and never duplicates this dialog.
         celebration?.let { item ->
             CelebrationOverlay(
                 item = item,
-                onShown = { GameSfxBus.play(if (item.accent == "PRESTIGE") PremiumSfxCue.PRESTIGE else PremiumSfxCue.MILESTONE) },
                 onDismiss = vm::dismissCelebration
             )
         }
-        EraTransitionOverlay(eraIndex = eraIndex, visible = eraTransitionVisible, modifier = Modifier.fillMaxSize())
-        // The offline reward was calculated and credited by GameViewModel but
-        // never surfaced, so the strongest idle return moment stayed silent.
         if (meta.onboardingCompleted) {
             offlineReward?.let { reward ->
                 OfflineReturnDialog(
                     reward = reward,
+                    offlineRank = state.upgradeRanks["offline"] ?: 0,
                     onCollect = vm::dismissOfflineReward,
                     onDouble = vm::requestDoubleOfflineAd
                 )
@@ -20300,23 +20591,35 @@ fun EmpireRoot(vm: GameViewModel = viewModel()) {
 }
 
 @Composable
-private fun OfflineReturnDialog(reward: OfflineReward, onCollect: () -> Unit, onDouble: () -> Unit) {
+private fun OfflineReturnDialog(reward: OfflineReward, offlineRank: Int, onCollect: () -> Unit, onDouble: () -> Unit) {
     AlertDialog(
         onDismissRequest = {},
         containerColor = EmpireColors.SurfaceHigh,
         title = {
             Column {
-                Text("WELCOME BACK", color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text("Your empire kept working", color = EmpireColors.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.offline_title), color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text(stringResource(R.string.offline_headline), color = EmpireColors.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Black)
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("+${moneyV2(reward.cash)}", color = EmpireColors.GoldBright, fontSize = 30.sp, fontWeight = FontWeight.Black)
                 Text(
-                    "${formatOfflineDuration(reward.paidSeconds)} of automated production collected (away for ${formatOfflineDuration(reward.elapsedSeconds)}).",
+                    stringResource(R.string.offline_collected_line, formatOfflineDuration(reward.paidSeconds), formatOfflineDuration(reward.elapsedSeconds)),
                     color = EmpireColors.TextSecondary,
                     fontSize = 12.sp
+                )
+                if (reward.elapsedSeconds > reward.paidSeconds) {
+                    Text(
+                        stringResource(R.string.offline_cap, 8 + offlineRank.coerceIn(0, 8)),
+                        color = EmpireColors.Cyan,
+                        fontSize = 11.sp
+                    )
+                }
+                Text(
+                    stringResource(R.string.offline_manager_note),
+                    color = EmpireColors.TextSecondary,
+                    fontSize = 11.sp
                 )
             }
         },
@@ -20327,12 +20630,12 @@ private fun OfflineReturnDialog(reward: OfflineReward, onCollect: () -> Unit, on
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = EmpireColors.Gold, contentColor = EmpireColors.Void)
             ) {
-                Text("COLLECT PROFITS", fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.offline_collect), fontWeight = FontWeight.Black)
             }
         },
         dismissButton = {
             TextButton(onClick = onDouble, enabled = reward.eligible, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("WATCH AD ×2", fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.offline_double), fontWeight = FontWeight.Black)
             }
         }
     )
@@ -20353,12 +20656,11 @@ private fun formatOfflineDuration(seconds: Long): String {
 private fun OnboardingOverlay(onTapSound: () -> Unit, onComplete: () -> Unit) {
     var step by remember { mutableIntStateOf(0) }
     val steps = listOf(
-        Triple("ZERO", "You start with almost nothing. Tap to create your first capital.", "TAP → EARN"),
-        Triple("BUILD", "Buy assets. Every level increases automatic income.", "EARN → INVEST"),
-        Triple("SCALE", "Hit power-spike levels to multiply production dramatically.", "10 • 25 • 50 • 100"),
-        Triple("AUTOMATE", "Hire managers, stack upgrades and keep earning while offline.", "SYSTEMS → MOMENTUM"),
-        Triple("ASCEND", "When growth slows, reset the run for permanent Legacy power.", "RESET → RETURN STRONGER")
+        Triple(stringResource(R.string.onboarding_zero_title), stringResource(R.string.onboarding_zero_text), stringResource(R.string.onboarding_zero_chip)),
+        Triple(stringResource(R.string.onboarding_build_title), stringResource(R.string.onboarding_build_text), stringResource(R.string.onboarding_build_chip)),
+        Triple(stringResource(R.string.onboarding_ascend_title), stringResource(R.string.onboarding_ascend_text), stringResource(R.string.onboarding_ascend_chip))
     )
+    val artSteps = listOf(0, 2, 4)
     val current = steps[step]
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(EmpireColors.Void, EmpireColors.DeepSpace))), contentAlignment = Alignment.Center) {
         Column(
@@ -20370,8 +20672,8 @@ private fun OnboardingOverlay(onTapSound: () -> Unit, onComplete: () -> Unit) {
                 },
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("ZERO → EMPIRE", color = EmpireColors.Gold, fontSize = 28.sp, fontWeight = FontWeight.Black)
-            Spacer(Modifier.height(12.dp)); OnboardingStepArt(step); Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.onboarding_brand), color = EmpireColors.Gold, fontSize = 28.sp, fontWeight = FontWeight.Black)
+            Spacer(Modifier.height(12.dp)); OnboardingStepArt(artSteps[step]); Spacer(Modifier.height(8.dp))
             Text(current.first, color = EmpireColors.TextPrimary, fontSize = 36.sp, fontWeight = FontWeight.Black)
             Spacer(Modifier.height(10.dp))
             Text(current.second, color = EmpireColors.TextSecondary, fontSize = 16.sp, textAlign = TextAlign.Center, lineHeight = 23.sp)
@@ -20381,16 +20683,19 @@ private fun OnboardingOverlay(onTapSound: () -> Unit, onComplete: () -> Unit) {
             LinearProgressIndicator(progress = { (step + 1) / steps.size.toFloat() }, modifier = Modifier.fillMaxWidth().height(5.dp), color = EmpireColors.Gold, trackColor = EmpireColors.SurfaceHigh)
             Spacer(Modifier.height(16.dp))
             Button(onClick = { onTapSound(); if (step == steps.lastIndex) onComplete() else step++ }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp)) {
-                Text(if (step == steps.lastIndex) "BUILD MY EMPIRE" else "CONTINUE", fontWeight = FontWeight.Black)
+                Text(stringResource(if (step == steps.lastIndex) R.string.onboarding_build_empire else R.string.onboarding_continue), fontWeight = FontWeight.Black)
+            }
+            TextButton(onClick = { onTapSound(); onComplete() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.onboarding_skip), color = EmpireColors.TextSecondary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
         }
     }
 }
 
 @Composable
-private fun CelebrationOverlay(item: MajorCelebration, onShown: () -> Unit, onDismiss: () -> Unit) {
+private fun CelebrationOverlay(item: MajorCelebration, onDismiss: () -> Unit) {
     var visible by remember(item) { mutableStateOf(true) }
-    LaunchedEffect(item) { onShown(); delay(2100); visible = false; delay(280); onDismiss() }
+    LaunchedEffect(item) { delay(1500); visible = false; delay(220); onDismiss() }
     if (!visible) return
     Box(Modifier.fillMaxSize().background(EmpireColors.Void.copy(alpha = .72f)), contentAlignment = Alignment.Center) {
         Surface(
@@ -20404,11 +20709,11 @@ private fun CelebrationOverlay(item: MajorCelebration, onShown: () -> Unit, onDi
                     contentDescription = "${item.accent}. ${item.title}. ${item.subtitle}"
                 }
         ) {
-            Column(Modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                MetaSprite(MetaSpriteKind.ACHIEVEMENT, 76.dp)
-                Spacer(Modifier.height(14.dp))
+            Column(Modifier.padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                MetaSprite(MetaSpriteKind.ACHIEVEMENT, 70.dp)
+                Spacer(Modifier.height(12.dp))
                 Text(item.accent, color = EmpireColors.Gold, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text(item.title, color = EmpireColors.TextPrimary, fontSize = 28.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                Text(item.title, color = EmpireColors.TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
                 Text(item.subtitle, color = EmpireColors.TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
             }
@@ -20812,21 +21117,6 @@ object LiveOps {
         else -> null
     }
 }
-
-data class DailyQuest(
-    val id: String,
-    val label: String,
-    val target: Int,
-    val rewardGems: Int
-)
-
-object DailyQuests {
-    val quests = listOf(
-        DailyQuest("tap_daily", "Make 100 power taps", 100, 5),
-        DailyQuest("buy_daily", "Buy 30 business levels", 30, 7),
-        DailyQuest("boost_daily", "Activate a profit boost", 1, 8)
-    )
-}
 ```
 
 ## File: app/src/main/java/com/zerotoempire/game/MainActivity.kt
@@ -20837,16 +21127,31 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private lateinit var sfxEngine: PremiumSfxEngine
     private lateinit var musicEngine: AdaptiveMusicEngine
     private var motionPolicyReceiverRegistered = false
+
+    override fun attachBaseContext(newBase: Context) {
+        val language = GameSettings.savedLanguage(newBase)
+        if (language == GameSettings.LANGUAGE_FR || language == GameSettings.LANGUAGE_EN) {
+            val locale = Locale.forLanguageTag(language)
+            Locale.setDefault(locale)
+            val configuration = Configuration(newBase.resources.configuration)
+            configuration.setLocale(locale)
+            super.attachBaseContext(newBase.createConfigurationContext(configuration))
+        } else {
+            super.attachBaseContext(newBase)
+        }
+    }
 
     private val motionPolicyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -20859,6 +21164,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         MotionQuality.refresh(this)
+        GameSettings.init(applicationContext)
         registerMotionPolicyReceiver()
 
         sfxEngine = PremiumSfxEngine(applicationContext)
@@ -21481,6 +21787,8 @@ interface PurchaseGateway {
      * multiple interrupted purchases of the same consumable must each be credited exactly once.
      */
     fun restore(onResult: (RestoreResult) -> Unit)
+    /** Localized storefront prices keyed by product. Empty when Billing is unavailable. */
+    fun queryPrices(onResult: (Map<StoreProduct, String>) -> Unit) { onResult(emptyMap()) }
 }
 
 enum class StoreProduct(val productId: String, val consumable: Boolean) {
@@ -21519,13 +21827,6 @@ sealed interface RestoreResult {
         override val pendingProducts: Set<StoreProduct> = emptySet()
     ) : RestoreResult
 }
-
-data class MonetizationState(
-    val adsRemoved: Boolean = false,
-    val starterPackOwned: Boolean = false,
-    val billingReady: Boolean = false,
-    val rewardedReady: Boolean = false
-)
 ```
 
 ## File: app/src/main/java/com/zerotoempire/game/MotionQuality.kt
@@ -22007,6 +22308,34 @@ class PlayBillingGateway(
         startRestoreQuery()
     }
 
+    override fun queryPrices(onResult: (Map<StoreProduct, String>) -> Unit) {
+        if (!billingClient.isReady) {
+            connect()
+            onResult(emptyMap())
+            return
+        }
+        val products = StoreProduct.entries.map { product ->
+            QueryProductDetailsParams.Product.newBuilder()
+                .setProductId(product.productId)
+                .setProductType(BillingClient.ProductType.INAPP)
+                .build()
+        }
+        val params = QueryProductDetailsParams.newBuilder().setProductList(products).build()
+        billingClient.queryProductDetailsAsync(params) { result, detailsResult ->
+            if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+                onResult(emptyMap())
+                return@queryProductDetailsAsync
+            }
+            val prices = mutableMapOf<StoreProduct, String>()
+            detailsResult.productDetailsList.forEach { details ->
+                val product = StoreProductResolver.resolve(listOf(details.productId)) ?: return@forEach
+                val offer = details.oneTimePurchaseOfferDetails ?: details.oneTimePurchaseOfferDetailsList?.firstOrNull()
+                offer?.formattedPrice?.takeIf { it.isNotBlank() }?.let { prices[product] = it }
+            }
+            onResult(prices)
+        }
+    }
+
     private fun startRestoreQuery() {
         if (restoreInFlight || restoreCallbacks.isEmpty()) return
         if (!billingClient.isReady) {
@@ -22417,19 +22746,11 @@ fun PowerCoreTapImpact(serial: Int, eraIndex: Int, modifier: Modifier = Modifier
 ```kotlin
 package com.zerotoempire.game
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Canvas
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22438,31 +22759,16 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
-import kotlin.math.cos
-import kotlin.math.sin
-
-private val premiumMilestones = intArrayOf(10, 25, 50, 100, 250, 500, 1000)
 
 @Composable
 fun PremiumProgressionStrip(state: GameState) {
     val next = ContentUnlocks.nextHiddenBusiness(state)
-    val era = EmpireEras.current(state.lifetimeCash)
+    val era = EmpireEras.current(state.eraLifetimeCash)
     val unlockProgress = if (next == null) 1f else ContentUnlocks.progressToNextUnlock(state)
     Surface(
         color = EmpireColors.Surface.copy(alpha = .72f),
@@ -22472,404 +22778,13 @@ fun PremiumProgressionStrip(state: GameState) {
         Column(Modifier.padding(horizontal = 15.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("EMPIRE MOMENTUM", color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
-                    Text(if (next == null) "All asset classes revealed" else "Next: ${next.name}", color = EmpireColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                    Text(stringResource(R.string.strip_momentum), color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                    Text(if (next == null) stringResource(R.string.strip_all_revealed) else stringResource(R.string.strip_next, next.name), color = EmpireColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Black)
                 }
-                Text("ERA ${era.index + 1}/11", color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.strip_era, era.index + 1), color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             }
             Spacer(Modifier.height(8.dp))
             LinearProgressIndicator(progress = { unlockProgress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp), color = EmpireColors.Cyan, trackColor = EmpireColors.SurfaceHigh)
-        }
-    }
-}
-
-@Composable
-fun PremiumMilestoneCelebration(state: GameState, modifier: Modifier = Modifier) {
-    val eraIndex = EmpireEras.current(state.lifetimeCash).index
-    var knownLevels by remember { mutableStateOf(state.businesses.associate { it.id to it.level }) }
-    var knownEra by remember { mutableIntStateOf(eraIndex) }
-    var serial by remember { mutableIntStateOf(0) }
-    var title by remember { mutableStateOf("") }
-    var subtitle by remember { mutableStateOf("") }
-    var visible by remember { mutableStateOf(false) }
-
-    LaunchedEffect(state.businesses, eraIndex) {
-        val previousLevels = knownLevels
-        val previousEra = knownEra
-        val hit = state.businesses.firstOrNull { business ->
-            val old = previousLevels[business.id] ?: business.level
-            business.level > old && premiumMilestones.any { it in (old + 1)..business.level }
-        }
-
-        knownLevels = state.businesses.associate { it.id to it.level }
-        knownEra = eraIndex
-
-        val holdMillis = when {
-            eraIndex > previousEra -> {
-                title = "ERA ${eraIndex + 1} UNLOCKED"
-                subtitle = "EMPIRE BREAKTHROUGH"
-                1_650L
-            }
-            hit != null -> {
-                val old = previousLevels[hit.id] ?: 0
-                val reached = premiumMilestones.lastOrNull { it in (old + 1)..hit.level } ?: hit.level
-                title = "POWER SPIKE  •  LV $reached"
-                subtitle = hit.name.uppercase()
-                1_350L
-            }
-            else -> 0L
-        }
-
-        if (holdMillis > 0L) {
-            serial++
-            val token = serial
-            visible = true
-            delay(holdMillis)
-            if (token == serial) visible = false
-        }
-    }
-
-    AnimatedVisibility(visible, enter = fadeIn(tween(160)), exit = fadeOut(tween(300)), modifier = modifier) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            PremiumBurst(serial)
-            Surface(
-                color = EmpireColors.DeepSpace.copy(alpha = .95f),
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier.padding(34.dp).border(1.dp, EmpireColors.GoldBright.copy(alpha = .65f), RoundedCornerShape(24.dp))
-            ) {
-                Column(Modifier.padding(horizontal = 26.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(title, color = EmpireColors.GoldBright, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
-                    Text(subtitle, color = EmpireColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Black)
-                    Text(if (title.startsWith("ERA")) "New empire systems online" else "Production evolved", color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PremiumBurst(seed: Int) {
-    val context = LocalContext.current
-    val reduced = MotionQuality.reducedMotion(context)
-    val lowPower = MotionQuality.lowPowerMode(context)
-    val progress = remember(seed) { Animatable(if (reduced) .72f else 0f) }
-
-    LaunchedEffect(seed, reduced) {
-        if (reduced) {
-            progress.snapTo(.72f)
-        } else {
-            progress.snapTo(0f)
-            progress.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing)
-            )
-        }
-    }
-
-    val p = progress.value
-    Canvas(Modifier.fillMaxSize()) {
-        val center = Offset(size.width / 2f, size.height / 2f)
-        val count = if (lowPower) 10 else 20
-        val radius = size.minDimension * (.16f + .34f * p)
-        val fade = (1f - p).coerceIn(0f, 1f)
-
-        drawCircle(
-            EmpireColors.Gold.copy(alpha = (.20f * fade).coerceAtLeast(if (reduced) .04f else 0f)),
-            radius * .72f,
-            center,
-            style = Stroke(size.minDimension * .008f)
-        )
-        drawCircle(
-            Color.White.copy(alpha = (.13f * fade).coerceAtLeast(if (reduced) .025f else 0f)),
-            radius * .52f,
-            center,
-            style = Stroke(size.minDimension * .004f)
-        )
-
-        repeat(count) { i ->
-            val angle = i * (Math.PI * 2.0 / count) + seed * .17
-            val start = radius * .45f
-            val end = radius * (if (i % 3 == 0) 1f else .78f)
-            val alpha = (.66f * fade).coerceAtLeast(if (reduced) .07f else 0f)
-            val color = if (i % 2 == 0) EmpireColors.GoldBright else EmpireColors.Cyan
-            drawLine(
-                color.copy(alpha = alpha),
-                Offset(center.x + cos(angle).toFloat() * start, center.y + sin(angle).toFloat() * start),
-                Offset(center.x + cos(angle).toFloat() * end, center.y + sin(angle).toFloat() * end),
-                size.minDimension * .006f
-            )
-
-            if (!reduced && !lowPower && i % 2 == 0) {
-                val sparkRadius = radius * (.68f + (i % 4) * .055f)
-                drawCircle(
-                    color = if (i % 4 == 0) Color.White.copy(alpha = alpha * .92f) else color.copy(alpha = alpha * .78f),
-                    radius = size.minDimension * if (i % 4 == 0) .008f else .005f,
-                    center = Offset(
-                        center.x + cos(angle + .08).toFloat() * sparkRadius,
-                        center.y + sin(angle + .08).toFloat() * sparkRadius
-                    )
-                )
-            }
-        }
-    }
-}
-```
-
-## File: app/src/main/java/com/zerotoempire/game/PremiumGameFeelOverlay.kt
-```kotlin
-package com.zerotoempire.game
-
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-
-/**
- * Non-blocking V2 feedback layer. It deliberately owns no economy state and
- * simply reacts to the already-sanitized GameState supplied by the main UI.
- */
-@Composable
-fun PremiumGameFeelOverlay(state: GameState, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize()) {
-        PremiumMilestoneCelebration(state, Modifier.fillMaxSize())
-    }
-}
-```
-
-## File: app/src/main/java/com/zerotoempire/game/PremiumGameFeelV2.kt
-```kotlin
-package com.zerotoempire.game
-
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import kotlin.math.ceil
-import kotlin.math.cos
-import kotlin.math.sin
-
-private val campaignMilestones = listOf(10.0, 120.0, 1_500.0, 25_000.0, 500_000.0, 12_000_000.0, 350_000_000.0, 18_000_000_000.0, 2.5e12, 4e15, 2e18, 8e21, 3e25, 1.2e29, 1e30)
-
-@Composable
-fun PremiumCampaignPulse(state: GameState) {
-    val current = state.lifetimeCash.coerceAtLeast(0.0)
-    val next = campaignMilestones.firstOrNull { it > current } ?: campaignMilestones.last()
-    val previous = campaignMilestones.lastOrNull { it <= current } ?: 0.0
-    val denominator = (next - previous).coerceAtLeast(1.0)
-    val progress = ((current - previous) / denominator).toFloat().coerceIn(0f, 1f)
-    val remaining = (next - current).coerceAtLeast(0.0)
-    Surface(
-        color = EmpireColors.Surface.copy(alpha = .78f),
-        shape = RoundedCornerShape(20.dp),
-        modifier = Modifier.fillMaxWidth().border(1.dp, EmpireColors.Cyan.copy(alpha = .12f), RoundedCornerShape(20.dp))
-    ) {
-        Column(Modifier.padding(14.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("NEXT BREAKTHROUGH", color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
-                    Text(if (remaining > 0.0) "$${EmpireNumberFormat.compact(remaining)} TO NEXT TIER" else "TRANSCENDENCE RANGE", color = EmpireColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Black)
-                }
-                Text("${(progress * 100).toInt()}%", color = EmpireColors.Gold, fontSize = 12.sp, fontWeight = FontWeight.Black)
-            }
-            Spacer(Modifier.height(9.dp))
-            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(5.dp), color = EmpireColors.Cyan, trackColor = EmpireColors.SurfaceHigh)
-        }
-    }
-}
-
-/**
- * Lightweight hero VFX for the Power Core. The effect stays Canvas-based so
- * the composable count is fixed, and automatically scales down in low-power
- * and reduced-motion modes. Reduced-motion is truly static: no infinite
- * animation clock is created at all.
- */
-@Composable
-fun PremiumCoreAura(eraIndex: Int, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val reducedMotion = MotionQuality.reducedMotion(context)
-    val lowPower = MotionQuality.lowPowerMode(context)
-    val accent = when (eraIndex) {
-        in 0..2 -> EmpireColors.Gold
-        in 3..5 -> EmpireColors.Cyan
-        in 6..8 -> EmpireColors.Violet
-        else -> EmpireColors.GoldBright
-    }
-
-    var pulse = 1f
-    var auraAlpha = .26f
-    var phase = 32f
-    if (!reducedMotion) {
-        val transition = rememberInfiniteTransition(label = "coreAura")
-        val masterDurationMs = if (lowPower) 399_000 else 70_200
-        val masterAnimated by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = masterDurationMs.toFloat(),
-            animationSpec = infiniteRepeatable(
-                tween(masterDurationMs, easing = LinearEasing),
-                RepeatMode.Restart
-            ),
-            label = "coreAuraMaster"
-        )
-        val pulseHalfCycleMs = if (lowPower) 1_900f else 1_300f
-        val pulseCycle = (masterAnimated % (pulseHalfCycleMs * 2f)) / pulseHalfCycleMs
-        val pulseFraction = if (pulseCycle <= 1f) pulseCycle else 2f - pulseCycle
-        val easedPulse = FastOutSlowInEasing.transform(pulseFraction)
-        val pulseMin = if (lowPower) .97f else .94f
-        val pulseMax = if (lowPower) 1.025f else 1.045f
-        val alphaMin = if (lowPower) .16f else .20f
-        val alphaMax = if (lowPower) .30f else .46f
-        val phaseCycleMs = if (lowPower) 10_500f else 5_400f
-        pulse = pulseMin + (pulseMax - pulseMin) * easedPulse
-        auraAlpha = alphaMin + (alphaMax - alphaMin) * easedPulse
-        phase = (masterAnimated % phaseCycleMs) / phaseCycleMs * 360f
-    }
-
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Box(
-            Modifier.fillMaxSize().scale(pulse).alpha(auraAlpha).background(
-                Brush.radialGradient(
-                    listOf(
-                        accent.copy(alpha = if (lowPower) .62f else .80f),
-                        accent.copy(alpha = if (lowPower) .09f else .14f),
-                        Color.Transparent
-                    )
-                ),
-                CircleShape
-            )
-        )
-
-        Canvas(Modifier.fillMaxSize()) {
-            val center = Offset(size.width / 2f, size.height / 2f)
-            val min = size.minDimension
-            val orbitCount = if (lowPower) 4 else 12
-            val phaseRad = Math.toRadians(phase.toDouble())
-
-            drawCircle(
-                color = accent.copy(alpha = if (lowPower) .34f else .48f),
-                radius = min * .43f,
-                center = center,
-                style = Stroke(width = min * .006f)
-            )
-            if (!lowPower) {
-                drawCircle(
-                    color = Color.White.copy(alpha = .14f),
-                    radius = min * .34f,
-                    center = center,
-                    style = Stroke(width = min * .004f)
-                )
-            }
-
-            repeat(orbitCount) { index ->
-                val angle = phaseRad + index * (Math.PI * 2.0 / orbitCount)
-                val radius = min * if (index % 3 == 0) .46f else .405f
-                val dot = Offset(
-                    x = center.x + cos(angle).toFloat() * radius,
-                    y = center.y + sin(angle).toFloat() * radius
-                )
-                drawCircle(
-                    color = if (index % 2 == 0) accent.copy(alpha = .80f) else Color.White.copy(alpha = .52f),
-                    radius = min * if (index % 3 == 0) .014f else .009f,
-                    center = dot
-                )
-            }
-
-            if (!lowPower) {
-                repeat(4) { index ->
-                    val angle = -phaseRad * .72 + index * (Math.PI / 2.0)
-                    val inner = min * .25f
-                    val outer = min * .38f
-                    drawLine(
-                        color = accent.copy(alpha = .24f),
-                        start = Offset(center.x + cos(angle).toFloat() * inner, center.y + sin(angle).toFloat() * inner),
-                        end = Offset(center.x + cos(angle).toFloat() * outer, center.y + sin(angle).toFloat() * outer),
-                        strokeWidth = min * .005f
-                    )
-                }
-            }
-        }
-
-        Box(Modifier.fillMaxSize().scale(.88f).border(1.dp, accent.copy(alpha = auraAlpha), CircleShape))
-        if (!lowPower) {
-            Box(Modifier.fillMaxSize().scale(.68f).border(1.dp, Color.White.copy(alpha = auraAlpha * .50f), CircleShape))
-        }
-    }
-}
-
-/**
- * Compact phone-safe status deck. It deliberately uses two rows instead of one
- * crowded rail so values remain readable on narrow devices and never overlap.
- */
-@Composable
-fun PremiumEmpireSignal(state: GameState) {
-    val owned = state.businesses.count { it.level > 0 }
-    val automated = state.hiredManagerIds.size
-    val era = EmpireEras.current(state.lifetimeCash)
-    val now = System.currentTimeMillis()
-    val boostLeftMs = (state.boostEndsAtMillis - now).coerceAtLeast(0L)
-    val boostLabel = if (boostLeftMs > 0L) {
-        val minutes = ceil(boostLeftMs / 60_000.0).toInt().coerceAtLeast(1)
-        "×2 ${minutes}M"
-    } else "OFF"
-
-    Surface(
-        color = EmpireColors.DeepSpace.copy(alpha = .78f),
-        shape = RoundedCornerShape(20.dp),
-        modifier = Modifier.fillMaxWidth().border(1.dp, Color.White.copy(alpha = .05f), RoundedCornerShape(20.dp))
-    ) {
-        Column(Modifier.padding(7.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SignalChip("ERA", "${era.index + 1}/11", Modifier.weight(1f), EmpireColors.Cyan)
-                SignalChip("GEMS", state.gems.toString(), Modifier.weight(1f), EmpireColors.Violet)
-                SignalChip("BOOST", boostLabel, Modifier.weight(1f), if (boostLeftMs > 0L) EmpireColors.GoldBright else EmpireColors.TextSecondary)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SignalChip("ASSETS", "$owned/${state.businesses.size}", Modifier.weight(1f), EmpireColors.Gold)
-                SignalChip("AUTO", "$automated/${state.businesses.size}", Modifier.weight(1f), EmpireColors.Success)
-            }
-        }
-    }
-}
-
-@Composable
-private fun SignalChip(label: String, value: String, modifier: Modifier = Modifier, accent: Color = EmpireColors.TextPrimary) {
-    Surface(color = EmpireColors.Surface.copy(alpha = .72f), shape = RoundedCornerShape(13.dp), modifier = modifier) {
-        Column(Modifier.padding(horizontal = 5.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(label, color = EmpireColors.TextSecondary, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = .8.sp, maxLines = 1)
-            Text(value, color = accent, fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 1)
         }
     }
 }
@@ -22879,6 +22794,8 @@ private fun SignalChip(label: String, value: String, modifier: Modifier = Modifi
 ```kotlin
 package com.zerotoempire.game
 
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -22951,8 +22868,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private enum class PremiumTab(val label: String, val glyph: String) {
-    EMPIRE("EMPIRE", "◉"), MANAGERS("MANAGERS", "◇"), UPGRADES("UPGRADES", "⬡"), GOALS("GOALS", "★")
+private enum class PremiumTab(@param:StringRes val labelRes: Int, val glyph: String) {
+    EMPIRE(R.string.tab_empire, "◉"), MANAGERS(R.string.tab_managers, "◇"), UPGRADES(R.string.tab_upgrades, "⬡"), GOALS(R.string.tab_goals, "★")
 }
 
 @Composable
@@ -22961,7 +22878,7 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel) {
     val meta by vm.meta.collectAsStateWithLifecycle()
     val buyMode by vm.buyMode.collectAsStateWithLifecycle()
     var tab by remember { mutableStateOf(PremiumTab.EMPIRE) }
-    val era = EmpireEras.current(state.lifetimeCash)
+    val era = EmpireEras.current(state.eraLifetimeCash)
     MaterialTheme(colorScheme = EmpireColorScheme) {
         Scaffold(containerColor = EmpireColors.Void, bottomBar = { PremiumNav(tab) { tab = it } }) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
@@ -22970,95 +22887,51 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel) {
                     PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, state, buyMode)
                     PremiumTab.MANAGERS -> PremiumManagersTab(vm, state)
                     PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm, state)
-                    PremiumTab.GOALS -> PremiumGoalsTab(vm, state, meta)
+                    PremiumTab.GOALS -> PremiumGoalsCenter(vm, state, meta)
                 }
             }
         }
     }
 }
 
-@Composable
-private fun PremiumEmpireTab(vm: GameViewModel, state: GameState, buyMode: BuyMode) {
-    val visible = remember(state.businesses, state.lifetimeCash) { ContentUnlocks.visibleBusinesses(state) }
-    var previousEra by remember { mutableIntStateOf(state.empireLevel) }
-    var eraReveal by remember { mutableStateOf(false) }
-    LaunchedEffect(state.empireLevel) {
-        if (state.empireLevel > previousEra) { previousEra = state.empireLevel; eraReveal = true; delay(1800); eraReveal = false } else previousEra = state.empireLevel
-    }
-    Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp,14.dp,16.dp,30.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-            item { PremiumTopStatus(state) }; item { PremiumEmpireSignal(state) }; item { CinematicEraHero(state) }; item { PremiumCampaignPulse(state) }; item { PremiumPowerCore(state, vm::tap) }; item { PurchaseModeRail(vm, buyMode) }; item { PremiumSectionTitle("ASSET NETWORK", "${state.businesses.sumOf { it.level }} levels online") }
-            items(visible, key = { it.id }) { PremiumBusinessCard(vm, it, state, buyMode) }
-            ContentUnlocks.nextHiddenBusiness(state)?.let { item { PremiumLockedAsset(state, it) } }; item { PremiumAscensionCard(vm, state) }
-        }
-        AnimatedVisibility(eraReveal, enter=fadeIn()+scaleIn(initialScale=.86f), exit=fadeOut()+scaleOut(targetScale=1.08f), modifier=Modifier.align(Alignment.Center)) {
-            val era=EmpireEras.current(state.lifetimeCash); Surface(color=EmpireColors.DeepSpace.copy(alpha=.96f),shape=RoundedCornerShape(28.dp),modifier=Modifier.padding(28.dp).border(1.dp,EmpireColors.Gold.copy(alpha=.55f),RoundedCornerShape(28.dp))){Column(Modifier.padding(horizontal=28.dp,vertical=24.dp),horizontalAlignment=Alignment.CenterHorizontally){Text("NEW ERA",color=EmpireColors.Gold,fontSize=11.sp,fontWeight=FontWeight.Black,letterSpacing=2.4.sp);Text(era.name.uppercase(),color=EmpireColors.TextPrimary,fontSize=25.sp,fontWeight=FontWeight.Black);Text("Empire evolution unlocked",color=EmpireColors.Cyan,fontSize=11.sp,fontWeight=FontWeight.Bold)}}
-        }
-    }
-}
-
-@Composable private fun PremiumTopStatus(state: GameState) { Surface(color=EmpireColors.Surface.copy(alpha=.82f),shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth().border(1.dp,Color.White.copy(alpha=.06f),RoundedCornerShape(22.dp))) { Row(Modifier.padding(horizontal=16.dp,vertical=13.dp),verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("NET WORTH",color=EmpireColors.TextSecondary,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.4.sp);Text(moneyV2(state.cash),color=EmpireColors.TextPrimary,fontSize=30.sp,fontWeight=FontWeight.Black) }; Column(horizontalAlignment=Alignment.End) { Text("+${moneyV2(state.incomePerSecond)}/S",color=EmpireColors.Success,fontSize=14.sp,fontWeight=FontWeight.Black);Text("LEGACY ×${String.format("%.2f",state.prestigeMultiplier)}",color=EmpireColors.Gold,fontSize=10.sp,fontWeight=FontWeight.Bold) } } } }
-
-@Composable private fun CinematicEraHero(state: GameState) { val era=EmpireEras.current(state.lifetimeCash); Surface(color=Color.Transparent,shape=RoundedCornerShape(28.dp),modifier=Modifier.fillMaxWidth().height(218.dp).border(1.dp,EmpireColors.Cyan.copy(alpha=.16f),RoundedCornerShape(28.dp))) { Box(Modifier.background(Brush.verticalGradient(listOf(EmpireColors.SurfaceHigh.copy(alpha=.72f),EmpireColors.DeepSpace.copy(alpha=.94f),EmpireColors.Void.copy(alpha=.98f))))) { EraVistaAAA(era.index,Modifier.fillMaxSize());Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent,EmpireColors.Void.copy(alpha=.88f)))));Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) { Text("ERA ${era.index+1}",color=EmpireColors.Cyan,fontSize=10.sp,fontWeight=FontWeight.Black,letterSpacing=1.8.sp);Text(era.name.uppercase(),color=EmpireColors.TextPrimary,fontSize=25.sp,fontWeight=FontWeight.Black);Text("Lifetime capital ${moneyV2(state.lifetimeCash)}",color=EmpireColors.TextSecondary,fontSize=11.sp) } } } }
-
-@Composable private fun PremiumPowerCore(state: GameState,tap:()->Unit) {
-    val haptic=LocalHapticFeedback.current;val scope=rememberCoroutineScope();val scale=remember{Animatable(1f)};var pop by remember{mutableStateOf(false)};var lastGain by remember{mutableDoubleStateOf(0.0)};var combo by remember{mutableIntStateOf(0)};var comboToken by remember{mutableIntStateOf(0)};var impactSerial by remember{mutableIntStateOf(0)};val eraIndex=EmpireEras.current(state.lifetimeCash).index
-    Surface(color=EmpireColors.Surface.copy(alpha=.70f),shape=RoundedCornerShape(30.dp),modifier=Modifier.fillMaxWidth().border(1.dp,EmpireColors.Gold.copy(alpha=.15f),RoundedCornerShape(30.dp))) { Column(Modifier.padding(vertical=18.dp),horizontalAlignment=Alignment.CenterHorizontally) { Text("POWER CORE",color=EmpireColors.Gold,fontSize=11.sp,fontWeight=FontWeight.Black,letterSpacing=2.sp);Text("Tap to inject capital",color=EmpireColors.TextSecondary,fontSize=10.sp);Spacer(Modifier.height(8.dp));Box(Modifier.height(206.dp).fillMaxWidth(),contentAlignment=Alignment.Center) { PremiumCoreAura(eraIndex, Modifier.size(190.dp));PowerCoreTapImpact(impactSerial,eraIndex,Modifier.size(202.dp));Box(Modifier.size(188.dp).scale(scale.value).background(Brush.radialGradient(listOf(EmpireColors.Gold.copy(alpha=.16f),EmpireColors.Cyan.copy(alpha=.06f),Color.Transparent)),CircleShape).semantics { contentDescription="Power Core, ${moneyV2(state.tapValue)} per tap";role=Role.Button;onClick(label="Inject capital"){tap();true} }.pointerInput(state.tapValue) { detectTapGestures(onPress={scale.animateTo(.93f,spring(stiffness=Spring.StiffnessHigh));if(tryAwaitRelease()){lastGain=state.tapValue;tap();impactSerial++;combo=(combo+1).coerceAtMost(99);comboToken++;haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove);pop=true;scope.launch{scale.animateTo(1.08f,spring(dampingRatio=.38f,stiffness=Spring.StiffnessMedium));scale.animateTo(1f,spring(dampingRatio=.55f))};scope.launch{delay(430);pop=false};val token=comboToken;scope.launch{delay(900);if(token==comboToken)combo=0}}else scale.snapTo(1f)}) },contentAlignment=Alignment.Center) { EmpireCoreGlyph(Modifier.size(166.dp),eraIndex=eraIndex) };if(pop) Text("+${moneyV2(lastGain)}",color=EmpireColors.GoldBright,fontSize=22.sp,fontWeight=FontWeight.Black,modifier=Modifier.align(Alignment.TopCenter));if(combo>=3) Text("CHAIN ×$combo",color=EmpireColors.Cyan,fontSize=10.sp,fontWeight=FontWeight.Black,letterSpacing=1.2.sp,modifier=Modifier.align(Alignment.BottomCenter)) };Text("+${moneyV2(state.tapValue)} PER TAP",color=EmpireColors.TextPrimary,fontSize=13.sp,fontWeight=FontWeight.Black) } }
-}
-
-@Composable private fun PurchaseModeRail(vm:GameViewModel,selected:BuyMode){val modes=listOf(BuyMode.X1 to "×1",BuyMode.X10 to "×10",BuyMode.X25 to "×25",BuyMode.MILESTONE to "NEXT",BuyMode.MAX to "MAX");Surface(color=EmpireColors.Surface.copy(alpha=.86f),shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()){Row(Modifier.padding(6.dp),horizontalArrangement=Arrangement.spacedBy(4.dp)){modes.forEach{(mode,label)->val active=mode==selected;Surface(color=if(active)EmpireColors.Violet.copy(alpha=.90f)else Color.Transparent,shape=RoundedCornerShape(13.dp),modifier=Modifier.weight(1f).height(48.dp).clickable(role=Role.RadioButton){vm.setBuyMode(mode)}.semantics{this.selected=active}){Box(contentAlignment=Alignment.Center){Text(label,color=if(active)Color.White else EmpireColors.TextSecondary,fontSize=10.sp,fontWeight=FontWeight.Black)}}}}}}
-
-@Composable private fun PremiumBusinessCard(vm:GameViewModel,business:Business,state:GameState,mode:BuyMode){
-    val quote=vm.bulkQuote(business.id,mode);val affordable=quote.count>0&&state.cash>=quote.cost;val target=business.nextMilestone?:((business.level/1000)+1)*1000;val previous=listOf(0,10,25,50,100,250,500,1000).lastOrNull{it<=business.level}?:0;val progress=((business.level-previous).toFloat()/(target-previous).coerceAtLeast(1)).coerceIn(0f,1f);val borderColor by animateColorAsState(if(affordable)EmpireColors.Gold.copy(alpha=.34f)else Color.White.copy(alpha=.06f),label="assetBorder");val haptic=LocalHapticFeedback.current;val scope=rememberCoroutineScope();val scale=remember{Animatable(1f)};var pulse by remember{mutableStateOf(false)};var purchaseFlash by remember{mutableStateOf(false)};var purchasedCount by remember{mutableIntStateOf(0)};var oldLevel by remember{mutableIntStateOf(business.level)}
-    LaunchedEffect(business.level){val crossed=business.level>oldLevel&&listOf(10,25,50,100,250,500,1000).any{it in (oldLevel+1)..business.level};oldLevel=business.level;if(crossed){pulse=true;haptic.performHapticFeedback(HapticFeedbackType.LongPress);delay(900);pulse=false}}
-    val buy={if(affordable){purchasedCount=quote.count;purchaseFlash=true;vm.buyBulk(business.id,mode);haptic.performHapticFeedback(if(quote.count>=25)HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove);scope.launch{scale.animateTo(.965f,spring(stiffness=Spring.StiffnessHigh));scale.animateTo(1.025f,spring(dampingRatio=.45f,stiffness=Spring.StiffnessMedium));scale.animateTo(1f,spring(dampingRatio=.6f))};scope.launch{delay(360);purchaseFlash=false}}}
-    Surface(color=when{pulse->EmpireColors.Gold.copy(alpha=.13f);purchaseFlash->EmpireColors.Cyan.copy(alpha=.11f);else->EmpireColors.Surface.copy(alpha=.94f)},shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth().scale(scale.value).border(if(pulse||purchaseFlash)2.dp else 1.dp,when{pulse->EmpireColors.GoldBright;purchaseFlash->EmpireColors.Cyan;else->borderColor},RoundedCornerShape(22.dp)).clickable(enabled=affordable,onClick=buy)){
-        Box{Column(Modifier.padding(14.dp)){if(pulse){Text("POWER SPIKE UNLOCKED",color=EmpireColors.GoldBright,fontSize=9.sp,fontWeight=FontWeight.Black,letterSpacing=1.3.sp);Spacer(Modifier.height(6.dp))};Row(verticalAlignment=Alignment.CenterVertically){BusinessArtIcon(business.id,business.level,64.dp);Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text(business.name,color=EmpireColors.TextPrimary,fontSize=17.sp,fontWeight=FontWeight.Black,maxLines=1,overflow=TextOverflow.Ellipsis);Text("LEVEL ${business.level}",color=EmpireColors.TextSecondary,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp);Text("${moneyV2(state.businessIncome(business)*state.permanentIncomeMultiplier*state.boostMultiplier*state.eventMultiplier)}/S",color=EmpireColors.Cyan,fontSize=12.sp,fontWeight=FontWeight.Black)};Column(horizontalAlignment=Alignment.End){Text(if(quote.count>0)"+${quote.count}" else "—",color=if(affordable)EmpireColors.GoldBright else EmpireColors.TextSecondary,fontSize=14.sp,fontWeight=FontWeight.Black);Text(if(quote.count>0)moneyV2(quote.cost)else "NOT ENOUGH",color=if(affordable)EmpireColors.Gold else EmpireColors.TextSecondary,fontSize=10.sp,fontWeight=FontWeight.Bold)}};Spacer(Modifier.height(11.dp));LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth().height(5.dp),color=if(pulse)EmpireColors.GoldBright else EmpireColors.Gold,trackColor=EmpireColors.SurfaceHigh);Spacer(Modifier.height(6.dp));Row(Modifier.fillMaxWidth()){Text("POWER SPIKE",color=EmpireColors.TextSecondary,fontSize=9.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));Text("LV $target",color=EmpireColors.Gold,fontSize=9.sp,fontWeight=FontWeight.Black)}};AnimatedVisibility(purchaseFlash,enter=fadeIn()+scaleIn(initialScale=.72f),exit=fadeOut()+scaleOut(targetScale=1.18f),modifier=Modifier.align(Alignment.TopEnd).padding(10.dp)){Surface(color=EmpireColors.Cyan.copy(alpha=.92f),shape=RoundedCornerShape(12.dp)){Text("+$purchasedCount LEVEL${if(purchasedCount==1)"" else "S"}",color=EmpireColors.Void,fontSize=10.sp,fontWeight=FontWeight.Black,modifier=Modifier.padding(horizontal=10.dp,vertical=6.dp))}}}
-    }
-}
-
-@Composable private fun PremiumLockedAsset(state:GameState,next:Business){val threshold=ContentUnlocks.thresholdForBusiness(next.id);val progress=ContentUnlocks.progressToNextUnlock(state);Surface(color=EmpireColors.Surface.copy(alpha=.58f),shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text("NEXT ASSET CLASSIFIED",color=EmpireColors.Violet,fontSize=10.sp,fontWeight=FontWeight.Black,letterSpacing=1.5.sp);Spacer(Modifier.height(4.dp));Text("Unlock at ${moneyV2(threshold)} lifetime capital",color=EmpireColors.TextPrimary,fontSize=13.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(9.dp));LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth().height(5.dp),color=EmpireColors.Violet,trackColor=EmpireColors.SurfaceHigh)}}}
 @Composable internal fun PremiumAscensionCard(vm:GameViewModel,state:GameState){
     val targetPoints=Progression.prestigeReward(state.lifetimeCash)
     val gain=(targetPoints-state.prestigePoints).coerceAtLeast(0)
     var confirmAscension by remember { mutableStateOf(false) }
     Surface(color=EmpireColors.Gold.copy(alpha=.09f),shape=RoundedCornerShape(26.dp),modifier=Modifier.fillMaxWidth().border(1.dp,EmpireColors.Gold.copy(alpha=.20f),RoundedCornerShape(26.dp))){
         Column(Modifier.padding(18.dp)){
-            Text("ASCENSION",color=EmpireColors.Gold,fontSize=10.sp,fontWeight=FontWeight.Black,letterSpacing=2.sp)
-            Text("Rebuild. Return stronger.",color=EmpireColors.TextPrimary,fontSize=21.sp,fontWeight=FontWeight.Black)
-            Text("Current Legacy ×${String.format("%.2f",state.prestigeMultiplier)}  •  Next +$gain points",color=EmpireColors.TextSecondary,fontSize=11.sp)
+            Text(stringResource(R.string.ascension_label),color=EmpireColors.Gold,fontSize=10.sp,fontWeight=FontWeight.Black,letterSpacing=2.sp)
+            Text(stringResource(R.string.ascension_tagline),color=EmpireColors.TextPrimary,fontSize=21.sp,fontWeight=FontWeight.Black)
+            Text(stringResource(R.string.ascension_power_line, String.format(java.util.Locale.US, "%.2f", state.prestigeMultiplier), gain),color=EmpireColors.TextSecondary,fontSize=11.sp)
             Spacer(Modifier.height(12.dp))
             Button(onClick={confirmAscension=true},enabled=gain>0,modifier=Modifier.fillMaxWidth().height(48.dp),shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=EmpireColors.Gold,contentColor=EmpireColors.Void)){
-                Text(if(gain>0)"ASCEND  +$gain LEGACY" else "BUILD MORE CAPITAL",fontWeight=FontWeight.Black)
+                Text(if(gain>0) stringResource(R.string.ascension_confirm_cta, gain) else stringResource(R.string.ascension_build_more),fontWeight=FontWeight.Black)
             }
         }
     }
     if(confirmAscension&&gain>0){
         AlertDialog(
             onDismissRequest={confirmAscension=false},
-            title={Text("CONFIRM ASCENSION",fontWeight=FontWeight.Black)},
-            text={Text("Ascension resets cash, lifetime capital, asset levels and managers. Gems, permanent upgrades, Legacy and your active boost are kept. You will gain +$gain Legacy.")},
-            confirmButton={TextButton(onClick={confirmAscension=false;vm.prestige()},modifier=Modifier.height(48.dp)){Text("ASCEND +$gain LEGACY",fontWeight=FontWeight.Black)}},
-            dismissButton={TextButton(onClick={confirmAscension=false},modifier=Modifier.height(48.dp)){Text("CANCEL",fontWeight=FontWeight.Black)}}
+            title={Text(stringResource(R.string.ascension_confirm_title),fontWeight=FontWeight.Black)},
+            text={Text(stringResource(R.string.ascension_confirm_body, gain))},
+            confirmButton={TextButton(onClick={confirmAscension=false;vm.prestige()},modifier=Modifier.height(48.dp)){Text(stringResource(R.string.ascension_confirm_cta, gain),fontWeight=FontWeight.Black)}},
+            dismissButton={TextButton(onClick={confirmAscension=false},modifier=Modifier.height(48.dp)){Text(stringResource(R.string.cancel),fontWeight=FontWeight.Black)}}
         )
     }
 }
 
-@Composable private fun PremiumManagersTab(vm:GameViewModel,state:GameState){val visible=remember(state.hiredManagerIds,state.lifetimeCash,state.cash){ContentUnlocks.visibleManagers(state)};PremiumListShell("EXECUTIVE NETWORK","Managers automate offline production"){items(visible,key={it.businessId}){manager->val hired=manager.businessId in state.hiredManagerIds;val canHire=!hired&&state.cash>=manager.cost;val shortfall=(manager.cost-state.cash).coerceAtLeast(0.0);val cardColor=when{hired->EmpireColors.Cyan.copy(alpha=.10f);canHire->EmpireColors.Gold.copy(alpha=.10f);else->EmpireColors.Surface.copy(alpha=.92f)};val borderColor=when{hired->EmpireColors.Cyan.copy(alpha=.30f);canHire->EmpireColors.Gold.copy(alpha=.40f);else->Color.White.copy(alpha=.06f)};val status=when{hired->"HIRED • AUTOMATING";canHire->"READY TO HIRE";else->"NEED ${moneyV2(shortfall)}"};val statusColor=when{hired->EmpireColors.Cyan;canHire->EmpireColors.GoldBright;else->EmpireColors.TextSecondary};Surface(color=cardColor,shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth().border(1.dp,borderColor,RoundedCornerShape(22.dp))){Row(Modifier.padding(15.dp),verticalAlignment=Alignment.CenterVertically){ManagerPortrait(manager.businessId,62.dp);Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text(manager.name,color=EmpireColors.TextPrimary,fontSize=17.sp,fontWeight=FontWeight.Black,maxLines=1,overflow=TextOverflow.Ellipsis);Text(manager.title,color=EmpireColors.TextSecondary,fontSize=10.sp,maxLines=1,overflow=TextOverflow.Ellipsis);Spacer(Modifier.height(3.dp));Text("×${manager.incomeMultiplier} production",color=if(hired)EmpireColors.Cyan else EmpireColors.Gold,fontSize=11.sp,fontWeight=FontWeight.Bold);Text(status,color=statusColor,fontSize=9.sp,fontWeight=FontWeight.Black,letterSpacing=.6.sp,maxLines=1,overflow=TextOverflow.Ellipsis)};Spacer(Modifier.width(8.dp));Button(onClick={vm.hireManager(manager.businessId)},enabled=canHire,modifier=Modifier.width(112.dp).height(48.dp),shape=RoundedCornerShape(13.dp),contentPadding=PaddingValues(horizontal=8.dp),colors=ButtonDefaults.buttonColors(containerColor=EmpireColors.Gold,contentColor=EmpireColors.Void)){Text(when{hired->"HIRED";canHire->"HIRE • ${moneyV2(manager.cost)}";else->moneyV2(manager.cost)},fontSize=9.sp,fontWeight=FontWeight.Black,maxLines=1,overflow=TextOverflow.Ellipsis)}}}}}}
-@Composable private fun PremiumUpgradesTab(vm:GameViewModel,state:GameState){PremiumListShell("PERMANENT LAB","Permanent systems survive every ascension"){item{Surface(color=EmpireColors.Violet.copy(alpha=.12f),shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth()){Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically){MetaSprite(MetaSpriteKind.GEM,44.dp);Spacer(Modifier.width(10.dp));Text("${state.gems} GEMS",color=EmpireColors.Violet,fontSize=23.sp,fontWeight=FontWeight.Black)}}};items(Upgrades.catalog,key={it.id}){upgrade->val rank=state.upgradeRanks[upgrade.id]?:0;val maxed=rank>=upgrade.maxRank;val canBuy=!maxed&&state.gems>=upgrade.gemCost;Surface(color=EmpireColors.Surface.copy(alpha=.92f),shape=RoundedCornerShape(21.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(upgrade.name,color=EmpireColors.TextPrimary,fontSize=16.sp,fontWeight=FontWeight.Black);Text(upgrade.description,color=EmpireColors.TextSecondary,fontSize=10.sp)};Text("$rank/${upgrade.maxRank}",color=EmpireColors.Cyan,fontSize=11.sp,fontWeight=FontWeight.Black)};Spacer(Modifier.height(10.dp));Button(onClick={vm.buyUpgrade(upgrade.id)},enabled=canBuy,modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(13.dp)){Text(if(maxed)"MAXED" else "UPGRADE  •  ${upgrade.gemCost} GEMS",fontWeight=FontWeight.Black,fontSize=10.sp)}}}};item{Button(onClick=vm::activateProfitBoost,modifier=Modifier.fillMaxWidth().height(50.dp),shape=RoundedCornerShape(16.dp)){Text("⚡ WATCH REWARD  •  ×2 PROFITS",fontWeight=FontWeight.Black)}}}}
-@Composable private fun PremiumGoalsTab(vm:GameViewModel,state:GameState,meta:PlayerMeta){PremiumListShell("COMMAND CENTER","Daily, weekly and permanent objectives"){item{val claimable=vm.canClaimDaily();Surface(color=EmpireColors.Gold.copy(alpha=.10f),shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){Text("DAILY DROP",color=EmpireColors.Gold,fontSize=10.sp,fontWeight=FontWeight.Black,letterSpacing=1.5.sp);Text("${meta.streakDays} day streak",color=EmpireColors.TextPrimary,fontSize=19.sp,fontWeight=FontWeight.Black);Spacer(Modifier.height(10.dp));Button(onClick={vm.claimDaily()},enabled=claimable,modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(13.dp)){Text(if(claimable)"CLAIM DAILY REWARD" else "CLAIMED TODAY",fontWeight=FontWeight.Black)}}}};item{ChallengeDock(vm,Modifier.fillMaxWidth())};item{PremiumSectionTitle("MISSIONS","Short-term progression")};items(vm.missions(),key={it.id}){mission->ObjectiveCard(mission.title,"+${mission.rewardGems} gems",mission.fraction,if(mission.claimed)"DONE" else if(mission.completed)"CLAIM" else "${(mission.fraction*100).toInt()}%",mission.completed&&!mission.claimed){vm.claimMission(mission.id)}};item{PremiumSectionTitle("ACHIEVEMENTS","Permanent campaign milestones")};items(vm.achievements(),key={it.id}){a->ObjectiveCard(a.title,a.description,if(a.unlocked)1f else 0f,if(a.claimed)"DONE" else if(a.unlocked)"+${a.rewardGems}" else "LOCKED",a.unlocked&&!a.claimed){vm.claimAchievement(a.id)}}}}
-@Composable private fun ObjectiveCard(title:String,subtitle:String,progress:Float,action:String,enabled:Boolean,onClick:()->Unit){Surface(color=EmpireColors.Surface.copy(alpha=.91f),shape=RoundedCornerShape(19.dp),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(14.dp)){Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(title,color=EmpireColors.TextPrimary,fontWeight=FontWeight.Black,fontSize=14.sp);Text(subtitle,color=EmpireColors.TextSecondary,fontSize=10.sp,maxLines=2,overflow=TextOverflow.Ellipsis)};TextButton(onClick=onClick,enabled=enabled){Text(action,fontWeight=FontWeight.Black,fontSize=10.sp)}};LinearProgressIndicator(progress={progress.coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth().height(4.dp),color=EmpireColors.Cyan,trackColor=EmpireColors.SurfaceHigh)}}}
+@Composable private fun PremiumManagersTab(vm:GameViewModel,state:GameState){val visible=remember(state.hiredManagerIds,state.eraLifetimeCash,state.cash){ContentUnlocks.visibleManagers(state)};PremiumListShell(stringResource(R.string.managers_title),stringResource(R.string.managers_subtitle)){items(visible,key={it.businessId}){manager->val hired=manager.businessId in state.hiredManagerIds;val canHire=!hired&&state.cash>=manager.cost;val shortfall=(manager.cost-state.cash).coerceAtLeast(0.0);val cardColor=when{hired->EmpireColors.Cyan.copy(alpha=.10f);canHire->EmpireColors.Gold.copy(alpha=.10f);else->EmpireColors.Surface.copy(alpha=.92f)};val borderColor=when{hired->EmpireColors.Cyan.copy(alpha=.30f);canHire->EmpireColors.Gold.copy(alpha=.40f);else->Color.White.copy(alpha=.06f)};val status=when{hired->stringResource(R.string.manager_hired_status);canHire->stringResource(R.string.manager_ready_status);else->stringResource(R.string.manager_need_status, moneyV2(shortfall))};val statusColor=when{hired->EmpireColors.Cyan;canHire->EmpireColors.GoldBright;else->EmpireColors.TextSecondary};Surface(color=cardColor,shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth().border(1.dp,borderColor,RoundedCornerShape(22.dp))){Row(Modifier.padding(15.dp),verticalAlignment=Alignment.CenterVertically){ManagerPortrait(manager.businessId,62.dp);Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text(manager.name,color=EmpireColors.TextPrimary,fontSize=17.sp,fontWeight=FontWeight.Black,maxLines=1,overflow=TextOverflow.Ellipsis);Text(manager.title,color=EmpireColors.TextSecondary,fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis);Spacer(Modifier.height(3.dp));Text(stringResource(R.string.manager_production, manager.incomeMultiplier),color=if(hired)EmpireColors.Cyan else EmpireColors.Gold,fontSize=11.sp,fontWeight=FontWeight.Bold);Text(status,color=statusColor,fontSize=10.sp,fontWeight=FontWeight.Black,letterSpacing=.6.sp,maxLines=1,overflow=TextOverflow.Ellipsis)};Spacer(Modifier.width(8.dp));Button(onClick={vm.hireManager(manager.businessId)},enabled=canHire,modifier=Modifier.width(112.dp).height(48.dp),shape=RoundedCornerShape(13.dp),contentPadding=PaddingValues(horizontal=8.dp),colors=ButtonDefaults.buttonColors(containerColor=EmpireColors.Gold,contentColor=EmpireColors.Void)){Text(when{hired->stringResource(R.string.hired);canHire->stringResource(R.string.hire)+" • ${moneyV2(manager.cost)}";else->moneyV2(manager.cost)},fontSize=9.sp,fontWeight=FontWeight.Black,maxLines=1,overflow=TextOverflow.Ellipsis)}}}}}}
 @Composable private fun PremiumListShell(title:String,subtitle:String,content:androidx.compose.foundation.lazy.LazyListScope.()->Unit){LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp,18.dp,16.dp,30.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){item{Column{Text(title,color=EmpireColors.TextPrimary,fontSize=27.sp,fontWeight=FontWeight.Black);Text(subtitle,color=EmpireColors.TextSecondary,fontSize=11.sp)}};content()}}
-@Composable private fun PremiumSectionTitle(title:String,subtitle:String){Column{Text(title,color=EmpireColors.TextPrimary,fontSize=15.sp,fontWeight=FontWeight.Black,letterSpacing=1.sp);Text(subtitle,color=EmpireColors.TextSecondary,fontSize=10.sp)}}
-@Composable private fun PremiumNav(selected:PremiumTab,onSelect:(PremiumTab)->Unit){NavigationBar(containerColor=EmpireColors.Surface.copy(alpha=.98f),modifier=Modifier.navigationBarsPadding()){PremiumTab.entries.forEach{tab->NavigationBarItem(selected=selected==tab,onClick={onSelect(tab)},icon={Text(tab.glyph,fontSize=17.sp)},label={Text(tab.label,fontSize=8.sp,fontWeight=FontWeight.Black)},alwaysShowLabel=true)}}}
+@Composable private fun PremiumNav(selected:PremiumTab,onSelect:(PremiumTab)->Unit){NavigationBar(containerColor=EmpireColors.Surface.copy(alpha=.98f),modifier=Modifier.navigationBarsPadding()){PremiumTab.entries.forEach{tab->NavigationBarItem(selected=selected==tab,onClick={onSelect(tab)},icon={Text(tab.glyph,fontSize=17.sp)},label={Text(stringResource(tab.labelRes),fontSize=10.sp,fontWeight=FontWeight.Black)},alwaysShowLabel=true)}}}
 
-private fun moneyV2(value:Double):String{if(!value.isFinite())return "∞";val v=value.coerceAtLeast(0.0);return when{v>=1e30->String.format("%.2fN",v/1e30);v>=1e27->String.format("%.2fO",v/1e27);v>=1e24->String.format("%.2fSp",v/1e24);v>=1e21->String.format("%.2fSx",v/1e21);v>=1e18->String.format("%.2fQi",v/1e18);v>=1e15->String.format("%.2fQa",v/1e15);v>=1e12->String.format("%.2fT",v/1e12);v>=1e9->String.format("%.2fB",v/1e9);v>=1e6->String.format("%.2fM",v/1e6);v>=1e3->String.format("%.2fK",v/1e3);else->String.format("%.0f",v)}}
+private fun moneyV2(value: Double): String = EmpireNumberFormat.compact(value)
 ```
 
 ## File: app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt
 ```kotlin
 package com.zerotoempire.game
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23123,9 +22996,14 @@ fun PremiumGoalsCenter(
     ) {
         item {
             Column {
-                Text("COMMAND CENTER", color = EmpireColors.TextPrimary, fontSize = 27.sp, fontWeight = FontWeight.Black)
-                Text("Daily, weekly and long-term objectives", color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                Text(stringResource(R.string.goals_title), color = EmpireColors.TextPrimary, fontSize = 27.sp, fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.goals_subtitle), color = EmpireColors.TextSecondary, fontSize = 11.sp)
             }
+        }
+
+        item { PremiumProgressionStrip(state) }
+        if (ViralMilestones.latestUnlocked(state.eraLifetimeCash) != null) {
+            item { Row(Modifier.fillMaxWidth()) { ViralShareChip(state) } }
         }
 
         item {
@@ -23135,9 +23013,9 @@ fun PremiumGoalsCenter(
                 modifier = Modifier.fillMaxWidth().border(1.dp, EmpireColors.Cyan.copy(alpha = .22f), RoundedCornerShape(24.dp))
             ) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("CAMPAIGN STATUS", color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                    Text(stringResource(R.string.goals_campaign_status), color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
                     Spacer(Modifier.height(5.dp))
-                    Text("Dynasty Rank ${dynasty.rank.level}", color = EmpireColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                    Text(stringResource(R.string.goals_dynasty_rank, dynasty.rank.level), color = EmpireColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Black)
                     Text(dynasty.rank.title, color = EmpireColors.GoldBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(12.dp))
                     LinearProgressIndicator(
@@ -23148,9 +23026,9 @@ fun PremiumGoalsCenter(
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        GoalStat("MISSIONS", "$missionDone/${missions.size}", missionReady)
-                        GoalStat("ACHIEVEMENTS", "$achievementDone/${achievements.size}", achievementReady)
-                        GoalStat("STREAK", "${meta.streakDays}D", 0)
+                        GoalStat(stringResource(R.string.goals_missions_stat), "$missionDone/${missions.size}", missionReady)
+                        GoalStat(stringResource(R.string.goals_achievements_stat), "$achievementDone/${achievements.size}", achievementReady)
+                        GoalStat(stringResource(R.string.goals_streak_stat), "${meta.streakDays}D", 0)
                     }
                 }
             }
@@ -23164,10 +23042,10 @@ fun PremiumGoalsCenter(
                 modifier = Modifier.fillMaxWidth().border(1.dp, EmpireColors.Gold.copy(alpha = .24f), RoundedCornerShape(22.dp))
             ) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("DAILY DROP", color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
-                    Text("${meta.streakDays} day streak", color = EmpireColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                    Text(stringResource(R.string.goals_daily_drop), color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                    Text(stringResource(R.string.goals_day_streak, meta.streakDays), color = EmpireColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Black)
                     Text(
-                        if (claimable) "Reward ready. Keep the streak alive." else "Today's reward secured.",
+                        if (claimable) stringResource(R.string.goals_daily_ready) else stringResource(R.string.goals_daily_done),
                         color = EmpireColors.TextSecondary,
                         fontSize = 10.sp
                     )
@@ -23178,19 +23056,19 @@ fun PremiumGoalsCenter(
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                         shape = RoundedCornerShape(14.dp)
                     ) {
-                        Text(if (claimable) "CLAIM DAILY REWARD" else "CLAIMED TODAY", fontWeight = FontWeight.Black, fontSize = 10.sp)
+                        Text(if (claimable) stringResource(R.string.goals_claim_daily) else stringResource(R.string.goals_claimed_today), fontWeight = FontWeight.Black, fontSize = 10.sp)
                     }
                 }
             }
         }
 
         item {
-            GoalSectionHeader("WEEKLY OPERATION", "Rotating objective with premium rewards")
+            GoalSectionHeader(stringResource(R.string.goals_weekly_operation), stringResource(R.string.goals_weekly_subtitle))
         }
         item { ChallengeDock(vm, Modifier.fillMaxWidth()) }
 
         item {
-            GoalSectionHeader("MISSIONS", if (missionReady > 0) "$missionReady reward${if (missionReady == 1) "" else "s"} ready" else "Short-term progression")
+            GoalSectionHeader(stringResource(R.string.goals_missions), if (missionReady > 0) stringResource(if (missionReady == 1) R.string.goals_missions_ready else R.string.goals_missions_ready_plural, missionReady) else stringResource(R.string.goals_missions_short))
         }
         items(visibleMissions, key = { it.id }) { mission ->
             PremiumGoalCard(
@@ -23198,8 +23076,8 @@ fun PremiumGoalsCenter(
                 subtitle = "+${mission.rewardGems} gems",
                 progress = mission.fraction,
                 stateLabel = when {
-                    mission.claimed -> "DONE"
-                    mission.completed -> "CLAIM"
+                    mission.claimed -> stringResource(R.string.goals_done)
+                    mission.completed -> stringResource(R.string.goals_claim)
                     else -> "${(mission.fraction * 100).toInt()}%"
                 },
                 enabled = mission.completed && !mission.claimed,
@@ -23210,8 +23088,8 @@ fun PremiumGoalsCenter(
 
         item {
             GoalSectionHeader(
-                "ACHIEVEMENTS",
-                if (achievementReady > 0) "$achievementReady unlocked reward${if (achievementReady == 1) "" else "s"}" else "Permanent campaign milestones"
+                stringResource(R.string.goals_achievements),
+                if (achievementReady > 0) stringResource(if (achievementReady == 1) R.string.goals_achievements_ready else R.string.goals_achievements_ready_plural, achievementReady) else stringResource(R.string.goals_achievements_short)
             )
         }
         items(visibleAchievements, key = { it.id }) { achievement ->
@@ -23220,9 +23098,9 @@ fun PremiumGoalsCenter(
                 subtitle = achievement.description,
                 progress = if (achievement.unlocked) 1f else 0f,
                 stateLabel = when {
-                    achievement.claimed -> "DONE"
+                    achievement.claimed -> stringResource(R.string.goals_done)
                     achievement.unlocked -> "+${achievement.rewardGems} GEMS"
-                    else -> "LOCKED"
+                    else -> stringResource(R.string.goals_locked)
                 },
                 enabled = achievement.unlocked && !achievement.claimed,
                 accent = if (achievement.unlocked) EmpireColors.Violet else EmpireColors.TextSecondary,
@@ -23236,8 +23114,8 @@ fun PremiumGoalsCenter(
 private fun GoalStat(label: String, value: String, ready: Int) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, color = EmpireColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Black)
-        Text(label, color = EmpireColors.TextSecondary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-        if (ready > 0) Text("$ready READY", color = EmpireColors.GoldBright, fontSize = 8.sp, fontWeight = FontWeight.Black)
+        Text(label, color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        if (ready > 0) Text(stringResource(R.string.goals_ready, ready), color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black)
     }
 }
 
@@ -23245,7 +23123,7 @@ private fun GoalStat(label: String, value: String, ready: Int) {
 private fun GoalSectionHeader(title: String, subtitle: String) {
     Column {
         Text(title, color = EmpireColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-        Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 10.sp)
+        Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp)
     }
 }
 
@@ -23272,14 +23150,14 @@ private fun PremiumGoalCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 TextButton(
                     onClick = onClick,
                     enabled = enabled,
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text(stateLabel, color = if (enabled) accent else EmpireColors.TextSecondary, fontWeight = FontWeight.Black, fontSize = 9.sp)
+                    Text(stateLabel, color = if (enabled) accent else EmpireColors.TextSecondary, fontWeight = FontWeight.Black, fontSize = 10.sp)
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -23289,282 +23167,6 @@ private fun PremiumGoalCard(
                 color = accent,
                 trackColor = EmpireColors.SurfaceHigh
             )
-        }
-    }
-}
-```
-
-## File: app/src/main/java/com/zerotoempire/game/PremiumMotion.kt
-```kotlin
-package com.zerotoempire.game
-
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
-
-@Composable
-fun PowerCoreTrailField(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val reduced = MotionQuality.reducedMotion(context)
-    val lowPower = MotionQuality.lowPowerMode(context)
-    val phase = if (reduced) {
-        .18f
-    } else {
-        val transition = rememberInfiniteTransition(label = "coreTrails")
-        val animated by transition.animateFloat(
-            0f,
-            1f,
-            infiniteRepeatable(tween(if (lowPower) 4200 else 2600, easing = LinearEasing)),
-            label = "trailPhase"
-        )
-        animated
-    }
-    Canvas(modifier) {
-        val c = Offset(size.width / 2f, size.height / 2f)
-        val r = size.minDimension * .34f
-        val trailCount = if (lowPower) 9 else 18
-        repeat(trailCount) { i ->
-            val p = (phase + i / trailCount.toFloat()) % 1f
-            val a = p * (Math.PI * 2.0).toFloat() + i * .31f
-            val rr = r * (.55f + .45f * p)
-            val pos = Offset(c.x + cos(a) * rr, c.y + sin(a) * rr)
-            val alpha = (1f - p) * .8f
-            drawCircle(
-                color = if (i % 3 == 0) EmpireArtPalette.Cyan.copy(alpha = alpha) else EmpireArtPalette.Gold.copy(alpha = alpha),
-                radius = 1.5f + (1f - p) * 4f,
-                center = pos
-            )
-        }
-        repeat(3) { ring ->
-            drawCircle(
-                color = EmpireArtPalette.Gold.copy(alpha = .18f - ring * .035f),
-                radius = r * (.72f + ring * .18f),
-                center = c,
-                style = Stroke(2f + ring)
-            )
-        }
-    }
-}
-
-/** Full-screen celebration field used by milestone, reward and prestige overlays. */
-@Composable
-fun CelebrationVfx(accentName: String, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val reduced = MotionQuality.reducedMotion(context)
-    val lowPower = MotionQuality.lowPowerMode(context)
-    val phase = if (reduced) {
-        .22f
-    } else {
-        val transition = rememberInfiniteTransition(label = "celebration-$accentName")
-        val animated by transition.animateFloat(
-            0f,
-            1f,
-            infiniteRepeatable(tween(if (lowPower) 5200 else 3200, easing = LinearEasing)),
-            label = "celebrationPhase"
-        )
-        animated
-    }
-    val accent = when (accentName.uppercase()) {
-        "PRESTIGE", "ASCENSION" -> EmpireArtPalette.Violet
-        "REWARDED", "REWARD" -> EmpireArtPalette.Cyan
-        "MILESTONE" -> EmpireArtPalette.GoldHot
-        "UNLOCK" -> EmpireArtPalette.Magenta
-        else -> EmpireArtPalette.Gold
-    }
-    Canvas(modifier) {
-        val c = Offset(size.width / 2f, size.height / 2f)
-        val min = size.minDimension
-        drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = .24f), Color.Transparent), c, min * .62f), min * .62f, c)
-        repeat(4) { ring ->
-            val p = (phase + ring * .18f) % 1f
-            drawCircle(accent.copy(alpha = (1f - p) * .34f), min * (.12f + p * .48f), c, style = Stroke(2f + ring))
-        }
-        val rays = if (lowPower) 12 else 24
-        repeat(rays) { i ->
-            val a = i * (2f * PI.toFloat() / rays) + phase * .35f
-            val inner = min * .16f
-            val outer = min * (.34f + (i % 4) * .035f)
-            drawLine(
-                color = if (i % 3 == 0) Color.White.copy(alpha = .42f) else accent.copy(alpha = .40f),
-                start = Offset(c.x + cos(a) * inner, c.y + sin(a) * inner),
-                end = Offset(c.x + cos(a) * outer, c.y + sin(a) * outer),
-                strokeWidth = if (i % 3 == 0) 2.6f else 1.4f
-            )
-        }
-        val sparks = if (lowPower) 18 else 42
-        repeat(sparks) { i ->
-            val a = i * 2f * PI.toFloat() / sparks + phase * 2f
-            val wave = ((i * 37) % 100) / 100f
-            val r = min * (.22f + .35f * wave)
-            drawCircle(
-                color = if (i % 5 == 0) Color.White.copy(alpha = .85f) else accent.copy(alpha = .72f),
-                radius = if (i % 7 == 0) 3.2f else 1.7f,
-                center = Offset(c.x + cos(a) * r, c.y + sin(a) * r)
-            )
-        }
-    }
-}
-
-@Composable
-fun EraTransitionOverlay(eraIndex: Int, visible: Boolean, modifier: Modifier = Modifier) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(tween(180)),
-        exit = fadeOut(tween(520)),
-        modifier = modifier
-    ) {
-        val context = LocalContext.current
-        val reduced = MotionQuality.reducedMotion(context)
-        val lowPower = MotionQuality.lowPowerMode(context)
-        val era = EmpireEras.catalog.getOrElse(eraIndex.coerceAtLeast(0)) { EmpireEras.catalog.last() }
-        val phase = if (reduced || lowPower) {
-            .48f
-        } else {
-            val transition = rememberInfiniteTransition(label = "eraTransition")
-            val animated by transition.animateFloat(
-                0f,
-                1f,
-                infiniteRepeatable(tween(1250, easing = LinearEasing)),
-                label = "eraPhase"
-            )
-            animated
-        }
-        val accent = when (eraIndex) {
-            0 -> EmpireArtPalette.Gold
-            1, 2 -> EmpireArtPalette.Cyan
-            3 -> EmpireArtPalette.Violet
-            4 -> EmpireArtPalette.Red
-            5 -> EmpireArtPalette.GoldHot
-            else -> EmpireArtPalette.Magenta
-        }
-
-        Box(
-            Modifier.fillMaxSize().background(EmpireColors.Void),
-            contentAlignment = Alignment.Center
-        ) {
-            EraVistaAAA(era.index, Modifier.fillMaxSize())
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        listOf(
-                            EmpireColors.Void.copy(alpha = .34f),
-                            EmpireColors.DeepSpace.copy(alpha = .48f),
-                            EmpireColors.Void.copy(alpha = .94f)
-                        )
-                    )
-                )
-            )
-            Canvas(Modifier.fillMaxSize()) {
-                val c = Offset(size.width / 2f, size.height * .43f)
-                val min = size.minDimension
-                repeat(if (lowPower) 2 else 4) { i ->
-                    val p = (phase + i * .16f) % 1f
-                    drawCircle(
-                        accent.copy(alpha = (1f - p) * .42f),
-                        min * (.10f + p * .52f),
-                        c,
-                        style = Stroke(2.5f + i)
-                    )
-                }
-                val particleCount = if (lowPower) 14 else 34
-                repeat(particleCount) { i ->
-                    val a = i * (Math.PI * 2.0 / particleCount).toFloat() + phase * .7f
-                    val spread = min * (.18f + ((i * 17) % 100) / 100f * .34f)
-                    drawCircle(
-                        color = if (i % 4 == 0) Color.White.copy(alpha = .78f) else accent.copy(alpha = .64f),
-                        radius = if (i % 6 == 0) 3.2f else 1.8f,
-                        center = Offset(c.x + cos(a) * spread, c.y + sin(a) * spread)
-                    )
-                }
-            }
-
-            Surface(
-                color = EmpireColors.DeepSpace.copy(alpha = .84f),
-                shape = RoundedCornerShape(28.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 26.dp)
-                    .border(1.dp, accent.copy(alpha = .48f), RoundedCornerShape(28.dp))
-            ) {
-                Column(
-                    Modifier.padding(horizontal = 24.dp, vertical = 22.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        "ERA ${era.index + 1} OF ${EmpireEras.catalog.size}",
-                        color = accent,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 2.1.sp
-                    )
-                    Spacer(Modifier.height(5.dp))
-                    Text(
-                        era.icon,
-                        color = Color.White,
-                        fontSize = 38.sp,
-                        fontWeight = FontWeight.Black
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        era.name,
-                        color = Color.White,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Black,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(7.dp))
-                    Text(
-                        era.subtitle,
-                        color = EmpireColors.TextSecondary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        lineHeight = 18.sp
-                    )
-                    Spacer(Modifier.height(13.dp))
-                    Text(
-                        "NEW ECONOMIC HORIZON UNLOCKED",
-                        color = accent,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.4.sp
-                    )
-                }
-            }
         }
     }
 }
@@ -23702,6 +23304,7 @@ class PremiumSfxEngine(context: Context) {
 
 object GameSfxBus {
     @Volatile private var engine: PremiumSfxEngine? = null
+    @Volatile private var enabled = true
 
     @Synchronized
     fun attach(engine: PremiumSfxEngine) {
@@ -23709,7 +23312,12 @@ object GameSfxBus {
         this.engine = engine
     }
 
-    fun play(cue: PremiumSfxCue, volume: Float = 1f) = engine?.play(cue, volume) ?: Unit
+    fun play(cue: PremiumSfxCue, volume: Float = 1f) {
+        if (!enabled) return
+        engine?.play(cue, volume) ?: Unit
+    }
+
+    fun setEnabled(value: Boolean) { enabled = value }
 
     @Synchronized
     fun detach(expected: PremiumSfxEngine) {
@@ -24266,7 +23874,8 @@ object Progression {
             prestigePoints = totalPoints,
             gems = state.gems.coerceAtLeast(0),
             upgradeRanks = state.upgradeRanks,
-            boostEndsAtMillis = state.boostEndsAtMillis.coerceAtLeast(0L)
+            boostEndsAtMillis = state.boostEndsAtMillis.coerceAtLeast(0L),
+            allTimeCash = maxOf(state.allTimeCash, state.lifetimeCash)
         )
     }
 
@@ -24579,8 +24188,6 @@ fun GameViewModel.applyEntitlements(
 ```kotlin
 package com.zerotoempire.game
 
-import kotlin.math.min
-
 data class RewardDay(val day: Int, val gems: Int, val multiplierMinutes: Int = 0, val special: String? = null)
 
 object LoginCalendar {
@@ -24601,23 +24208,6 @@ object RewardChest {
         level >= 100 -> ChestReward(20, 15, "GOLD VAULT")
         else -> ChestReward(5, 5, "SUPPLY DROP")
     }
-}
-
-data class OnboardingState(val step: Int = 0, val completed: Boolean = false) {
-    fun advance(): OnboardingState {
-        val next = min(step + 1, 5)
-        return copy(step = next, completed = next >= 5)
-    }
-}
-
-object OnboardingCopy {
-    val steps = listOf(
-        "Tap the core to generate your first capital.",
-        "Buy your first asset. Assets generate income every second while you play.",
-        "Scale assets to reach powerful milestone multipliers.",
-        "Hire managers to boost production and keep their assets earning while you're away.",
-        "Ascend when growth slows. Every legacy makes the next empire stronger."
-    )
 }
 ```
 
@@ -25051,6 +24641,387 @@ class RewardRequestGate {
 }
 ```
 
+## File: app/src/main/java/com/zerotoempire/game/SaveTransfer.kt
+```kotlin
+package com.zerotoempire.game
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Versioned, sanitized text export/import for the local save.
+ * Used by the manual export/import settings action and by the local backup copy
+ * that protects against a corrupted preferences file.
+ */
+object SaveTransfer {
+    const val VERSION = 1
+    private const val MAX_RAW_LENGTH = 512_000
+
+    fun encode(state: GameState, meta: PlayerMeta): String {
+        val root = JSONObject()
+        root.put("version", VERSION)
+        root.put("cash", sanitize(state.cash))
+        root.put("lifetimeCash", sanitize(state.lifetimeCash))
+        root.put("allTimeCash", sanitize(maxOf(state.allTimeCash, state.lifetimeCash)))
+        root.put("prestigePoints", state.prestigePoints.coerceAtLeast(0))
+        root.put("gems", state.gems.coerceAtLeast(0))
+        root.put("boostEndsAtMillis", state.boostEndsAtMillis.coerceAtLeast(0L))
+        root.put("businessLevels", JSONArray().apply {
+            state.businesses.forEach { put(it.level.coerceAtLeast(0)) }
+        })
+        root.put("hiredManagerIds", JSONArray().apply {
+            state.hiredManagerIds.sorted().forEach { put(it) }
+        })
+        root.put("upgradeRanks", JSONObject().apply {
+            Upgrades.catalog.forEach { upgrade ->
+                put(upgrade.id, (state.upgradeRanks[upgrade.id] ?: 0).coerceIn(0, upgrade.maxRank))
+            }
+        })
+        val m = JSONObject()
+        m.put("totalTaps", meta.totalTaps.coerceAtLeast(0L))
+        m.put("totalPurchases", meta.totalPurchases.coerceAtLeast(0L))
+        m.put("prestigeCount", meta.prestigeCount.coerceAtLeast(0))
+        m.put("streakDays", meta.streakDays.coerceAtLeast(0))
+        m.put("lastDailyClaimEpochDay", meta.lastDailyClaimEpochDay)
+        m.put("claimedMissionIds", JSONArray(meta.claimedMissionIds.toList()))
+        m.put("claimedAchievementIds", JSONArray(meta.claimedAchievementIds.toList()))
+        m.put("claimedChallengeIds", JSONArray(meta.claimedChallengeIds.toList()))
+        m.put("challengeWeekKey", meta.challengeWeekKey)
+        m.put("challengeWeekTapBase", meta.challengeWeekTapBase.coerceAtLeast(0L))
+        m.put("challengeWeekPurchaseBase", meta.challengeWeekPurchaseBase.coerceAtLeast(0L))
+        m.put("challengeWeekPrestigeBase", meta.challengeWeekPrestigeBase.coerceAtLeast(0))
+        m.put("onboardingCompleted", meta.onboardingCompleted)
+        m.put("highestEraSeen", meta.highestEraSeen.coerceIn(0, EmpireEras.catalog.lastIndex))
+        m.put("adsRemoved", meta.adsRemoved)
+        m.put("starterPackOwned", meta.starterPackOwned)
+        root.put("meta", m)
+        return root.toString()
+    }
+
+    /** Returns a sanitized state/meta pair, or null when the payload is not a valid version 1 export. */
+    fun decode(raw: String): Pair<GameState, PlayerMeta>? {
+        val text = raw.trim()
+        if (text.isEmpty() || text.length > MAX_RAW_LENGTH) return null
+        return runCatching {
+            val root = JSONObject(text)
+            if (root.optInt("version", -1) != VERSION) return null
+            val cash = sanitize(root.optDouble("cash", 10.0)).coerceAtLeast(0.0)
+            val lifetime = sanitize(root.optDouble("lifetimeCash", 10.0)).coerceAtLeast(10.0)
+            val allTime = maxOf(sanitize(root.optDouble("allTimeCash", 0.0)), lifetime, cash)
+            val levels = root.optJSONArray("businessLevels")
+            val businesses = defaultBusinesses().map { business ->
+                business.copy(level = (levels?.optInt(business.id, 0) ?: 0).coerceAtLeast(0))
+            }
+            val managerIdsJson = root.optJSONArray("hiredManagerIds")
+            val managerIds = mutableSetOf<Int>()
+            if (managerIdsJson != null) {
+                for (i in 0 until managerIdsJson.length()) {
+                    val id = managerIdsJson.optInt(i, -1)
+                    if (Managers.catalog.any { it.businessId == id }) managerIds += id
+                }
+            }
+            val upgradeJson = root.optJSONObject("upgradeRanks")
+            val ranks = Upgrades.catalog.associate { upgrade ->
+                upgrade.id to (upgradeJson?.optInt(upgrade.id, 0) ?: 0).coerceIn(0, upgrade.maxRank)
+            }
+            val state = GameState(
+                cash = cash.coerceAtMost(EconomyMath.MAX_VALUE),
+                lifetimeCash = lifetime.coerceAtMost(EconomyMath.MAX_VALUE),
+                prestigePoints = root.optInt("prestigePoints", 0).coerceAtLeast(0),
+                businesses = businesses,
+                hiredManagerIds = managerIds,
+                upgradeRanks = ranks,
+                gems = root.optInt("gems", 0).coerceAtLeast(0),
+                boostEndsAtMillis = root.optLong("boostEndsAtMillis", 0L).coerceAtLeast(0L),
+                allTimeCash = allTime.coerceAtMost(EconomyMath.MAX_VALUE)
+            )
+            val m = root.optJSONObject("meta") ?: JSONObject()
+            val taps = m.optLong("totalTaps", 0L).coerceAtLeast(0L)
+            val purchases = m.optLong("totalPurchases", 0L).coerceAtLeast(0L)
+            val prestigeCount = m.optInt("prestigeCount", 0).coerceAtLeast(0)
+            val meta = PlayerMeta(
+                gems = state.gems,
+                totalTaps = taps,
+                totalPurchases = purchases,
+                prestigeCount = prestigeCount,
+                streakDays = m.optInt("streakDays", 0).coerceAtLeast(0),
+                lastDailyClaimEpochDay = m.optLong("lastDailyClaimEpochDay", -1L),
+                boostEndsAtMillis = state.boostEndsAtMillis,
+                claimedMissionIds = stringSet(m, "claimedMissionIds"),
+                claimedAchievementIds = stringSet(m, "claimedAchievementIds"),
+                claimedChallengeIds = stringSet(m, "claimedChallengeIds"),
+                challengeWeekKey = m.optString("challengeWeekKey", ""),
+                challengeWeekTapBase = m.optLong("challengeWeekTapBase", 0L).coerceIn(0L, taps),
+                challengeWeekPurchaseBase = m.optLong("challengeWeekPurchaseBase", 0L).coerceIn(0L, purchases),
+                challengeWeekPrestigeBase = m.optInt("challengeWeekPrestigeBase", 0).coerceIn(0, prestigeCount),
+                onboardingCompleted = m.optBoolean("onboardingCompleted", false),
+                highestEraSeen = m.optInt("highestEraSeen", 0).coerceIn(0, EmpireEras.catalog.lastIndex),
+                adsRemoved = m.optBoolean("adsRemoved", false),
+                starterPackOwned = m.optBoolean("starterPackOwned", false)
+            )
+            state to meta
+        }.getOrNull()
+    }
+
+    private fun stringSet(obj: JSONObject, key: String): Set<String> {
+        val array = obj.optJSONArray(key) ?: return emptySet()
+        val result = mutableSetOf<String>()
+        for (i in 0 until array.length()) {
+            val value = array.optString(i, "")
+            if (value.isNotEmpty()) result += value
+        }
+        return result
+    }
+
+    private fun sanitize(value: Double): Double =
+        if (value.isFinite() && value >= 0.0) value.coerceAtMost(EconomyMath.MAX_VALUE) else 0.0
+}
+```
+
+## File: app/src/main/java/com/zerotoempire/game/SettingsUi.kt
+```kotlin
+package com.zerotoempire.game
+
+import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+/**
+ * In-game settings: audio and haptics controls, language preference, save export/import,
+ * stats, and a double-confirmed local reset. Preferences live outside the game save
+ * so they survive an empire reset.
+ */
+@Composable
+fun SettingsDialog(
+    vm: GameViewModel,
+    state: GameState,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val activity = remember(context) { context.findSettingsActivity() }
+    val settings by GameSettings.state.collectAsStateWithLifecycle()
+    val meta by vm.meta.collectAsStateWithLifecycle()
+    val clipboard = remember(context) {
+        context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+    }
+    var status by remember { mutableStateOf<String?>(null) }
+    var confirmReset by remember { mutableStateOf(false) }
+    val telemetry = remember(context) { LocalGrowthTelemetry(context.applicationContext) }
+    LaunchedEffect(Unit) { telemetry.track(GrowthEvent.SettingsOpened("hud")) }
+
+    val onLabel = stringResource(R.string.settings_on)
+    val offLabel = stringResource(R.string.settings_off)
+    val copiedLabel = stringResource(R.string.settings_copied)
+    val importedLabel = stringResource(R.string.settings_imported)
+    val invalidLabel = stringResource(R.string.settings_invalid)
+    val noClipboardLabel = stringResource(R.string.settings_no_clipboard)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = EmpireColors.SurfaceHigh,
+        title = {
+            Column {
+                Text(stringResource(R.string.settings_title), color = EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text(stringResource(R.string.settings_subtitle), color = EmpireColors.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Black)
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier.heightIn(max = 500.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                SettingsSection(stringResource(R.string.settings_audio))
+                SettingsToggleRow(stringResource(R.string.settings_music), if (settings.musicEnabled) onLabel else offLabel, settings.musicEnabled) {
+                    GameSettings.setMusicEnabled(!settings.musicEnabled)
+                }
+                Text(stringResource(R.string.settings_volume, (settings.musicVolume * 100).toInt()), color = EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Slider(
+                    value = settings.musicVolume,
+                    onValueChange = { GameSettings.setMusicVolume(it) },
+                    valueRange = 0f..1f,
+                    enabled = settings.musicEnabled,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                SettingsToggleRow(stringResource(R.string.settings_sfx), if (settings.sfxEnabled) onLabel else offLabel, settings.sfxEnabled) {
+                    GameSettings.setSfxEnabled(!settings.sfxEnabled)
+                }
+                SettingsToggleRow(stringResource(R.string.settings_vibrations), if (settings.hapticsEnabled) onLabel else offLabel, settings.hapticsEnabled) {
+                    GameSettings.setHapticsEnabled(!settings.hapticsEnabled)
+                }
+
+                SettingsSection(stringResource(R.string.settings_language))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LanguageButton(stringResource(R.string.settings_english), settings.language == GameSettings.LANGUAGE_EN, Modifier.weight(1f)) {
+                        GameSettings.setLanguage(GameSettings.LANGUAGE_EN)
+                        activity?.recreate()
+                    }
+                    LanguageButton(stringResource(R.string.settings_french), settings.language == GameSettings.LANGUAGE_FR, Modifier.weight(1f)) {
+                        GameSettings.setLanguage(GameSettings.LANGUAGE_FR)
+                        activity?.recreate()
+                    }
+                    LanguageButton(stringResource(R.string.settings_auto), settings.language == GameSettings.LANGUAGE_SYSTEM, Modifier.weight(1f)) {
+                        GameSettings.setLanguage(GameSettings.LANGUAGE_SYSTEM)
+                        activity?.recreate()
+                    }
+                }
+
+                SettingsSection(stringResource(R.string.settings_save))
+                SettingsActionRow(stringResource(R.string.settings_export)) {
+                    val payload = vm.exportSave()
+                    clipboard?.setPrimaryClip(ClipData.newPlainText("ZERO EMPIRE SAVE", payload))
+                    status = if (clipboard != null) "$copiedLabel (${payload.length})" else noClipboardLabel
+                }
+                SettingsActionRow(stringResource(R.string.settings_import)) {
+                    val raw = clipboard?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+                    status = if (vm.importSave(raw)) importedLabel else invalidLabel
+                }
+                SettingsActionRow(stringResource(R.string.settings_reset), accent = EmpireColors.Gold) { confirmReset = true }
+
+                SettingsSection(stringResource(R.string.settings_stats))
+                SettingsStatRow(stringResource(R.string.settings_all_time), EmpireNumberFormat.money(state.eraLifetimeCash))
+                SettingsStatRow(stringResource(R.string.settings_era), EmpireEras.current(state.eraLifetimeCash).name)
+                SettingsStatRow(stringResource(R.string.settings_ascensions), meta.prestigeCount.toString())
+                SettingsStatRow(stringResource(R.string.settings_taps), meta.totalTaps.toString())
+                SettingsStatRow(stringResource(R.string.settings_purchases), meta.totalPurchases.toString())
+                SettingsStatRow(stringResource(R.string.settings_dynasty), stringResource(R.string.settings_dynasty_rank, DynastyProgression.status(state, meta).rank.level))
+
+                status?.let { message ->
+                    Spacer(Modifier.height(4.dp))
+                    Text(message, color = EmpireColors.GoldBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.close), fontWeight = FontWeight.Black) }
+        }
+    )
+
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            containerColor = EmpireColors.SurfaceHigh,
+            title = { Text(stringResource(R.string.settings_reset_title), color = EmpireColors.Gold, fontWeight = FontWeight.Black) },
+            text = {
+                Text(
+                    stringResource(R.string.settings_reset_body),
+                    color = EmpireColors.TextSecondary,
+                    fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        confirmReset = false
+                        onDismiss()
+                        vm.resetSave()
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) { Text(stringResource(R.string.settings_reset_confirm), fontWeight = FontWeight.Black) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmReset = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+}
+
+@Composable
+private fun SettingsSection(title: String) {
+    Text(title, color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+}
+
+@Composable
+private fun SettingsToggleRow(label: String, value: String, active: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = if (active) EmpireColors.Cyan.copy(alpha = .10f) else EmpireColors.Surface,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text(value, color = if (active) EmpireColors.Cyan else EmpireColors.TextSecondary, fontWeight = FontWeight.Black, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun LanguageButton(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) EmpireColors.Violet.copy(alpha = .28f) else EmpireColors.Surface,
+        modifier = modifier.heightIn(min = 48.dp)
+    ) {
+        Row(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = if (selected) EmpireColors.TextPrimary else EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Black)
+        }
+    }
+}
+
+@Composable
+private fun SettingsActionRow(label: String, accent: androidx.compose.ui.graphics.Color = EmpireColors.Cyan, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = accent.copy(alpha = .10f),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = accent, fontWeight = FontWeight.Black, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun SettingsStatRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, color = EmpireColors.TextSecondary, fontSize = 11.sp)
+        Text(value, color = EmpireColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Black)
+    }
+}
+
+private tailrec fun Context.findSettingsActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findSettingsActivity()
+    else -> null
+}
+```
+
 ## File: app/src/main/java/com/zerotoempire/game/SfxRuntime.kt
 ```kotlin
 package com.zerotoempire.game
@@ -25386,6 +25357,7 @@ object UpgradeProgression {
 ```kotlin
 package com.zerotoempire.game
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25412,7 +25384,7 @@ fun PremiumUpgradeTreeScreen(vm: GameViewModel, state: GameState) {
                 onClick = vm::activateProfitBoost,
                 modifier = Modifier.fillMaxWidth().height(50.dp)
             ) {
-                Text("⚡ WATCH REWARD  •  ×2 PROFITS", fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.upgrades_boost), fontWeight = FontWeight.Black)
             }
         }
     }
@@ -25423,6 +25395,7 @@ fun PremiumUpgradeTreeScreen(vm: GameViewModel, state: GameState) {
 ```kotlin
 package com.zerotoempire.game
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25477,21 +25450,21 @@ fun PremiumUpgradeTree(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "PERMANENT LAB",
+                            stringResource(R.string.upgrades_lab),
                             color = EmpireColors.Violet,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = 1.7.sp
                         )
                         Text(
-                            "EMPIRE TECHNOLOGY TREE",
+                            stringResource(R.string.upgrades_tree),
                             color = EmpireColors.TextPrimary,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Black
                         )
                     }
                     Text(
-                        "${state.gems} GEMS",
+                        stringResource(R.string.upgrades_gems, state.gems),
                         color = EmpireColors.GoldBright,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Black
@@ -25507,16 +25480,16 @@ fun PremiumUpgradeTree(
                 Spacer(Modifier.height(7.dp))
                 Row(Modifier.fillMaxWidth()) {
                     Text(
-                        "TIER $unlockedTier/${UpgradeProgression.TIER_COUNT}",
+                        stringResource(R.string.upgrades_tier, unlockedTier, UpgradeProgression.TIER_COUNT),
                         color = EmpireColors.Cyan,
-                        fontSize = 9.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Black
                     )
                     Spacer(Modifier.weight(1f))
                     Text(
-                        "$mastered/${nodes.size} MASTERED  •  ${(overall * 100).toInt()}%",
+                        stringResource(R.string.upgrades_mastered_progress, mastered, nodes.size, (overall * 100).toInt()),
                         color = EmpireColors.TextSecondary,
-                        fontSize = 9.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -25578,10 +25551,10 @@ private fun UpgradeTreeNode(
         UpgradeNodeState.LOCKED -> EmpireColors.TextSecondary
     }
     val status = when (node.state) {
-        UpgradeNodeState.MASTERED -> "MASTERED"
-        UpgradeNodeState.IN_PROGRESS -> "IN DEVELOPMENT"
-        UpgradeNodeState.AVAILABLE -> "AVAILABLE"
-        UpgradeNodeState.LOCKED -> "LOCKED"
+        UpgradeNodeState.MASTERED -> stringResource(R.string.upgrades_mastered)
+        UpgradeNodeState.IN_PROGRESS -> stringResource(R.string.upgrades_in_development)
+        UpgradeNodeState.AVAILABLE -> stringResource(R.string.upgrades_available)
+        UpgradeNodeState.LOCKED -> stringResource(R.string.upgrades_locked)
     }
 
     Surface(
@@ -25616,9 +25589,9 @@ private fun UpgradeTreeNode(
                 Spacer(Modifier.size(11.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "TIER ${node.tier}  •  $status",
+                        stringResource(R.string.upgrades_node_tier, node.tier, status),
                         color = accent,
-                        fontSize = 9.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Black,
                         letterSpacing = .8.sp
                     )
@@ -25633,7 +25606,7 @@ private fun UpgradeTreeNode(
                     Text(
                         description,
                         color = EmpireColors.TextSecondary,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -25650,21 +25623,21 @@ private fun UpgradeTreeNode(
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "RANK ${node.rank}/${node.maxRank}",
+                    stringResource(R.string.upgrades_rank, node.rank, node.maxRank),
                     color = EmpireColors.TextSecondary,
-                    fontSize = 9.sp,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.weight(1f))
                 Text(
                     when {
-                        mastered -> "COMPLETE"
-                        locked -> "INVEST IN PREVIOUS TIER"
-                        shortfall > 0 -> "NEED $shortfall GEMS"
-                        else -> "$gemCost GEMS"
+                        mastered -> stringResource(R.string.upgrades_complete)
+                        locked -> stringResource(R.string.upgrades_invest_previous)
+                        shortfall > 0 -> stringResource(R.string.upgrades_need_gems, shortfall)
+                        else -> stringResource(R.string.upgrades_cost_gems, gemCost)
                     },
                     color = if (canBuy) EmpireColors.GoldBright else EmpireColors.TextSecondary,
-                    fontSize = 9.sp,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Black
                 )
             }
@@ -25683,13 +25656,13 @@ private fun UpgradeTreeNode(
             ) {
                 Text(
                     when {
-                        mastered -> "MASTERED"
-                        locked -> "LOCKED"
-                        shortfall > 0 -> "NEED $shortfall GEMS"
-                        else -> "INVEST  •  $gemCost GEMS"
+                        mastered -> stringResource(R.string.upgrades_mastered)
+                        locked -> stringResource(R.string.upgrades_locked)
+                        shortfall > 0 -> stringResource(R.string.upgrades_need_gems, shortfall)
+                        else -> stringResource(R.string.upgrades_invest, gemCost)
                     },
                     fontWeight = FontWeight.Black,
-                    fontSize = 10.sp
+                    fontSize = 11.sp
                 )
             }
         }
@@ -25721,25 +25694,13 @@ object ViralMilestones {
     fun latestUnlocked(lifetimeCash: Double): ShareMilestone? =
         catalog.lastOrNull { lifetimeCash >= it.minimumLifetimeCash }
 }
-
-data class ReferralState(val invited: Int = 0, val qualified: Int = 0)
-
-object ReferralRewards {
-    fun gemsForQualifiedFriends(count: Int): Int = when {
-        count >= 20 -> 500
-        count >= 10 -> 200
-        count >= 5 -> 75
-        count >= 3 -> 30
-        count >= 1 -> 10
-        else -> 0
-    }
-}
 ```
 
 ## File: app/src/main/java/com/zerotoempire/game/ViralUi.kt
 ```kotlin
 package com.zerotoempire.game
 
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25760,7 +25721,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun ViralShareChip(state: GameState) {
-    val milestone = ViralMilestones.latestUnlocked(state.lifetimeCash) ?: return
+    val milestone = ViralMilestones.latestUnlocked(state.eraLifetimeCash) ?: return
     val context = LocalContext.current
     Surface(
         onClick = {
@@ -25786,7 +25747,7 @@ fun ViralShareChip(state: GameState) {
         ) {
             MetaSprite(MetaSpriteKind.SHARE, size = 24.dp)
             Spacer(Modifier.width(6.dp))
-            Text("SHARE MILESTONE", color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
+            Text(stringResource(R.string.share_milestone), color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
         }
     }
 }
@@ -25951,27 +25912,12 @@ private fun BusinessTierVfxAfterPrimary(
 ```kotlin
 package com.zerotoempire.game
 
-/** Shared callable formatter for world-scene surfaces that cannot access file-private UI helpers. */
-internal val moneyV2: (Double) -> String = { value ->
-    if (!value.isFinite()) {
-        "∞"
-    } else {
-        val v = value.coerceAtLeast(0.0)
-        when {
-            v >= 1e30 -> String.format("%.2fN", v / 1e30)
-            v >= 1e27 -> String.format("%.2fO", v / 1e27)
-            v >= 1e24 -> String.format("%.2fSp", v / 1e24)
-            v >= 1e21 -> String.format("%.2fSx", v / 1e21)
-            v >= 1e18 -> String.format("%.2fQi", v / 1e18)
-            v >= 1e15 -> String.format("%.2fQa", v / 1e15)
-            v >= 1e12 -> String.format("%.2fT", v / 1e12)
-            v >= 1e9 -> String.format("%.2fB", v / 1e9)
-            v >= 1e6 -> String.format("%.2fM", v / 1e6)
-            v >= 1e3 -> String.format("%.2fK", v / 1e3)
-            else -> String.format("%.0f", v)
-        }
-    }
-}
+/**
+ * Shared compact money formatter used by every world-scene surface.
+ * Delegates to [EmpireNumberFormat] so all screens share one suffix scale (up to Dc),
+ * one decimal policy and one locale (US) instead of diverging per file.
+ */
+internal val moneyV2: (Double) -> String = { value -> EmpireNumberFormat.compact(value) }
 ```
 
 ## File: app/src/main/java/com/zerotoempire/game/WorldSpriteRegistry.kt
@@ -30077,7 +30023,7 @@ adb exec-out screencap -p > "$EVIDENCE/initial.png"
 # A fresh or restored emulator can enter the onboarding at different persisted
 # points. Intermediate pages expose CONTINUE, while the final page exposes the
 # explicit BUILD MY EMPIRE CTA. Accept only those known actions and keep the
-# whole flow bounded to the five visual onboarding steps.
+# whole flow bounded to the few visual onboarding steps.
 complete_onboarding_if_present
 
 # Real screenshots from the running Android app. Keep them unaltered;
@@ -30217,12 +30163,30 @@ click_node "MANAGERS" "offline-manager-tab"
 assert_ui_contains "HIRED" "offline-manager-still-hired"
 click_node "EMPIRE" "offline-return-empire"
 
+# The ascension card lives at the end of the world feed: prove it is reachable
+# in the shipped screen, not only compiled.
+adb shell input swipe 540 1700 540 400 350
+sleep 1
+adb shell input swipe 540 1700 540 400 350
+sleep 1
+adb shell input swipe 540 1700 540 400 350
+sleep 1
+assert_ui_contains "ASCENSION" "ascension-card-visible"
+
 click_node "STORE" "before-store"
 assert_ui_contains "EMPIRE STORE" "store-open"
 assert_ui_contains "RESTORE PURCHASES" "store-contents"
 adb exec-out screencap -p > "$EVIDENCE/play-store-preview/05-store.png" || fail "screenshot-capture-failed:store"
 test -s "$EVIDENCE/play-store-preview/05-store.png" || fail "empty-screenshot:store"
 click_node "CLOSE" "store-before-close"
+sleep 1
+
+# Settings sheet: audio, haptics, language, save export/import and reset.
+click_node "SETTINGS" "before-settings"
+assert_ui_contains "MUSIC" "settings-audio"
+assert_ui_contains "EXPORT SAVE TO CLIPBOARD" "settings-save"
+assert_ui_contains "RESET EMPIRE" "settings-reset"
+click_node "CLOSE" "settings-before-close"
 sleep 1
 check_alive
 
@@ -43513,6 +43477,20 @@ The player starts with a tiny street stand and compounds their way through incre
 - **Offline return dialog**: credited idle income is now surfaced in a modal (`WELCOME BACK`, amount, paid vs away time) with `COLLECT PROFITS` and an optional `WATCH AD ×2` action.
 - **Remove Ads no longer disables optional rewarded videos** (the Store copy already promised this): rewarded placements remain available while interstitials stay disabled.
 - Emulator smoke now asserts and dismisses the offline dialog; `testDebugUnitTest` and `lintDebug` pass locally.
+
+## Idle quality pass — 19 December 2026
+
+- **Persistent empire era**: `GameState.allTimeCash` survives ascension, so era visuals, endgame atmosphere, transcendence bonus and asset unlocks keep progressing instead of resetting to Scrapy Start.
+- **Milestones continue past level 1000**: production doubles at every ×2 level beyond 1000 through one source of truth (`GameEconomy.nextMilestoneLevel`), and milestone purchases grant a Reward Chest (gems + timed ×2 boost).
+- **Live feedback surfaced**: weekend LiveOps events and the active ×2 boost now appear in the HUD with a live countdown (`EmpirePulseBar`); a single celebration overlay owns milestone/era popups.
+- **Settings sheet** from the HUD gear: music and SFX toggles + volume, vibration toggle, language (English / Français / Auto), save export and import via clipboard, all-time stats and a double-confirmed local reset. Audio and haptic playback honour these settings.
+- **Hardened saves**: versioned sanitized JSON export/import (`SaveTransfer`) plus an atomic local JSON backup that is automatically recovered if the DataStore file is emptied or corrupted.
+- **French localization** of the main UI chrome through `values/strings.xml` + `values-fr/strings.xml`, `localeConfig` and an in-app language switch; content catalogs (business, manager, mission and achievement text) remain English for now.
+- **Previously dormant UI wired**: richer Command Center (`PremiumGoalsCenter`), progression strip, viral milestone share chip and reward chests; dead tabs, screens and legacy stubs removed. The Store shows localized Google Play Billing prices when available.
+- **Accessibility**: larger minimum label sizes, 48 dp controls, haptics on Power Core taps and purchases, semantics for the Power Core, settings button and asset cards.
+- Emulator functional smoke additionally asserts the ascension card and the settings sheet.
+- Local verification on this pass: `testDebugUnitTest`, `lintDebug` and `assembleDebug` pass; hosted CI and emulator smoke remain to be run on the new head.
+- Local verification on this pass: `testDebugUnitTest`, `lintDebug` and `assembleDebug` pass; hosted CI and emulator smoke remain to be run on the new head.
 
 ## Release candidate status — 19 October 2026
 
