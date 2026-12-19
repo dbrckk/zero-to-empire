@@ -42,18 +42,18 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-19T14:25:02Z
+Generated: 2026-12-19T14:30:47Z
 
 ### Git
 - Branch: `main`
-- Head: `d62c4ee2d445`
-- Commit date: 2026-12-19T14:24:38Z
-- Commit: fix(ui): keep Power Core above the fold and order settings smoke check
+- Head: `3477bbbcf286`
+- Commit date: 2026-12-19T14:30:29Z
+- Commit: fix(smoke): assert only visible settings rows before closing the sheet
 - Tracked files: 1859
 
 ### Recently changed files
-- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `tools/android/emulator_functional_smoke.sh`
+- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `README.md`
 - `app/src/main/AndroidManifest.xml`
 - `app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt`

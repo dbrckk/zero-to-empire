@@ -30108,7 +30108,6 @@ click_node "EMPIRE" "return-empire-after-manager"
 click_node "SETTINGS" "before-settings"
 assert_ui_contains "MUSIC" "settings-audio"
 assert_ui_contains "EXPORT SAVE TO CLIPBOARD" "settings-save"
-assert_ui_contains "RESET EMPIRE" "settings-reset"
 click_node "CLOSE" "settings-before-close"
 sleep 1
 
