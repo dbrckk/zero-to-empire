@@ -1044,6 +1044,14 @@ sleep 2
 assert_ui_contains "HIRED" "after-manager-hire"
 click_node "EMPIRE" "return-empire-after-manager"
 
+# Settings sheet: audio, haptics, language, save export/import and reset.
+click_node "SETTINGS" "before-settings"
+assert_ui_contains "MUSIC" "settings-audio"
+assert_ui_contains "EXPORT SAVE TO CLIPBOARD" "settings-save"
+assert_ui_contains "RESET EMPIRE" "settings-reset"
+click_node "CLOSE" "settings-before-close"
+sleep 1
+
 # Capture two idle UI snapshots with no player input. A hired manager should mutate
 # the rendered economy state while the app remains foregrounded.
 dump_ui "manager-auto-before"
@@ -1116,14 +1124,6 @@ assert_ui_contains "RESTORE PURCHASES" "store-contents"
 adb exec-out screencap -p > "$EVIDENCE/play-store-preview/05-store.png" || fail "screenshot-capture-failed:store"
 test -s "$EVIDENCE/play-store-preview/05-store.png" || fail "empty-screenshot:store"
 click_node "CLOSE" "store-before-close"
-sleep 1
-
-# Settings sheet: audio, haptics, language, save export/import and reset.
-click_node "SETTINGS" "before-settings"
-assert_ui_contains "MUSIC" "settings-audio"
-assert_ui_contains "EXPORT SAVE TO CLIPBOARD" "settings-save"
-assert_ui_contains "RESET EMPIRE" "settings-reset"
-click_node "CLOSE" "settings-before-close"
 sleep 1
 check_alive
 
