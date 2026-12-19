@@ -77,7 +77,6 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
     val ascensionReady = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { AscendantCompactHud(state, onOpenSettings = { showSettings = true }) }
-        item { EmpirePulseBar(state) }
         if (ascensionReady) {
             // The only production path to ascension used to live in an unused
             // private tab. Surface it at the top and scroll to the real card.
@@ -167,6 +166,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
             }
         }
         item { PurchaseModeRailWorld(vm, buyMode) }
+        item { EmpirePulseBar(state) }
         item { Text(stringResource(R.string.district_network), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp) }
         visible.drop(4).forEach { business -> item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) } }
         item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
@@ -180,7 +180,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
 private fun AscendantCompactHud(state: GameState, onOpenSettings: () -> Unit) {
     val settingsLabel = stringResource(R.string.hud_settings)
     Surface(color = EmpireColors.Surface.copy(alpha = .94f), shape = RoundedCornerShape(0.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.hud_capital), color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                 Text(moneyV2(state.cash), color = EmpireColors.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Black)
@@ -311,9 +311,7 @@ private fun AscendantHeroLot(
         Surface(
             color = EmpireColors.DeepSpace.copy(alpha = .84f),
             shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.border(1.dp, accent.copy(alpha = .28f), RoundedCornerShape(12.dp)).semantics {
-                contentDescription = "${business.name}, level ${business.level}, ${moneyV2(income)} per second"
-            }
+            modifier = Modifier.border(1.dp, accent.copy(alpha = .28f), RoundedCornerShape(12.dp))
         ) {
             Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -347,7 +345,6 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
             shape = RoundedCornerShape(18.dp),
             modifier = Modifier.fillMaxWidth(.96f)
                 .border(1.dp, if (affordable) EmpireColors.Gold.copy(alpha = .38f) else Color.White.copy(alpha = .07f), RoundedCornerShape(18.dp))
-                .semantics { contentDescription = "${business.name}, level ${business.level}, ${moneyV2(income)} per second, ready to buy ${quote.count} for ${moneyV2(quote.cost)}" }
                 .clickable(enabled = affordable, role = Role.Button) {
                     haptic(if (quote.count >= 25) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
                     vm.buyBulk(business.id, mode)
