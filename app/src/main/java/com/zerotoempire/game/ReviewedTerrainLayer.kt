@@ -21,22 +21,19 @@ internal fun ReviewedTerrainLayer(eraIndex: Int, modifier: Modifier = Modifier) 
         intArrayOf(R.drawable.zte_terrain_12_final, R.drawable.zte_terrain_13_final),
     )
     val group = when { eraIndex <= 1 -> groups[0]; eraIndex <= 3 -> groups[1]; eraIndex <= 5 -> groups[2]; else -> groups[3] }
-    // These are physical ground tiles, not an offscreen decoration row.
-    // The old absolute 610/654dp offsets clipped almost every tile inside the
-    // shipping 620dp stage, even though every resource was technically loaded.
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val side = minOf(88.dp, ((maxWidth - 16.dp) / 4f).coerceAtLeast(32.dp))
-        val usableWidth = (maxWidth - side - 16.dp).coerceAtLeast(0.dp)
-        val groundTop = (maxHeight - side - 16.dp).coerceAtLeast(0.dp)
+        val slots = CitySceneLayout.terrainSlots(group.size)
         group.forEachIndexed { index, resId ->
-            val laneFraction = if (group.size <= 1) .5f else index.toFloat() / (group.size - 1)
-            val x = 8.dp + usableWidth * laneFraction
-            val y = (groundTop - if (index % 2 == 1) 10.dp else 0.dp).coerceAtLeast(0.dp)
+            val slot = slots[index]
+            val side = (maxWidth * .24f * slot.scale).coerceIn(56.dp, 110.dp)
+            val x = (maxWidth * slot.x - side / 2).coerceIn(0.dp, (maxWidth - side).coerceAtLeast(0.dp))
+            val y = (maxHeight * slot.y - side / 2).coerceIn(maxHeight * .34f, (maxHeight - side).coerceAtLeast(maxHeight * .34f))
             Image(
                 painter = painterResource(resId),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.offset(x, y).size(side),
+                alpha = .55f + .35f * slot.scale.coerceIn(0f, 1f),
+                modifier = Modifier.offset(x = x, y = y).size(side),
             )
         }
     }

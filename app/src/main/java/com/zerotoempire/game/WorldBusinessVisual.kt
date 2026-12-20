@@ -80,6 +80,11 @@ internal fun WorldBusinessVisual(
                 tier = tier,
                 modifier = Modifier.fillMaxSize()
             )
+            BusinessProductionMotion(
+                businessId = businessId,
+                tier = tier,
+                modifier = Modifier.fillMaxSize(),
+            )
 
             if (businessId in 0..3 && tier >= 1) {
                 FoundryWorkerTraffic(
@@ -109,6 +114,11 @@ internal fun WorldBusinessVisual(
                 businessId = businessId,
                 tier = tier,
                 modifier = Modifier.fillMaxSize()
+            )
+            BusinessProductionMotion(
+                businessId = businessId,
+                tier = tier,
+                modifier = Modifier.fillMaxSize(),
             )
             UpgradeConstructionFlash(trigger = level, modifier = Modifier.fillMaxSize())
         }

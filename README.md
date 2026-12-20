@@ -49,8 +49,18 @@ The player starts with a tiny street stand and compounds their way through incre
 - **Previously dormant UI wired**: richer Command Center (`PremiumGoalsCenter`), progression strip, viral milestone share chip and reward chests; dead tabs, screens and legacy stubs removed. The Store shows localized Google Play Billing prices when available.
 - **Accessibility**: larger minimum label sizes, 48 dp controls, haptics on Power Core taps and purchases, semantics for the Power Core, settings button and asset cards.
 - Emulator functional smoke additionally asserts the ascension card and the settings sheet.
-- Local verification on this pass: `testDebugUnitTest`, `lintDebug` and `assembleDebug` pass; hosted CI and emulator smoke remain to be run on the new head.
-- Local verification on this pass: `testDebugUnitTest`, `lintDebug` and `assembleDebug` pass; hosted CI and emulator smoke remain to be run on the new head.
+- Local verification on this pass: `testDebugUnitTest`, `lintDebug` and `assembleDebug` pass (APK debug 98 Mo) ; le smoke émulateur hébergé a validé le flux complet sur `3477bbbc`.
+
+## Living city visual pass — 19 December 2026
+
+- **Crash de rendu corrigé aux ères Industrial/Megacity** : `ReviewedMachineLayer` indexait une liste de 4 offsets avec un groupe de 5 sprites ; les machines sont désormais placées à partir du nombre réel de sprites et ancrées sur les bords de la route.
+- **Scène 2.5D unifiée** : `CitySceneLayout` porte une géométrie normalisée unique (horizon, route trapézoïdale, pads des 4 lots héros, parcelles de terrain, conduits d'énergie) consommée par `CityGroundLayer`, `ReviewedTerrainLayer`, `ReviewedMachineLayer`, `ReviewedCharacterLayer` et `WorldTrafficArt`. Les offsets absolus en dp et le Canvas inline minifié sont remplacés par une composition responsive dont la hauteur reste plafonnée à 620 dp pour garder le Power Core visible.
+- **Horloge partagée** : `CityWorldClock` expose `worldFrame` (10 i/s pour les atlas/FX, 10 080 ticks) et `smoothFrame` (60 i/s lu uniquement dans les lambdas de dessin/`graphicsLayer`). Les marcheurs et les véhicules interpolent leurs translations sans recomposition ; le trafic suit des voies de route, s'oriente selon le sens de circulation et les props statiques vivent dans un Canvas séparé.
+- **24 atlas personnages utilisés** : `CityCharacterDirector` joue `CARRY`/`REPAIR` lors d'un achat, `CELEBRATE` lors d'un palier ou d'une ascension (beats temporisés de 2,2 s / 4,2 s), puis revient aux boucles continues `IDLE`/`WALK`/`WORK` exigées par le contrat d'animation. `audit_character_runtime.py` passe de 8 à 24 atlas exercés.
+- **Businesses animés sans nouvel asset** : `BusinessProductionMotion` boucle les feuilles FX 8 frames sur les businesses 0, 1, 4, 5, 6 et 13 (les autres avaient déjà leurs FX dédiés), avec cache partagé `SpriteSheets` ; reduced motion/battery saver figent une frame représentative.
+- **Lisibilité** : cartes de lots héros avec scrim, bordures et tailles 12/10 sp, ombres de contact intégrées aux machines, retrait du double trafic d'ambiance de `EraVistaAAA`.
+- **Budget sprites** : `tools/sprites/audit_visual_budget.py` et `tools/sprites/resize_runtime_sprites.py` ramènent les copies runtime de 76,8 Mo à 13,0 Mo (business ≤ 512 px, terrain/machines/props/véhicules ≤ 256 px, power core ≤ 384 px) sans toucher aux masters `art/` ni aux atlas `zte_chr_*` (contrat 1024/256). Le faux webp `zte_business_00_t1_runtime.webp` non référencé est supprimé.
+- **Smoke** : `SmokeSeedReceiver` accepte `cashText` (sauts d'ère), et le smoke vérifie désormais qu'une ère Industrial (`1e6`) démarre sans crash et affiche le Power Core (`stage-era2.png`).
 
 ## Release candidate status — 19 October 2026
 

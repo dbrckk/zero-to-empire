@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
@@ -18,7 +19,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -43,14 +47,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -75,6 +79,9 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val ascensionReady = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
+    val context = LocalContext.current
+    val cityClock = rememberCityWorldClock(MotionQuality.reducedMotion(context))
+    CompositionLocalProvider(LocalCityClock provides cityClock) {
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { AscendantCompactHud(state, onOpenSettings = { showSettings = true }) }
         if (ascensionReady) {
@@ -150,18 +157,32 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
             }
         }
         item {
-            Box(Modifier.fillMaxWidth().height(620.dp)) {
-                AscendantCityStage(era.index, Modifier.fillMaxSize())
+            val stageHeight = CitySceneLayout.stageHeightDp(LocalConfiguration.current.screenWidthDp)
+            BoxWithConstraints(Modifier.fillMaxWidth().height(stageHeight)) {
+                AscendantCityStage(
+                    eraIndex = era.index,
+                    modifier = Modifier.fillMaxSize(),
+                    state = state,
+                    clock = cityClock,
+                )
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     EraChip(era.index + 1, era.name)
                     Surface(color = EmpireColors.DeepSpace.copy(alpha = .82f), shape = RoundedCornerShape(14.dp)) {
                         Text(stringResource(R.string.districts_count, visible.size), Modifier.padding(horizontal = 10.dp, vertical = 7.dp), color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
                     }
                 }
-                visible.take(4).getOrNull(0)?.let { AscendantHeroLot(vm, it, state, buyMode, Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 142.dp), false) }
-                visible.take(4).getOrNull(1)?.let { AscendantHeroLot(vm, it, state, buyMode, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 238.dp), true) }
-                visible.take(4).getOrNull(2)?.let { AscendantHeroLot(vm, it, state, buyMode, Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 334.dp), false) }
-                visible.take(4).getOrNull(3)?.let { AscendantHeroLot(vm, it, state, buyMode, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 430.dp), true) }
+                visible.take(4).forEachIndexed { index, business ->
+                    val slot = CitySceneLayout.heroLots[index]
+                    val position = heroLotOffset(slot, maxWidth, maxHeight)
+                    AscendantHeroLot(
+                        vm = vm,
+                        business = business,
+                        state = state,
+                        mode = buyMode,
+                        modifier = Modifier.offset(x = position.x, y = position.y),
+                        alignRight = slot.x > .5f,
+                    )
+                }
                 AscendantCorePlaza(state = state, tap = vm::tap, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
             }
         }
@@ -172,6 +193,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
         item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
         item { Box(Modifier.padding(horizontal = 14.dp)) { PremiumAscensionCard(vm, state) } }
         item { Spacer(Modifier.height(22.dp)) }
+    }
     }
     if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })
 }
@@ -210,6 +232,8 @@ private fun AscendantCompactHud(state: GameState, onOpenSettings: () -> Unit) {
 internal fun AscendantCityStage(
     eraIndex: Int,
     modifier: Modifier = Modifier,
+    state: GameState? = null,
+    clock: CityWorldClock? = null,
     // Only the isolated debug QA caller sets these. Null preserves the
     // shipping city's existing clock, actors and motion accessibility policy.
     reviewWorldFrame: Int? = null,
@@ -219,46 +243,15 @@ internal fun AscendantCityStage(
     val context = LocalContext.current
     // Read Compose-backed policy on recomposition: Battery Saver can change while the game is open.
     val reducedMotion = MotionQuality.reducedMotion(context)
-    var ambientFrame by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(reducedMotion, reviewWorldFrame != null) {
-        if (reviewWorldFrame != null) {
-            // One common manually controllable clock in the review APK.
-            // Never launch a second ticker that could desync city and atlas.
-            return@LaunchedEffect
-        }
-        if (reducedMotion) {
-            ambientFrame = 0
-        } else {
-            // Derive the animation phase from monotonic elapsed time rather than
-            // counting coroutine wakeups. A busy device may delay a wakeup, but
-            // pedestrians, vehicles and sprite atlases must stay in sync.
-            val startedAt = android.os.SystemClock.uptimeMillis()
-            while (true) {
-                delay(100)
-                // 10_080 is divisible by the 168-frame pedestrian route,
-                // 180-frame vehicle route and 6/8/10-frame atlas loops.
-                val elapsedTicks = (android.os.SystemClock.uptimeMillis() - startedAt) / 100L
-                ambientFrame = (elapsedTicks % 10_080L).toInt()
-            }
-        }
-    }
-
-    val displayedFrame = reviewWorldFrame ?: ambientFrame
     val displayedReducedMotion = if (reviewWorldFrame == null) reducedMotion else false
+    val providedClock = LocalCityClock.current
+    val activeClock = clock ?: providedClock ?: rememberCityWorldClock(displayedReducedMotion, reviewWorldFrame)
+    val displayedFrame = reviewWorldFrame ?: activeClock.worldFrame.value
+    val mood = rememberCityMood(state)
 
     Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFF07101C), Color(0xFF101B24), Color(0xFF080D13))))) {
         EraVistaAAA(eraIndex, Modifier.fillMaxSize())
-        Canvas(Modifier.fillMaxSize()) {
-            val w=size.width; val h=size.height
-            repeat(7){i-> val bw=w*(.065f+(i%3)*.018f); val bh=h*(.07f+(i%4)*.024f); val x=w*(.03f+i*.145f); val y=h*.31f-bh; drawRect(Color(0xB510171D),Offset(x,y),Size(bw,bh)); drawRect(EmpireColors.Gold.copy(alpha=.12f),Offset(x+bw*.18f,y+bh*.28f),Size(bw*.12f,3f)); drawRect(EmpireColors.Cyan.copy(alpha=.10f),Offset(x+bw*.54f,y+bh*.48f),Size(bw*.16f,3f)) }
-            val ground=Path().apply{moveTo(0f,h*.30f);lineTo(w,h*.17f);lineTo(w,h);lineTo(0f,h);close()}; drawPath(ground,Color(0xE5141B20)); drawLine(Color.White.copy(alpha=.06f),Offset(0f,h*.30f),Offset(w,h*.17f),2f)
-            val road=Path().apply{moveTo(w*.36f,h*.30f);lineTo(w*.57f,h*.26f);lineTo(w*.88f,h);lineTo(w*.18f,h);close()}; drawPath(road,Color(0xFF1B2227)); drawLine(Color.White.copy(alpha=.05f),Offset(w*.37f,h*.31f),Offset(w*.20f,h),2f); drawLine(Color.White.copy(alpha=.05f),Offset(w*.56f,h*.28f),Offset(w*.86f,h),2f); drawLine(EmpireColors.Gold.copy(alpha=.34f),Offset(w*.47f,h*.31f),Offset(w*.53f,h*.95f),3f)
-            repeat(4){i->val y=h*(.42f+i*.145f);drawLine(EmpireColors.Cyan.copy(alpha=.20f),Offset(w*.10f,y),Offset(w*.50f,h*.91f),2f);drawLine(EmpireColors.Cyan.copy(alpha=.15f),Offset(w*.90f,y-h*.025f),Offset(w*.50f,h*.91f),2f)}
-            repeat(3){i->val y=h*(.39f+i*.19f);drawLine(Color(0xFF6F5B3C).copy(alpha=.24f),Offset(0f,y),Offset(w*.22f,y-h*.025f),5f);drawCircle(EmpireColors.Gold.copy(alpha=.18f),6f,Offset(w*.22f,y-h*.025f))}
-            repeat(4){i->val y=h*(.34f+i*.155f);val left=i%2==0;val x=if(left)w*.035f else w*.595f;val pad=Path().apply{moveTo(x,y+h*.035f);lineTo(x+w*.25f,y);lineTo(x+w*.39f,y+h*.045f);lineTo(x+w*.13f,y+h*.083f);close()};drawPath(pad,Color(0xE5263034));drawPath(pad,EmpireColors.Cyan.copy(alpha=.12f),style=Stroke(2f));drawLine(EmpireColors.Gold.copy(alpha=.18f),Offset(x+w*.06f,y+h*.056f),Offset(x+w*.31f,y+h*.02f),3f)}
-            drawRect(Color(0xFF0E151A),Offset(0f,h*.90f),Size(w*.16f,h*.10f));drawRect(Color(0xFF0E151A),Offset(w*.86f,h*.88f),Size(w*.14f,h*.12f))
-        }
+        CityGroundLayer(eraIndex, activeClock.worldFrame, Modifier.fillMaxSize())
         ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedMachineLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedCharacterLayer(
@@ -268,14 +261,30 @@ internal fun AscendantCityStage(
             modifier = Modifier.fillMaxSize(),
             roleFilter = reviewRoleFilter,
             actionOverride = reviewActionOverride,
+            mood = mood,
+            smoothFrame = activeClock.smoothFrame,
         )
         ReviewedWorldTraffic(
             worldFrame = displayedFrame,
             reducedMotion = displayedReducedMotion,
             modifier = Modifier.fillMaxSize(),
+            smoothFrame = activeClock.smoothFrame,
         )
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent,Color.Transparent,EmpireColors.Void.copy(alpha=.24f)))))
     }
+}
+
+private fun heroLotOffset(
+    slot: SceneSlot,
+    stageWidth: Dp,
+    stageHeight: Dp,
+): DpOffset {
+    val lotWidth = 178.dp
+    val x = (stageWidth * slot.x - lotWidth / 2)
+        .coerceIn(8.dp, (stageWidth - lotWidth - 8.dp).coerceAtLeast(8.dp))
+    val y = (stageHeight * slot.y - 96.dp)
+        .coerceIn(96.dp, (stageHeight - 170.dp).coerceAtLeast(96.dp))
+    return DpOffset(x, y)
 }
 
 @Composable
@@ -309,19 +318,26 @@ private fun AscendantHeroLot(
             WorldBusinessVisual(business.id, business.level, 88.dp)
         }
         Surface(
-            color = EmpireColors.DeepSpace.copy(alpha = .84f),
+            color = EmpireColors.DeepSpace.copy(alpha = .88f),
             shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.border(1.dp, accent.copy(alpha = .28f), RoundedCornerShape(12.dp))
+            modifier = Modifier
+                .border(1.dp, accent.copy(alpha = .34f), RoundedCornerShape(12.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color.Black.copy(alpha = .22f), Color.Transparent)
+                    ),
+                    RoundedCornerShape(12.dp),
+                ),
         ) {
-            Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = 9.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(business.name, color = EmpireColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(business.name, color = EmpireColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("LV ${business.level} • ${moneyV2(income)}/s", color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
-                Spacer(Modifier.width(5.dp))
+                Spacer(Modifier.width(6.dp))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(if (quote.count > 0) "+${quote.count}" else "—", color = if (affordable) EmpireColors.GoldBright else EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                    Text(if (quote.count > 0) moneyV2(quote.cost) else stringResource(R.string.goals_locked), color = EmpireColors.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(if (quote.count > 0) "+${quote.count}" else "—", color = if (affordable) EmpireColors.GoldBright else EmpireColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                    Text(if (quote.count > 0) moneyV2(quote.cost) else stringResource(R.string.goals_locked), color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

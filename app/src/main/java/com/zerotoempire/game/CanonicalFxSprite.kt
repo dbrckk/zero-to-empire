@@ -1,12 +1,10 @@
 package com.zerotoempire.game
 
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
@@ -40,7 +38,7 @@ internal fun CanonicalFxSprite(
 ) {
     val context = LocalContext.current
     val sheet = remember(effect) {
-        BitmapFactory.decodeResource(context.resources, canonicalFxRasterRes(effect)).asImageBitmap()
+        SpriteSheets.bitmap(context, canonicalFxRasterRes(effect))
     }
     val p = progress.coerceIn(0f, 1f)
     val scale = startScale + (endScale - startScale) * p

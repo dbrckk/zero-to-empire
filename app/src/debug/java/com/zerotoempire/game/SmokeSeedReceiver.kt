@@ -10,8 +10,11 @@ import kotlinx.coroutines.runBlocking
 class SmokeSeedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION_SEED) return
-        val requestedCash = intent.getLongExtra(EXTRA_CASH, DEFAULT_CASH).toDouble()
-            .coerceIn(0.0, EconomyMath.MAX_VALUE)
+        val requestedCash = (intent.getStringExtra(EXTRA_CASH_TEXT)?.trim()?.toDoubleOrNull()
+            ?: intent.getLongExtra(EXTRA_CASH, DEFAULT_CASH).toDouble())
+            .takeIf { it.isFinite() }
+            ?.coerceIn(0.0, EconomyMath.MAX_VALUE)
+            ?: DEFAULT_CASH.toDouble()
 
         runBlocking(Dispatchers.IO) {
             val repository = GameRepository(context.applicationContext)
@@ -20,7 +23,8 @@ class SmokeSeedReceiver : BroadcastReceiver() {
             repository.save(
                 s = save.state.copy(
                     cash = seededCash,
-                    lifetimeCash = maxOf(save.state.lifetimeCash, seededCash)
+                    lifetimeCash = maxOf(save.state.lifetimeCash, seededCash),
+                    allTimeCash = maxOf(save.state.allTimeCash, seededCash),
                 ),
                 m = save.meta.copy(onboardingCompleted = true),
                 creditedPurchaseTokens = save.creditedPurchaseTokens
@@ -31,6 +35,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_SEED = "com.zerotoempire.game.DEBUG_SMOKE_SEED"
         const val EXTRA_CASH = "cash"
+        const val EXTRA_CASH_TEXT = "cashText"
         const val DEFAULT_CASH = 3_000L
     }
 }

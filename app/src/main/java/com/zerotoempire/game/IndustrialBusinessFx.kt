@@ -1,6 +1,5 @@
 package com.zerotoempire.game
 
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -43,7 +41,7 @@ private fun IndustrialFxLoop(
         IndustrialFxKind.SMOKE -> R.drawable.zte_fx_03_final
     }
     val sheet: ImageBitmap = remember(resource) {
-        BitmapFactory.decodeResource(context.resources, resource).asImageBitmap()
+        SpriteSheets.bitmap(context, resource)
     }
     var frame by remember { mutableIntStateOf(0) }
 

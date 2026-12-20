@@ -528,6 +528,23 @@ python3 "$SCRIPT_DIR/parse_emulator_performance.py" \
 timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/final.png" || fail "final-screenshot-unavailable"
 timeout -k 5s 25s adb shell dumpsys activity activities > "$EVIDENCE/activity.txt" || fail "final-activity-dump-unavailable"
 timeout -k 5s 25s adb shell dumpsys window windows > "$EVIDENCE/window.txt" || fail "final-window-dump-unavailable"
+
+# Regression: Industrial/Megacity eras have a 5-sprite machine group and must render.
+adb shell am force-stop "$PKG" || true
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --es cashText "1e6" > "$EVIDENCE/era2-seed.txt"
+sleep 1
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/era2-start.txt" || fail "era2-start-failed"
+sleep 3
+check_alive
+dismiss_offline_dialog_if_present "era2-offline"
+click_node "EMPIRE" "era2-empire-tab"
+sleep 1
+assert_ui_contains "Power Core" "era2-power-core"
+adb exec-out screencap -p > "$EVIDENCE/stage-era2.png"
+test -s "$EVIDENCE/stage-era2.png" || fail "era2-screenshot-empty"
+
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"

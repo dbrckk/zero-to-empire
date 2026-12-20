@@ -1,12 +1,18 @@
 package com.zerotoempire.game
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -24,16 +30,36 @@ internal fun ReviewedMachineLayer(eraIndex: Int, modifier: Modifier = Modifier) 
         intArrayOf(R.drawable.zte_machine_12_0_final, R.drawable.zte_machine_13_0_final, R.drawable.zte_machine_13_1_final),
     )
     val ids = groups[eraIndex.coerceIn(0, groups.lastIndex)]
-    val x = listOf(18.dp, 94.dp, 188.dp, 270.dp)
-    val y = listOf(280.dp, 360.dp, 430.dp, 500.dp)
-    Box(modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val side = (maxWidth * .13f).coerceIn(36.dp, 56.dp)
         ids.forEachIndexed { index, resId ->
-            Image(
-                painter = painterResource(resId),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.offset(x[index], y[index]).size(if (eraIndex >= 4) 54.dp else 48.dp),
-            )
+            val depth = if (ids.size <= 1) .5f else index / (ids.size - 1f)
+            val yFraction = .38f + .50f * depth
+            val edges = CitySceneLayout.roadEdges(yFraction)
+            val onLeft = index % 2 == 0
+            val scale = .84f + .20f * depth
+            val sprite = side * scale
+            val x = if (onLeft) {
+                (maxWidth * edges.start - sprite - 6.dp).coerceAtLeast(6.dp)
+            } else {
+                (maxWidth * edges.endInclusive + 6.dp).coerceAtMost((maxWidth - sprite - 6.dp).coerceAtLeast(6.dp))
+            }
+            val y = (maxHeight * yFraction - sprite * .78f).coerceIn(0.dp, (maxHeight - sprite).coerceAtLeast(0.dp))
+            Box(Modifier.offset(x = x, y = y).size(sprite)) {
+                Canvas(Modifier.align(Alignment.BottomCenter).size(width = sprite * .82f, height = sprite * .26f)) {
+                    drawOval(
+                        color = Color.Black.copy(alpha = .30f),
+                        topLeft = Offset.Zero,
+                        size = Size(size.width, size.height),
+                    )
+                }
+                Image(
+                    painter = painterResource(resId),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
     }
 }

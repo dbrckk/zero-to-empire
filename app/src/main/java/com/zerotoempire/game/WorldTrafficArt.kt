@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -11,6 +12,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
@@ -57,26 +59,18 @@ private data class TrafficPlacement(
     val phaseFrames: Int,
 )
 
-private val vehiclePlacements = listOf(
-    TrafficPlacement(.45f,.37f,.090f, .06f,.035f, 0),
-    TrafficPlacement(.54f,.43f,.105f,-.05f,.040f,17),
-    TrafficPlacement(.43f,.50f,.112f, .07f,.050f,31),
-    TrafficPlacement(.58f,.58f,.125f,-.08f,.055f,49),
-    TrafficPlacement(.39f,.66f,.132f, .09f,.060f,68),
-    TrafficPlacement(.63f,.73f,.145f,-.10f,.065f,83),
-    TrafficPlacement(.34f,.79f,.090f, .08f,.055f,101),
-    TrafficPlacement(.69f,.84f,.150f,-.07f,.050f,119),
-    TrafficPlacement(.46f,.89f,.158f, .05f,.035f,137),
-    TrafficPlacement(.57f,.94f,.090f,-.04f,.030f,151),
-    TrafficPlacement(.51f,.33f,.088f, .03f,.020f,11),
-    TrafficPlacement(.61f,.48f,.100f,-.04f,.025f,39),
-    TrafficPlacement(.36f,.56f,.108f, .04f,.030f,57),
-    TrafficPlacement(.66f,.68f,.118f,-.05f,.035f,76),
-    TrafficPlacement(.49f,.81f,.126f, .05f,.035f,94),
-    TrafficPlacement(.73f,.55f,.112f,-.03f,.020f,123),
-    TrafficPlacement(.28f,.62f,.104f, .03f,.020f,142),
-    TrafficPlacement(.78f,.63f,.110f,-.03f,.020f,158),
-)
+private val vehiclePlacements = List(18) { i ->
+    val lateral = if (i % 2 == 0) .26f else .74f
+    val slot = CitySceneLayout.roadSlot(i, 18, lateral)
+    TrafficPlacement(
+        x = slot.x,
+        y = slot.y,
+        width = .085f + slot.scale * .07f,
+        travelX = if (i % 2 == 0) .05f else -.05f,
+        travelY = .025f,
+        phaseFrames = (i * 37) % 180,
+    )
+}
 
 private val propPlacements = listOf(
     Triple(.12f,.38f,.085f), Triple(.83f,.40f,.080f), Triple(.17f,.43f,.088f),
@@ -96,6 +90,7 @@ internal fun ReviewedWorldTraffic(
     worldFrame: Int,
     reducedMotion: Boolean,
     modifier: Modifier = Modifier,
+    smoothFrame: State<Float>? = null,
 ) {
     val context = LocalContext.current
     val vehicles = remember { worldTrafficSprites.map { ImageBitmap.imageResource(context.resources, it) } }
@@ -103,10 +98,12 @@ internal fun ReviewedWorldTraffic(
 
     Box(modifier) {
         Canvas(Modifier.fillMaxSize()) {
+            val subFrame = ((smoothFrame?.value ?: worldFrame.toFloat()) - worldFrame).coerceIn(0f, 1f)
             vehiclePlacements.forEachIndexed { i, placement ->
                 val sample = trafficSample(
                     placement = placement,
                     worldFrame = worldFrame,
+                    subFrame = subFrame,
                     reducedMotion = reducedMotion,
                 )
                 drawSprite(
@@ -117,12 +114,16 @@ internal fun ReviewedWorldTraffic(
                     pivot = .72f,
                     shadow = true,
                     alpha = sample.alpha,
+                    facingLeft = placement.travelX < 0f,
                 )
             }
 
-            // Props stay still: motion belongs to actors/traffic and remains visually legible.
+        }
+        // Props stay still: motion belongs to actors/traffic and remains visually legible.
+        // Static props live in a separate Canvas so 60fps vehicle frames never redraw them.
+        Canvas(Modifier.fillMaxSize()) {
             propPlacements.forEachIndexed { i, (x,y,w) ->
-                drawSprite(props[i], x,y,w,.78f,false,1f)
+                drawSprite(props[i], x,y,w,.78f,false,1f, facingLeft = false)
             }
         }
     }
@@ -158,6 +159,24 @@ internal fun ambientTrafficMotion(
     )
 }
 
+internal fun smoothAmbientTrafficMotion(
+    worldFrame: Int,
+    subFrame: Float,
+    phaseFrames: Int,
+    travelX: Float,
+    travelY: Float,
+    reducedMotion: Boolean,
+): AmbientTrafficMotion {
+    if (reducedMotion) return ambientTrafficMotion(0, phaseFrames, travelX, travelY, true)
+    val a = ambientTrafficMotion(worldFrame, phaseFrames, travelX, travelY, false)
+    val b = ambientTrafficMotion(worldFrame + 1, phaseFrames, travelX, travelY, false)
+    return AmbientTrafficMotion(
+        deltaX = a.deltaX + (b.deltaX - a.deltaX) * subFrame,
+        deltaY = a.deltaY + (b.deltaY - a.deltaY) * subFrame,
+        alpha = a.alpha + (b.alpha - a.alpha) * subFrame,
+    )
+}
+
 private data class TrafficSample(
     val x: Float,
     val y: Float,
@@ -167,10 +186,12 @@ private data class TrafficSample(
 private fun trafficSample(
     placement: TrafficPlacement,
     worldFrame: Int,
+    subFrame: Float,
     reducedMotion: Boolean,
 ): TrafficSample {
-    val motion = ambientTrafficMotion(
+    val motion = smoothAmbientTrafficMotion(
         worldFrame = worldFrame,
+        subFrame = subFrame,
         phaseFrames = placement.phaseFrames,
         travelX = placement.travelX,
         travelY = placement.travelY,
@@ -191,6 +212,7 @@ private fun DrawScope.drawSprite(
     pivot: Float,
     shadow: Boolean,
     alpha: Float,
+    facingLeft: Boolean,
 ) {
     val targetWidth=(size.width*widthFraction).toInt().coerceAtLeast(1)
     val targetHeight=(targetWidth*(image.height.toFloat()/image.width.toFloat())).toInt().coerceAtLeast(1)
@@ -203,12 +225,26 @@ private fun DrawScope.drawSprite(
             Size(targetWidth*.76f,targetHeight*.14f),
         )
     }
-    drawImage(
-        image=image,
-        srcOffset=IntOffset.Zero,
-        srcSize=IntSize(image.width,image.height),
-        dstOffset=IntOffset(x,y),
-        dstSize=IntSize(targetWidth,targetHeight),
-        alpha=alpha,
-    )
+    if (facingLeft) {
+        val center = Offset(x + targetWidth / 2f, y + targetHeight / 2f)
+        scale(scaleX = -1f, scaleY = 1f, pivot = center) {
+            drawImage(
+                image=image,
+                srcOffset=IntOffset.Zero,
+                srcSize=IntSize(image.width,image.height),
+                dstOffset=IntOffset(x,y),
+                dstSize=IntSize(targetWidth,targetHeight),
+                alpha=alpha,
+            )
+        }
+    } else {
+        drawImage(
+            image=image,
+            srcOffset=IntOffset.Zero,
+            srcSize=IntSize(image.width,image.height),
+            dstOffset=IntOffset(x,y),
+            dstSize=IntSize(targetWidth,targetHeight),
+            alpha=alpha,
+        )
+    }
 }

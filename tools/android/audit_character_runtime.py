@@ -52,7 +52,13 @@ placement_re = re.compile(
     r"CharacterPlacement\(ReviewedCharacterRole\.([A-Z]+),\s*"
     r"ReviewedCharacterAction\.([A-Z]+),"
 )
-exercised_pairs = set(placement_re.findall(layer))
+DIRECTOR = ROOT / "app/src/main/java/com/zerotoempire/game/CityCharacterDirector.kt"
+director = DIRECTOR.read_text(encoding="utf-8") if DIRECTOR.is_file() else ""
+beat_re = re.compile(
+    r"CharacterBeat\(ReviewedCharacterRole\.([A-Z]+),\s*"
+    r"ReviewedCharacterAction\.([A-Z]+)\)"
+)
+exercised_pairs = set(placement_re.findall(layer)) | set(beat_re.findall(director))
 exercised = {
     f"zte_chr_{ROLES[role]}_{ACTIONS[action]}_final"
     for role, action in exercised_pairs

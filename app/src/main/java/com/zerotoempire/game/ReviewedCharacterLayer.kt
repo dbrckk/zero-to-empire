@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -15,6 +16,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -109,6 +111,8 @@ internal fun ReviewedCharacterLayer(
     // at the exact dimensions used in the city. Defaults preserve gameplay.
     roleFilter: ReviewedCharacterRole? = null,
     actionOverride: ReviewedCharacterAction? = null,
+    mood: CityMood = CityMood.CALM,
+    smoothFrame: State<Float>? = null,
 ) {
     val context = LocalContext.current
     val lateEraScale = if (eraIndex >= 4) 1.08f else 1f
@@ -116,8 +120,8 @@ internal fun ReviewedCharacterLayer(
     val placements = remember {
         listOf(
             CharacterPlacement(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WORK, .094f, .494f, 45.dp, 0),
-            CharacterPlacement(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.WALK, .311f, .603f, 42.dp, 3, .18f),
-            CharacterPlacement(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.WALK, .564f, .734f, 43.dp, 5, .16f),
+            CharacterPlacement(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.WALK, .360f, .603f, 42.dp, 3, .14f),
+            CharacterPlacement(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.WALK, .500f, .734f, 43.dp, 5, .14f),
             CharacterPlacement(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.WORK, .794f, .535f, 46.dp, 7),
             CharacterPlacement(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.IDLE, .200f, .803f, 36.dp, 2),
             // Match the 37dp OP boot's authored planted speed (38 atlas pixels
@@ -125,19 +129,23 @@ internal fun ReviewedCharacterLayer(
             // The old 0.18f journey moved only 0.81dp/tick and visibly skated
             // the planted heel. 0.26f travels ~1.17dp/tick; other roles stay
             // unchanged. No sprite IDs or approval/ledger state are changed.
-            CharacterPlacement(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WALK, .681f, .839f, 37.dp, 6, .26f),
+            CharacterPlacement(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WALK, .620f, .839f, 37.dp, 6, .24f),
             CharacterPlacement(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.WORK, .883f, .697f, 39.dp, 4),
             CharacterPlacement(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.IDLE, .433f, .863f, 35.dp, 1),
         )
     }
 
-    val visiblePlacements = remember(placements, roleFilter, actionOverride) {
+    val visiblePlacements = remember(placements, roleFilter, actionOverride, mood) {
         placements
-            .filter { roleFilter == null || it.role == roleFilter }
-            .map { placement ->
-                if (actionOverride == null) placement
-                else placement.copy(action = actionOverride)
+            .mapIndexed { index, placement ->
+                val base = if (actionOverride == null) placement else placement.copy(action = actionOverride)
+                if (actionOverride == null && mood != CityMood.CALM) {
+                    base.copy(action = resolveCityAction(base.action, base.role, mood, index))
+                } else {
+                    base
+                }
             }
+            .filter { roleFilter == null || it.role == roleFilter }
     }
     // An override must load the *new* action atlas, not reuse cached WALK
     // while only changing its frame index. With no overrides, this is the
@@ -155,6 +163,7 @@ internal fun ReviewedCharacterLayer(
     }
 
     BoxWithConstraints(modifier.fillMaxSize()) {
+        val stageWidthPx = with(LocalDensity.current) { maxWidth.toPx() }
         val scale = minOf(maxWidth.value / 360f, maxHeight.value / 620f)
             .coerceIn(.75f, 1.20f) * lateEraScale
         visiblePlacements.forEachIndexed { index, placement ->
@@ -174,7 +183,21 @@ internal fun ReviewedCharacterLayer(
             val actorModifier = Modifier
                 .offset(x = x, y = y)
                 .size(dimension)
-                .graphicsLayer { scaleX = if (sample.facingLeft) -1f else 1f }
+                .graphicsLayer {
+                    scaleX = if (sample.facingLeft) -1f else 1f
+                    val smooth = smoothFrame?.value
+                    if (smooth != null && placement.action == ReviewedCharacterAction.WALK && !reducedMotion) {
+                        val next = ambientCharacterMotion(
+                            action = placement.action,
+                            worldFrame = worldFrame + 1,
+                            phaseFrames = placement.phaseFrames,
+                            travelFraction = placement.travelFraction,
+                            reducedMotion = false,
+                        )
+                        val fraction = (smooth - worldFrame).coerceIn(0f, 1f)
+                        translationX = (next.xOffsetFraction - sample.xOffsetFraction) * fraction * stageWidthPx
+                    }
+                }
             // Only the explicit isolated review path exposes individual
             // characters to uiautomator. Production uses the original
             // modifier and still has no debug-only accessibility labels.
