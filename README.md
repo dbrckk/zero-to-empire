@@ -71,6 +71,14 @@ The player starts with a tiny street stand and compounds their way through incre
 - **Pastille Quêtes** : un point doré sur l'onglet GOALS signale la récompense quotidienne disponible.
 - Vérifications locales : `:app:testDebugUnitTest` PASS, `compileDebugKotlin` PASS ; CI hébergée Android CI + Android Emulator Smoke vertes sur les PR #248, #249 et #250.
 
+## Command Center expansion and contrast pass — 20 December 2026
+
+- **20 missions de campagne** (au lieu de 4) : touchers de 50 à 50 000, achats d'actifs, niveaux possédés sur une partie, gestionnaires recrutés, liquidités carrières via `allTimeCash` (jamais perdues à l'ascension), ères Industrial/Planetary/Galactic et ascensions, chacune avec sa récompense de gemmes.
+- **Contenu Quêtes localisé EN/FR** : `GoalCopy` résout titres et descriptions des missions, succès et défis hebdomadaires par identifiant stable ; 261 clés par langue, parité vérifiée.
+- **Lisibilité finale** : pastille Quotidien sur GOALS, navigation basse à contraste renforcé (or actif, libellés 11 sp), rail d'achat sur teinte or discrète au lieu du bloc violet, dock STORE/BOOST opaque au-dessus de la barre système sans fantôme de texte, toast de récompense dorée visible 6 s.
+- **Smoke** : l'émulateur attend l'orbe dorée, la touche et vérifie le toast de récompense (`FUNCTIONAL_GOLDEN_ORB_PASS=1`) en plus des parcours existants ; vert sur PR #251 et #252.
+- Vérifications locales : `:app:testDebugUnitTest` PASS ; CI Android + Android Emulator Smoke vertes sur #248, #249, #250, #251 et #252.
+
 ## Release candidate status — 19 October 2026
 
 - **235/235 canonical game assets approved and installed**: the character promotion pipeline passed full runtime checks, debug build, unit tests, Android lint and unsigned release bundle assembly.

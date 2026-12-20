@@ -170,7 +170,7 @@ internal fun GoldenOrbOverlay(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 64.dp)
+                    .padding(top = 78.dp)
                     .border(1.dp, EmpireColors.Gold.copy(alpha = .5f), RoundedCornerShape(12.dp)),
             ) {
                 Text(

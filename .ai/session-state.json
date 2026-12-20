@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-19",
-  "task": "Stage composition v2, golden orb active-play bonus and goals daily badge",
-  "branch": "feat/goals-badge",
-  "last_observed_head": "fb9ce160",
+  "task": "Command Center mission expansion, EN/FR goals localization and final contrast polish",
+  "branch": "feat/goals-localization",
+  "last_observed_head": "6ffab7a0",
   "state": {
     "strict_done": 219,
     "target_total": 235,
@@ -341,11 +341,11 @@
       "verification": "local testDebugUnitTest/lintDebug/assembleDebug PASS; emulator smoke updated but not run locally"
     }
   },
-  "last_completed": "Squashed and merged PR #248 (stage composition v2: compact 2x2 hero lots, era-zoned traffic/props, terrain foundations, machine flank band, cleaner ground), PR #249 (v2.1: visible-lot terrain only, bottom spacer 138dp + dock scrim, locked-lot price/readability) and PR #250 (golden orb timed active-play bonus with cash/boost/gems rewards, FX overlay, EN/FR strings, SFX/haptic). Local compileDebugKotlin and testDebugUnitTest PASS. Current branch feat/goals-badge adds GOALS daily dot, 4s reward toast and deterministic golden-orb smoke step.",
+  "last_completed": "Merged PR #251 (daily badge, orb toast, golden-orb emulator smoke) and PR #252 (solid dock above nav, high-contrast navigation, restrained gold buy rail, machines/props re-placed, 6s orb toast and smoke capture). Current branch adds 20-mission campaign progression, GoalCopy EN/FR localization for missions/achievements/weekly challenges (261 keys/locale) and final nav/rail/toast contrast tweaks. Local testDebugUnitTest PASS.",
   "next_actions": [
-    "Merge PR for goals badge + golden orb smoke coverage after hosted CI/smoke pass.",
-    "Extend French localization to content catalogs (business/manager/mission/achievement text).",
-    "Playtest and tune prestige/dynasty economy with a real session before changing formulas.",
-    "Continue visual semantic review of 16 pending CHR art actions."
+    "Merge final Command Center/localization PR after hosted CI and emulator smoke pass.",
+    "Extend FR localization to business/manager names and store alerts.",
+    "Playtest prestige/dynasty economy before tuning formulas.",
+    "Review remaining 16 CHR art actions."
   ]
 }
