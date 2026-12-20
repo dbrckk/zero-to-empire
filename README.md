@@ -62,6 +62,15 @@ The player starts with a tiny street stand and compounds their way through incre
 - **Budget sprites** : `tools/sprites/audit_visual_budget.py` et `tools/sprites/resize_runtime_sprites.py` ramènent les copies runtime de 76,8 Mo à 13,0 Mo (business ≤ 512 px, terrain/machines/props/véhicules ≤ 256 px, power core ≤ 384 px) sans toucher aux masters `art/` ni aux atlas `zte_chr_*` (contrat 1024/256). Le faux webp `zte_business_00_t1_runtime.webp` non référencé est supprimé.
 - **Smoke** : `SmokeSeedReceiver` accepte `cashText` (sauts d'ère), et le smoke vérifie désormais qu'une ère Industrial (`1e6`) démarre sans crash et affiche le Power Core (`stage-era2.png`).
 
+## Stage composition v2 and golden orb — 20 December 2026
+
+- **Composition de scène dégagée** : lots héros compacts 2×2 (122 dp) ancrés sur `CitySceneLayout`, bâtiments verrouillés en silhouette à 22 % avec prix affiché ; les tuiles de terrain deviennent les fondations des lots visibles ; les machines se regroupent sur les flancs bas de la route ; le calque de sol perd ses conduits de debug et gagne un halo sombre autour du Power Core.
+- **Trafic par ère** : `WorldTrafficArt` décode uniquement le jeu de véhicules (5–6) et de props (8) de l'ère courante (moderne précoce, sci-fi intermédiaire, orbital tardif) au lieu des 46 sprites complets ; les props statiques restent dans un Canvas séparé.
+- **Dock et lisibilité** : boutons STORE/BOOST remontés au-dessus des barres système avec dégradé de fond, options de confidentialité déplacées dans la boîte Boutique, et espaceur de fin de liste porté à 138 dp pour que le contenu ne passe plus derrière le dock.
+- **Orbe dorée (jeu actif)** : une orbe temporaire apparaît sur la route centrale toutes les 46–70 s pendant 14 s ; un toucher donne un pic de trésorerie (45 s de revenus), un boost ×2 de 5 min ou des gemmes croissant avec l'ère. FX sprite 8 frames, toast localisé EN/FR, SFX/haptique et nettoyage au reset ; le smoke émulateur attend l'orbe, la touche et vérifie le toast de récompense.
+- **Pastille Quêtes** : un point doré sur l'onglet GOALS signale la récompense quotidienne disponible.
+- Vérifications locales : `:app:testDebugUnitTest` PASS, `compileDebugKotlin` PASS ; CI hébergée Android CI + Android Emulator Smoke vertes sur les PR #248, #249 et #250.
+
 ## Release candidate status — 19 October 2026
 
 - **235/235 canonical game assets approved and installed**: the character promotion pipeline passed full runtime checks, debug build, unit tests, Android lint and unsigned release bundle assembly.
