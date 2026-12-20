@@ -13941,6 +13941,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
                     modifier = Modifier.fillMaxSize(),
                     state = state,
                     clock = cityClock,
+                    heroLotCount = visible.take(4).size,
                 )
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     EraChip(era.index + 1, era.name)
@@ -13968,7 +13969,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
         visible.drop(4).forEach { business -> item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) } }
         item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
         item { Box(Modifier.padding(horizontal = 14.dp)) { PremiumAscensionCard(vm, state) } }
-        item { Spacer(Modifier.height(22.dp)) }
+        item { Spacer(Modifier.height(138.dp)) }
     }
     }
     if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })
@@ -14010,6 +14011,7 @@ internal fun AscendantCityStage(
     modifier: Modifier = Modifier,
     state: GameState? = null,
     clock: CityWorldClock? = null,
+    heroLotCount: Int = 4,
     // Only the isolated debug QA caller sets these. Null preserves the
     // shipping city's existing clock, actors and motion accessibility policy.
     reviewWorldFrame: Int? = null,
@@ -14028,7 +14030,7 @@ internal fun AscendantCityStage(
     Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFF07101C), Color(0xFF101B24), Color(0xFF080D13))))) {
         EraVistaAAA(eraIndex, Modifier.fillMaxSize())
         CityGroundLayer(eraIndex, Modifier.fillMaxSize())
-        ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize())
+        ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize(), visibleLotCount = heroLotCount)
         ReviewedMachineLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedCharacterLayer(
             eraIndex = eraIndex,
@@ -14076,6 +14078,7 @@ private fun AscendantHeroLot(
     val affordable = quote.count > 0 && state.cash >= quote.cost
     val unlocked = business.level > 0
     val active = unlocked || affordable
+    val costQuote = if (quote.count > 0) quote else vm.bulkQuote(business.id, BuyMode.X1)
     val accent = if (affordable) EmpireColors.Gold else if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary
     val haptic = rememberHapticPlayer()
     Column(
@@ -14099,16 +14102,16 @@ private fun AscendantHeroLot(
             }
         }
         Surface(
-            color = EmpireColors.DeepSpace.copy(alpha = if (active) .92f else .78f),
+            color = EmpireColors.DeepSpace.copy(alpha = .92f),
             shape = RoundedCornerShape(10.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, accent.copy(alpha = if (affordable) .48f else .22f), RoundedCornerShape(10.dp)),
+                .border(1.dp, accent.copy(alpha = if (affordable) .48f else .32f), RoundedCornerShape(10.dp)),
         ) {
             Column(Modifier.padding(horizontal = 7.dp, vertical = 5.dp)) {
                 Text(
                     business.name,
-                    color = if (active) EmpireColors.TextPrimary else EmpireColors.TextSecondary,
+                    color = if (active) EmpireColors.TextPrimary else EmpireColors.TextPrimary.copy(alpha = .72f),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
                     maxLines = 1,
@@ -14123,7 +14126,11 @@ private fun AscendantHeroLot(
                     )
                     Spacer(Modifier.weight(1f))
                     Text(
-                        if (quote.count > 0) "+${quote.count} ${moneyV2(quote.cost)}" else stringResource(R.string.goals_locked),
+                        when {
+                            quote.count > 0 -> "+${quote.count} · ${moneyV2(quote.cost)}"
+                            costQuote.cost > 0.0 -> moneyV2(costQuote.cost)
+                            else -> stringResource(R.string.goals_locked)
+                        },
                         color = if (affordable) EmpireColors.GoldBright else EmpireColors.TextSecondary,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Black,
@@ -17480,6 +17487,7 @@ import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -17488,6 +17496,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -17562,6 +17572,21 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
         EmpireRoot(vm)
         if (activity != null) {
             val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.Transparent,
+                                EmpireColors.Void.copy(alpha = .86f),
+                                EmpireColors.Void.copy(alpha = .96f),
+                            )
+                        )
+                    )
+                    .padding(top = 22.dp)
+            ) {
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -17605,6 +17630,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                     Spacer(Modifier.width(5.dp))
                     Text(stringResource(R.string.boost_cta), fontSize = 11.sp, fontWeight = FontWeight.Black)
                 }
+            }
             }
         }
     }
@@ -25037,7 +25063,7 @@ import androidx.compose.ui.unit.dp
 
 /** Strictly reviewed modular terrain from FLUX runs 52, 66, 68 and 69, used as hero lot foundations. */
 @Composable
-internal fun ReviewedTerrainLayer(eraIndex: Int, modifier: Modifier = Modifier) {
+internal fun ReviewedTerrainLayer(eraIndex: Int, modifier: Modifier = Modifier, visibleLotCount: Int = 4) {
     val groups = listOf(
         intArrayOf(R.drawable.zte_terrain_00_final, R.drawable.zte_terrain_01_final, R.drawable.zte_terrain_02_final, R.drawable.zte_terrain_03_final),
         intArrayOf(R.drawable.zte_terrain_04_final, R.drawable.zte_terrain_05_final, R.drawable.zte_terrain_06_final, R.drawable.zte_terrain_07_final),
@@ -25046,8 +25072,9 @@ internal fun ReviewedTerrainLayer(eraIndex: Int, modifier: Modifier = Modifier) 
     )
     val group = when { eraIndex <= 1 -> groups[0]; eraIndex <= 3 -> groups[1]; eraIndex <= 5 -> groups[2]; else -> groups[3] }
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val slots = CitySceneLayout.terrainSlots(group.size)
-        group.forEachIndexed { index, resId ->
+        val shown = group.take(visibleLotCount.coerceIn(0, CitySceneLayout.heroLots.size))
+        val slots = CitySceneLayout.terrainSlots(shown.size)
+        shown.forEachIndexed { index, resId ->
             val slot = slots[index]
             val side = (maxWidth * .27f * slot.scale).coerceIn(62.dp, 112.dp)
             val x = (maxWidth * slot.x - side / 2).coerceIn(0.dp, (maxWidth - side).coerceAtLeast(0.dp))

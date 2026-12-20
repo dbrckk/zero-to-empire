@@ -43,24 +43,24 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-20T16:40:11Z
+Generated: 2026-12-20T16:54:39Z
 
 ### Git
 - Branch: `main`
-- Head: `410bcc67ea0e`
-- Commit date: 2026-12-20T17:39:54+01:00
-- Commit: feat(city): declutter stage with era-zoned traffic and anchored lot cards (#248)
+- Head: `82e27074e366`
+- Commit date: 2026-12-20T17:54:19+01:00
+- Commit: fix(city): trim empty lot pads, dock scrim and locked card readability (#249)
 - Tracked files: 1867
 
 ### Recently changed files
-- `.kotlin/sessions/kotlin-compiler-14916453852593381479.salive`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
+- `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
+- `app/src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt`
+- `.kotlin/sessions/kotlin-compiler-14916453852593381479.salive`
 - `app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt`
 - `app/src/main/java/com/zerotoempire/game/CitySceneLayout.kt`
-- `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
 - `app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt`
 - `app/src/main/java/com/zerotoempire/game/ReviewedMachineLayer.kt`
-- `app/src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt`
 - `app/src/main/java/com/zerotoempire/game/WorldTrafficArt.kt`
 - `README.md`
 - `app/src/debug/java/com/zerotoempire/game/SmokeSeedReceiver.kt`

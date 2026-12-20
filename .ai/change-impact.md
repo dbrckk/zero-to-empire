@@ -1,21 +1,14 @@
 # Change impact
 
-Base: 1d8a85c084305167ee1d929d8d063880a5726667
-Head: 410bcc67ea0e632cf75ca499e9bd47784380e3db
+Base: 32ddc11c257aed60029d1d45014f1759f0a10f4b
+Head: 82e27074e3667fedd6756a5b0bda2ea5d8094fe5
 
 ## Changed files
-- D .kotlin/sessions/kotlin-compiler-14916453852593381479.salive
 - M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
-- M app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt
-- M app/src/main/java/com/zerotoempire/game/CitySceneLayout.kt
 - M app/src/main/java/com/zerotoempire/game/CommerceUi.kt
-- M app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt
-- M app/src/main/java/com/zerotoempire/game/ReviewedMachineLayer.kt
 - M app/src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt
-- M app/src/main/java/com/zerotoempire/game/WorldTrafficArt.kt
 
 ## Affected areas
-- .kotlin
 - app
 
 ## Related test candidates
