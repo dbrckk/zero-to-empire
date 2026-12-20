@@ -5,232 +5,6 @@
   "semantic": false,
   "note": "Occurrences are lexical word matches; verify source/LSP/compiler data before relying on them.",
   "symbols": {
-    "AscendantCityEmpireWorld": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "line": 77,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 77,
-          "preview": "internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMode: BuyMode) {",
-          "definition_candidate": true
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 93,
-          "preview": "PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, state, buyMode)",
-          "definition_candidate": false
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "AscendantCompactHud": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "line": 212,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 88,
-          "preview": "item { AscendantCompactHud(state, onOpenSettings = { showSettings = true }) }",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 212,
-          "preview": "private fun AscendantCompactHud(state: GameState, onOpenSettings: () -> Unit) {",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "AscendantCityStage": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "line": 242,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/debug/java/com/zerotoempire/game/CharacterReviewActivity.kt",
-          "line": 283,
-          "preview": "AscendantCityStage(",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 164,
-          "preview": "AscendantCityStage(",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 242,
-          "preview": "internal fun AscendantCityStage(",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 3
-    },
-    "heroLotOffset": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "line": 288,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 179,
-          "preview": "val position = heroLotOffset(slot, maxWidth, maxHeight)",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 289,
-          "preview": "private fun heroLotOffset(",
-          "definition_candidate": false
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "AscendantHeroLot": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "line": 303,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 180,
-          "preview": "AscendantHeroLot(",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 303,
-          "preview": "private fun AscendantHeroLot(",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "AscendantWorldLot": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "line": 379,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 202,
-          "preview": "visible.drop(4).forEach { business -> item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) } }",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 379,
-          "preview": "private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: GameState, mode: BuyMode, row: Int) {",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "AscendantCorePlaza": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "line": 419,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 188,
-          "preview": "AscendantCorePlaza(state = state, tap = vm::tap, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 419,
-          "preview": "private fun AscendantCorePlaza(state:GameState,tap:()->Unit,modifier:Modifier=Modifier){",
-          "definition_candidate": true
-        },
-        {
-          "file": "tools/sprites/integrate_fx05_runtime.py",
-          "line": 65,
-          "preview": "raise SystemExit(\"AscendantCorePlaza surface anchor missing; refusing unsafe FX-05 patch\")",
-          "definition_candidate": false
-        },
-        {
-          "file": "tools/sprites/integrate_fx05_runtime.py",
-          "line": 69,
-          "preview": "print(\"Integrated FX-05 cyan pulse into AscendantCorePlaza\")",
-          "definition_candidate": false
-        },
-        {
-          "file": "tools/sprites/integrate_fx06_runtime.py",
-          "line": 12,
-          "preview": "private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modifier = Modifier) {",
-          "definition_candidate": false
-        },
-        {
-          "file": "tools/sprites/integrate_fx06_runtime.py",
-          "line": 49,
-          "preview": "private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modifier = Modifier) {",
-          "definition_candidate": false
-        },
-        {
-          "file": "tools/sprites/integrate_fx06_runtime.py",
-          "line": 130,
-          "preview": "raise SystemExit(\"AscendantCorePlaza source changed; refusing unsafe patch\")",
-          "definition_candidate": false
-        },
-        {
-          "file": "tools/sprites/integrate_fx06_runtime.py",
-          "line": 135,
-          "preview": "print(\"Integrated FX-06 into AscendantCorePlaza\")",
-          "definition_candidate": false
-        }
-      ],
-      "occurrence_count": 8
-    },
-    "PurchaseModeRailWorld": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "line": 453,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 199,
-          "preview": "item { PurchaseModeRailWorld(vm, buyMode) }",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 453,
-          "preview": "private fun PurchaseModeRailWorld(vm: GameViewModel, selected: BuyMode) {",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 2
-    },
     "GameViewModel": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
@@ -319,13 +93,13 @@
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 103,
+          "line": 104,
           "preview": "@Composable internal fun PremiumAscensionCard(vm:GameViewModel,state:GameState){",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 129,
+          "line": 130,
           "preview": "@Composable private fun PremiumManagersTab(vm:GameViewModel,state:GameState){val visible=remember(state.hiredManagerIds,state.eraLifetimeCash,state.cash){ContentUnlocks.visibleMana",
           "definition_candidate": false
         },
@@ -666,13 +440,19 @@
           "definition_candidate": true
         },
         {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 88,
+          "preview": "val dailyReady = remember(meta.lastDailyClaimEpochDay, meta.streakDays) { vm.canClaimDaily() }",
+          "definition_candidate": false
+        },
+        {
           "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
           "line": 107,
           "preview": "val claimable = vm.canClaimDaily()",
           "definition_candidate": false
         }
       ],
-      "occurrence_count": 2
+      "occurrence_count": 3
     },
     "ensureChallengeWeek": {
       "definition": {
@@ -1484,7 +1264,7 @@
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 129,
+          "line": 130,
           "preview": "@Composable private fun PremiumManagersTab(vm:GameViewModel,state:GameState){val visible=remember(state.hiredManagerIds,state.eraLifetimeCash,state.cash){ContentUnlocks.visibleMana",
           "definition_candidate": false
         }
@@ -1684,7 +1464,7 @@
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 123,
+          "line": 124,
           "preview": "confirmButton={TextButton(onClick={confirmAscension=false;vm.prestige()},modifier=Modifier.height(48.dp)){Text(stringResource(R.string.ascension_confirm_cta, gain),fontWeight=FontW",
           "definition_candidate": false
         },
@@ -2299,120 +2079,142 @@
       ],
       "occurrence_count": 1
     },
-    "GoldenOrbKind": {
+    "PremiumTab": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-        "line": 37,
+        "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+        "line": 76,
         "kind": "class",
         "language": "kotlin"
       },
       "occurrences": [
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-          "line": 113,
-          "preview": "roll < 45 -> GoldenOrbKind.CASH_SURGE",
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 77,
+          "preview": "private enum class PremiumTab(@param:StringRes val labelRes: Int, val glyph: String) {",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-          "line": 114,
-          "preview": "roll < 80 -> GoldenOrbKind.PROFIT_BOOST",
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 86,
+          "preview": "var tab by remember { mutableStateOf(PremiumTab.EMPIRE) }",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-          "line": 115,
-          "preview": "else -> GoldenOrbKind.GEM_DROP",
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 94,
+          "preview": "PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, state, buyMode)",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-          "line": 138,
-          "preview": "GoldenOrbKind.CASH_SURGE -> {",
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 95,
+          "preview": "PremiumTab.MANAGERS -> PremiumManagersTab(vm, state)",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-          "line": 144,
-          "preview": "GoldenOrbReward(GoldenOrbKind.CASH_SURGE, amount = bonus)",
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 96,
+          "preview": "PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm, state)",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-          "line": 146,
-          "preview": "GoldenOrbKind.PROFIT_BOOST -> {",
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 97,
+          "preview": "PremiumTab.GOALS -> PremiumGoalsCenter(vm, state, meta)",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-          "line": 148,
-          "preview": "GoldenOrbReward(GoldenOrbKind.PROFIT_BOOST, minutes = 5)",
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 132,
+          "preview": "@Composable private fun PremiumNav(selected:PremiumTab,dailyReady:Boolean,onSelect:(PremiumTab)->Unit){NavigationBar(containerColor=EmpireColors.Surface.copy(alpha=.98f),modifier=M",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 7
+    },
+    "PremiumZeroToEmpireApp": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+        "line": 82,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/IdentityUi.kt",
+          "line": 35,
+          "preview": "PremiumZeroToEmpireApp(vm)",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-          "line": 150,
-          "preview": "GoldenOrbKind.GEM_DROP -> {",
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 82,
+          "preview": "fun PremiumZeroToEmpireApp(vm: GameViewModel) {",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "moneyV2": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+        "line": 133,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 143,
+          "preview": "Text(moneyV2(quote.cost), color = EmpireColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-          "line": 154,
-          "preview": "GoldenOrbReward(GoldenOrbKind.GEM_DROP, gems = gems)",
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 218,
+          "preview": "Text(moneyV2(state.cash), color = EmpireColors.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Black)",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-          "line": 38,
-          "preview": "enum class GoldenOrbKind { CASH_SURGE, PROFIT_BOOST, GEM_DROP }",
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 220,
+          "preview": "HudChip(\"+${moneyV2(state.incomePerSecond)}/s\", EmpireColors.Success)",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-          "line": 42,
-          "preview": "val kind: GoldenOrbKind,",
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 363,
+          "preview": "quote.count > 0 -> \"+${quote.count} \u00b7 ${moneyV2(quote.cost)}\"",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-          "line": 48,
-          "preview": "val kind: GoldenOrbKind,",
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 364,
+          "preview": "costQuote.cost > 0.0 -> moneyV2(costQuote.cost)",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-          "line": 73,
-          "preview": "GoldenOrbKind.CASH_SURGE -> CanonicalFx.INCOME_PICKUP_SPARKLE",
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 407,
+          "preview": "Text(\"LV ${business.level} \u2022 ${moneyV2(income)}/s\", color = EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-          "line": 74,
-          "preview": "GoldenOrbKind.PROFIT_BOOST -> CanonicalFx.WARM_ENERGY_PULSE",
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 411,
+          "preview": "Text(if (quote.count > 0) moneyV2(quote.cost) else stringResource(R.string.goals_locked), color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-          "line": 75,
-          "preview": "GoldenOrbKind.GEM_DROP -> CanonicalFx.CYAN_ENERGY_PULSE",
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 422,
+          "preview": "val coreLabel=stringResource(R.string.power_core_desc, moneyV2(state.tapValue))",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-          "line": 78,
-          "preview": "GoldenOrbKind.CASH_SURGE -> EmpireColors.GoldBright",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-          "line": 79,
-          "preview": "GoldenOrbKind.PROFIT_BOOST -> EmpireColors.Gold",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-          "line": 80,
-          "preview": "GoldenOrbKind.GEM_DROP -> EmpireColors.Cyan",
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 448,
+          "preview": "Surface(color=EmpireColors.DeepSpace.copy(alpha=.90f),shape=RoundedCornerShape(10.dp),modifier=Modifier.align(Alignment.BottomCenter)){Text(stringResource(R.string.power_core_label",
           "definition_candidate": false
         },
         {
@@ -2422,136 +2224,43 @@
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-          "line": 163,
-          "preview": "GoldenOrbKind.PROFIT_BOOST -> stringResource(R.string.golden_orb_boost, reward.minutes)",
+          "file": "app/src/main/java/com/zerotoempire/game/IdentityUi.kt",
+          "line": 77,
+          "preview": "Text(\"+${moneyV2(reward.cash)}\", color = EmpireColors.GoldBright, fontSize = 30.sp, fontWeight = FontWeight.Black)",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-          "line": 164,
-          "preview": "GoldenOrbKind.GEM_DROP -> stringResource(R.string.golden_orb_gems, reward.gems)",
-          "definition_candidate": false
-        }
-      ],
-      "occurrence_count": 21
-    },
-    "GoldenOrb": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-        "line": 39,
-        "kind": "class",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-          "line": 34,
-          "preview": "private val _goldenOrb = MutableStateFlow<GoldenOrb?>(null)",
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 130,
+          "preview": "@Composable private fun PremiumManagersTab(vm:GameViewModel,state:GameState){val visible=remember(state.hiredManagerIds,state.eraLifetimeCash,state.cash){ContentUnlocks.visibleMana",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-          "line": 35,
-          "preview": "val goldenOrb: StateFlow<GoldenOrb?> = _goldenOrb.asStateFlow()",
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 134,
+          "preview": "private fun moneyV2(value: Double): String = EmpireNumberFormat.compact(value)",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-          "line": 118,
-          "preview": "val orb = GoldenOrb(",
+          "file": "app/src/main/java/com/zerotoempire/game/WorldMoneyFormat.kt",
+          "line": 8,
+          "preview": "internal val moneyV2: (Double) -> String = { value -> EmpireNumberFormat.compact(value) }",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-          "line": 40,
-          "preview": "data class GoldenOrb(",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-          "line": 57,
-          "preview": "orb: GoldenOrb?,",
-          "definition_candidate": false
-        }
-      ],
-      "occurrence_count": 5
-    },
-    "GoldenOrbReward": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-        "line": 46,
-        "kind": "class",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-          "line": 36,
-          "preview": "private val _goldenOrbReward = MutableStateFlow<GoldenOrbReward?>(null)",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "file": "tools/sprites/integrate_fx06_runtime.py",
           "line": 37,
-          "preview": "val goldenOrbReward: StateFlow<GoldenOrbReward?> = _goldenOrbReward.asStateFlow()",
+          "preview": "\"POWER CORE  +${moneyV2(state.tapValue)}\",",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-          "line": 144,
-          "preview": "GoldenOrbReward(GoldenOrbKind.CASH_SURGE, amount = bonus)",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-          "line": 148,
-          "preview": "GoldenOrbReward(GoldenOrbKind.PROFIT_BOOST, minutes = 5)",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-          "line": 154,
-          "preview": "GoldenOrbReward(GoldenOrbKind.GEM_DROP, gems = gems)",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-          "line": 47,
-          "preview": "data class GoldenOrbReward(",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-          "line": 58,
-          "preview": "reward: GoldenOrbReward?,",
+          "file": "tools/sprites/integrate_fx06_runtime.py",
+          "line": 112,
+          "preview": "\"POWER CORE  +${moneyV2(state.tapValue)}\",",
           "definition_candidate": false
         }
       ],
-      "occurrence_count": 7
-    },
-    "GoldenOrbOverlay": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-        "line": 56,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 191,
-          "preview": "GoldenOrbOverlay(",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-          "line": 56,
-          "preview": "internal fun GoldenOrbOverlay(",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 2
+      "occurrence_count": 16
     }
   }
 }

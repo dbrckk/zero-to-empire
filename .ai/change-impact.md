@@ -1,17 +1,18 @@
 # Change impact
 
-Base: 3646140e9fee38061849c50e6fea725fe10cfc2a
-Head: fb9ce160fda3da47b6fc3ba086599ba4a0b41be6
+Base: 2cda4d7dadc2c917a2279cd6a439d8c4db66594a
+Head: eae8baee869782c6c3f22b68b28c5a3de0ba4665
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
+- M README.md
 - M app/src/main/java/com/zerotoempire/game/GameViewModel.kt
-- A app/src/main/java/com/zerotoempire/game/GoldenOrb.kt
-- M app/src/main/res/values-fr/strings.xml
-- M app/src/main/res/values/strings.xml
+- M app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt
+- M tools/android/emulator_functional_smoke.sh
 
 ## Affected areas
+- (root)
 - app
+- tools
 
 ## Related test candidates
 - No direct filename-based test match detected.

@@ -20525,7 +20525,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         scheduleSave()
         orbRewardJob?.cancel()
         orbRewardJob = viewModelScope.launch {
-            delay(2_600L)
+            delay(4_000L)
             if (_goldenOrbReward.value == reward) _goldenOrbReward.value = null
         }
     }
@@ -23639,8 +23639,9 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel) {
     val buyMode by vm.buyMode.collectAsStateWithLifecycle()
     var tab by remember { mutableStateOf(PremiumTab.EMPIRE) }
     val era = EmpireEras.current(state.eraLifetimeCash)
+    val dailyReady = remember(meta.lastDailyClaimEpochDay, meta.streakDays) { vm.canClaimDaily() }
     MaterialTheme(colorScheme = EmpireColorScheme) {
-        Scaffold(containerColor = EmpireColors.Void, bottomBar = { PremiumNav(tab) { tab = it } }) { padding ->
+        Scaffold(containerColor = EmpireColors.Void, bottomBar = { PremiumNav(tab, dailyReady) { tab = it } }) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 EmpireAmbientBackdrop(era.index, Modifier.fillMaxSize())
                 when (tab) {
@@ -23682,7 +23683,7 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel) {
 
 @Composable private fun PremiumManagersTab(vm:GameViewModel,state:GameState){val visible=remember(state.hiredManagerIds,state.eraLifetimeCash,state.cash){ContentUnlocks.visibleManagers(state)};PremiumListShell(stringResource(R.string.managers_title),stringResource(R.string.managers_subtitle)){items(visible,key={it.businessId}){manager->val hired=manager.businessId in state.hiredManagerIds;val canHire=!hired&&state.cash>=manager.cost;val shortfall=(manager.cost-state.cash).coerceAtLeast(0.0);val cardColor=when{hired->EmpireColors.Cyan.copy(alpha=.10f);canHire->EmpireColors.Gold.copy(alpha=.10f);else->EmpireColors.Surface.copy(alpha=.92f)};val borderColor=when{hired->EmpireColors.Cyan.copy(alpha=.30f);canHire->EmpireColors.Gold.copy(alpha=.40f);else->Color.White.copy(alpha=.06f)};val status=when{hired->stringResource(R.string.manager_hired_status);canHire->stringResource(R.string.manager_ready_status);else->stringResource(R.string.manager_need_status, moneyV2(shortfall))};val statusColor=when{hired->EmpireColors.Cyan;canHire->EmpireColors.GoldBright;else->EmpireColors.TextSecondary};Surface(color=cardColor,shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth().border(1.dp,borderColor,RoundedCornerShape(22.dp))){Row(Modifier.padding(15.dp),verticalAlignment=Alignment.CenterVertically){ManagerPortrait(manager.businessId,62.dp);Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text(manager.name,color=EmpireColors.TextPrimary,fontSize=17.sp,fontWeight=FontWeight.Black,maxLines=1,overflow=TextOverflow.Ellipsis);Text(manager.title,color=EmpireColors.TextSecondary,fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis);Spacer(Modifier.height(3.dp));Text(stringResource(R.string.manager_production, manager.incomeMultiplier),color=if(hired)EmpireColors.Cyan else EmpireColors.Gold,fontSize=11.sp,fontWeight=FontWeight.Bold);Text(status,color=statusColor,fontSize=10.sp,fontWeight=FontWeight.Black,letterSpacing=.6.sp,maxLines=1,overflow=TextOverflow.Ellipsis)};Spacer(Modifier.width(8.dp));Button(onClick={vm.hireManager(manager.businessId)},enabled=canHire,modifier=Modifier.width(112.dp).height(48.dp),shape=RoundedCornerShape(13.dp),contentPadding=PaddingValues(horizontal=8.dp),colors=ButtonDefaults.buttonColors(containerColor=EmpireColors.Gold,contentColor=EmpireColors.Void)){Text(when{hired->stringResource(R.string.hired);canHire->stringResource(R.string.hire)+" • ${moneyV2(manager.cost)}";else->moneyV2(manager.cost)},fontSize=9.sp,fontWeight=FontWeight.Black,maxLines=1,overflow=TextOverflow.Ellipsis)}}}}}}
 @Composable private fun PremiumListShell(title:String,subtitle:String,content:androidx.compose.foundation.lazy.LazyListScope.()->Unit){LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp,18.dp,16.dp,30.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){item{Column{Text(title,color=EmpireColors.TextPrimary,fontSize=27.sp,fontWeight=FontWeight.Black);Text(subtitle,color=EmpireColors.TextSecondary,fontSize=11.sp)}};content()}}
-@Composable private fun PremiumNav(selected:PremiumTab,onSelect:(PremiumTab)->Unit){NavigationBar(containerColor=EmpireColors.Surface.copy(alpha=.98f),modifier=Modifier.navigationBarsPadding()){PremiumTab.entries.forEach{tab->NavigationBarItem(selected=selected==tab,onClick={onSelect(tab)},icon={Text(tab.glyph,fontSize=17.sp)},label={Text(stringResource(tab.labelRes),fontSize=10.sp,fontWeight=FontWeight.Black)},alwaysShowLabel=true)}}}
+@Composable private fun PremiumNav(selected:PremiumTab,dailyReady:Boolean,onSelect:(PremiumTab)->Unit){NavigationBar(containerColor=EmpireColors.Surface.copy(alpha=.98f),modifier=Modifier.navigationBarsPadding()){PremiumTab.entries.forEach{tab->NavigationBarItem(selected=selected==tab,onClick={onSelect(tab)},icon={val showBadge=tab==PremiumTab.GOALS&&dailyReady;Box(contentAlignment=Alignment.Center){Text(tab.glyph,fontSize=17.sp);if(showBadge){Box(Modifier.align(Alignment.TopEnd).padding(top=1.dp).size(8.dp).background(EmpireColors.GoldBright,CircleShape))}}},label={Text(stringResource(tab.labelRes),fontSize=10.sp,fontWeight=FontWeight.Black)},alwaysShowLabel=true)}}}
 
 private fun moneyV2(value: Double): String = EmpireNumberFormat.compact(value)
 ```
@@ -31252,6 +31253,32 @@ assert_ui_contains "Power Core" "era2-power-core"
 adb exec-out screencap -p > "$EVIDENCE/stage-era2.png"
 test -s "$EVIDENCE/stage-era2.png" || fail "era2-screenshot-empty"
 
+# Active-play bonus: the golden orb spawns within ~70s and rewards a tap.
+orb_seen=0
+for attempt in $(seq 1 40); do
+  dump_ui "golden-orb-wait-$attempt"
+  if python3 - "$EVIDENCE/golden-orb-wait-$attempt.xml" <<'PY_ORB_PROBE'
+import sys,xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).getroot().iter('node'):
+    label=(n.attrib.get('text','')+' '+n.attrib.get('content-desc','')).lower()
+    if 'golden orb' in label:
+        raise SystemExit(0)
+raise SystemExit(1)
+PY_ORB_PROBE
+  then
+    orb_seen=1
+    echo "GOLDEN_ORB_VISIBLE attempt=$attempt"
+    break
+  fi
+  sleep 2
+done
+[ "$orb_seen" -eq 1 ] || fail "golden-orb-not-spawned"
+click_node "Golden orb" "golden-orb-before-claim"
+sleep 1
+assert_ui_contains "GOLDEN " "golden-orb-reward"
+adb exec-out screencap -p > "$EVIDENCE/golden-orb-reward.png"
+test -s "$EVIDENCE/golden-orb-reward.png" || fail "golden-orb-screenshot-empty"
+
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"
@@ -31261,6 +31288,7 @@ echo "FUNCTIONAL_MANAGER_AUTOMATION_PASS=1"
 echo "FUNCTIONAL_OFFLINE_ECONOMY_PASS=1"
 echo "FUNCTIONAL_RESTART_STATE_PASS=1"
 echo "FUNCTIONAL_PERSISTENCE_PASS=1"
+echo "FUNCTIONAL_GOLDEN_ORB_PASS=1"
 echo "FUNCTIONAL_AUTOSAVE_DURABILITY_PASS=1"
 echo "FUNCTIONAL_SOAK_PASS=1"
 echo "FUNCTIONAL_SMOKE_PASS=1"
@@ -44486,6 +44514,15 @@ The player starts with a tiny street stand and compounds their way through incre
 - **Lisibilité** : cartes de lots héros avec scrim, bordures et tailles 12/10 sp, ombres de contact intégrées aux machines, retrait du double trafic d'ambiance de `EraVistaAAA`.
 - **Budget sprites** : `tools/sprites/audit_visual_budget.py` et `tools/sprites/resize_runtime_sprites.py` ramènent les copies runtime de 76,8 Mo à 13,0 Mo (business ≤ 512 px, terrain/machines/props/véhicules ≤ 256 px, power core ≤ 384 px) sans toucher aux masters `art/` ni aux atlas `zte_chr_*` (contrat 1024/256). Le faux webp `zte_business_00_t1_runtime.webp` non référencé est supprimé.
 - **Smoke** : `SmokeSeedReceiver` accepte `cashText` (sauts d'ère), et le smoke vérifie désormais qu'une ère Industrial (`1e6`) démarre sans crash et affiche le Power Core (`stage-era2.png`).
+
+## Stage composition v2 and golden orb — 20 December 2026
+
+- **Composition de scène dégagée** : lots héros compacts 2×2 (122 dp) ancrés sur `CitySceneLayout`, bâtiments verrouillés en silhouette à 22 % avec prix affiché ; les tuiles de terrain deviennent les fondations des lots visibles ; les machines se regroupent sur les flancs bas de la route ; le calque de sol perd ses conduits de debug et gagne un halo sombre autour du Power Core.
+- **Trafic par ère** : `WorldTrafficArt` décode uniquement le jeu de véhicules (5–6) et de props (8) de l'ère courante (moderne précoce, sci-fi intermédiaire, orbital tardif) au lieu des 46 sprites complets ; les props statiques restent dans un Canvas séparé.
+- **Dock et lisibilité** : boutons STORE/BOOST remontés au-dessus des barres système avec dégradé de fond, options de confidentialité déplacées dans la boîte Boutique, et espaceur de fin de liste porté à 138 dp pour que le contenu ne passe plus derrière le dock.
+- **Orbe dorée (jeu actif)** : une orbe temporaire apparaît sur la route centrale toutes les 46–70 s pendant 14 s ; un toucher donne un pic de trésorerie (45 s de revenus), un boost ×2 de 5 min ou des gemmes croissant avec l'ère. FX sprite 8 frames, toast localisé EN/FR, SFX/haptique et nettoyage au reset ; le smoke émulateur attend l'orbe, la touche et vérifie le toast de récompense.
+- **Pastille Quêtes** : un point doré sur l'onglet GOALS signale la récompense quotidienne disponible.
+- Vérifications locales : `:app:testDebugUnitTest` PASS, `compileDebugKotlin` PASS ; CI hébergée Android CI + Android Emulator Smoke vertes sur les PR #248, #249 et #250.
 
 ## Release candidate status — 19 October 2026
 

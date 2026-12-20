@@ -44,18 +44,21 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-20T17:10:55Z
+Generated: 2026-12-20T20:29:35Z
 
 ### Git
 - Branch: `main`
-- Head: `fb9ce160fda3`
-- Commit date: 2026-12-20T18:10:34+01:00
-- Commit: feat(gameplay): add golden orb active-play bonus (#250)
+- Head: `eae8baee8697`
+- Commit date: 2026-12-20T21:29:14+01:00
+- Commit: feat(ui): goals daily badge and golden orb smoke coverage (#251)
 - Tracked files: 1868
 
 ### Recently changed files
-- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
+- `README.md`
 - `app/src/main/java/com/zerotoempire/game/GameViewModel.kt`
+- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
+- `tools/android/emulator_functional_smoke.sh`
+- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/java/com/zerotoempire/game/GoldenOrb.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
@@ -67,13 +70,10 @@ Generated: 2026-12-20T17:10:55Z
 - `app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt`
 - `app/src/main/java/com/zerotoempire/game/ReviewedMachineLayer.kt`
 - `app/src/main/java/com/zerotoempire/game/WorldTrafficArt.kt`
-- `README.md`
 - `app/src/debug/java/com/zerotoempire/game/SmokeSeedReceiver.kt`
 - `app/src/main/java/com/zerotoempire/game/BusinessProductionMotion.kt`
 - `app/src/main/java/com/zerotoempire/game/CanonicalFxSprite.kt`
 - `app/src/main/java/com/zerotoempire/game/CityCharacterDirector.kt`
-- `app/src/main/java/com/zerotoempire/game/CityWorldClock.kt`
-- `app/src/main/java/com/zerotoempire/game/EraVistaAAA.kt`
 
 ### Project signals
 - `build.gradle.kts`

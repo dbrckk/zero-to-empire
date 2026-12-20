@@ -1272,6 +1272,32 @@ assert_ui_contains "Power Core" "era2-power-core"
 adb exec-out screencap -p > "$EVIDENCE/stage-era2.png"
 test -s "$EVIDENCE/stage-era2.png" || fail "era2-screenshot-empty"
 
+# Active-play bonus: the golden orb spawns within ~70s and rewards a tap.
+orb_seen=0
+for attempt in $(seq 1 40); do
+  dump_ui "golden-orb-wait-$attempt"
+  if python3 - "$EVIDENCE/golden-orb-wait-$attempt.xml" <<'PY_ORB_PROBE'
+import sys,xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).getroot().iter('node'):
+    label=(n.attrib.get('text','')+' '+n.attrib.get('content-desc','')).lower()
+    if 'golden orb' in label:
+        raise SystemExit(0)
+raise SystemExit(1)
+PY_ORB_PROBE
+  then
+    orb_seen=1
+    echo "GOLDEN_ORB_VISIBLE attempt=$attempt"
+    break
+  fi
+  sleep 2
+done
+[ "$orb_seen" -eq 1 ] || fail "golden-orb-not-spawned"
+click_node "Golden orb" "golden-orb-before-claim"
+sleep 1
+assert_ui_contains "GOLDEN " "golden-orb-reward"
+adb exec-out screencap -p > "$EVIDENCE/golden-orb-reward.png"
+test -s "$EVIDENCE/golden-orb-reward.png" || fail "golden-orb-screenshot-empty"
+
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"
@@ -1281,6 +1307,7 @@ echo "FUNCTIONAL_MANAGER_AUTOMATION_PASS=1"
 echo "FUNCTIONAL_OFFLINE_ECONOMY_PASS=1"
 echo "FUNCTIONAL_RESTART_STATE_PASS=1"
 echo "FUNCTIONAL_PERSISTENCE_PASS=1"
+echo "FUNCTIONAL_GOLDEN_ORB_PASS=1"
 echo "FUNCTIONAL_AUTOSAVE_DURABILITY_PASS=1"
 echo "FUNCTIONAL_SOAK_PASS=1"
 echo "FUNCTIONAL_SMOKE_PASS=1"
