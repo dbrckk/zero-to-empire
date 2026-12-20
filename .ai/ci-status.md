@@ -1,14 +1,14 @@
 # CI status
 
-Summary: 6 success / 0 failure / 2 active
+Summary: 3 success / 0 failure / 2 active
 
-- Android CI: in_progress / pending (eae8baee)
-- Android Emulator Smoke: in_progress / pending (eae8baee)
-- Assemble Character Candidate Bank: completed / success (2cda4d7d)
-- Archive Character Candidates: completed / success (2cda4d7d)
-- Kaggle Async Character Collector: completed / success (2cda4d7d)
-- Assemble Character Candidate Bank: completed / success (2cda4d7d)
-- Archive Character Candidates: completed / success (2cda4d7d)
-- Kaggle Async Character Collector: completed / success (2cda4d7d)
+- Android CI: in_progress / pending (6ffab7a0)
+- Android Emulator Smoke: in_progress / pending (6ffab7a0)
+- TECH candidate Android preview (no promotion): completed / success (6ffab7a0)
+- Reconcile reviewed run 25: completed / skipped (653ee28c)
+- Reconcile reviewed run 25: completed / skipped (653ee28c)
+- Android CI: completed / success (8f7fb8df)
+- Android Emulator Smoke: completed / success (8f7fb8df)
+- Reconcile reviewed run 25: completed / skipped (653ee28c)
 
 > Generated summary only; inspect GitHub Actions for full logs when needed.

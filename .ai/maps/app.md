@@ -1252,7 +1252,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
         visible.drop(4).forEach { business -> item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) } }
         item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
         item { Box(Modifier.padding(horizontal = 14.dp)) { PremiumAscensionCard(vm, state) } }
-        item { Spacer(Modifier.height(138.dp)) }
+        item { Spacer(Modifier.height(178.dp)) }
     }
     }
     if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })
@@ -1506,12 +1506,25 @@ private fun PurchaseModeRailWorld(vm: GameViewModel, selected: BuyMode) {
         modes.forEach { (mode, label) ->
             val active = mode == selected
             Surface(
-                color = if (active) EmpireColors.Violet else EmpireColors.Surface,
+                color = if (active) EmpireColors.Gold.copy(alpha = .18f) else EmpireColors.Surface,
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.weight(1f).height(48.dp).clickable(role = Role.RadioButton) { vm.setBuyMode(mode) }
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .border(
+                        1.dp,
+                        if (active) EmpireColors.Gold.copy(alpha = .66f) else Color.White.copy(alpha = .07f),
+                        RoundedCornerShape(12.dp),
+                    )
+                    .clickable(role = Role.RadioButton) { vm.setBuyMode(mode) }
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(label, color = if (active) Color.White else EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                    Text(
+                        label,
+                        color = if (active) EmpireColors.GoldBright else EmpireColors.TextSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black,
+                    )
                 }
             }
         }
@@ -4859,22 +4872,18 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.Transparent,
-                                EmpireColors.Void.copy(alpha = .86f),
-                                EmpireColors.Void.copy(alpha = .96f),
-                            )
-                        )
-                    )
-                    .padding(top = 22.dp)
+                    .padding(bottom = 80.dp + navBottom)
+            ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(EmpireColors.Void)
+                    .padding(top = 12.dp, bottom = 10.dp)
             ) {
             Row(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(start = 16.dp, end = 16.dp, bottom = 88.dp + navBottom)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -4913,6 +4922,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                     Spacer(Modifier.width(5.dp))
                     Text(stringResource(R.string.boost_cta), fontSize = 11.sp, fontWeight = FontWeight.Black)
                 }
+            }
             }
             }
         }
@@ -7798,7 +7808,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         scheduleSave()
         orbRewardJob?.cancel()
         orbRewardJob = viewModelScope.launch {
-            delay(4_000L)
+            delay(6_000L)
             if (_goldenOrbReward.value == reward) _goldenOrbReward.value = null
         }
     }
@@ -10866,6 +10876,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -10956,7 +10967,7 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel) {
 
 @Composable private fun PremiumManagersTab(vm:GameViewModel,state:GameState){val visible=remember(state.hiredManagerIds,state.eraLifetimeCash,state.cash){ContentUnlocks.visibleManagers(state)};PremiumListShell(stringResource(R.string.managers_title),stringResource(R.string.managers_subtitle)){items(visible,key={it.businessId}){manager->val hired=manager.businessId in state.hiredManagerIds;val canHire=!hired&&state.cash>=manager.cost;val shortfall=(manager.cost-state.cash).coerceAtLeast(0.0);val cardColor=when{hired->EmpireColors.Cyan.copy(alpha=.10f);canHire->EmpireColors.Gold.copy(alpha=.10f);else->EmpireColors.Surface.copy(alpha=.92f)};val borderColor=when{hired->EmpireColors.Cyan.copy(alpha=.30f);canHire->EmpireColors.Gold.copy(alpha=.40f);else->Color.White.copy(alpha=.06f)};val status=when{hired->stringResource(R.string.manager_hired_status);canHire->stringResource(R.string.manager_ready_status);else->stringResource(R.string.manager_need_status, moneyV2(shortfall))};val statusColor=when{hired->EmpireColors.Cyan;canHire->EmpireColors.GoldBright;else->EmpireColors.TextSecondary};Surface(color=cardColor,shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth().border(1.dp,borderColor,RoundedCornerShape(22.dp))){Row(Modifier.padding(15.dp),verticalAlignment=Alignment.CenterVertically){ManagerPortrait(manager.businessId,62.dp);Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text(manager.name,color=EmpireColors.TextPrimary,fontSize=17.sp,fontWeight=FontWeight.Black,maxLines=1,overflow=TextOverflow.Ellipsis);Text(manager.title,color=EmpireColors.TextSecondary,fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis);Spacer(Modifier.height(3.dp));Text(stringResource(R.string.manager_production, manager.incomeMultiplier),color=if(hired)EmpireColors.Cyan else EmpireColors.Gold,fontSize=11.sp,fontWeight=FontWeight.Bold);Text(status,color=statusColor,fontSize=10.sp,fontWeight=FontWeight.Black,letterSpacing=.6.sp,maxLines=1,overflow=TextOverflow.Ellipsis)};Spacer(Modifier.width(8.dp));Button(onClick={vm.hireManager(manager.businessId)},enabled=canHire,modifier=Modifier.width(112.dp).height(48.dp),shape=RoundedCornerShape(13.dp),contentPadding=PaddingValues(horizontal=8.dp),colors=ButtonDefaults.buttonColors(containerColor=EmpireColors.Gold,contentColor=EmpireColors.Void)){Text(when{hired->stringResource(R.string.hired);canHire->stringResource(R.string.hire)+" • ${moneyV2(manager.cost)}";else->moneyV2(manager.cost)},fontSize=9.sp,fontWeight=FontWeight.Black,maxLines=1,overflow=TextOverflow.Ellipsis)}}}}}}
 @Composable private fun PremiumListShell(title:String,subtitle:String,content:androidx.compose.foundation.lazy.LazyListScope.()->Unit){LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp,18.dp,16.dp,30.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){item{Column{Text(title,color=EmpireColors.TextPrimary,fontSize=27.sp,fontWeight=FontWeight.Black);Text(subtitle,color=EmpireColors.TextSecondary,fontSize=11.sp)}};content()}}
-@Composable private fun PremiumNav(selected:PremiumTab,dailyReady:Boolean,onSelect:(PremiumTab)->Unit){NavigationBar(containerColor=EmpireColors.Surface.copy(alpha=.98f),modifier=Modifier.navigationBarsPadding()){PremiumTab.entries.forEach{tab->NavigationBarItem(selected=selected==tab,onClick={onSelect(tab)},icon={val showBadge=tab==PremiumTab.GOALS&&dailyReady;Box(contentAlignment=Alignment.Center){Text(tab.glyph,fontSize=17.sp);if(showBadge){Box(Modifier.align(Alignment.TopEnd).padding(top=1.dp).size(8.dp).background(EmpireColors.GoldBright,CircleShape))}}},label={Text(stringResource(tab.labelRes),fontSize=10.sp,fontWeight=FontWeight.Black)},alwaysShowLabel=true)}}}
+@Composable private fun PremiumNav(selected:PremiumTab,dailyReady:Boolean,onSelect:(PremiumTab)->Unit){NavigationBar(containerColor=EmpireColors.Surface,modifier=Modifier.navigationBarsPadding()){PremiumTab.entries.forEach{tab->val active=selected==tab;NavigationBarItem(selected=active,onClick={onSelect(tab)},colors=NavigationBarItemDefaults.colors(selectedIconColor=EmpireColors.GoldBright,selectedTextColor=EmpireColors.GoldBright,unselectedIconColor=EmpireColors.TextSecondary,unselectedTextColor=EmpireColors.TextSecondary,indicatorColor=EmpireColors.Gold.copy(alpha=.18f)),icon={val showBadge=tab==PremiumTab.GOALS&&dailyReady;Box(contentAlignment=Alignment.Center){Text(tab.glyph,fontSize=18.sp,fontWeight=FontWeight.Black,color=if(active)EmpireColors.GoldBright else EmpireColors.TextSecondary);if(showBadge){Box(Modifier.align(Alignment.TopEnd).padding(top=1.dp).size(8.dp).background(EmpireColors.GoldBright,CircleShape))}}},label={Text(stringResource(tab.labelRes),fontSize=10.sp,fontWeight=FontWeight.Black)},alwaysShowLabel=true)}}}
 
 private fun moneyV2(value: Double): String = EmpireNumberFormat.compact(value)
 ```
@@ -12379,7 +12390,7 @@ internal fun ReviewedCharacterLayer(
             // the planted heel. 0.26f travels ~1.17dp/tick; other roles stay
             // unchanged. No sprite IDs or approval/ledger state are changed.
             CharacterPlacement(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WALK, .640f, .795f, 37.dp, 6, .18f),
-            CharacterPlacement(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.WORK, .883f, .697f, 39.dp, 4),
+            CharacterPlacement(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.WORK, .895f, .745f, 39.dp, 4),
             CharacterPlacement(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.IDLE, .300f, .855f, 35.dp, 1),
         )
     }
@@ -12558,7 +12569,7 @@ internal fun ReviewedMachineLayer(eraIndex: Int, modifier: Modifier = Modifier) 
         val base = (maxWidth * .105f).coerceIn(28.dp, 44.dp)
         ids.forEachIndexed { index, resId ->
             val depth = if (ids.size <= 1) .5f else index / (ids.size - 1f)
-            val yFraction = .55f + .30f * depth
+            val yFraction = .72f + .16f * depth
             val edges = CitySceneLayout.roadEdges(yFraction)
             val onLeft = index % 2 == 0
             val scale = .82f + .16f * depth
@@ -12568,7 +12579,7 @@ internal fun ReviewedMachineLayer(eraIndex: Int, modifier: Modifier = Modifier) 
             } else {
                 (maxWidth * edges.endInclusive + 4.dp).coerceAtMost((maxWidth - sprite - 4.dp).coerceAtLeast(4.dp))
             }
-            val y = (maxHeight * yFraction - sprite * .78f).coerceIn(maxHeight * .40f, (maxHeight - sprite).coerceAtLeast(maxHeight * .40f))
+            val y = (maxHeight * yFraction - sprite * .78f).coerceIn(maxHeight * .62f, (maxHeight - sprite).coerceAtLeast(maxHeight * .62f))
             Box(Modifier.offset(x = x, y = y).size(sprite)) {
                 Canvas(Modifier.align(Alignment.BottomCenter).size(width = sprite * .82f, height = sprite * .24f)) {
                     drawOval(
@@ -14189,14 +14200,14 @@ private fun vehicleActors(specs: List<Pair<Int, Float>>): List<VehicleActor> =
 
 private fun propsFor(indices: List<Int>): List<PropActor> {
     val spots = listOf(
-        Triple(.39f, .335f, .060f),
-        Triple(.61f, .335f, .060f),
-        Triple(.075f, .49f, .062f),
-        Triple(.925f, .49f, .062f),
-        Triple(.08f, .74f, .068f),
-        Triple(.92f, .74f, .068f),
-        Triple(.30f, .905f, .075f),
-        Triple(.70f, .905f, .075f),
+        Triple(.42f, .335f, .060f),
+        Triple(.58f, .335f, .060f),
+        Triple(.30f, .468f, .060f),
+        Triple(.70f, .468f, .060f),
+        Triple(.09f, .87f, .070f),
+        Triple(.91f, .87f, .070f),
+        Triple(.19f, .885f, .072f),
+        Triple(.81f, .885f, .072f),
     )
     return indices.zip(spots).map { (sprite, spot) ->
         PropActor(sprite, spot.first, spot.second, spot.third)

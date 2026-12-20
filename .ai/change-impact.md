@@ -1,18 +1,19 @@
 # Change impact
 
-Base: 2cda4d7dadc2c917a2279cd6a439d8c4db66594a
-Head: eae8baee869782c6c3f22b68b28c5a3de0ba4665
+Base: 653ee28cd0542065494e8210d3e31c51b4781628
+Head: 6ffab7a06e835814ca8bf95ddc5340d732417581
 
 ## Changed files
-- M README.md
+- M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
+- M app/src/main/java/com/zerotoempire/game/CommerceUi.kt
 - M app/src/main/java/com/zerotoempire/game/GameViewModel.kt
 - M app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt
-- M tools/android/emulator_functional_smoke.sh
+- M app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt
+- M app/src/main/java/com/zerotoempire/game/ReviewedMachineLayer.kt
+- M app/src/main/java/com/zerotoempire/game/WorldTrafficArt.kt
 
 ## Affected areas
-- (root)
 - app
-- tools
 
 ## Related test candidates
 - No direct filename-based test match detected.

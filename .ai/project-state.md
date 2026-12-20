@@ -44,36 +44,32 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-20T20:29:35Z
+Generated: 2026-12-20T20:49:57Z
 
 ### Git
 - Branch: `main`
-- Head: `eae8baee8697`
-- Commit date: 2026-12-20T21:29:14+01:00
-- Commit: feat(ui): goals daily badge and golden orb smoke coverage (#251)
+- Head: `6ffab7a06e83`
+- Commit date: 2026-12-20T21:49:39+01:00
+- Commit: fix(ui): solid dock, legible nav, restrained multiplier rail and open stage (#252)
 - Tracked files: 1868
 
 ### Recently changed files
-- `README.md`
+- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
+- `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
 - `app/src/main/java/com/zerotoempire/game/GameViewModel.kt`
 - `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
+- `app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt`
+- `app/src/main/java/com/zerotoempire/game/ReviewedMachineLayer.kt`
+- `app/src/main/java/com/zerotoempire/game/WorldTrafficArt.kt`
+- `README.md`
 - `tools/android/emulator_functional_smoke.sh`
-- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/java/com/zerotoempire/game/GoldenOrb.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
-- `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
 - `app/src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt`
 - `.kotlin/sessions/kotlin-compiler-14916453852593381479.salive`
 - `app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt`
 - `app/src/main/java/com/zerotoempire/game/CitySceneLayout.kt`
-- `app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt`
-- `app/src/main/java/com/zerotoempire/game/ReviewedMachineLayer.kt`
-- `app/src/main/java/com/zerotoempire/game/WorldTrafficArt.kt`
-- `app/src/debug/java/com/zerotoempire/game/SmokeSeedReceiver.kt`
-- `app/src/main/java/com/zerotoempire/game/BusinessProductionMotion.kt`
-- `app/src/main/java/com/zerotoempire/game/CanonicalFxSprite.kt`
-- `app/src/main/java/com/zerotoempire/game/CityCharacterDirector.kt`
 
 ### Project signals
 - `build.gradle.kts`
