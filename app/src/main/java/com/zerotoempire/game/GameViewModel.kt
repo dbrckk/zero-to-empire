@@ -158,7 +158,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         scheduleSave()
         orbRewardJob?.cancel()
         orbRewardJob = viewModelScope.launch {
-            delay(4_000L)
+            delay(6_000L)
             if (_goldenOrbReward.value == reward) _goldenOrbReward.value = null
         }
     }

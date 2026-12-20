@@ -34,7 +34,7 @@ internal fun ReviewedMachineLayer(eraIndex: Int, modifier: Modifier = Modifier) 
         val base = (maxWidth * .105f).coerceIn(28.dp, 44.dp)
         ids.forEachIndexed { index, resId ->
             val depth = if (ids.size <= 1) .5f else index / (ids.size - 1f)
-            val yFraction = .55f + .30f * depth
+            val yFraction = .72f + .16f * depth
             val edges = CitySceneLayout.roadEdges(yFraction)
             val onLeft = index % 2 == 0
             val scale = .82f + .16f * depth
@@ -44,7 +44,7 @@ internal fun ReviewedMachineLayer(eraIndex: Int, modifier: Modifier = Modifier) 
             } else {
                 (maxWidth * edges.endInclusive + 4.dp).coerceAtMost((maxWidth - sprite - 4.dp).coerceAtLeast(4.dp))
             }
-            val y = (maxHeight * yFraction - sprite * .78f).coerceIn(maxHeight * .40f, (maxHeight - sprite).coerceAtLeast(maxHeight * .40f))
+            val y = (maxHeight * yFraction - sprite * .78f).coerceIn(maxHeight * .62f, (maxHeight - sprite).coerceAtLeast(maxHeight * .62f))
             Box(Modifier.offset(x = x, y = y).size(sprite)) {
                 Canvas(Modifier.align(Alignment.BottomCenter).size(width = sprite * .82f, height = sprite * .24f)) {
                     drawOval(

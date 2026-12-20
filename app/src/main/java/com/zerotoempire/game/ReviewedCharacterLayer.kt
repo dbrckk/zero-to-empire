@@ -130,7 +130,7 @@ internal fun ReviewedCharacterLayer(
             // the planted heel. 0.26f travels ~1.17dp/tick; other roles stay
             // unchanged. No sprite IDs or approval/ledger state are changed.
             CharacterPlacement(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WALK, .640f, .795f, 37.dp, 6, .18f),
-            CharacterPlacement(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.WORK, .883f, .697f, 39.dp, 4),
+            CharacterPlacement(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.WORK, .895f, .745f, 39.dp, 4),
             CharacterPlacement(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.IDLE, .300f, .855f, 35.dp, 1),
         )
     }

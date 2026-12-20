@@ -93,22 +93,18 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.Transparent,
-                                EmpireColors.Void.copy(alpha = .86f),
-                                EmpireColors.Void.copy(alpha = .96f),
-                            )
-                        )
-                    )
-                    .padding(top = 22.dp)
+                    .padding(bottom = 80.dp + navBottom)
+            ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(EmpireColors.Void)
+                    .padding(top = 12.dp, bottom = 10.dp)
             ) {
             Row(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(start = 16.dp, end = 16.dp, bottom = 88.dp + navBottom)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -147,6 +143,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                     Spacer(Modifier.width(5.dp))
                     Text(stringResource(R.string.boost_cta), fontSize = 11.sp, fontWeight = FontWeight.Black)
                 }
+            }
             }
             }
         }
