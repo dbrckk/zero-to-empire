@@ -81,14 +81,14 @@ private fun vehicleActors(specs: List<Pair<Int, Float>>): List<VehicleActor> =
 
 private fun propsFor(indices: List<Int>): List<PropActor> {
     val spots = listOf(
-        Triple(.39f, .335f, .060f),
-        Triple(.61f, .335f, .060f),
-        Triple(.075f, .49f, .062f),
-        Triple(.925f, .49f, .062f),
-        Triple(.08f, .74f, .068f),
-        Triple(.92f, .74f, .068f),
-        Triple(.30f, .905f, .075f),
-        Triple(.70f, .905f, .075f),
+        Triple(.42f, .335f, .060f),
+        Triple(.58f, .335f, .060f),
+        Triple(.30f, .468f, .060f),
+        Triple(.70f, .468f, .060f),
+        Triple(.09f, .87f, .070f),
+        Triple(.91f, .87f, .070f),
+        Triple(.19f, .885f, .072f),
+        Triple(.81f, .885f, .072f),
     )
     return indices.zip(spots).map { (sprite, spot) ->
         PropActor(sprite, spot.first, spot.second, spot.third)

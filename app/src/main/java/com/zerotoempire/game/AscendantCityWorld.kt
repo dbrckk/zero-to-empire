@@ -202,7 +202,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
         visible.drop(4).forEach { business -> item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) } }
         item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
         item { Box(Modifier.padding(horizontal = 14.dp)) { PremiumAscensionCard(vm, state) } }
-        item { Spacer(Modifier.height(138.dp)) }
+        item { Spacer(Modifier.height(178.dp)) }
     }
     }
     if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })
@@ -456,12 +456,25 @@ private fun PurchaseModeRailWorld(vm: GameViewModel, selected: BuyMode) {
         modes.forEach { (mode, label) ->
             val active = mode == selected
             Surface(
-                color = if (active) EmpireColors.Violet else EmpireColors.Surface,
+                color = if (active) EmpireColors.Gold.copy(alpha = .18f) else EmpireColors.Surface,
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.weight(1f).height(48.dp).clickable(role = Role.RadioButton) { vm.setBuyMode(mode) }
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .border(
+                        1.dp,
+                        if (active) EmpireColors.Gold.copy(alpha = .66f) else Color.White.copy(alpha = .07f),
+                        RoundedCornerShape(12.dp),
+                    )
+                    .clickable(role = Role.RadioButton) { vm.setBuyMode(mode) }
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(label, color = if (active) Color.White else EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                    Text(
+                        label,
+                        color = if (active) EmpireColors.GoldBright else EmpireColors.TextSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black,
+                    )
                 }
             }
         }
