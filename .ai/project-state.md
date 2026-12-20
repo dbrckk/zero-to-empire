@@ -43,17 +43,21 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-20T16:54:39Z
+Generated: 2026-12-20T17:10:55Z
 
 ### Git
 - Branch: `main`
-- Head: `82e27074e366`
-- Commit date: 2026-12-20T17:54:19+01:00
-- Commit: fix(city): trim empty lot pads, dock scrim and locked card readability (#249)
-- Tracked files: 1867
+- Head: `fb9ce160fda3`
+- Commit date: 2026-12-20T18:10:34+01:00
+- Commit: feat(gameplay): add golden orb active-play bonus (#250)
+- Tracked files: 1868
 
 ### Recently changed files
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
+- `app/src/main/java/com/zerotoempire/game/GameViewModel.kt`
+- `app/src/main/java/com/zerotoempire/game/GoldenOrb.kt`
+- `app/src/main/res/values-fr/strings.xml`
+- `app/src/main/res/values/strings.xml`
 - `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
 - `app/src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt`
 - `.kotlin/sessions/kotlin-compiler-14916453852593381479.salive`
@@ -69,10 +73,6 @@ Generated: 2026-12-20T16:54:39Z
 - `app/src/main/java/com/zerotoempire/game/CityCharacterDirector.kt`
 - `app/src/main/java/com/zerotoempire/game/CityWorldClock.kt`
 - `app/src/main/java/com/zerotoempire/game/EraVistaAAA.kt`
-- `app/src/main/java/com/zerotoempire/game/IndustrialBusinessFx.kt`
-- `app/src/main/java/com/zerotoempire/game/SpriteSheets.kt`
-- `app/src/main/java/com/zerotoempire/game/WorldBusinessVisual.kt`
-- `app/src/main/res/drawable-nodpi/zte_business_00_t1_runtime.webp`
 
 ### Project signals
 - `build.gradle.kts`

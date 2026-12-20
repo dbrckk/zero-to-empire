@@ -316,6 +316,7 @@
         "app/src/main/java/com/zerotoempire/game/GameEconomy.kt",
         "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
         "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
+        "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
         "app/src/main/java/com/zerotoempire/game/GrowthTelemetry.kt",
         "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
         "app/src/main/java/com/zerotoempire/game/Managers.kt",
@@ -346,7 +347,7 @@
         "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt"
       ],
       "in_degree": 15,
-      "out_degree": 18,
+      "out_degree": 19,
       "path": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt"
     },
     {
@@ -367,6 +368,7 @@
         "app/src/main/java/com/zerotoempire/game/EndgameBusinessSprites.kt",
         "app/src/main/java/com/zerotoempire/game/EndgameManagerPortrait.kt",
         "app/src/main/java/com/zerotoempire/game/EraVistaAAA.kt",
+        "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
         "app/src/main/java/com/zerotoempire/game/IdentityUi.kt",
         "app/src/main/java/com/zerotoempire/game/ManagerGroup01Art.kt",
         "app/src/main/java/com/zerotoempire/game/ManagerGroup02Art.kt",
@@ -382,7 +384,7 @@
         "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
         "app/src/main/java/com/zerotoempire/game/ViralUi.kt"
       ],
-      "in_degree": 29,
+      "in_degree": 30,
       "out_degree": 0,
       "path": "app/src/main/java/com/zerotoempire/game/GameTheme.kt"
     },
@@ -549,6 +551,27 @@
       "path": "app/src/main/java/com/zerotoempire/game/OfflineProgress.kt"
     },
     {
+      "dependencies": [
+        "app/src/main/java/com/zerotoempire/game/BulkPurchase.kt",
+        "app/src/main/java/com/zerotoempire/game/CanonicalCharacterRaster.kt",
+        "app/src/main/java/com/zerotoempire/game/CitySceneLayout.kt",
+        "app/src/main/java/com/zerotoempire/game/CityWorldClock.kt",
+        "app/src/main/java/com/zerotoempire/game/ContentUnlocks.kt",
+        "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
+        "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
+        "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
+        "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
+        "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
+        "app/src/main/java/com/zerotoempire/game/LateGame.kt",
+        "app/src/main/java/com/zerotoempire/game/MotionQuality.kt"
+      ],
+      "dependents": [],
+      "in_degree": 0,
+      "out_degree": 13,
+      "path": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt"
+    },
+    {
       "dependencies": [],
       "dependents": [
         "tools/sprites/audit_character_candidates.py",
@@ -588,26 +611,6 @@
       "in_degree": 10,
       "out_degree": 2,
       "path": "app/src/main/java/com/zerotoempire/game/EmpireArt.kt"
-    },
-    {
-      "dependencies": [
-        "app/src/main/java/com/zerotoempire/game/BulkPurchase.kt",
-        "app/src/main/java/com/zerotoempire/game/CanonicalCharacterRaster.kt",
-        "app/src/main/java/com/zerotoempire/game/CitySceneLayout.kt",
-        "app/src/main/java/com/zerotoempire/game/CityWorldClock.kt",
-        "app/src/main/java/com/zerotoempire/game/ContentUnlocks.kt",
-        "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
-        "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
-        "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
-        "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-        "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
-        "app/src/main/java/com/zerotoempire/game/LateGame.kt",
-        "app/src/main/java/com/zerotoempire/game/MotionQuality.kt"
-      ],
-      "dependents": [],
-      "in_degree": 0,
-      "out_degree": 12,
-      "path": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt"
     },
     {
       "dependencies": [
@@ -910,6 +913,35 @@
       "path": "app/src/main/java/com/zerotoempire/game/CanonicalCharacterRaster.kt"
     },
     {
+      "dependencies": [],
+      "dependents": [
+        "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+        "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
+        "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
+        "app/src/main/java/com/zerotoempire/game/IdentityUi.kt",
+        "app/src/main/java/com/zerotoempire/game/MainActivity.kt",
+        "app/src/main/java/com/zerotoempire/game/SfxRuntime.kt"
+      ],
+      "in_degree": 6,
+      "out_degree": 0,
+      "path": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt"
+    },
+    {
+      "dependencies": [
+        "tools/sprites/plan_sprite_batches.py"
+      ],
+      "dependents": [
+        "app/src/main/java/com/zerotoempire/game/BusinessProductionMotion.kt",
+        "app/src/main/java/com/zerotoempire/game/CanonicalFxSprite.kt",
+        "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
+        "app/src/main/java/com/zerotoempire/game/PowerCoreTapImpact.kt",
+        "app/src/test/java/com/zerotoempire/game/CanonicalFxRasterTest.kt"
+      ],
+      "in_degree": 5,
+      "out_degree": 1,
+      "path": "app/src/main/java/com/zerotoempire/game/CanonicalFxRaster.kt"
+    },
+    {
       "dependencies": [
         "app/src/main/java/com/zerotoempire/game/EconomyMath.kt",
         "app/src/main/java/com/zerotoempire/game/GameEngine.kt"
@@ -938,6 +970,21 @@
       "in_degree": 4,
       "out_degree": 2,
       "path": "app/src/test/java/com/zerotoempire/game/PurchaseRecoveryTest.kt"
+    },
+    {
+      "dependencies": [
+        "app/src/main/java/com/zerotoempire/game/CanonicalFxRaster.kt",
+        "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
+        "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+        "app/src/main/java/com/zerotoempire/game/SpriteSheets.kt"
+      ],
+      "dependents": [
+        "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+        "app/src/main/java/com/zerotoempire/game/GameViewModel.kt"
+      ],
+      "in_degree": 2,
+      "out_degree": 4,
+      "path": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt"
     },
     {
       "dependencies": [
@@ -1057,19 +1104,6 @@
     {
       "dependencies": [],
       "dependents": [
-        "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
-        "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
-        "app/src/main/java/com/zerotoempire/game/IdentityUi.kt",
-        "app/src/main/java/com/zerotoempire/game/MainActivity.kt",
-        "app/src/main/java/com/zerotoempire/game/SfxRuntime.kt"
-      ],
-      "in_degree": 5,
-      "out_degree": 0,
-      "path": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt"
-    },
-    {
-      "dependencies": [],
-      "dependents": [
         "tools/sprites/kaggle_character_sheet_factory_v1.py",
         "tools/sprites/test_character_action_gate.py",
         "tools/sprites/tests/test_asset_production_policy.py",
@@ -1079,20 +1113,6 @@
       "in_degree": 5,
       "out_degree": 0,
       "path": "tools/sprites/character_acceptance_policy.py"
-    },
-    {
-      "dependencies": [
-        "tools/sprites/plan_sprite_batches.py"
-      ],
-      "dependents": [
-        "app/src/main/java/com/zerotoempire/game/BusinessProductionMotion.kt",
-        "app/src/main/java/com/zerotoempire/game/CanonicalFxSprite.kt",
-        "app/src/main/java/com/zerotoempire/game/PowerCoreTapImpact.kt",
-        "app/src/test/java/com/zerotoempire/game/CanonicalFxRasterTest.kt"
-      ],
-      "in_degree": 4,
-      "out_degree": 1,
-      "path": "app/src/main/java/com/zerotoempire/game/CanonicalFxRaster.kt"
     },
     {
       "dependencies": [
@@ -1258,6 +1278,18 @@
     {
       "dependencies": [],
       "dependents": [
+        "app/src/main/java/com/zerotoempire/game/BusinessProductionMotion.kt",
+        "app/src/main/java/com/zerotoempire/game/CanonicalFxSprite.kt",
+        "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
+        "app/src/main/java/com/zerotoempire/game/IndustrialBusinessFx.kt"
+      ],
+      "in_degree": 4,
+      "out_degree": 0,
+      "path": "app/src/main/java/com/zerotoempire/game/SpriteSheets.kt"
+    },
+    {
+      "dependencies": [],
+      "dependents": [
         "tools/sprites/build_character_identity_polish.py",
         "tools/sprites/build_character_mobile_motion_storyboard.py",
         "tools/sprites/tests/test_character_bank_motion_audit.py",
@@ -1292,36 +1324,10 @@
       "in_degree": 3,
       "out_degree": 1,
       "path": "app/src/main/java/com/zerotoempire/game/InterstitialPolicy.kt"
-    },
-    {
-      "dependencies": [
-        "app/src/main/java/com/zerotoempire/game/Monetization.kt",
-        "tools/sprites/plan_sprite_batches.py"
-      ],
-      "dependents": [
-        "tools/sprites/kaggle_character_sheet_factory_v1.py",
-        "tools/sprites/tests/test_character_provisional_idle_seed.py"
-      ],
-      "in_degree": 2,
-      "out_degree": 2,
-      "path": "tools/sprites/character_provisional_idle_seed.py"
-    },
-    {
-      "dependencies": [
-        "app/src/main/java/com/zerotoempire/game/Monetization.kt",
-        "tools/sprites/plan_sprite_batches.py"
-      ],
-      "dependents": [
-        "tools/sprites/audit_character_candidates.py",
-        "tools/sprites/test_character_review_matrix.py"
-      ],
-      "in_degree": 2,
-      "out_degree": 2,
-      "path": "tools/sprites/character_review_matrix.py"
     }
   ],
-  "edge_count": 608,
+  "edge_count": 614,
   "generated_by": "dbrckk/repo-brain-v7-graph",
-  "node_count": 273,
+  "node_count": 274,
   "schema_version": 1
 }

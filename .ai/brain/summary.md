@@ -1,19 +1,19 @@
 # Repo Brain
 
 - Index mode: incremental
-- Files indexed: 309
+- Files indexed: 310
 - Files reparsed this run: 3
-- Symbols: 1649
+- Symbols: 1655
 - Internal import edges: 100
 - Impacted files: 3
-- Selected tests: 1
+- Selected tests: 0
 
 ## Languages
-- kotlin: 165 files
+- kotlin: 166 files
 - python: 144 files
 
 ## Highest-density symbol files
-- app/src/main/java/com/zerotoempire/game/GameViewModel.kt: 43 symbols
+- app/src/main/java/com/zerotoempire/game/GameViewModel.kt: 45 symbols
 - tools/sprites/kaggle_character_sheet_factory_v1.py: 29 symbols
 - app/src/main/java/com/zerotoempire/game/PlayBillingGateway.kt: 26 symbols
 - app/src/main/java/com/zerotoempire/game/Monetization.kt: 23 symbols
@@ -44,9 +44,9 @@
 - ast-grep outline: available
 - AST index mode: incremental
 - AST files reparsed this run: 3
-- outline files retained: 331
-- top-level items retained: 4308
-- direct members retained: 1151
+- outline files retained: 332
+- top-level items retained: 4348
+- direct members retained: 1159
 - symbol shards: 26
 - route named symbols via ast-routing.json, then fetch one ast-symbols/<initial>.json shard
 

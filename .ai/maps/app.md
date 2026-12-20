@@ -108,6 +108,7 @@ src/
             GameSettings.kt
             GameTheme.kt
             GameViewModel.kt
+            GoldenOrb.kt
             GrowthRuntime.kt
             GrowthTelemetry.kt
             HologramScanSweep.kt
@@ -1055,6 +1056,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -1234,6 +1236,14 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
                     )
                 }
                 AscendantCorePlaza(state = state, tap = vm::tap, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+                val orb by vm.goldenOrb.collectAsStateWithLifecycle()
+                val orbReward by vm.goldenOrbReward.collectAsStateWithLifecycle()
+                GoldenOrbOverlay(
+                    orb = orb,
+                    reward = orbReward,
+                    onClaim = vm::claimGoldenOrb,
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
         }
         item { PurchaseModeRailWorld(vm, buyMode) }
@@ -7644,6 +7654,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import kotlin.random.Random
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = GameRepository(application.applicationContext)
@@ -7660,6 +7671,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val buyMode: StateFlow<BuyMode> = _buyMode.asStateFlow()
     private val _rewardedRequests = MutableSharedFlow<RewardPlacement>(extraBufferCapacity = 1)
     val rewardedRequests: SharedFlow<RewardPlacement> = _rewardedRequests.asSharedFlow()
+    private val _goldenOrb = MutableStateFlow<GoldenOrb?>(null)
+    val goldenOrb: StateFlow<GoldenOrb?> = _goldenOrb.asStateFlow()
+    private val _goldenOrbReward = MutableStateFlow<GoldenOrbReward?>(null)
+    val goldenOrbReward: StateFlow<GoldenOrbReward?> = _goldenOrbReward.asStateFlow()
+    private var orbSequence = 0
+    private var orbRewardJob: Job? = null
 
     private var loaded = false
     private var saveJob: Job? = null
@@ -7723,6 +7740,66 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             }
+            launch { goldenOrbLoop() }
+        }
+    }
+
+    private suspend fun goldenOrbLoop() {
+        while (true) {
+            delay(46_000L + Random.nextLong(0L, 24_000L))
+            if (!appForeground || _state.value.incomePerSecond <= 0.0 || _goldenOrb.value != null) continue
+            val roll = Random.nextInt(100)
+            val kind = when {
+                roll < 45 -> GoldenOrbKind.CASH_SURGE
+                roll < 80 -> GoldenOrbKind.PROFIT_BOOST
+                else -> GoldenOrbKind.GEM_DROP
+            }
+            orbSequence += 1
+            val orb = GoldenOrb(
+                id = orbSequence,
+                kind = kind,
+                spot = Random.nextInt(4),
+                expiresAtMillis = System.currentTimeMillis() + 14_000L,
+            )
+            _goldenOrb.value = orb
+            viewModelScope.launch {
+                delay(14_200L)
+                if (_goldenOrb.value?.id == orb.id) _goldenOrb.value = null
+            }
+        }
+    }
+
+    fun claimGoldenOrb() {
+        val orb = _goldenOrb.value ?: return
+        _goldenOrb.value = null
+        if (System.currentTimeMillis() > orb.expiresAtMillis) return
+        val s = _state.value
+        val reward = when (orb.kind) {
+            GoldenOrbKind.CASH_SURGE -> {
+                val bonus = EconomyMath.finite(maxOf(10.0, s.incomePerSecond * 45.0))
+                _state.value = s.copy(
+                    cash = EconomyMath.safeAdd(s.cash, bonus),
+                    lifetimeCash = EconomyMath.safeAdd(s.lifetimeCash, bonus),
+                )
+                GoldenOrbReward(GoldenOrbKind.CASH_SURGE, amount = bonus)
+            }
+            GoldenOrbKind.PROFIT_BOOST -> {
+                activateProfitBoost(5)
+                GoldenOrbReward(GoldenOrbKind.PROFIT_BOOST, minutes = 5)
+            }
+            GoldenOrbKind.GEM_DROP -> {
+                val gems = 3 + EmpireEras.current(s.eraLifetimeCash).index / 2
+                _state.value = s.copy(gems = safeGemAdd(s.gems, gems))
+                syncMetaCurrency()
+                GoldenOrbReward(GoldenOrbKind.GEM_DROP, gems = gems)
+            }
+        }
+        _goldenOrbReward.value = reward
+        scheduleSave()
+        orbRewardJob?.cancel()
+        orbRewardJob = viewModelScope.launch {
+            delay(2_600L)
+            if (_goldenOrbReward.value == reward) _goldenOrbReward.value = null
         }
     }
 
@@ -7977,6 +8054,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             _offlineReward.value = null
             _celebration.value = null
             _buyMode.value = BuyMode.X1
+            _goldenOrb.value = null
+            _goldenOrbReward.value = null
             if (loaded) persistNow()
         }
     }
@@ -8008,6 +8087,196 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun safeGemAdd(current:Int, amount:Int):Int = if(amount<=0) current else if(current>Int.MAX_VALUE-amount) Int.MAX_VALUE else current+amount
     private fun safeLongAdd(current:Long, amount:Long):Long = if(amount<=0) current else if(current>Long.MAX_VALUE-amount) Long.MAX_VALUE else current+amount
     override fun onCleared(){if(loaded&&appForeground){val s=_state.value;val m=_meta.value;viewModelScope.launch{repository.save(s,m)}};super.onCleared()}
+}
+```
+
+## File: src/main/java/com/zerotoempire/game/GoldenOrb.kt
+```kotlin
+package com.zerotoempire.game
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
+
+enum class GoldenOrbKind { CASH_SURGE, PROFIT_BOOST, GEM_DROP }
+
+data class GoldenOrb(
+    val id: Int,
+    val kind: GoldenOrbKind,
+    val spot: Int,
+    val expiresAtMillis: Long,
+)
+
+data class GoldenOrbReward(
+    val kind: GoldenOrbKind,
+    val amount: Double = 0.0,
+    val gems: Int = 0,
+    val minutes: Int = 0,
+)
+
+/** Orbe dorée temporaire : récompense le jeu actif (cash, boost ou gemmes). */
+@Composable
+internal fun GoldenOrbOverlay(
+    orb: GoldenOrb?,
+    reward: GoldenOrbReward?,
+    onClaim: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val clock = LocalCityClock.current
+    val haptic = rememberHapticPlayer()
+    val desc = stringResource(R.string.golden_orb_desc)
+    val spots = listOf(.50f to .365f, .50f to .485f, .50f to .605f, .50f to .725f)
+
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        if (orb != null) {
+            val spot = spots[orb.spot % spots.size]
+            val orbSize = (maxWidth * .18f).coerceIn(58.dp, 78.dp)
+            val effect = when (orb.kind) {
+                GoldenOrbKind.CASH_SURGE -> CanonicalFx.INCOME_PICKUP_SPARKLE
+                GoldenOrbKind.PROFIT_BOOST -> CanonicalFx.WARM_ENERGY_PULSE
+                GoldenOrbKind.GEM_DROP -> CanonicalFx.CYAN_ENERGY_PULSE
+            }
+            val accent = when (orb.kind) {
+                GoldenOrbKind.CASH_SURGE -> EmpireColors.GoldBright
+                GoldenOrbKind.PROFIT_BOOST -> EmpireColors.Gold
+                GoldenOrbKind.GEM_DROP -> EmpireColors.Cyan
+            }
+            val sheet = remember(effect) { SpriteSheets.bitmap(context, canonicalFxRasterRes(effect)) }
+            Column(
+                modifier = Modifier
+                    .offset(
+                        x = (maxWidth * spot.first - orbSize / 2).coerceIn(0.dp, (maxWidth - orbSize).coerceAtLeast(0.dp)),
+                        y = (maxHeight * spot.second - orbSize / 2).coerceIn(0.dp, (maxHeight - orbSize).coerceAtLeast(0.dp)),
+                    )
+                    .semantics { contentDescription = desc }
+                    .clickable(role = Role.Button) {
+                        haptic(HapticFeedbackType.LongPress)
+                        GameSfxBus.play(PremiumSfxCue.REWARD, .9f)
+                        onClaim()
+                    },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.size(orbSize), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val frame = clock?.worldFrame?.value ?: 0
+                        val pulse = .5f + .5f * kotlin.math.sin(frame * .16f)
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    accent.copy(alpha = .50f + .25f * pulse),
+                                    accent.copy(alpha = .14f),
+                                    Color.Transparent,
+                                ),
+                                center = center,
+                                radius = size.minDimension * .55f,
+                            ),
+                            radius = size.minDimension * .55f,
+                            center = center,
+                        )
+                        drawCircle(
+                            color = accent.copy(alpha = .78f),
+                            radius = size.minDimension * .19f,
+                            center = center,
+                            style = Stroke(width = size.minDimension * .05f),
+                        )
+                        drawCircle(
+                            color = Color.White.copy(alpha = .55f + .25f * pulse),
+                            radius = size.minDimension * .07f,
+                            center = center,
+                        )
+                        val progress = (frame % 32) / 32f
+                        val frameIndex = canonicalFxFrameIndex(progress)
+                        val fw = sheet.width / 4
+                        val fh = sheet.height / 2
+                        val src = IntOffset((frameIndex % 4) * fw, (frameIndex / 4) * fh)
+                        val side = (size.minDimension * (1.05f + .15f * pulse)).roundToInt()
+                        drawImage(
+                            image = sheet,
+                            srcOffset = src,
+                            srcSize = IntSize(fw, fh),
+                            dstOffset = IntOffset(
+                                ((size.width - side) / 2f).roundToInt(),
+                                ((size.height - side) / 2f).roundToInt(),
+                            ),
+                            dstSize = IntSize(side, side),
+                            alpha = .92f,
+                            filterQuality = FilterQuality.High,
+                        )
+                    }
+                }
+                Surface(
+                    color = EmpireColors.DeepSpace.copy(alpha = .88f),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.border(1.dp, accent.copy(alpha = .5f), RoundedCornerShape(8.dp)),
+                ) {
+                    Text(
+                        stringResource(R.string.golden_orb_tap),
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                        color = accent,
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Black,
+                    )
+                }
+            }
+        }
+
+        val rewardText = when (reward?.kind) {
+            GoldenOrbKind.CASH_SURGE -> stringResource(R.string.golden_orb_cash, moneyV2(reward.amount))
+            GoldenOrbKind.PROFIT_BOOST -> stringResource(R.string.golden_orb_boost, reward.minutes)
+            GoldenOrbKind.GEM_DROP -> stringResource(R.string.golden_orb_gems, reward.gems)
+            null -> null
+        }
+        if (rewardText != null) {
+            Surface(
+                color = EmpireColors.DeepSpace.copy(alpha = .94f),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 64.dp)
+                    .border(1.dp, EmpireColors.Gold.copy(alpha = .5f), RoundedCornerShape(12.dp)),
+            ) {
+                Text(
+                    rewardText,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    color = EmpireColors.GoldBright,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Black,
+                )
+            }
+        }
+    }
 }
 ```
 

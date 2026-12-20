@@ -1,12 +1,14 @@
 # Change impact
 
-Base: 32ddc11c257aed60029d1d45014f1759f0a10f4b
-Head: 82e27074e3667fedd6756a5b0bda2ea5d8094fe5
+Base: 3646140e9fee38061849c50e6fea725fe10cfc2a
+Head: fb9ce160fda3da47b6fc3ba086599ba4a0b41be6
 
 ## Changed files
 - M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
-- M app/src/main/java/com/zerotoempire/game/CommerceUi.kt
-- M app/src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt
+- M app/src/main/java/com/zerotoempire/game/GameViewModel.kt
+- A app/src/main/java/com/zerotoempire/game/GoldenOrb.kt
+- M app/src/main/res/values-fr/strings.xml
+- M app/src/main/res/values/strings.xml
 
 ## Affected areas
 - app
