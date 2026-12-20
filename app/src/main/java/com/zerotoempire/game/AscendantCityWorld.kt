@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -185,6 +186,14 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
                     )
                 }
                 AscendantCorePlaza(state = state, tap = vm::tap, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+                val orb by vm.goldenOrb.collectAsStateWithLifecycle()
+                val orbReward by vm.goldenOrbReward.collectAsStateWithLifecycle()
+                GoldenOrbOverlay(
+                    orb = orb,
+                    reward = orbReward,
+                    onClaim = vm::claimGoldenOrb,
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
         }
         item { PurchaseModeRailWorld(vm, buyMode) }
