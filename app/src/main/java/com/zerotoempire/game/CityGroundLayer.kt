@@ -2,15 +2,14 @@ package com.zerotoempire.game
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import kotlin.math.sin
 
 internal fun eraSceneAccent(eraIndex: Int): Color = when (eraIndex) {
     in 0..1 -> EmpireColors.Gold
@@ -20,14 +19,13 @@ internal fun eraSceneAccent(eraIndex: Int): Color = when (eraIndex) {
 }
 
 /**
- * Sol, skyline lointaine, route, pads de lots et conduits d'énergie.
- * Toutes les coordonnées viennent de CitySceneLayout ; la pulsation des
- * conduits lit smoothFrame dans le lambda de dessin (redraw sans recomposition).
+ * Sol, skyline lointaine, route, pads de lots et place du Power Core.
+ * Toutes les coordonnées viennent de CitySceneLayout ; ce calque est statique
+ * (le mouvement appartient aux acteurs, véhicules et FX).
  */
 @Composable
 internal fun CityGroundLayer(
     eraIndex: Int,
-    worldFrame: State<Int>,
     modifier: Modifier = Modifier,
 ) {
     val accent = eraSceneAccent(eraIndex)
@@ -51,30 +49,29 @@ internal fun CityGroundLayer(
         val road = Path().apply {
             moveTo(w * CitySceneLayout.ROAD_TOP_LEFT, h * CitySceneLayout.HORIZON_Y)
             lineTo(w * CitySceneLayout.ROAD_TOP_RIGHT, h * CitySceneLayout.HORIZON_Y - h * .01f)
-            lineTo(w * CitySceneLayout.ROAD_BOTTOM_RIGHT, h)
-            lineTo(w * CitySceneLayout.ROAD_BOTTOM_LEFT, h); close()
+            lineTo(w * CitySceneLayout.ROAD_BOTTOM_RIGHT, h * .86f)
+            lineTo(w * CitySceneLayout.ROAD_BOTTOM_LEFT, h * .86f); close()
         }
         drawPath(road, Color(0xFF1A2227))
         drawPath(road, accent.copy(alpha = .12f), style = Stroke(width = 2f))
-        val pulse = (worldFrame.value % 180) / 180f
-        repeat(7) { i ->
-            val t = ((i / 6f) + pulse) % 1f
-            val y = CitySceneLayout.HORIZON_Y + (1f - CitySceneLayout.HORIZON_Y) * t
+        repeat(5) { i ->
+            val t = (i + .5f) / 5f
+            val y = CitySceneLayout.HORIZON_Y + .12f + .42f * t
             val edges = CitySceneLayout.roadEdges(y)
             val cx = (edges.start + edges.endInclusive) / 2f
             drawLine(
-                color = accent.copy(alpha = .30f),
+                color = accent.copy(alpha = .22f),
                 start = Offset(w * cx, h * y),
-                end = Offset(w * (cx - .028f), h * y + h * .032f),
+                end = Offset(w * (cx - .018f), h * y + h * .024f),
                 strokeWidth = 3f,
                 cap = StrokeCap.Round,
             )
         }
         CitySceneLayout.heroLots.forEach { slot ->
-            val padW = w * .27f
-            val padH = h * .052f
+            val padW = w * .30f
+            val padH = h * .060f
             val cx = w * slot.x
-            val cy = h * (slot.y - .015f)
+            val cy = h * slot.y
             val pad = Path().apply {
                 moveTo(cx, cy - padH * .55f)
                 lineTo(cx + padW * .5f, cy)
@@ -82,17 +79,30 @@ internal fun CityGroundLayer(
                 lineTo(cx - padW * .5f, cy); close()
             }
             drawPath(pad, Color(0xE6232D31))
-            drawPath(pad, accent.copy(alpha = .18f), style = Stroke(width = 2f))
+            drawPath(pad, accent.copy(alpha = .22f), style = Stroke(width = 2f))
         }
+        // Power Core plaza: dark halo to make the reactor the focal landmark.
         val core = CitySceneLayout.corePlaza
-        CitySceneLayout.heroLots.forEachIndexed { i, slot ->
-            val glow = (.10f + .10f * sin(pulse * 6.2831853f + i)).coerceAtLeast(.05f)
-            drawLine(
-                color = accent.copy(alpha = glow),
-                start = Offset(w * slot.x, h * (slot.y - .015f)),
-                end = Offset(w * core.x, h * (core.y - .03f)),
-                strokeWidth = 2.5f,
-            )
-        }
+        val coreCenter = Offset(w * core.x, h * core.y)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color.Black.copy(alpha = .58f), Color.Black.copy(alpha = .20f), Color.Transparent),
+                center = coreCenter,
+                radius = w * .40f,
+            ),
+            radius = w * .40f,
+            center = coreCenter,
+        )
+        drawOval(
+            color = accent.copy(alpha = .16f),
+            topLeft = Offset(w * core.x - w * .17f, h * core.y + h * .028f),
+            size = Size(w * .34f, h * .045f),
+        )
+        drawOval(
+            color = accent.copy(alpha = .34f),
+            topLeft = Offset(w * core.x - w * .17f, h * core.y + h * .028f),
+            size = Size(w * .34f, h * .045f),
+            style = Stroke(width = 2f),
+        )
     }
 }

@@ -11,7 +11,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 
-/** Strictly reviewed modular terrain from FLUX runs 52, 66, 68 and 69, visible in the active city stage. */
+/** Strictly reviewed modular terrain from FLUX runs 52, 66, 68 and 69, used as hero lot foundations. */
 @Composable
 internal fun ReviewedTerrainLayer(eraIndex: Int, modifier: Modifier = Modifier) {
     val groups = listOf(
@@ -25,14 +25,14 @@ internal fun ReviewedTerrainLayer(eraIndex: Int, modifier: Modifier = Modifier) 
         val slots = CitySceneLayout.terrainSlots(group.size)
         group.forEachIndexed { index, resId ->
             val slot = slots[index]
-            val side = (maxWidth * .24f * slot.scale).coerceIn(56.dp, 110.dp)
+            val side = (maxWidth * .27f * slot.scale).coerceIn(62.dp, 112.dp)
             val x = (maxWidth * slot.x - side / 2).coerceIn(0.dp, (maxWidth - side).coerceAtLeast(0.dp))
-            val y = (maxHeight * slot.y - side / 2).coerceIn(maxHeight * .34f, (maxHeight - side).coerceAtLeast(maxHeight * .34f))
+            val y = (maxHeight * slot.y - side / 2).coerceIn(maxHeight * .16f, (maxHeight - side).coerceAtLeast(maxHeight * .16f))
             Image(
                 painter = painterResource(resId),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
-                alpha = .55f + .35f * slot.scale.coerceIn(0f, 1f),
+                alpha = .78f,
                 modifier = Modifier.offset(x = x, y = y).size(side),
             )
         }
