@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import kotlin.random.Random
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = GameRepository(application.applicationContext)
@@ -30,6 +31,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val buyMode: StateFlow<BuyMode> = _buyMode.asStateFlow()
     private val _rewardedRequests = MutableSharedFlow<RewardPlacement>(extraBufferCapacity = 1)
     val rewardedRequests: SharedFlow<RewardPlacement> = _rewardedRequests.asSharedFlow()
+    private val _goldenOrb = MutableStateFlow<GoldenOrb?>(null)
+    val goldenOrb: StateFlow<GoldenOrb?> = _goldenOrb.asStateFlow()
+    private val _goldenOrbReward = MutableStateFlow<GoldenOrbReward?>(null)
+    val goldenOrbReward: StateFlow<GoldenOrbReward?> = _goldenOrbReward.asStateFlow()
+    private var orbSequence = 0
+    private var orbRewardJob: Job? = null
 
     private var loaded = false
     private var saveJob: Job? = null
@@ -93,6 +100,66 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             }
+            launch { goldenOrbLoop() }
+        }
+    }
+
+    private suspend fun goldenOrbLoop() {
+        while (true) {
+            delay(46_000L + Random.nextLong(0L, 24_000L))
+            if (!appForeground || _state.value.incomePerSecond <= 0.0 || _goldenOrb.value != null) continue
+            val roll = Random.nextInt(100)
+            val kind = when {
+                roll < 45 -> GoldenOrbKind.CASH_SURGE
+                roll < 80 -> GoldenOrbKind.PROFIT_BOOST
+                else -> GoldenOrbKind.GEM_DROP
+            }
+            orbSequence += 1
+            val orb = GoldenOrb(
+                id = orbSequence,
+                kind = kind,
+                spot = Random.nextInt(4),
+                expiresAtMillis = System.currentTimeMillis() + 14_000L,
+            )
+            _goldenOrb.value = orb
+            viewModelScope.launch {
+                delay(14_200L)
+                if (_goldenOrb.value?.id == orb.id) _goldenOrb.value = null
+            }
+        }
+    }
+
+    fun claimGoldenOrb() {
+        val orb = _goldenOrb.value ?: return
+        _goldenOrb.value = null
+        if (System.currentTimeMillis() > orb.expiresAtMillis) return
+        val s = _state.value
+        val reward = when (orb.kind) {
+            GoldenOrbKind.CASH_SURGE -> {
+                val bonus = EconomyMath.finite(maxOf(10.0, s.incomePerSecond * 45.0))
+                _state.value = s.copy(
+                    cash = EconomyMath.safeAdd(s.cash, bonus),
+                    lifetimeCash = EconomyMath.safeAdd(s.lifetimeCash, bonus),
+                )
+                GoldenOrbReward(GoldenOrbKind.CASH_SURGE, amount = bonus)
+            }
+            GoldenOrbKind.PROFIT_BOOST -> {
+                activateProfitBoost(5)
+                GoldenOrbReward(GoldenOrbKind.PROFIT_BOOST, minutes = 5)
+            }
+            GoldenOrbKind.GEM_DROP -> {
+                val gems = 3 + EmpireEras.current(s.eraLifetimeCash).index / 2
+                _state.value = s.copy(gems = safeGemAdd(s.gems, gems))
+                syncMetaCurrency()
+                GoldenOrbReward(GoldenOrbKind.GEM_DROP, gems = gems)
+            }
+        }
+        _goldenOrbReward.value = reward
+        scheduleSave()
+        orbRewardJob?.cancel()
+        orbRewardJob = viewModelScope.launch {
+            delay(2_600L)
+            if (_goldenOrbReward.value == reward) _goldenOrbReward.value = null
         }
     }
 
@@ -347,6 +414,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             _offlineReward.value = null
             _celebration.value = null
             _buyMode.value = BuyMode.X1
+            _goldenOrb.value = null
+            _goldenOrbReward.value = null
             if (loaded) persistNow()
         }
     }
