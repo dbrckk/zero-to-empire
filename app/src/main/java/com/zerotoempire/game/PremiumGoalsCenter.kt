@@ -141,7 +141,7 @@ fun PremiumGoalsCenter(
         }
         items(visibleMissions, key = { it.id }) { mission ->
             PremiumGoalCard(
-                title = mission.title,
+                title = missionTitle(mission),
                 subtitle = "+${mission.rewardGems} gems",
                 progress = mission.fraction,
                 stateLabel = when {
@@ -163,8 +163,8 @@ fun PremiumGoalsCenter(
         }
         items(visibleAchievements, key = { it.id }) { achievement ->
             PremiumGoalCard(
-                title = achievement.title,
-                subtitle = achievement.description,
+                title = achievementTitle(achievement),
+                subtitle = achievementDescription(achievement),
                 progress = if (achievement.unlocked) 1f else 0f,
                 stateLabel = when {
                     achievement.claimed -> stringResource(R.string.goals_done)

@@ -75,12 +75,41 @@ object Progression {
 
     fun dailyReward(day: Int): Int = listOf(5, 7, 10, 15, 20, 30, 50)[day.coerceIn(0, 6)]
 
-    fun missions(state: GameState, meta: PlayerMeta) = listOf(
-        Mission("tap_50", "Tap 50 times", 50.0, 5, meta.totalTaps.toDouble(), "tap_50" in meta.claimedMissionIds),
-        Mission("buy_25", "Buy 25 business levels", 25.0, 8, meta.totalPurchases.toDouble(), "buy_25" in meta.claimedMissionIds),
-        Mission("earn_100k", "Earn 100K lifetime", 100_000.0, 12, state.lifetimeCash, "earn_100k" in meta.claimedMissionIds),
-        Mission("prestige_1", "Ascend once", 1.0, 20, meta.prestigeCount.toDouble(), "prestige_1" in meta.claimedMissionIds)
-    )
+    fun missions(state: GameState, meta: PlayerMeta): List<Mission> {
+        val claimed = meta.claimedMissionIds
+        val careerCash = maxOf(state.allTimeCash, state.lifetimeCash)
+        val totalLevels = state.businesses.sumOf { it.level.toLong() }
+        val hired = state.hiredManagerIds.size.toDouble()
+        val eraSeen = maxOf(meta.highestEraSeen, EmpireEras.current(state.eraLifetimeCash).index)
+        fun m(id: String, title: String, target: Double, gems: Int, progress: Double) =
+            Mission(id, title, target, gems, progress, id in claimed)
+        return listOf(
+            // First sessions
+            m("tap_50", "Tap the Power Core 50 times", 50.0, 5, meta.totalTaps.toDouble()),
+            m("buy_25", "Buy 25 asset levels", 25.0, 8, meta.totalPurchases.toDouble()),
+            m("earn_100k", "Earn 100K total cash", 100_000.0, 12, careerCash),
+            m("tap_500", "Tap 500 times", 500.0, 8, meta.totalTaps.toDouble()),
+            // Early expansion
+            m("buy_100", "Buy 100 asset levels", 100.0, 12, meta.totalPurchases.toDouble()),
+            m("hired_3", "Hire 3 managers in one run", 3.0, 15, hired),
+            m("levels_100", "Own 100 asset levels in one run", 100.0, 20, totalLevels.toDouble()),
+            m("prestige_1", "Ascend once", 1.0, 20, meta.prestigeCount.toDouble()),
+            // Mid campaign
+            m("earn_1m", "Earn 1M total cash", 1_000_000.0, 20, careerCash),
+            m("tap_5000", "Tap 5,000 times", 5_000.0, 25, meta.totalTaps.toDouble()),
+            m("era_industrial", "Reach the Industrial Age", 2.0, 25, eraSeen.toDouble()),
+            m("buy_500", "Buy 500 asset levels", 500.0, 30, meta.totalPurchases.toDouble()),
+            m("hired_8", "Hire 8 managers in one run", 8.0, 30, hired),
+            m("prestige_10", "Ascend 10 times", 10.0, 35, meta.prestigeCount.toDouble()),
+            m("earn_1b", "Earn 1B total cash", 1_000_000_000.0, 35, careerCash),
+            // Long campaign
+            m("era_planetary", "Reach the Planetary Age", 4.0, 45, eraSeen.toDouble()),
+            m("buy_5000", "Buy 5,000 asset levels", 5_000.0, 55, meta.totalPurchases.toDouble()),
+            m("earn_1t", "Earn 1T total cash", 1_000_000_000_000.0, 65, careerCash),
+            m("era_galactic", "Reach the Galactic Age", 6.0, 70, eraSeen.toDouble()),
+            m("tap_50000", "Tap 50,000 times", 50_000.0, 80, meta.totalTaps.toDouble())
+        )
+    }
 
     fun achievements(state: GameState, meta: PlayerMeta): List<Achievement> {
         val ids = meta.claimedAchievementIds

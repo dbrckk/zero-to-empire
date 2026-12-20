@@ -471,7 +471,7 @@ private fun PurchaseModeRailWorld(vm: GameViewModel, selected: BuyMode) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         label,
-                        color = if (active) EmpireColors.GoldBright else EmpireColors.TextSecondary,
+                        color = if (active) EmpireColors.GoldBright else EmpireColors.TextPrimary.copy(alpha = .74f),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Black,
                     )

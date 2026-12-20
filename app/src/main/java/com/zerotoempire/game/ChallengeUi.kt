@@ -126,8 +126,8 @@ private fun ChallengeDialog(
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text(challenge.title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black)
-                                    Text(challenge.description, color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                                    Text(challengeTitle(challenge), color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black)
+                                    Text(challengeDescription(challenge), color = EmpireColors.TextSecondary, fontSize = 11.sp)
                                 }
                                 Spacer(Modifier.width(8.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {

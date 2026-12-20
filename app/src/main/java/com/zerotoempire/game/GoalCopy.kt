@@ -1,0 +1,131 @@
+package com.zerotoempire.game
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+
+/** Localized display copy for Command Center content; progression models stay language-neutral. */
+@Composable
+internal fun missionTitle(mission: Mission): String {
+    val res = when (mission.id) {
+        "tap_50" -> R.string.goal_mission_tap_50
+        "buy_25" -> R.string.goal_mission_buy_25
+        "earn_100k" -> R.string.goal_mission_earn_100k
+        "tap_500" -> R.string.goal_mission_tap_500
+        "buy_100" -> R.string.goal_mission_buy_100
+        "hired_3" -> R.string.goal_mission_hired_3
+        "levels_100" -> R.string.goal_mission_levels_100
+        "prestige_1" -> R.string.goal_mission_prestige_1
+        "earn_1m" -> R.string.goal_mission_earn_1m
+        "tap_5000" -> R.string.goal_mission_tap_5000
+        "era_industrial" -> R.string.goal_mission_era_industrial
+        "buy_500" -> R.string.goal_mission_buy_500
+        "hired_8" -> R.string.goal_mission_hired_8
+        "prestige_10" -> R.string.goal_mission_prestige_10
+        "earn_1b" -> R.string.goal_mission_earn_1b
+        "era_planetary" -> R.string.goal_mission_era_planetary
+        "buy_5000" -> R.string.goal_mission_buy_5000
+        "earn_1t" -> R.string.goal_mission_earn_1t
+        "era_galactic" -> R.string.goal_mission_era_galactic
+        "tap_50000" -> R.string.goal_mission_tap_50000
+        else -> null
+    }
+    return if (res != null) stringResource(res) else mission.title
+}
+
+@Composable
+internal fun achievementTitle(achievement: Achievement): String {
+    val res = when (achievement.id) {
+        "first" -> R.string.goal_achievement_first_title
+        "tap_500" -> R.string.goal_achievement_tap_500_title
+        "buy_100" -> R.string.goal_achievement_buy_100_title
+        "million" -> R.string.goal_achievement_million_title
+        "century" -> R.string.goal_achievement_century_title
+        "manager_1" -> R.string.goal_achievement_manager_1_title
+        "reborn" -> R.string.goal_achievement_reborn_title
+        "tap_5000" -> R.string.goal_achievement_tap_5000_title
+        "buy_1000" -> R.string.goal_achievement_buy_1000_title
+        "managers_5" -> R.string.goal_achievement_managers_5_title
+        "levels_1000" -> R.string.goal_achievement_levels_1000_title
+        "prestige_10" -> R.string.goal_achievement_prestige_10_title
+        "streak_14" -> R.string.goal_achievement_streak_14_title
+        "era_planetary" -> R.string.goal_achievement_era_planetary_title
+        "tap_50000" -> R.string.goal_achievement_tap_50000_title
+        "buy_10000" -> R.string.goal_achievement_buy_10000_title
+        "prestige_50" -> R.string.goal_achievement_prestige_50_title
+        "streak_30" -> R.string.goal_achievement_streak_30_title
+        "era_galactic" -> R.string.goal_achievement_era_galactic_title
+        "all_managers" -> R.string.goal_achievement_all_managers_title
+        "dynasty_5" -> R.string.goal_achievement_dynasty_5_title
+        "dynasty_10" -> R.string.goal_achievement_dynasty_10_title
+        "dynasty_20" -> R.string.goal_achievement_dynasty_20_title
+        "dynasty_30" -> R.string.goal_achievement_dynasty_30_title
+        "dynasty_45" -> R.string.goal_achievement_dynasty_45_title
+        "dynasty_60" -> R.string.goal_achievement_dynasty_60_title
+        "prestige_250" -> R.string.goal_achievement_prestige_250_title
+        "streak_90" -> R.string.goal_achievement_streak_90_title
+        "beyond_everything" -> R.string.goal_achievement_beyond_everything_title
+        else -> null
+    }
+    return if (res != null) stringResource(res) else achievement.title
+}
+
+@Composable
+internal fun achievementDescription(achievement: Achievement): String {
+    val res = when (achievement.id) {
+        "first" -> R.string.goal_achievement_first_desc
+        "tap_500" -> R.string.goal_achievement_tap_500_desc
+        "buy_100" -> R.string.goal_achievement_buy_100_desc
+        "million" -> R.string.goal_achievement_million_desc
+        "century" -> R.string.goal_achievement_century_desc
+        "manager_1" -> R.string.goal_achievement_manager_1_desc
+        "reborn" -> R.string.goal_achievement_reborn_desc
+        "tap_5000" -> R.string.goal_achievement_tap_5000_desc
+        "buy_1000" -> R.string.goal_achievement_buy_1000_desc
+        "managers_5" -> R.string.goal_achievement_managers_5_desc
+        "levels_1000" -> R.string.goal_achievement_levels_1000_desc
+        "prestige_10" -> R.string.goal_achievement_prestige_10_desc
+        "streak_14" -> R.string.goal_achievement_streak_14_desc
+        "era_planetary" -> R.string.goal_achievement_era_planetary_desc
+        "tap_50000" -> R.string.goal_achievement_tap_50000_desc
+        "buy_10000" -> R.string.goal_achievement_buy_10000_desc
+        "prestige_50" -> R.string.goal_achievement_prestige_50_desc
+        "streak_30" -> R.string.goal_achievement_streak_30_desc
+        "era_galactic" -> R.string.goal_achievement_era_galactic_desc
+        "all_managers" -> R.string.goal_achievement_all_managers_desc
+        "dynasty_5" -> R.string.goal_achievement_dynasty_5_desc
+        "dynasty_10" -> R.string.goal_achievement_dynasty_10_desc
+        "dynasty_20" -> R.string.goal_achievement_dynasty_20_desc
+        "dynasty_30" -> R.string.goal_achievement_dynasty_30_desc
+        "dynasty_45" -> R.string.goal_achievement_dynasty_45_desc
+        "dynasty_60" -> R.string.goal_achievement_dynasty_60_desc
+        "prestige_250" -> R.string.goal_achievement_prestige_250_desc
+        "streak_90" -> R.string.goal_achievement_streak_90_desc
+        "beyond_everything" -> R.string.goal_achievement_beyond_everything_desc
+        else -> null
+    }
+    return if (res != null) stringResource(res) else achievement.description
+}
+
+@Composable
+internal fun challengeTitle(challenge: TimedChallenge): String {
+    val res = when (challenge.id.substringAfterLast(':')) {
+        "tap" -> R.string.goal_challenge_tap_title
+        "scale" -> R.string.goal_challenge_scale_title
+        "wealth" -> R.string.goal_challenge_wealth_title
+        "ascend" -> R.string.goal_challenge_ascend_title
+        else -> null
+    }
+    return if (res != null) stringResource(res) else challenge.title
+}
+
+@Composable
+internal fun challengeDescription(challenge: TimedChallenge): String {
+    val res = when (challenge.id.substringAfterLast(':')) {
+        "tap" -> R.string.goal_challenge_tap_desc
+        "scale" -> R.string.goal_challenge_scale_desc
+        "wealth" -> R.string.goal_challenge_wealth_desc
+        "ascend" -> R.string.goal_challenge_ascend_desc
+        else -> null
+    }
+    return if (res != null) stringResource(res) else challenge.description
+}
