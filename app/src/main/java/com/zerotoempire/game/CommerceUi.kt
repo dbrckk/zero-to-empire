@@ -4,6 +4,7 @@ import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -69,13 +70,65 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
         }
         lifecycleOwner.lifecycle.addObserver(observer); onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+    val activeConsent = consent
+    val openPrivacyOptions: (() -> Unit)? = if (privacyOptionsRequired && activeConsent != null) {
+        {
+            activeConsent.showPrivacyOptions { error ->
+                adsAllowed = activeConsent.canRequestAds()
+                rewarded.setEnabled(adsAllowed)
+                privacyOptionsRequired = activeConsent.isPrivacyOptionsRequired()
+                if (adsAllowed) rewarded.preload()
+                if (error != null) status = error
+            }
+        }
+    } else null
     Box(Modifier.fillMaxSize()) {
         EmpireRoot(vm)
         if (activity != null) {
-            Row(modifier = Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 86.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalButton(onClick = { showStore = true }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(vertical = 9.dp)) { MetaSprite(MetaSpriteKind.STORE, 23.dp); Spacer(Modifier.width(5.dp)); Text(stringResource(R.string.store), fontSize = 11.sp, fontWeight = FontWeight.Black) }
-                FilledTonalButton(onClick = vm::requestProfitBoostAd, enabled = adsAllowed, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(vertical = 9.dp)) { MetaSprite(MetaSpriteKind.BOOST, 23.dp, active = adsAllowed); Spacer(Modifier.width(5.dp)); Text(stringResource(R.string.boost_cta), fontSize = 11.sp, fontWeight = FontWeight.Black) }
-                if (privacyOptionsRequired && consent != null) TextButton(onClick = { consent.showPrivacyOptions { error -> adsAllowed = consent.canRequestAds(); rewarded.setEnabled(adsAllowed); privacyOptionsRequired = consent.isPrivacyOptionsRequired(); if (adsAllowed) rewarded.preload(); if (error != null) status = error } }, modifier = Modifier.weight(.8f).heightIn(min = 48.dp)) { Text(stringResource(R.string.privacy), fontSize = 10.sp) }
+            val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 16.dp, end = 16.dp, bottom = 88.dp + navBottom)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilledTonalButton(
+                    onClick = { showStore = true },
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .border(1.dp, EmpireColors.Gold.copy(alpha = .28f), RoundedCornerShape(16.dp)),
+                    shape = RoundedCornerShape(16.dp),
+                    contentPadding = PaddingValues(vertical = 9.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = EmpireColors.SurfaceHigh.copy(alpha = .94f),
+                        contentColor = EmpireColors.GoldBright,
+                    ),
+                ) {
+                    MetaSprite(MetaSpriteKind.STORE, 23.dp)
+                    Spacer(Modifier.width(5.dp))
+                    Text(stringResource(R.string.store), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                }
+                FilledTonalButton(
+                    onClick = vm::requestProfitBoostAd,
+                    enabled = adsAllowed,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .border(1.dp, EmpireColors.Gold.copy(alpha = .28f), RoundedCornerShape(16.dp)),
+                    shape = RoundedCornerShape(16.dp),
+                    contentPadding = PaddingValues(vertical = 9.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = EmpireColors.SurfaceHigh.copy(alpha = .94f),
+                        contentColor = EmpireColors.GoldBright,
+                    ),
+                ) {
+                    MetaSprite(MetaSpriteKind.BOOST, 23.dp, active = adsAllowed)
+                    Spacer(Modifier.width(5.dp))
+                    Text(stringResource(R.string.boost_cta), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                }
             }
         }
     }
@@ -87,6 +140,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
         pendingPurchases = pendingPurchases,
         onDismiss = { showStore = false },
         onPrivacyPolicy = { showPrivacyPolicy = true },
+        onPrivacyOptions = openPrivacyOptions,
         onDiagnostics = if (BuildConfig.DEBUG) {
             { status = LocalBillingDiagnostics.snapshot().toSupportText() }
         } else null,
@@ -146,6 +200,7 @@ private fun StoreDialog(
     pendingPurchases: Set<StoreProduct>,
     onDismiss: () -> Unit,
     onPrivacyPolicy: () -> Unit,
+    onPrivacyOptions: (() -> Unit)? = null,
     onDiagnostics: (() -> Unit)?,
     onRestore: () -> Unit,
     onPurchase: (StoreProduct) -> Unit
@@ -180,6 +235,9 @@ private fun StoreDialog(
                 StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
                 OutlinedButton(onClick = onRestore, enabled = purchaseInFlight == null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.restore_purchases)) }
                 TextButton(onClick = onPrivacyPolicy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.privacy_policy)) }
+                if (onPrivacyOptions != null) {
+                    TextButton(onClick = onPrivacyOptions, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.privacy)) }
+                }
                 if (onDiagnostics != null) {
                     TextButton(onClick = onDiagnostics, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.billing_diagnostics)) }
                 }

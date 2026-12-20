@@ -18,15 +18,15 @@ internal object CitySceneLayout {
     const val HORIZON_Y = .30f
     const val ROAD_TOP_LEFT = .38f
     const val ROAD_TOP_RIGHT = .57f
-    const val ROAD_BOTTOM_LEFT = .17f
-    const val ROAD_BOTTOM_RIGHT = .88f
+    const val ROAD_BOTTOM_LEFT = .24f
+    const val ROAD_BOTTOM_RIGHT = .78f
 
-    /** Ancre des 4 cartes de lots héros (gauche/droite alterné, du haut vers le bas). */
+    /** Grille 2×2 de lots héros compacts autour d'une route centrale dégagée. */
     val heroLots = listOf(
-        SceneSlot(.23f, .43f),
-        SceneSlot(.77f, .53f),
-        SceneSlot(.24f, .67f),
-        SceneSlot(.76f, .78f),
+        SceneSlot(.20f, .36f),
+        SceneSlot(.80f, .36f),
+        SceneSlot(.20f, .62f),
+        SceneSlot(.80f, .62f),
     )
 
     val corePlaza = SceneSlot(.50f, .93f)
@@ -39,26 +39,20 @@ internal object CitySceneLayout {
         return left..right
     }
 
-    /** Parcelles sur les deux flancs de la route, du haut vers le bas. */
+    /** Les tuiles de terrain servent de fondation aux pads des lots héros. */
     fun terrainSlots(count: Int): List<SceneSlot> = List(count) { i ->
-        val row = i / 2
-        val left = i % 2 == 0
-        SceneSlot(
-            x = if (left) .15f + (row % 2) * .04f else .85f - (row % 2) * .04f,
-            y = .44f + row * .115f,
-            scale = .86f + row * .05f,
-        )
+        heroLots[i.coerceIn(0, heroLots.lastIndex)]
     }
 
-    /** Slots de circulation le long de la route, utilisés par le trafic. */
+    /** Slots de circulation le long de la route, au-dessus de la place du Power Core. */
     fun roadSlot(index: Int, count: Int, lateral: Float): SceneSlot {
         val t = if (count <= 1) .5f else index / (count - 1f)
-        val y = .36f + .58f * t
+        val y = .37f + .38f * t
         val edges = roadEdges(y)
         return SceneSlot(
-            x = edges.start + (edges.endInclusive - edges.start) * lateral.coerceIn(.08f, .92f),
+            x = edges.start + (edges.endInclusive - edges.start) * lateral.coerceIn(.10f, .90f),
             y = y,
-            scale = .82f + .26f * t,
+            scale = .84f + .22f * t,
         )
     }
 

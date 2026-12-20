@@ -43,6 +43,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -180,7 +181,6 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
                         state = state,
                         mode = buyMode,
                         modifier = Modifier.offset(x = position.x, y = position.y),
-                        alignRight = slot.x > .5f,
                     )
                 }
                 AscendantCorePlaza(state = state, tap = vm::tap, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
@@ -251,7 +251,7 @@ internal fun AscendantCityStage(
 
     Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFF07101C), Color(0xFF101B24), Color(0xFF080D13))))) {
         EraVistaAAA(eraIndex, Modifier.fillMaxSize())
-        CityGroundLayer(eraIndex, activeClock.worldFrame, Modifier.fillMaxSize())
+        CityGroundLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedMachineLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedCharacterLayer(
@@ -269,6 +269,7 @@ internal fun AscendantCityStage(
             reducedMotion = displayedReducedMotion,
             modifier = Modifier.fillMaxSize(),
             smoothFrame = activeClock.smoothFrame,
+            eraIndex = eraIndex,
         )
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent,Color.Transparent,EmpireColors.Void.copy(alpha=.24f)))))
     }
@@ -279,11 +280,11 @@ private fun heroLotOffset(
     stageWidth: Dp,
     stageHeight: Dp,
 ): DpOffset {
-    val lotWidth = 178.dp
+    val lotWidth = 122.dp
     val x = (stageWidth * slot.x - lotWidth / 2)
-        .coerceIn(8.dp, (stageWidth - lotWidth - 8.dp).coerceAtLeast(8.dp))
-    val y = (stageHeight * slot.y - 96.dp)
-        .coerceIn(96.dp, (stageHeight - 170.dp).coerceAtLeast(96.dp))
+        .coerceIn(6.dp, (stageWidth - lotWidth - 6.dp).coerceAtLeast(6.dp))
+    val y = (stageHeight * slot.y - 74.dp)
+        .coerceIn(74.dp, (stageHeight - 190.dp).coerceAtLeast(74.dp))
     return DpOffset(x, y)
 }
 
@@ -294,50 +295,64 @@ private fun AscendantHeroLot(
     state: GameState,
     mode: BuyMode,
     modifier: Modifier,
-    alignRight: Boolean
 ) {
     val quote = vm.bulkQuote(business.id, mode)
     val affordable = quote.count > 0 && state.cash >= quote.cost
-    val income = state.businessIncome(business) * state.permanentIncomeMultiplier * state.boostMultiplier * state.eventMultiplier
-    val accent = if (affordable) EmpireColors.Gold else EmpireColors.Cyan
+    val unlocked = business.level > 0
+    val active = unlocked || affordable
+    val accent = if (affordable) EmpireColors.Gold else if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary
     val haptic = rememberHapticPlayer()
     Column(
-        modifier.width(178.dp).clickable(enabled = affordable, role = Role.Button) {
+        modifier = modifier.width(122.dp).clickable(enabled = affordable, role = Role.Button) {
             haptic(HapticFeedbackType.LongPress)
             vm.buyBulk(business.id, mode)
         },
-        horizontalAlignment = if (alignRight) Alignment.End else Alignment.Start
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.fillMaxWidth().height(92.dp), contentAlignment = if (alignRight) Alignment.CenterEnd else Alignment.CenterStart) {
+        Box(Modifier.size(78.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
-                val baseY = size.height * .76f
-                val left = if (alignRight) size.width * .18f else 0f
-                drawOval(Color.Black.copy(alpha = .34f), Offset(left, baseY), Size(size.width * .76f, size.height * .18f))
-                drawLine(accent.copy(alpha = .22f), Offset(left + 8f, baseY + 8f), Offset(left + size.width * .65f, baseY + 2f), 3f)
+                val baseY = size.height * .82f
+                drawOval(
+                    color = Color.Black.copy(alpha = if (active) .34f else .16f),
+                    topLeft = Offset(size.width * .12f, baseY),
+                    size = Size(size.width * .76f, size.height * .15f),
+                )
             }
-            WorldBusinessVisual(business.id, business.level, 88.dp)
+            Box(Modifier.alpha(if (active) 1f else .22f)) {
+                WorldBusinessVisual(business.id, business.level, if (active) 72.dp else 64.dp)
+            }
         }
         Surface(
-            color = EmpireColors.DeepSpace.copy(alpha = .88f),
-            shape = RoundedCornerShape(12.dp),
+            color = EmpireColors.DeepSpace.copy(alpha = if (active) .92f else .78f),
+            shape = RoundedCornerShape(10.dp),
             modifier = Modifier
-                .border(1.dp, accent.copy(alpha = .34f), RoundedCornerShape(12.dp))
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(Color.Black.copy(alpha = .22f), Color.Transparent)
-                    ),
-                    RoundedCornerShape(12.dp),
-                ),
+                .fillMaxWidth()
+                .border(1.dp, accent.copy(alpha = if (affordable) .48f else .22f), RoundedCornerShape(10.dp)),
         ) {
-            Row(Modifier.padding(horizontal = 9.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(business.name, color = EmpireColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("LV ${business.level} • ${moneyV2(income)}/s", color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.width(6.dp))
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(if (quote.count > 0) "+${quote.count}" else "—", color = if (affordable) EmpireColors.GoldBright else EmpireColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Black)
-                    Text(if (quote.count > 0) moneyV2(quote.cost) else stringResource(R.string.goals_locked), color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Column(Modifier.padding(horizontal = 7.dp, vertical = 5.dp)) {
+                Text(
+                    business.name,
+                    color = if (active) EmpireColors.TextPrimary else EmpireColors.TextSecondary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Black,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "LV ${business.level}",
+                        color = if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        if (quote.count > 0) "+${quote.count} ${moneyV2(quote.cost)}" else stringResource(R.string.goals_locked),
+                        color = if (affordable) EmpireColors.GoldBright else EmpireColors.TextSecondary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
+                    )
                 }
             }
         }

@@ -31,22 +31,22 @@ internal fun ReviewedMachineLayer(eraIndex: Int, modifier: Modifier = Modifier) 
     )
     val ids = groups[eraIndex.coerceIn(0, groups.lastIndex)]
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val side = (maxWidth * .13f).coerceIn(36.dp, 56.dp)
+        val base = (maxWidth * .105f).coerceIn(28.dp, 44.dp)
         ids.forEachIndexed { index, resId ->
             val depth = if (ids.size <= 1) .5f else index / (ids.size - 1f)
-            val yFraction = .38f + .50f * depth
+            val yFraction = .55f + .30f * depth
             val edges = CitySceneLayout.roadEdges(yFraction)
             val onLeft = index % 2 == 0
-            val scale = .84f + .20f * depth
-            val sprite = side * scale
+            val scale = .82f + .16f * depth
+            val sprite = base * scale
             val x = if (onLeft) {
-                (maxWidth * edges.start - sprite - 6.dp).coerceAtLeast(6.dp)
+                (maxWidth * edges.start - sprite - 4.dp).coerceAtLeast(4.dp)
             } else {
-                (maxWidth * edges.endInclusive + 6.dp).coerceAtMost((maxWidth - sprite - 6.dp).coerceAtLeast(6.dp))
+                (maxWidth * edges.endInclusive + 4.dp).coerceAtMost((maxWidth - sprite - 4.dp).coerceAtLeast(4.dp))
             }
-            val y = (maxHeight * yFraction - sprite * .78f).coerceIn(0.dp, (maxHeight - sprite).coerceAtLeast(0.dp))
+            val y = (maxHeight * yFraction - sprite * .78f).coerceIn(maxHeight * .40f, (maxHeight - sprite).coerceAtLeast(maxHeight * .40f))
             Box(Modifier.offset(x = x, y = y).size(sprite)) {
-                Canvas(Modifier.align(Alignment.BottomCenter).size(width = sprite * .82f, height = sprite * .26f)) {
+                Canvas(Modifier.align(Alignment.BottomCenter).size(width = sprite * .82f, height = sprite * .24f)) {
                     drawOval(
                         color = Color.Black.copy(alpha = .30f),
                         topLeft = Offset.Zero,

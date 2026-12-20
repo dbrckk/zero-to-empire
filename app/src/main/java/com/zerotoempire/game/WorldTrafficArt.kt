@@ -59,31 +59,62 @@ private data class TrafficPlacement(
     val phaseFrames: Int,
 )
 
-private val vehiclePlacements = List(18) { i ->
-    val lateral = if (i % 2 == 0) .26f else .74f
-    val slot = CitySceneLayout.roadSlot(i, 18, lateral)
-    TrafficPlacement(
-        x = slot.x,
-        y = slot.y,
-        width = .085f + slot.scale * .07f,
-        travelX = if (i % 2 == 0) .05f else -.05f,
-        travelY = .025f,
-        phaseFrames = (i * 37) % 180,
+private data class VehicleActor(val spriteIndex: Int, val placement: TrafficPlacement)
+private data class PropActor(val spriteIndex: Int, val x: Float, val y: Float, val width: Float)
+private data class EraTraffic(val vehicles: List<VehicleActor>, val props: List<PropActor>)
+
+private fun vehicleActors(specs: List<Pair<Int, Float>>): List<VehicleActor> =
+    specs.mapIndexed { i, (sprite, lateral) ->
+        val slot = CitySceneLayout.roadSlot(i, specs.size, lateral)
+        VehicleActor(
+            spriteIndex = sprite,
+            placement = TrafficPlacement(
+                x = slot.x,
+                y = slot.y,
+                width = .075f + slot.scale * .045f,
+                travelX = if (lateral < .5f) .045f else -.045f,
+                travelY = .020f,
+                phaseFrames = (i * 47 + 11) % 180,
+            ),
+        )
+    }
+
+private fun propsFor(indices: List<Int>): List<PropActor> {
+    val spots = listOf(
+        Triple(.39f, .335f, .060f),
+        Triple(.61f, .335f, .060f),
+        Triple(.075f, .49f, .062f),
+        Triple(.925f, .49f, .062f),
+        Triple(.08f, .74f, .068f),
+        Triple(.92f, .74f, .068f),
+        Triple(.30f, .905f, .075f),
+        Triple(.70f, .905f, .075f),
     )
+    return indices.zip(spots).map { (sprite, spot) ->
+        PropActor(sprite, spot.first, spot.second, spot.third)
+    }
 }
 
-private val propPlacements = listOf(
-    Triple(.12f,.38f,.085f), Triple(.83f,.40f,.080f), Triple(.17f,.43f,.088f),
-    Triple(.16f,.48f,.095f), Triple(.82f,.51f,.100f), Triple(.13f,.59f,.110f),
-    Triple(.86f,.61f,.105f), Triple(.18f,.69f,.120f), Triple(.82f,.71f,.125f),
-    Triple(.12f,.78f,.130f), Triple(.88f,.80f,.130f), Triple(.20f,.86f,.140f),
-    Triple(.80f,.87f,.145f), Triple(.10f,.91f,.135f), Triple(.90f,.92f,.135f),
-    Triple(.25f,.94f,.125f), Triple(.75f,.95f,.125f), Triple(.31f,.84f,.105f),
-    Triple(.71f,.76f,.105f), Triple(.91f,.68f,.110f), Triple(.08f,.47f,.078f),
-    Triple(.92f,.48f,.078f), Triple(.07f,.56f,.082f), Triple(.93f,.58f,.082f),
-    Triple(.09f,.66f,.088f), Triple(.91f,.74f,.090f), Triple(.14f,.73f,.086f),
-    Triple(.86f,.45f,.082f),
+private val earlyTraffic = EraTraffic(
+    vehicles = vehicleActors(listOf(2 to .28f, 3 to .72f, 6 to .34f, 8 to .66f, 0 to .24f)),
+    props = propsFor(listOf(20, 23, 21, 0, 22, 24, 1, 2)),
 )
+
+private val midTraffic = EraTraffic(
+    vehicles = vehicleActors(listOf(7 to .28f, 9 to .72f, 10 to .34f, 11 to .66f, 13 to .26f, 16 to .74f)),
+    props = propsFor(listOf(25, 26, 5, 27, 1, 9, 2, 11)),
+)
+
+private val lateTraffic = EraTraffic(
+    vehicles = vehicleActors(listOf(12 to .28f, 14 to .72f, 15 to .34f, 17 to .66f, 16 to .26f)),
+    props = propsFor(listOf(6, 7, 10, 11, 14, 15, 17, 19)),
+)
+
+private fun eraTraffic(eraIndex: Int): EraTraffic = when {
+    eraIndex <= 2 -> earlyTraffic
+    eraIndex <= 5 -> midTraffic
+    else -> lateTraffic
+}
 
 @Composable
 internal fun ReviewedWorldTraffic(
@@ -91,15 +122,22 @@ internal fun ReviewedWorldTraffic(
     reducedMotion: Boolean,
     modifier: Modifier = Modifier,
     smoothFrame: State<Float>? = null,
+    eraIndex: Int = 0,
 ) {
     val context = LocalContext.current
-    val vehicles = remember { worldTrafficSprites.map { ImageBitmap.imageResource(context.resources, it) } }
-    val props = remember { worldPropSprites.map { ImageBitmap.imageResource(context.resources, it) } }
+    val traffic = remember(eraIndex) { eraTraffic(eraIndex) }
+    val vehicles = remember(traffic) {
+        traffic.vehicles.map { ImageBitmap.imageResource(context.resources, worldTrafficSprites[it.spriteIndex]) }
+    }
+    val props = remember(traffic) {
+        traffic.props.map { ImageBitmap.imageResource(context.resources, worldPropSprites[it.spriteIndex]) }
+    }
 
     Box(modifier) {
         Canvas(Modifier.fillMaxSize()) {
             val subFrame = ((smoothFrame?.value ?: worldFrame.toFloat()) - worldFrame).coerceIn(0f, 1f)
-            vehiclePlacements.forEachIndexed { i, placement ->
+            traffic.vehicles.forEachIndexed { i, actor ->
+                val placement = actor.placement
                 val sample = trafficSample(
                     placement = placement,
                     worldFrame = worldFrame,
@@ -113,17 +151,24 @@ internal fun ReviewedWorldTraffic(
                     widthFraction = placement.width,
                     pivot = .72f,
                     shadow = true,
-                    alpha = sample.alpha,
+                    alpha = sample.alpha * .88f,
                     facingLeft = placement.travelX < 0f,
                 )
             }
-
         }
-        // Props stay still: motion belongs to actors/traffic and remains visually legible.
         // Static props live in a separate Canvas so 60fps vehicle frames never redraw them.
         Canvas(Modifier.fillMaxSize()) {
-            propPlacements.forEachIndexed { i, (x,y,w) ->
-                drawSprite(props[i], x,y,w,.78f,false,1f, facingLeft = false)
+            traffic.props.forEachIndexed { i, prop ->
+                drawSprite(
+                    image = props[i],
+                    xFraction = prop.x,
+                    yFraction = prop.y,
+                    widthFraction = prop.width,
+                    pivot = .78f,
+                    shadow = false,
+                    alpha = .82f,
+                    facingLeft = false,
+                )
             }
         }
     }
