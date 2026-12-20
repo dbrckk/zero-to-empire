@@ -165,6 +165,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
                     modifier = Modifier.fillMaxSize(),
                     state = state,
                     clock = cityClock,
+                    heroLotCount = visible.take(4).size,
                 )
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     EraChip(era.index + 1, era.name)
@@ -192,7 +193,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
         visible.drop(4).forEach { business -> item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) } }
         item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
         item { Box(Modifier.padding(horizontal = 14.dp)) { PremiumAscensionCard(vm, state) } }
-        item { Spacer(Modifier.height(22.dp)) }
+        item { Spacer(Modifier.height(138.dp)) }
     }
     }
     if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })
@@ -234,6 +235,7 @@ internal fun AscendantCityStage(
     modifier: Modifier = Modifier,
     state: GameState? = null,
     clock: CityWorldClock? = null,
+    heroLotCount: Int = 4,
     // Only the isolated debug QA caller sets these. Null preserves the
     // shipping city's existing clock, actors and motion accessibility policy.
     reviewWorldFrame: Int? = null,
@@ -252,7 +254,7 @@ internal fun AscendantCityStage(
     Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFF07101C), Color(0xFF101B24), Color(0xFF080D13))))) {
         EraVistaAAA(eraIndex, Modifier.fillMaxSize())
         CityGroundLayer(eraIndex, Modifier.fillMaxSize())
-        ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize())
+        ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize(), visibleLotCount = heroLotCount)
         ReviewedMachineLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedCharacterLayer(
             eraIndex = eraIndex,
@@ -300,6 +302,7 @@ private fun AscendantHeroLot(
     val affordable = quote.count > 0 && state.cash >= quote.cost
     val unlocked = business.level > 0
     val active = unlocked || affordable
+    val costQuote = if (quote.count > 0) quote else vm.bulkQuote(business.id, BuyMode.X1)
     val accent = if (affordable) EmpireColors.Gold else if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary
     val haptic = rememberHapticPlayer()
     Column(
@@ -323,16 +326,16 @@ private fun AscendantHeroLot(
             }
         }
         Surface(
-            color = EmpireColors.DeepSpace.copy(alpha = if (active) .92f else .78f),
+            color = EmpireColors.DeepSpace.copy(alpha = .92f),
             shape = RoundedCornerShape(10.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, accent.copy(alpha = if (affordable) .48f else .22f), RoundedCornerShape(10.dp)),
+                .border(1.dp, accent.copy(alpha = if (affordable) .48f else .32f), RoundedCornerShape(10.dp)),
         ) {
             Column(Modifier.padding(horizontal = 7.dp, vertical = 5.dp)) {
                 Text(
                     business.name,
-                    color = if (active) EmpireColors.TextPrimary else EmpireColors.TextSecondary,
+                    color = if (active) EmpireColors.TextPrimary else EmpireColors.TextPrimary.copy(alpha = .72f),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
                     maxLines = 1,
@@ -347,7 +350,11 @@ private fun AscendantHeroLot(
                     )
                     Spacer(Modifier.weight(1f))
                     Text(
-                        if (quote.count > 0) "+${quote.count} ${moneyV2(quote.cost)}" else stringResource(R.string.goals_locked),
+                        when {
+                            quote.count > 0 -> "+${quote.count} · ${moneyV2(quote.cost)}"
+                            costQuote.cost > 0.0 -> moneyV2(costQuote.cost)
+                            else -> stringResource(R.string.goals_locked)
+                        },
                         color = if (affordable) EmpireColors.GoldBright else EmpireColors.TextSecondary,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Black,

@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 
 /** Strictly reviewed modular terrain from FLUX runs 52, 66, 68 and 69, used as hero lot foundations. */
 @Composable
-internal fun ReviewedTerrainLayer(eraIndex: Int, modifier: Modifier = Modifier) {
+internal fun ReviewedTerrainLayer(eraIndex: Int, modifier: Modifier = Modifier, visibleLotCount: Int = 4) {
     val groups = listOf(
         intArrayOf(R.drawable.zte_terrain_00_final, R.drawable.zte_terrain_01_final, R.drawable.zte_terrain_02_final, R.drawable.zte_terrain_03_final),
         intArrayOf(R.drawable.zte_terrain_04_final, R.drawable.zte_terrain_05_final, R.drawable.zte_terrain_06_final, R.drawable.zte_terrain_07_final),
@@ -22,8 +22,9 @@ internal fun ReviewedTerrainLayer(eraIndex: Int, modifier: Modifier = Modifier) 
     )
     val group = when { eraIndex <= 1 -> groups[0]; eraIndex <= 3 -> groups[1]; eraIndex <= 5 -> groups[2]; else -> groups[3] }
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val slots = CitySceneLayout.terrainSlots(group.size)
-        group.forEachIndexed { index, resId ->
+        val shown = group.take(visibleLotCount.coerceIn(0, CitySceneLayout.heroLots.size))
+        val slots = CitySceneLayout.terrainSlots(shown.size)
+        shown.forEachIndexed { index, resId ->
             val slot = slots[index]
             val side = (maxWidth * .27f * slot.scale).coerceIn(62.dp, 112.dp)
             val x = (maxWidth * slot.x - side / 2).coerceIn(0.dp, (maxWidth - side).coerceAtLeast(0.dp))
