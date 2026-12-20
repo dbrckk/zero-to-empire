@@ -2,8 +2,8 @@
   "schema_version": 1,
   "updated_at": "2026-12-19",
   "task": "Command Center mission expansion, EN/FR goals localization and final contrast polish",
-  "branch": "feat/goals-localization",
-  "last_observed_head": "6ffab7a0",
+  "branch": "main",
+  "last_observed_head": "fa06df36",
   "state": {
     "strict_done": 219,
     "target_total": 235,
@@ -341,11 +341,11 @@
       "verification": "local testDebugUnitTest/lintDebug/assembleDebug PASS; emulator smoke updated but not run locally"
     }
   },
-  "last_completed": "Merged PR #251 (daily badge, orb toast, golden-orb emulator smoke) and PR #252 (solid dock above nav, high-contrast navigation, restrained gold buy rail, machines/props re-placed, 6s orb toast and smoke capture). Current branch adds 20-mission campaign progression, GoalCopy EN/FR localization for missions/achievements/weekly challenges (261 keys/locale) and final nav/rail/toast contrast tweaks. Local testDebugUnitTest PASS.",
+  "last_completed": "All visual/gameplay passes merged on main: PR #248/#249/#250 stage composition v2 + era-zoned traffic + golden orb, PR #251 goals badge + orb emulator smoke, PR #252 solid dock/nav contrast/gold buy rail, PR #253 20-mission campaign + EN/FR GoalCopy (261 keys/locale) + final contrast tweaks. Local testDebugUnitTest PASS; hosted Android CI and Android Emulator Smoke SUCCESS on #248 through #253 (smoke claims golden orb and asserts reward toast).",
   "next_actions": [
-    "Merge final Command Center/localization PR after hosted CI and emulator smoke pass.",
     "Extend FR localization to business/manager names and store alerts.",
-    "Playtest prestige/dynasty economy before tuning formulas.",
-    "Review remaining 16 CHR art actions."
+    "Playtest and tune prestige/dynasty economy before changing formulas.",
+    "Review remaining 16 CHR art actions.",
+    "Profile 250ms state tick on a real device and consider 1Hz HUD ticker."
   ]
 }
