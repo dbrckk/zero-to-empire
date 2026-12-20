@@ -1092,6 +1092,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -1229,7 +1230,6 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
                         state = state,
                         mode = buyMode,
                         modifier = Modifier.offset(x = position.x, y = position.y),
-                        alignRight = slot.x > .5f,
                     )
                 }
                 AscendantCorePlaza(state = state, tap = vm::tap, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
@@ -1300,7 +1300,7 @@ internal fun AscendantCityStage(
 
     Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFF07101C), Color(0xFF101B24), Color(0xFF080D13))))) {
         EraVistaAAA(eraIndex, Modifier.fillMaxSize())
-        CityGroundLayer(eraIndex, activeClock.worldFrame, Modifier.fillMaxSize())
+        CityGroundLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedMachineLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedCharacterLayer(
@@ -1318,6 +1318,7 @@ internal fun AscendantCityStage(
             reducedMotion = displayedReducedMotion,
             modifier = Modifier.fillMaxSize(),
             smoothFrame = activeClock.smoothFrame,
+            eraIndex = eraIndex,
         )
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent,Color.Transparent,EmpireColors.Void.copy(alpha=.24f)))))
     }
@@ -1328,11 +1329,11 @@ private fun heroLotOffset(
     stageWidth: Dp,
     stageHeight: Dp,
 ): DpOffset {
-    val lotWidth = 178.dp
+    val lotWidth = 122.dp
     val x = (stageWidth * slot.x - lotWidth / 2)
-        .coerceIn(8.dp, (stageWidth - lotWidth - 8.dp).coerceAtLeast(8.dp))
-    val y = (stageHeight * slot.y - 96.dp)
-        .coerceIn(96.dp, (stageHeight - 170.dp).coerceAtLeast(96.dp))
+        .coerceIn(6.dp, (stageWidth - lotWidth - 6.dp).coerceAtLeast(6.dp))
+    val y = (stageHeight * slot.y - 74.dp)
+        .coerceIn(74.dp, (stageHeight - 190.dp).coerceAtLeast(74.dp))
     return DpOffset(x, y)
 }
 
@@ -1343,50 +1344,64 @@ private fun AscendantHeroLot(
     state: GameState,
     mode: BuyMode,
     modifier: Modifier,
-    alignRight: Boolean
 ) {
     val quote = vm.bulkQuote(business.id, mode)
     val affordable = quote.count > 0 && state.cash >= quote.cost
-    val income = state.businessIncome(business) * state.permanentIncomeMultiplier * state.boostMultiplier * state.eventMultiplier
-    val accent = if (affordable) EmpireColors.Gold else EmpireColors.Cyan
+    val unlocked = business.level > 0
+    val active = unlocked || affordable
+    val accent = if (affordable) EmpireColors.Gold else if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary
     val haptic = rememberHapticPlayer()
     Column(
-        modifier.width(178.dp).clickable(enabled = affordable, role = Role.Button) {
+        modifier = modifier.width(122.dp).clickable(enabled = affordable, role = Role.Button) {
             haptic(HapticFeedbackType.LongPress)
             vm.buyBulk(business.id, mode)
         },
-        horizontalAlignment = if (alignRight) Alignment.End else Alignment.Start
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.fillMaxWidth().height(92.dp), contentAlignment = if (alignRight) Alignment.CenterEnd else Alignment.CenterStart) {
+        Box(Modifier.size(78.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
-                val baseY = size.height * .76f
-                val left = if (alignRight) size.width * .18f else 0f
-                drawOval(Color.Black.copy(alpha = .34f), Offset(left, baseY), Size(size.width * .76f, size.height * .18f))
-                drawLine(accent.copy(alpha = .22f), Offset(left + 8f, baseY + 8f), Offset(left + size.width * .65f, baseY + 2f), 3f)
+                val baseY = size.height * .82f
+                drawOval(
+                    color = Color.Black.copy(alpha = if (active) .34f else .16f),
+                    topLeft = Offset(size.width * .12f, baseY),
+                    size = Size(size.width * .76f, size.height * .15f),
+                )
             }
-            WorldBusinessVisual(business.id, business.level, 88.dp)
+            Box(Modifier.alpha(if (active) 1f else .22f)) {
+                WorldBusinessVisual(business.id, business.level, if (active) 72.dp else 64.dp)
+            }
         }
         Surface(
-            color = EmpireColors.DeepSpace.copy(alpha = .88f),
-            shape = RoundedCornerShape(12.dp),
+            color = EmpireColors.DeepSpace.copy(alpha = if (active) .92f else .78f),
+            shape = RoundedCornerShape(10.dp),
             modifier = Modifier
-                .border(1.dp, accent.copy(alpha = .34f), RoundedCornerShape(12.dp))
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(Color.Black.copy(alpha = .22f), Color.Transparent)
-                    ),
-                    RoundedCornerShape(12.dp),
-                ),
+                .fillMaxWidth()
+                .border(1.dp, accent.copy(alpha = if (affordable) .48f else .22f), RoundedCornerShape(10.dp)),
         ) {
-            Row(Modifier.padding(horizontal = 9.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(business.name, color = EmpireColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("LV ${business.level} • ${moneyV2(income)}/s", color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.width(6.dp))
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(if (quote.count > 0) "+${quote.count}" else "—", color = if (affordable) EmpireColors.GoldBright else EmpireColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Black)
-                    Text(if (quote.count > 0) moneyV2(quote.cost) else stringResource(R.string.goals_locked), color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Column(Modifier.padding(horizontal = 7.dp, vertical = 5.dp)) {
+                Text(
+                    business.name,
+                    color = if (active) EmpireColors.TextPrimary else EmpireColors.TextSecondary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Black,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "LV ${business.level}",
+                        color = if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        if (quote.count > 0) "+${quote.count} ${moneyV2(quote.cost)}" else stringResource(R.string.goals_locked),
+                        color = if (affordable) EmpireColors.GoldBright else EmpireColors.TextSecondary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
+                    )
                 }
             }
         }
@@ -4500,15 +4515,14 @@ package com.zerotoempire.game
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import kotlin.math.sin
 
 internal fun eraSceneAccent(eraIndex: Int): Color = when (eraIndex) {
     in 0..1 -> EmpireColors.Gold
@@ -4518,14 +4532,13 @@ internal fun eraSceneAccent(eraIndex: Int): Color = when (eraIndex) {
 }
 
 /**
- * Sol, skyline lointaine, route, pads de lots et conduits d'énergie.
- * Toutes les coordonnées viennent de CitySceneLayout ; la pulsation des
- * conduits lit smoothFrame dans le lambda de dessin (redraw sans recomposition).
+ * Sol, skyline lointaine, route, pads de lots et place du Power Core.
+ * Toutes les coordonnées viennent de CitySceneLayout ; ce calque est statique
+ * (le mouvement appartient aux acteurs, véhicules et FX).
  */
 @Composable
 internal fun CityGroundLayer(
     eraIndex: Int,
-    worldFrame: State<Int>,
     modifier: Modifier = Modifier,
 ) {
     val accent = eraSceneAccent(eraIndex)
@@ -4549,30 +4562,29 @@ internal fun CityGroundLayer(
         val road = Path().apply {
             moveTo(w * CitySceneLayout.ROAD_TOP_LEFT, h * CitySceneLayout.HORIZON_Y)
             lineTo(w * CitySceneLayout.ROAD_TOP_RIGHT, h * CitySceneLayout.HORIZON_Y - h * .01f)
-            lineTo(w * CitySceneLayout.ROAD_BOTTOM_RIGHT, h)
-            lineTo(w * CitySceneLayout.ROAD_BOTTOM_LEFT, h); close()
+            lineTo(w * CitySceneLayout.ROAD_BOTTOM_RIGHT, h * .86f)
+            lineTo(w * CitySceneLayout.ROAD_BOTTOM_LEFT, h * .86f); close()
         }
         drawPath(road, Color(0xFF1A2227))
         drawPath(road, accent.copy(alpha = .12f), style = Stroke(width = 2f))
-        val pulse = (worldFrame.value % 180) / 180f
-        repeat(7) { i ->
-            val t = ((i / 6f) + pulse) % 1f
-            val y = CitySceneLayout.HORIZON_Y + (1f - CitySceneLayout.HORIZON_Y) * t
+        repeat(5) { i ->
+            val t = (i + .5f) / 5f
+            val y = CitySceneLayout.HORIZON_Y + .12f + .42f * t
             val edges = CitySceneLayout.roadEdges(y)
             val cx = (edges.start + edges.endInclusive) / 2f
             drawLine(
-                color = accent.copy(alpha = .30f),
+                color = accent.copy(alpha = .22f),
                 start = Offset(w * cx, h * y),
-                end = Offset(w * (cx - .028f), h * y + h * .032f),
+                end = Offset(w * (cx - .018f), h * y + h * .024f),
                 strokeWidth = 3f,
                 cap = StrokeCap.Round,
             )
         }
         CitySceneLayout.heroLots.forEach { slot ->
-            val padW = w * .27f
-            val padH = h * .052f
+            val padW = w * .30f
+            val padH = h * .060f
             val cx = w * slot.x
-            val cy = h * (slot.y - .015f)
+            val cy = h * slot.y
             val pad = Path().apply {
                 moveTo(cx, cy - padH * .55f)
                 lineTo(cx + padW * .5f, cy)
@@ -4580,18 +4592,31 @@ internal fun CityGroundLayer(
                 lineTo(cx - padW * .5f, cy); close()
             }
             drawPath(pad, Color(0xE6232D31))
-            drawPath(pad, accent.copy(alpha = .18f), style = Stroke(width = 2f))
+            drawPath(pad, accent.copy(alpha = .22f), style = Stroke(width = 2f))
         }
+        // Power Core plaza: dark halo to make the reactor the focal landmark.
         val core = CitySceneLayout.corePlaza
-        CitySceneLayout.heroLots.forEachIndexed { i, slot ->
-            val glow = (.10f + .10f * sin(pulse * 6.2831853f + i)).coerceAtLeast(.05f)
-            drawLine(
-                color = accent.copy(alpha = glow),
-                start = Offset(w * slot.x, h * (slot.y - .015f)),
-                end = Offset(w * core.x, h * (core.y - .03f)),
-                strokeWidth = 2.5f,
-            )
-        }
+        val coreCenter = Offset(w * core.x, h * core.y)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color.Black.copy(alpha = .58f), Color.Black.copy(alpha = .20f), Color.Transparent),
+                center = coreCenter,
+                radius = w * .40f,
+            ),
+            radius = w * .40f,
+            center = coreCenter,
+        )
+        drawOval(
+            color = accent.copy(alpha = .16f),
+            topLeft = Offset(w * core.x - w * .17f, h * core.y + h * .028f),
+            size = Size(w * .34f, h * .045f),
+        )
+        drawOval(
+            color = accent.copy(alpha = .34f),
+            topLeft = Offset(w * core.x - w * .17f, h * core.y + h * .028f),
+            size = Size(w * .34f, h * .045f),
+            style = Stroke(width = 2f),
+        )
     }
 }
 ```
@@ -4618,15 +4643,15 @@ internal object CitySceneLayout {
     const val HORIZON_Y = .30f
     const val ROAD_TOP_LEFT = .38f
     const val ROAD_TOP_RIGHT = .57f
-    const val ROAD_BOTTOM_LEFT = .17f
-    const val ROAD_BOTTOM_RIGHT = .88f
+    const val ROAD_BOTTOM_LEFT = .24f
+    const val ROAD_BOTTOM_RIGHT = .78f
 
-    /** Ancre des 4 cartes de lots héros (gauche/droite alterné, du haut vers le bas). */
+    /** Grille 2×2 de lots héros compacts autour d'une route centrale dégagée. */
     val heroLots = listOf(
-        SceneSlot(.23f, .43f),
-        SceneSlot(.77f, .53f),
-        SceneSlot(.24f, .67f),
-        SceneSlot(.76f, .78f),
+        SceneSlot(.20f, .36f),
+        SceneSlot(.80f, .36f),
+        SceneSlot(.20f, .62f),
+        SceneSlot(.80f, .62f),
     )
 
     val corePlaza = SceneSlot(.50f, .93f)
@@ -4639,26 +4664,20 @@ internal object CitySceneLayout {
         return left..right
     }
 
-    /** Parcelles sur les deux flancs de la route, du haut vers le bas. */
+    /** Les tuiles de terrain servent de fondation aux pads des lots héros. */
     fun terrainSlots(count: Int): List<SceneSlot> = List(count) { i ->
-        val row = i / 2
-        val left = i % 2 == 0
-        SceneSlot(
-            x = if (left) .15f + (row % 2) * .04f else .85f - (row % 2) * .04f,
-            y = .44f + row * .115f,
-            scale = .86f + row * .05f,
-        )
+        heroLots[i.coerceIn(0, heroLots.lastIndex)]
     }
 
-    /** Slots de circulation le long de la route, utilisés par le trafic. */
+    /** Slots de circulation le long de la route, au-dessus de la place du Power Core. */
     fun roadSlot(index: Int, count: Int, lateral: Float): SceneSlot {
         val t = if (count <= 1) .5f else index / (count - 1f)
-        val y = .36f + .58f * t
+        val y = .37f + .38f * t
         val edges = roadEdges(y)
         return SceneSlot(
-            x = edges.start + (edges.endInclusive - edges.start) * lateral.coerceIn(.08f, .92f),
+            x = edges.start + (edges.endInclusive - edges.start) * lateral.coerceIn(.10f, .90f),
             y = y,
-            scale = .82f + .26f * t,
+            scale = .84f + .22f * t,
         )
     }
 
@@ -4734,6 +4753,7 @@ import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -4799,13 +4819,65 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
         }
         lifecycleOwner.lifecycle.addObserver(observer); onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+    val activeConsent = consent
+    val openPrivacyOptions: (() -> Unit)? = if (privacyOptionsRequired && activeConsent != null) {
+        {
+            activeConsent.showPrivacyOptions { error ->
+                adsAllowed = activeConsent.canRequestAds()
+                rewarded.setEnabled(adsAllowed)
+                privacyOptionsRequired = activeConsent.isPrivacyOptionsRequired()
+                if (adsAllowed) rewarded.preload()
+                if (error != null) status = error
+            }
+        }
+    } else null
     Box(Modifier.fillMaxSize()) {
         EmpireRoot(vm)
         if (activity != null) {
-            Row(modifier = Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 86.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalButton(onClick = { showStore = true }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(vertical = 9.dp)) { MetaSprite(MetaSpriteKind.STORE, 23.dp); Spacer(Modifier.width(5.dp)); Text(stringResource(R.string.store), fontSize = 11.sp, fontWeight = FontWeight.Black) }
-                FilledTonalButton(onClick = vm::requestProfitBoostAd, enabled = adsAllowed, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp), contentPadding = PaddingValues(vertical = 9.dp)) { MetaSprite(MetaSpriteKind.BOOST, 23.dp, active = adsAllowed); Spacer(Modifier.width(5.dp)); Text(stringResource(R.string.boost_cta), fontSize = 11.sp, fontWeight = FontWeight.Black) }
-                if (privacyOptionsRequired && consent != null) TextButton(onClick = { consent.showPrivacyOptions { error -> adsAllowed = consent.canRequestAds(); rewarded.setEnabled(adsAllowed); privacyOptionsRequired = consent.isPrivacyOptionsRequired(); if (adsAllowed) rewarded.preload(); if (error != null) status = error } }, modifier = Modifier.weight(.8f).heightIn(min = 48.dp)) { Text(stringResource(R.string.privacy), fontSize = 10.sp) }
+            val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 16.dp, end = 16.dp, bottom = 88.dp + navBottom)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilledTonalButton(
+                    onClick = { showStore = true },
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .border(1.dp, EmpireColors.Gold.copy(alpha = .28f), RoundedCornerShape(16.dp)),
+                    shape = RoundedCornerShape(16.dp),
+                    contentPadding = PaddingValues(vertical = 9.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = EmpireColors.SurfaceHigh.copy(alpha = .94f),
+                        contentColor = EmpireColors.GoldBright,
+                    ),
+                ) {
+                    MetaSprite(MetaSpriteKind.STORE, 23.dp)
+                    Spacer(Modifier.width(5.dp))
+                    Text(stringResource(R.string.store), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                }
+                FilledTonalButton(
+                    onClick = vm::requestProfitBoostAd,
+                    enabled = adsAllowed,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .border(1.dp, EmpireColors.Gold.copy(alpha = .28f), RoundedCornerShape(16.dp)),
+                    shape = RoundedCornerShape(16.dp),
+                    contentPadding = PaddingValues(vertical = 9.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = EmpireColors.SurfaceHigh.copy(alpha = .94f),
+                        contentColor = EmpireColors.GoldBright,
+                    ),
+                ) {
+                    MetaSprite(MetaSpriteKind.BOOST, 23.dp, active = adsAllowed)
+                    Spacer(Modifier.width(5.dp))
+                    Text(stringResource(R.string.boost_cta), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                }
             }
         }
     }
@@ -4817,6 +4889,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
         pendingPurchases = pendingPurchases,
         onDismiss = { showStore = false },
         onPrivacyPolicy = { showPrivacyPolicy = true },
+        onPrivacyOptions = openPrivacyOptions,
         onDiagnostics = if (BuildConfig.DEBUG) {
             { status = LocalBillingDiagnostics.snapshot().toSupportText() }
         } else null,
@@ -4876,6 +4949,7 @@ private fun StoreDialog(
     pendingPurchases: Set<StoreProduct>,
     onDismiss: () -> Unit,
     onPrivacyPolicy: () -> Unit,
+    onPrivacyOptions: (() -> Unit)? = null,
     onDiagnostics: (() -> Unit)?,
     onRestore: () -> Unit,
     onPurchase: (StoreProduct) -> Unit
@@ -4910,6 +4984,9 @@ private fun StoreDialog(
                 StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
                 OutlinedButton(onClick = onRestore, enabled = purchaseInFlight == null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.restore_purchases)) }
                 TextButton(onClick = onPrivacyPolicy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.privacy_policy)) }
+                if (onPrivacyOptions != null) {
+                    TextButton(onClick = onPrivacyOptions, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.privacy)) }
+                }
                 if (onDiagnostics != null) {
                     TextButton(onClick = onDiagnostics, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.billing_diagnostics)) }
                 }
@@ -11998,16 +12075,16 @@ internal fun ReviewedCharacterLayer(
             CharacterPlacement(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WORK, .094f, .494f, 45.dp, 0),
             CharacterPlacement(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.WALK, .360f, .603f, 42.dp, 3, .14f),
             CharacterPlacement(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.WALK, .500f, .734f, 43.dp, 5, .14f),
-            CharacterPlacement(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.WORK, .794f, .535f, 46.dp, 7),
+            CharacterPlacement(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.WORK, .760f, .475f, 46.dp, 7),
             CharacterPlacement(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.IDLE, .200f, .803f, 36.dp, 2),
             // Match the 37dp OP boot's authored planted speed (38 atlas pixels
             // over 0.58 × 8 frames): 1.18dp/tick on a 360dp city stage.
             // The old 0.18f journey moved only 0.81dp/tick and visibly skated
             // the planted heel. 0.26f travels ~1.17dp/tick; other roles stay
             // unchanged. No sprite IDs or approval/ledger state are changed.
-            CharacterPlacement(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WALK, .620f, .839f, 37.dp, 6, .24f),
+            CharacterPlacement(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WALK, .640f, .795f, 37.dp, 6, .18f),
             CharacterPlacement(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.WORK, .883f, .697f, 39.dp, 4),
-            CharacterPlacement(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.IDLE, .433f, .863f, 35.dp, 1),
+            CharacterPlacement(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.IDLE, .300f, .855f, 35.dp, 1),
         )
     }
 
@@ -12182,22 +12259,22 @@ internal fun ReviewedMachineLayer(eraIndex: Int, modifier: Modifier = Modifier) 
     )
     val ids = groups[eraIndex.coerceIn(0, groups.lastIndex)]
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val side = (maxWidth * .13f).coerceIn(36.dp, 56.dp)
+        val base = (maxWidth * .105f).coerceIn(28.dp, 44.dp)
         ids.forEachIndexed { index, resId ->
             val depth = if (ids.size <= 1) .5f else index / (ids.size - 1f)
-            val yFraction = .38f + .50f * depth
+            val yFraction = .55f + .30f * depth
             val edges = CitySceneLayout.roadEdges(yFraction)
             val onLeft = index % 2 == 0
-            val scale = .84f + .20f * depth
-            val sprite = side * scale
+            val scale = .82f + .16f * depth
+            val sprite = base * scale
             val x = if (onLeft) {
-                (maxWidth * edges.start - sprite - 6.dp).coerceAtLeast(6.dp)
+                (maxWidth * edges.start - sprite - 4.dp).coerceAtLeast(4.dp)
             } else {
-                (maxWidth * edges.endInclusive + 6.dp).coerceAtMost((maxWidth - sprite - 6.dp).coerceAtLeast(6.dp))
+                (maxWidth * edges.endInclusive + 4.dp).coerceAtMost((maxWidth - sprite - 4.dp).coerceAtLeast(4.dp))
             }
-            val y = (maxHeight * yFraction - sprite * .78f).coerceIn(0.dp, (maxHeight - sprite).coerceAtLeast(0.dp))
+            val y = (maxHeight * yFraction - sprite * .78f).coerceIn(maxHeight * .40f, (maxHeight - sprite).coerceAtLeast(maxHeight * .40f))
             Box(Modifier.offset(x = x, y = y).size(sprite)) {
-                Canvas(Modifier.align(Alignment.BottomCenter).size(width = sprite * .82f, height = sprite * .26f)) {
+                Canvas(Modifier.align(Alignment.BottomCenter).size(width = sprite * .82f, height = sprite * .24f)) {
                     drawOval(
                         color = Color.Black.copy(alpha = .30f),
                         topLeft = Offset.Zero,
@@ -12231,7 +12308,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 
-/** Strictly reviewed modular terrain from FLUX runs 52, 66, 68 and 69, visible in the active city stage. */
+/** Strictly reviewed modular terrain from FLUX runs 52, 66, 68 and 69, used as hero lot foundations. */
 @Composable
 internal fun ReviewedTerrainLayer(eraIndex: Int, modifier: Modifier = Modifier) {
     val groups = listOf(
@@ -12245,14 +12322,14 @@ internal fun ReviewedTerrainLayer(eraIndex: Int, modifier: Modifier = Modifier) 
         val slots = CitySceneLayout.terrainSlots(group.size)
         group.forEachIndexed { index, resId ->
             val slot = slots[index]
-            val side = (maxWidth * .24f * slot.scale).coerceIn(56.dp, 110.dp)
+            val side = (maxWidth * .27f * slot.scale).coerceIn(62.dp, 112.dp)
             val x = (maxWidth * slot.x - side / 2).coerceIn(0.dp, (maxWidth - side).coerceAtLeast(0.dp))
-            val y = (maxHeight * slot.y - side / 2).coerceIn(maxHeight * .34f, (maxHeight - side).coerceAtLeast(maxHeight * .34f))
+            val y = (maxHeight * slot.y - side / 2).coerceIn(maxHeight * .16f, (maxHeight - side).coerceAtLeast(maxHeight * .16f))
             Image(
                 painter = painterResource(resId),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
-                alpha = .55f + .35f * slot.scale.coerceIn(0f, 1f),
+                alpha = .78f,
                 modifier = Modifier.offset(x = x, y = y).size(side),
             )
         }
@@ -13793,31 +13870,62 @@ private data class TrafficPlacement(
     val phaseFrames: Int,
 )
 
-private val vehiclePlacements = List(18) { i ->
-    val lateral = if (i % 2 == 0) .26f else .74f
-    val slot = CitySceneLayout.roadSlot(i, 18, lateral)
-    TrafficPlacement(
-        x = slot.x,
-        y = slot.y,
-        width = .085f + slot.scale * .07f,
-        travelX = if (i % 2 == 0) .05f else -.05f,
-        travelY = .025f,
-        phaseFrames = (i * 37) % 180,
+private data class VehicleActor(val spriteIndex: Int, val placement: TrafficPlacement)
+private data class PropActor(val spriteIndex: Int, val x: Float, val y: Float, val width: Float)
+private data class EraTraffic(val vehicles: List<VehicleActor>, val props: List<PropActor>)
+
+private fun vehicleActors(specs: List<Pair<Int, Float>>): List<VehicleActor> =
+    specs.mapIndexed { i, (sprite, lateral) ->
+        val slot = CitySceneLayout.roadSlot(i, specs.size, lateral)
+        VehicleActor(
+            spriteIndex = sprite,
+            placement = TrafficPlacement(
+                x = slot.x,
+                y = slot.y,
+                width = .075f + slot.scale * .045f,
+                travelX = if (lateral < .5f) .045f else -.045f,
+                travelY = .020f,
+                phaseFrames = (i * 47 + 11) % 180,
+            ),
+        )
+    }
+
+private fun propsFor(indices: List<Int>): List<PropActor> {
+    val spots = listOf(
+        Triple(.39f, .335f, .060f),
+        Triple(.61f, .335f, .060f),
+        Triple(.075f, .49f, .062f),
+        Triple(.925f, .49f, .062f),
+        Triple(.08f, .74f, .068f),
+        Triple(.92f, .74f, .068f),
+        Triple(.30f, .905f, .075f),
+        Triple(.70f, .905f, .075f),
     )
+    return indices.zip(spots).map { (sprite, spot) ->
+        PropActor(sprite, spot.first, spot.second, spot.third)
+    }
 }
 
-private val propPlacements = listOf(
-    Triple(.12f,.38f,.085f), Triple(.83f,.40f,.080f), Triple(.17f,.43f,.088f),
-    Triple(.16f,.48f,.095f), Triple(.82f,.51f,.100f), Triple(.13f,.59f,.110f),
-    Triple(.86f,.61f,.105f), Triple(.18f,.69f,.120f), Triple(.82f,.71f,.125f),
-    Triple(.12f,.78f,.130f), Triple(.88f,.80f,.130f), Triple(.20f,.86f,.140f),
-    Triple(.80f,.87f,.145f), Triple(.10f,.91f,.135f), Triple(.90f,.92f,.135f),
-    Triple(.25f,.94f,.125f), Triple(.75f,.95f,.125f), Triple(.31f,.84f,.105f),
-    Triple(.71f,.76f,.105f), Triple(.91f,.68f,.110f), Triple(.08f,.47f,.078f),
-    Triple(.92f,.48f,.078f), Triple(.07f,.56f,.082f), Triple(.93f,.58f,.082f),
-    Triple(.09f,.66f,.088f), Triple(.91f,.74f,.090f), Triple(.14f,.73f,.086f),
-    Triple(.86f,.45f,.082f),
+private val earlyTraffic = EraTraffic(
+    vehicles = vehicleActors(listOf(2 to .28f, 3 to .72f, 6 to .34f, 8 to .66f, 0 to .24f)),
+    props = propsFor(listOf(20, 23, 21, 0, 22, 24, 1, 2)),
 )
+
+private val midTraffic = EraTraffic(
+    vehicles = vehicleActors(listOf(7 to .28f, 9 to .72f, 10 to .34f, 11 to .66f, 13 to .26f, 16 to .74f)),
+    props = propsFor(listOf(25, 26, 5, 27, 1, 9, 2, 11)),
+)
+
+private val lateTraffic = EraTraffic(
+    vehicles = vehicleActors(listOf(12 to .28f, 14 to .72f, 15 to .34f, 17 to .66f, 16 to .26f)),
+    props = propsFor(listOf(6, 7, 10, 11, 14, 15, 17, 19)),
+)
+
+private fun eraTraffic(eraIndex: Int): EraTraffic = when {
+    eraIndex <= 2 -> earlyTraffic
+    eraIndex <= 5 -> midTraffic
+    else -> lateTraffic
+}
 
 @Composable
 internal fun ReviewedWorldTraffic(
@@ -13825,15 +13933,22 @@ internal fun ReviewedWorldTraffic(
     reducedMotion: Boolean,
     modifier: Modifier = Modifier,
     smoothFrame: State<Float>? = null,
+    eraIndex: Int = 0,
 ) {
     val context = LocalContext.current
-    val vehicles = remember { worldTrafficSprites.map { ImageBitmap.imageResource(context.resources, it) } }
-    val props = remember { worldPropSprites.map { ImageBitmap.imageResource(context.resources, it) } }
+    val traffic = remember(eraIndex) { eraTraffic(eraIndex) }
+    val vehicles = remember(traffic) {
+        traffic.vehicles.map { ImageBitmap.imageResource(context.resources, worldTrafficSprites[it.spriteIndex]) }
+    }
+    val props = remember(traffic) {
+        traffic.props.map { ImageBitmap.imageResource(context.resources, worldPropSprites[it.spriteIndex]) }
+    }
 
     Box(modifier) {
         Canvas(Modifier.fillMaxSize()) {
             val subFrame = ((smoothFrame?.value ?: worldFrame.toFloat()) - worldFrame).coerceIn(0f, 1f)
-            vehiclePlacements.forEachIndexed { i, placement ->
+            traffic.vehicles.forEachIndexed { i, actor ->
+                val placement = actor.placement
                 val sample = trafficSample(
                     placement = placement,
                     worldFrame = worldFrame,
@@ -13847,17 +13962,24 @@ internal fun ReviewedWorldTraffic(
                     widthFraction = placement.width,
                     pivot = .72f,
                     shadow = true,
-                    alpha = sample.alpha,
+                    alpha = sample.alpha * .88f,
                     facingLeft = placement.travelX < 0f,
                 )
             }
-
         }
-        // Props stay still: motion belongs to actors/traffic and remains visually legible.
         // Static props live in a separate Canvas so 60fps vehicle frames never redraw them.
         Canvas(Modifier.fillMaxSize()) {
-            propPlacements.forEachIndexed { i, (x,y,w) ->
-                drawSprite(props[i], x,y,w,.78f,false,1f, facingLeft = false)
+            traffic.props.forEachIndexed { i, prop ->
+                drawSprite(
+                    image = props[i],
+                    xFraction = prop.x,
+                    yFraction = prop.y,
+                    widthFraction = prop.width,
+                    pivot = .78f,
+                    shadow = false,
+                    alpha = .82f,
+                    facingLeft = false,
+                )
             }
         }
     }

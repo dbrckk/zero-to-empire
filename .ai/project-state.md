@@ -43,36 +43,36 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-20T16:22:58Z
+Generated: 2026-12-20T16:40:11Z
 
 ### Git
 - Branch: `main`
-- Head: `141fc80a1c1c`
-- Commit date: 2026-12-20T17:22:39+01:00
-- Commit: feat(city): living city visual pass (sprites, scene layout, animation) (#247)
+- Head: `410bcc67ea0e`
+- Commit date: 2026-12-20T17:39:54+01:00
+- Commit: feat(city): declutter stage with era-zoned traffic and anchored lot cards (#248)
 - Tracked files: 1867
 
 ### Recently changed files
 - `.kotlin/sessions/kotlin-compiler-14916453852593381479.salive`
-- `README.md`
-- `app/src/debug/java/com/zerotoempire/game/SmokeSeedReceiver.kt`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
-- `app/src/main/java/com/zerotoempire/game/BusinessProductionMotion.kt`
-- `app/src/main/java/com/zerotoempire/game/CanonicalFxSprite.kt`
-- `app/src/main/java/com/zerotoempire/game/CityCharacterDirector.kt`
 - `app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt`
 - `app/src/main/java/com/zerotoempire/game/CitySceneLayout.kt`
-- `app/src/main/java/com/zerotoempire/game/CityWorldClock.kt`
-- `app/src/main/java/com/zerotoempire/game/EraVistaAAA.kt`
-- `app/src/main/java/com/zerotoempire/game/IndustrialBusinessFx.kt`
+- `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
 - `app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt`
 - `app/src/main/java/com/zerotoempire/game/ReviewedMachineLayer.kt`
 - `app/src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt`
+- `app/src/main/java/com/zerotoempire/game/WorldTrafficArt.kt`
+- `README.md`
+- `app/src/debug/java/com/zerotoempire/game/SmokeSeedReceiver.kt`
+- `app/src/main/java/com/zerotoempire/game/BusinessProductionMotion.kt`
+- `app/src/main/java/com/zerotoempire/game/CanonicalFxSprite.kt`
+- `app/src/main/java/com/zerotoempire/game/CityCharacterDirector.kt`
+- `app/src/main/java/com/zerotoempire/game/CityWorldClock.kt`
+- `app/src/main/java/com/zerotoempire/game/EraVistaAAA.kt`
+- `app/src/main/java/com/zerotoempire/game/IndustrialBusinessFx.kt`
 - `app/src/main/java/com/zerotoempire/game/SpriteSheets.kt`
 - `app/src/main/java/com/zerotoempire/game/WorldBusinessVisual.kt`
-- `app/src/main/java/com/zerotoempire/game/WorldTrafficArt.kt`
 - `app/src/main/res/drawable-nodpi/zte_business_00_t1_runtime.webp`
-- `app/src/main/res/drawable-nodpi/zte_business_03_t2_final.webp`
 
 ### Project signals
 - `build.gradle.kts`
