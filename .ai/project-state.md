@@ -43,36 +43,36 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-19T14:30:47Z
+Generated: 2026-12-20T16:22:58Z
 
 ### Git
 - Branch: `main`
-- Head: `3477bbbcf286`
-- Commit date: 2026-12-19T14:30:29Z
-- Commit: fix(smoke): assert only visible settings rows before closing the sheet
-- Tracked files: 1859
+- Head: `141fc80a1c1c`
+- Commit date: 2026-12-20T17:22:39+01:00
+- Commit: feat(city): living city visual pass (sprites, scene layout, animation) (#247)
+- Tracked files: 1867
 
 ### Recently changed files
-- `tools/android/emulator_functional_smoke.sh`
-- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
+- `.kotlin/sessions/kotlin-compiler-14916453852593381479.salive`
 - `README.md`
-- `app/src/main/AndroidManifest.xml`
-- `app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt`
-- `app/src/main/java/com/zerotoempire/game/Analytics.kt`
-- `app/src/main/java/com/zerotoempire/game/BulkPurchase.kt`
-- `app/src/main/java/com/zerotoempire/game/BulkQuoteDock.kt`
-- `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`
-- `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
-- `app/src/main/java/com/zerotoempire/game/ContentUnlocks.kt`
-- `app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt`
-- `app/src/main/java/com/zerotoempire/game/GameEconomy.kt`
-- `app/src/main/java/com/zerotoempire/game/GameEngine.kt`
-- `app/src/main/java/com/zerotoempire/game/GameFeel.kt`
-- `app/src/main/java/com/zerotoempire/game/GameHaptics.kt`
-- `app/src/main/java/com/zerotoempire/game/GameRepository.kt`
-- `app/src/main/java/com/zerotoempire/game/GameSettings.kt`
-- `app/src/main/java/com/zerotoempire/game/GameViewModel.kt`
-- `app/src/main/java/com/zerotoempire/game/GrowthRuntime.kt`
+- `app/src/debug/java/com/zerotoempire/game/SmokeSeedReceiver.kt`
+- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
+- `app/src/main/java/com/zerotoempire/game/BusinessProductionMotion.kt`
+- `app/src/main/java/com/zerotoempire/game/CanonicalFxSprite.kt`
+- `app/src/main/java/com/zerotoempire/game/CityCharacterDirector.kt`
+- `app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt`
+- `app/src/main/java/com/zerotoempire/game/CitySceneLayout.kt`
+- `app/src/main/java/com/zerotoempire/game/CityWorldClock.kt`
+- `app/src/main/java/com/zerotoempire/game/EraVistaAAA.kt`
+- `app/src/main/java/com/zerotoempire/game/IndustrialBusinessFx.kt`
+- `app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt`
+- `app/src/main/java/com/zerotoempire/game/ReviewedMachineLayer.kt`
+- `app/src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt`
+- `app/src/main/java/com/zerotoempire/game/SpriteSheets.kt`
+- `app/src/main/java/com/zerotoempire/game/WorldBusinessVisual.kt`
+- `app/src/main/java/com/zerotoempire/game/WorldTrafficArt.kt`
+- `app/src/main/res/drawable-nodpi/zte_business_00_t1_runtime.webp`
+- `app/src/main/res/drawable-nodpi/zte_business_03_t2_final.webp`
 
 ### Project signals
 - `build.gradle.kts`

@@ -76,6 +76,7 @@ sprites/
   audit_character_candidates.py
   audit_chatgpt_originals.py
   audit_complete_sprite_manifest.py
+  audit_visual_budget.py
   autonomous_walk.py
   build_character_bank_mobile_review.py
   build_character_candidate_bank.py
@@ -146,6 +147,7 @@ sprites/
   render_chatgpt_originals.py
   render_original_character_previews.py
   repair_shadowed_character_atlas.py
+  resize_runtime_sprites.py
   rigged_tech_actions_v3.py
   rigged_tech_walk_v2.py
   soft_skin_deform.py
@@ -218,7 +220,10 @@ extra_registry = sorted(registered - expected)
 missing_files = sorted(name for name in expected if not (DRAWABLES / f"{name}.webp").is_file() and not (DRAWABLES / f"{name}.png").is_file())
 ⋮----
 placement_re = re.compile(
-exercised_pairs = set(placement_re.findall(layer))
+DIRECTOR = ROOT / "app/src/main/java/com/zerotoempire/game/CityCharacterDirector.kt"
+director = DIRECTOR.read_text(encoding="utf-8") if DIRECTOR.is_file() else ""
+beat_re = re.compile(
+exercised_pairs = set(placement_re.findall(layer)) | set(beat_re.findall(director))
 exercised = {
 unexercised = sorted(expected - exercised)
 ```
@@ -1246,6 +1251,27 @@ python3 "$SCRIPT_DIR/parse_emulator_performance.py" \
 timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/final.png" || fail "final-screenshot-unavailable"
 timeout -k 5s 25s adb shell dumpsys activity activities > "$EVIDENCE/activity.txt" || fail "final-activity-dump-unavailable"
 timeout -k 5s 25s adb shell dumpsys window windows > "$EVIDENCE/window.txt" || fail "final-window-dump-unavailable"
+
+# Regression: Industrial/Megacity eras have a 5-sprite machine group and must render.
+adb shell am force-stop "$PKG" || true
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --es cashText "1e6" > "$EVIDENCE/era2-seed.txt"
+sleep 1
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/era2-start.txt" || fail "era2-start-failed"
+sleep 3
+check_alive
+dismiss_offline_dialog_if_present "era2-offline"
+click_node "EMPIRE" "era2-empire-tab"
+sleep 1
+assert_ui_contains "INDUSTRIAL AGE" "era2-era-label"
+# The ascension banner pushes the stage fold down at this era; scroll once to reveal the core.
+adb shell input swipe 540 1700 540 800 300
+sleep 1
+assert_ui_contains "Power Core" "era2-power-core"
+adb exec-out screencap -p > "$EVIDENCE/stage-era2.png"
+test -s "$EVIDENCE/stage-era2.png" || fail "era2-screenshot-empty"
+
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"
@@ -3487,6 +3513,26 @@ p=Path(runtime.replace(chr(96),''))
 r=validate(aid,p)
 ⋮----
 out=ROOT/'art/production/final-sprite-completion-audit.json'
+```
+
+## File: sprites/audit_visual_budget.py
+```python
+#!/usr/bin/env python3
+"""Audit runtime sprite pixel/file-size budgets in app/src/main/res/drawable-nodpi."""
+⋮----
+ROOT = Path(__file__).resolve().parents[2]
+DRAWABLES = ROOT / "app/src/main/res/drawable-nodpi"
+⋮----
+BUDGETS = {
+MAX_TOTAL_BYTES = 24 * 1024 * 1024
+⋮----
+def limit_for(name: str) -> int
+⋮----
+violations: list[str] = []
+total = 0
+files = sorted(p for p in DRAWABLES.glob("zte_*.*") if p.suffix.lower() in {".webp", ".png"})
+⋮----
+limit = limit_for(path.name)
 ```
 
 ## File: sprites/autonomous_walk.py
@@ -10081,6 +10127,29 @@ frame = source.crop((x, y, x + 256, y + 256))
 total = sum(item["removed_gray_pixels"] for item in details)
 ⋮----
 evidence = {
+```
+
+## File: sprites/resize_runtime_sprites.py
+```python
+#!/usr/bin/env python3
+"""Resize runtime sprite copies to display-size budgets. Masters under art/ are untouched."""
+⋮----
+ROOT = Path(__file__).resolve().parents[2]
+DRAWABLES = ROOT / "app/src/main/res/drawable-nodpi"
+LIMITS = [
+QUALITY = 88
+⋮----
+def limit_for(name: str) -> int | None
+⋮----
+changed = 0
+⋮----
+limit = limit_for(path.name)
+⋮----
+img = src.convert("RGBA") if src.mode in ("RGBA", "LA", "P") else src.convert("RGB")
+⋮----
+scale = limit / max(img.size)
+size = (max(1, round(img.width * scale)), max(1, round(img.height * scale)))
+out = img.resize(size, Image.Resampling.LANCZOS)
 ```
 
 ## File: sprites/rigged_tech_actions_v3.py

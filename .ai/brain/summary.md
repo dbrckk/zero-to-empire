@@ -1,16 +1,16 @@
 # Repo Brain
 
-- Index mode: incremental
-- Files indexed: 301
-- Files reparsed this run: 0
-- Symbols: 1620
+- Index mode: full
+- Files indexed: 309
+- Files reparsed this run: 309
+- Symbols: 1643
 - Internal import edges: 100
-- Impacted files: 0
-- Selected tests: 0
+- Impacted files: 19
+- Selected tests: 1
 
 ## Languages
-- kotlin: 159 files
-- python: 142 files
+- kotlin: 165 files
+- python: 144 files
 
 ## Highest-density symbol files
 - app/src/main/java/com/zerotoempire/game/GameViewModel.kt: 43 symbols
@@ -42,11 +42,11 @@
 
 ## ast-grep enrichment
 - ast-grep outline: available
-- AST index mode: incremental
-- AST files reparsed this run: 0
-- outline files retained: 308
-- top-level items retained: 4041
-- direct members retained: 1023
+- AST index mode: full
+- AST files reparsed this run: 331
+- outline files retained: 331
+- top-level items retained: 4298
+- direct members retained: 1151
 - symbol shards: 26
 - route named symbols via ast-routing.json, then fetch one ast-symbols/<initial>.json shard
 

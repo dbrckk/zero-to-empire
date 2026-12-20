@@ -88,12 +88,14 @@
       "androidx.compose.foundation.clickable",
       "androidx.compose.foundation.layout.Arrangement",
       "androidx.compose.foundation.layout.Box",
+      "androidx.compose.foundation.layout.BoxWithConstraints",
       "androidx.compose.foundation.layout.Column",
       "androidx.compose.foundation.layout.Row",
       "androidx.compose.foundation.layout.Spacer",
       "androidx.compose.foundation.layout.fillMaxSize",
       "androidx.compose.foundation.layout.fillMaxWidth",
       "androidx.compose.foundation.layout.height",
+      "androidx.compose.foundation.layout.offset",
       "androidx.compose.foundation.layout.padding",
       "androidx.compose.foundation.layout.size",
       "androidx.compose.foundation.layout.width",
@@ -104,6 +106,7 @@
       "androidx.compose.material3.Surface",
       "androidx.compose.material3.Text",
       "androidx.compose.runtime.Composable",
+      "androidx.compose.runtime.CompositionLocalProvider",
       "androidx.compose.runtime.LaunchedEffect",
       "androidx.compose.runtime.getValue",
       "androidx.compose.runtime.mutableIntStateOf",
@@ -118,9 +121,8 @@
       "androidx.compose.ui.graphics.Brush",
       "androidx.compose.ui.graphics.Color",
       "androidx.compose.ui.graphics.ImageBitmap",
-      "androidx.compose.ui.graphics.Path",
-      "androidx.compose.ui.graphics.drawscope.Stroke",
       "androidx.compose.ui.hapticfeedback.HapticFeedbackType",
+      "androidx.compose.ui.platform.LocalConfiguration",
       "androidx.compose.ui.platform.LocalContext",
       "androidx.compose.ui.res.imageResource",
       "androidx.compose.ui.res.stringResource",
@@ -129,6 +131,8 @@
       "androidx.compose.ui.semantics.semantics",
       "androidx.compose.ui.text.font.FontWeight",
       "androidx.compose.ui.text.style.TextOverflow",
+      "androidx.compose.ui.unit.Dp",
+      "androidx.compose.ui.unit.DpOffset",
       "androidx.compose.ui.unit.IntOffset",
       "androidx.compose.ui.unit.IntSize",
       "androidx.compose.ui.unit.dp",
@@ -363,14 +367,21 @@
       "kotlin.math.cos",
       "kotlin.math.sin"
     ],
+    "app/src/main/java/com/zerotoempire/game/BusinessProductionMotion.kt": [
+      "androidx.compose.foundation.Canvas",
+      "androidx.compose.runtime.Composable",
+      "androidx.compose.runtime.remember",
+      "androidx.compose.ui.Modifier",
+      "androidx.compose.ui.platform.LocalContext",
+      "androidx.compose.ui.unit.IntOffset",
+      "androidx.compose.ui.unit.IntSize"
+    ],
     "app/src/main/java/com/zerotoempire/game/CanonicalFxSprite.kt": [
-      "android.graphics.BitmapFactory",
       "androidx.compose.foundation.Canvas",
       "androidx.compose.runtime.Composable",
       "androidx.compose.runtime.remember",
       "androidx.compose.ui.Modifier",
       "androidx.compose.ui.graphics.FilterQuality",
-      "androidx.compose.ui.graphics.asImageBitmap",
       "androidx.compose.ui.graphics.graphicsLayer",
       "androidx.compose.ui.platform.LocalContext",
       "androidx.compose.ui.unit.IntOffset",
@@ -436,6 +447,44 @@
       "androidx.compose.ui.platform.LocalConfiguration",
       "androidx.compose.ui.platform.LocalContext",
       "kotlin.math.min"
+    ],
+    "app/src/main/java/com/zerotoempire/game/CityCharacterDirector.kt": [
+      "androidx.compose.runtime.Composable",
+      "androidx.compose.runtime.LaunchedEffect",
+      "androidx.compose.runtime.getValue",
+      "androidx.compose.runtime.mutableLongStateOf",
+      "androidx.compose.runtime.mutableStateOf",
+      "androidx.compose.runtime.remember",
+      "androidx.compose.runtime.setValue",
+      "kotlinx.coroutines.delay"
+    ],
+    "app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt": [
+      "androidx.compose.foundation.Canvas",
+      "androidx.compose.runtime.Composable",
+      "androidx.compose.runtime.State",
+      "androidx.compose.ui.Modifier",
+      "androidx.compose.ui.geometry.Offset",
+      "androidx.compose.ui.geometry.Size",
+      "androidx.compose.ui.graphics.Color",
+      "androidx.compose.ui.graphics.Path",
+      "androidx.compose.ui.graphics.StrokeCap",
+      "androidx.compose.ui.graphics.drawscope.Stroke",
+      "kotlin.math.sin"
+    ],
+    "app/src/main/java/com/zerotoempire/game/CitySceneLayout.kt": [
+      "androidx.compose.ui.unit.Dp",
+      "androidx.compose.ui.unit.dp"
+    ],
+    "app/src/main/java/com/zerotoempire/game/CityWorldClock.kt": [
+      "androidx.compose.runtime.Composable",
+      "androidx.compose.runtime.LaunchedEffect",
+      "androidx.compose.runtime.Stable",
+      "androidx.compose.runtime.State",
+      "androidx.compose.runtime.compositionLocalOf",
+      "androidx.compose.runtime.mutableFloatStateOf",
+      "androidx.compose.runtime.mutableIntStateOf",
+      "androidx.compose.runtime.remember",
+      "kotlinx.coroutines.delay"
     ],
     "app/src/main/java/com/zerotoempire/game/CommerceUi.kt": [
       "android.app.Activity",
@@ -873,7 +922,6 @@
       "kotlinx.coroutines.delay"
     ],
     "app/src/main/java/com/zerotoempire/game/IndustrialBusinessFx.kt": [
-      "android.graphics.BitmapFactory",
       "androidx.compose.foundation.Canvas",
       "androidx.compose.runtime.Composable",
       "androidx.compose.runtime.LaunchedEffect",
@@ -884,7 +932,6 @@
       "androidx.compose.ui.Modifier",
       "androidx.compose.ui.geometry.Offset",
       "androidx.compose.ui.graphics.ImageBitmap",
-      "androidx.compose.ui.graphics.asImageBitmap",
       "androidx.compose.ui.platform.LocalContext",
       "androidx.compose.ui.unit.IntOffset",
       "androidx.compose.ui.unit.IntSize",
@@ -1349,6 +1396,7 @@
       "androidx.compose.foundation.layout.offset",
       "androidx.compose.foundation.layout.size",
       "androidx.compose.runtime.Composable",
+      "androidx.compose.runtime.State",
       "androidx.compose.runtime.remember",
       "androidx.compose.ui.Modifier",
       "androidx.compose.ui.geometry.Offset",
@@ -1358,6 +1406,7 @@
       "androidx.compose.ui.graphics.ImageBitmap",
       "androidx.compose.ui.graphics.graphicsLayer",
       "androidx.compose.ui.platform.LocalContext",
+      "androidx.compose.ui.platform.LocalDensity",
       "androidx.compose.ui.res.imageResource",
       "androidx.compose.ui.semantics.contentDescription",
       "androidx.compose.ui.semantics.semantics",
@@ -1367,13 +1416,19 @@
       "androidx.compose.ui.unit.dp"
     ],
     "app/src/main/java/com/zerotoempire/game/ReviewedMachineLayer.kt": [
+      "androidx.compose.foundation.Canvas",
       "androidx.compose.foundation.Image",
       "androidx.compose.foundation.layout.Box",
+      "androidx.compose.foundation.layout.BoxWithConstraints",
       "androidx.compose.foundation.layout.fillMaxSize",
       "androidx.compose.foundation.layout.offset",
       "androidx.compose.foundation.layout.size",
       "androidx.compose.runtime.Composable",
+      "androidx.compose.ui.Alignment",
       "androidx.compose.ui.Modifier",
+      "androidx.compose.ui.geometry.Offset",
+      "androidx.compose.ui.geometry.Size",
+      "androidx.compose.ui.graphics.Color",
       "androidx.compose.ui.layout.ContentScale",
       "androidx.compose.ui.res.painterResource",
       "androidx.compose.ui.unit.dp"
@@ -1460,6 +1515,13 @@
       "androidx.compose.ui.unit.IntOffset",
       "androidx.compose.ui.unit.IntSize",
       "kotlinx.coroutines.delay"
+    ],
+    "app/src/main/java/com/zerotoempire/game/SpriteSheets.kt": [
+      "android.content.Context",
+      "android.graphics.BitmapFactory",
+      "androidx.annotation.DrawableRes",
+      "androidx.compose.ui.graphics.ImageBitmap",
+      "androidx.compose.ui.graphics.asImageBitmap"
     ],
     "app/src/main/java/com/zerotoempire/game/StellarFlare.kt": [
       "android.graphics.BitmapFactory",
@@ -1584,6 +1646,7 @@
       "androidx.compose.foundation.layout.Box",
       "androidx.compose.foundation.layout.fillMaxSize",
       "androidx.compose.runtime.Composable",
+      "androidx.compose.runtime.State",
       "androidx.compose.runtime.remember",
       "androidx.compose.ui.Modifier",
       "androidx.compose.ui.geometry.Offset",
@@ -1591,6 +1654,7 @@
       "androidx.compose.ui.graphics.Color",
       "androidx.compose.ui.graphics.ImageBitmap",
       "androidx.compose.ui.graphics.drawscope.DrawScope",
+      "androidx.compose.ui.graphics.drawscope.scale",
       "androidx.compose.ui.platform.LocalContext",
       "androidx.compose.ui.res.imageResource",
       "androidx.compose.ui.unit.IntOffset",
@@ -2009,6 +2073,12 @@
       "pathlib",
       "sys",
       "validate_runtime_asset"
+    ],
+    "tools/sprites/audit_visual_budget.py": [
+      "PIL",
+      "__future__",
+      "pathlib",
+      "sys"
     ],
     "tools/sprites/autonomous_walk.py": [
       "PIL",
@@ -2588,6 +2658,12 @@
       "json",
       "pathlib",
       "re"
+    ],
+    "tools/sprites/resize_runtime_sprites.py": [
+      "PIL",
+      "__future__",
+      "pathlib",
+      "sys"
     ],
     "tools/sprites/rigged_tech_actions_v3.py": [
       "PIL",

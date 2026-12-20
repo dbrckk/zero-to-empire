@@ -66,6 +66,7 @@
         "tools/sprites/render_chatgpt_originals.py",
         "tools/sprites/render_original_character_previews.py",
         "tools/sprites/repair_shadowed_character_atlas.py",
+        "tools/sprites/resize_runtime_sprites.py",
         "tools/sprites/rigged_tech_actions_v3.py",
         "tools/sprites/rigged_tech_walk_v2.py",
         "tools/sprites/temporal_sprite_audit.py",
@@ -85,7 +86,7 @@
         "tools/sprites/tests/test_character_provisional_idle_seed.py",
         "tools/sprites/tests/test_character_role_contact_sheet.py"
       ],
-      "in_degree": 65,
+      "in_degree": 66,
       "out_degree": 8,
       "path": "app/src/main/java/com/zerotoempire/game/GameRepository.kt"
     },
@@ -108,6 +109,7 @@
         "app/src/main/java/com/zerotoempire/game/CanonicalBusinessTier.kt",
         "app/src/main/java/com/zerotoempire/game/Challenges.kt",
         "app/src/main/java/com/zerotoempire/game/CinematicArt.kt",
+        "app/src/main/java/com/zerotoempire/game/CityCharacterDirector.kt",
         "app/src/main/java/com/zerotoempire/game/ContentUnlocks.kt",
         "app/src/main/java/com/zerotoempire/game/DynastyProgression.kt",
         "app/src/main/java/com/zerotoempire/game/EmpireArtCompat.kt",
@@ -157,7 +159,7 @@
         "app/src/test/java/com/zerotoempire/game/WeeklyChallengeTest.kt",
         "tools/sprites/pollinations_building_factory.py"
       ],
-      "in_degree": 56,
+      "in_degree": 57,
       "out_degree": 7,
       "path": "app/src/main/java/com/zerotoempire/game/GameEngine.kt"
     },
@@ -357,6 +359,7 @@
         "app/src/main/java/com/zerotoempire/game/BusinessGroup03Art.kt",
         "app/src/main/java/com/zerotoempire/game/BusinessGroup04Art.kt",
         "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+        "app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt",
         "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
         "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
         "app/src/main/java/com/zerotoempire/game/EmpireArtCompat.kt",
@@ -379,7 +382,7 @@
         "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
         "app/src/main/java/com/zerotoempire/game/ViralUi.kt"
       ],
-      "in_degree": 28,
+      "in_degree": 29,
       "out_degree": 0,
       "path": "app/src/main/java/com/zerotoempire/game/GameTheme.kt"
     },
@@ -588,6 +591,26 @@
     },
     {
       "dependencies": [
+        "app/src/main/java/com/zerotoempire/game/BulkPurchase.kt",
+        "app/src/main/java/com/zerotoempire/game/CanonicalCharacterRaster.kt",
+        "app/src/main/java/com/zerotoempire/game/CitySceneLayout.kt",
+        "app/src/main/java/com/zerotoempire/game/CityWorldClock.kt",
+        "app/src/main/java/com/zerotoempire/game/ContentUnlocks.kt",
+        "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
+        "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
+        "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
+        "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
+        "app/src/main/java/com/zerotoempire/game/LateGame.kt",
+        "app/src/main/java/com/zerotoempire/game/MotionQuality.kt"
+      ],
+      "dependents": [],
+      "in_degree": 0,
+      "out_degree": 12,
+      "path": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt"
+    },
+    {
+      "dependencies": [
         "app/src/main/java/com/zerotoempire/game/InterstitialPolicy.kt"
       ],
       "dependents": [
@@ -624,24 +647,6 @@
       "in_degree": 0,
       "out_degree": 11,
       "path": "tools/sprites/kaggle_character_sheet_factory_v1.py"
-    },
-    {
-      "dependencies": [
-        "app/src/main/java/com/zerotoempire/game/BulkPurchase.kt",
-        "app/src/main/java/com/zerotoempire/game/CanonicalCharacterRaster.kt",
-        "app/src/main/java/com/zerotoempire/game/ContentUnlocks.kt",
-        "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
-        "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
-        "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
-        "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-        "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
-        "app/src/main/java/com/zerotoempire/game/LateGame.kt",
-        "app/src/main/java/com/zerotoempire/game/MotionQuality.kt"
-      ],
-      "dependents": [],
-      "in_degree": 0,
-      "out_degree": 10,
-      "path": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt"
     },
     {
       "dependencies": [
@@ -891,6 +896,20 @@
       "path": "app/src/main/java/com/zerotoempire/game/GrowthRuntime.kt"
     },
     {
+      "dependencies": [],
+      "dependents": [
+        "app/src/debug/java/com/zerotoempire/game/CharacterReviewActivity.kt",
+        "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+        "app/src/main/java/com/zerotoempire/game/CityCharacterDirector.kt",
+        "app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt",
+        "app/src/test/java/com/zerotoempire/game/AmbientCharacterMotionTest.kt",
+        "app/src/test/java/com/zerotoempire/game/CanonicalCharacterRasterTest.kt"
+      ],
+      "in_degree": 6,
+      "out_degree": 0,
+      "path": "app/src/main/java/com/zerotoempire/game/CanonicalCharacterRaster.kt"
+    },
+    {
       "dependencies": [
         "app/src/main/java/com/zerotoempire/game/EconomyMath.kt",
         "app/src/main/java/com/zerotoempire/game/GameEngine.kt"
@@ -1012,15 +1031,15 @@
     {
       "dependencies": [],
       "dependents": [
-        "app/src/debug/java/com/zerotoempire/game/CharacterReviewActivity.kt",
         "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt",
-        "app/src/test/java/com/zerotoempire/game/AmbientCharacterMotionTest.kt",
-        "app/src/test/java/com/zerotoempire/game/CanonicalCharacterRasterTest.kt"
+        "app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt",
+        "app/src/main/java/com/zerotoempire/game/ReviewedMachineLayer.kt",
+        "app/src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt",
+        "app/src/main/java/com/zerotoempire/game/WorldTrafficArt.kt"
       ],
       "in_degree": 5,
       "out_degree": 0,
-      "path": "app/src/main/java/com/zerotoempire/game/CanonicalCharacterRaster.kt"
+      "path": "app/src/main/java/com/zerotoempire/game/CitySceneLayout.kt"
     },
     {
       "dependencies": [],
@@ -1060,6 +1079,20 @@
       "in_degree": 5,
       "out_degree": 0,
       "path": "tools/sprites/character_acceptance_policy.py"
+    },
+    {
+      "dependencies": [
+        "tools/sprites/plan_sprite_batches.py"
+      ],
+      "dependents": [
+        "app/src/main/java/com/zerotoempire/game/BusinessProductionMotion.kt",
+        "app/src/main/java/com/zerotoempire/game/CanonicalFxSprite.kt",
+        "app/src/main/java/com/zerotoempire/game/PowerCoreTapImpact.kt",
+        "app/src/test/java/com/zerotoempire/game/CanonicalFxRasterTest.kt"
+      ],
+      "in_degree": 4,
+      "out_degree": 1,
+      "path": "app/src/main/java/com/zerotoempire/game/CanonicalFxRaster.kt"
     },
     {
       "dependencies": [
@@ -1249,19 +1282,6 @@
     },
     {
       "dependencies": [
-        "tools/sprites/plan_sprite_batches.py"
-      ],
-      "dependents": [
-        "app/src/main/java/com/zerotoempire/game/CanonicalFxSprite.kt",
-        "app/src/main/java/com/zerotoempire/game/PowerCoreTapImpact.kt",
-        "app/src/test/java/com/zerotoempire/game/CanonicalFxRasterTest.kt"
-      ],
-      "in_degree": 3,
-      "out_degree": 1,
-      "path": "app/src/main/java/com/zerotoempire/game/CanonicalFxRaster.kt"
-    },
-    {
-      "dependencies": [
         "app/src/main/java/com/zerotoempire/game/GrowthTelemetry.kt"
       ],
       "dependents": [
@@ -1298,23 +1318,10 @@
       "in_degree": 2,
       "out_degree": 2,
       "path": "tools/sprites/character_review_matrix.py"
-    },
-    {
-      "dependencies": [
-        "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
-        "tools/sprites/plan_sprite_batches.py"
-      ],
-      "dependents": [
-        "tools/sprites/test_package_tech_actions_runtime.py",
-        "tools/sprites/test_temporal_sprite_audit.py"
-      ],
-      "in_degree": 2,
-      "out_degree": 2,
-      "path": "tools/sprites/temporal_sprite_audit.py"
     }
   ],
-  "edge_count": 593,
+  "edge_count": 608,
   "generated_by": "dbrckk/repo-brain-v7-graph",
-  "node_count": 264,
+  "node_count": 273,
   "schema_version": 1
 }

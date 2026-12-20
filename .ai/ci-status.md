@@ -1,18 +1,14 @@
 # CI status
 
-Summary: 2 success / 2 failure / 3 active
+Summary: 3 success / 0 failure / 5 active
 
-- Android CI: pending / pending (3477bbbc)
-- Android Emulator Smoke: in_progress / pending (3477bbbc)
-- Android Emulator Smoke: completed / failure (d62c4ee2)
-- Android CI: in_progress / pending (d62c4ee2)
-- Reconcile reviewed run 25: completed / skipped (16fd885a)
-- Android Emulator Smoke: completed / failure (023ba9c9)
-- Android CI: completed / success (023ba9c9)
-- Assemble Character Candidate Bank: completed / success (48c90a64)
-
-## Latest failed run structure
-- Job: smoke
-  - Failed step: Emulator install and launch smoke
+- Reconcile existing runtime TODOs: in_progress / pending (141fc80a)
+- Android CI: in_progress / pending (141fc80a)
+- Sprite Completion Gate: in_progress / pending (141fc80a)
+- Android Emulator Smoke: queued / pending (141fc80a)
+- TECH candidate Android preview (no promotion): in_progress / pending (141fc80a)
+- Assemble Character Candidate Bank: completed / success (ed98d550)
+- Archive Character Candidates: completed / success (ed98d550)
+- Kaggle Async Character Collector: completed / success (ed98d550)
 
 > Generated summary only; inspect GitHub Actions for full logs when needed.

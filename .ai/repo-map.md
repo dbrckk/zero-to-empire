@@ -180,6 +180,7 @@ app/
               BusinessGroup03Evolution.kt
               BusinessGroup04Art.kt
               BusinessGroup04Evolution.kt
+              BusinessProductionMotion.kt
               CanonicalBusinessRaster.kt
               CanonicalBusinessTier.kt
               CanonicalCharacterRaster.kt
@@ -189,6 +190,10 @@ app/
               ChallengeUi.kt
               CinematicArt.kt
               CinematicRuntimeTransition.kt
+              CityCharacterDirector.kt
+              CityGroundLayer.kt
+              CitySceneLayout.kt
+              CityWorldClock.kt
               CommerceUi.kt
               ContentUnlocks.kt
               DrawScopeCompat.kt
@@ -264,6 +269,7 @@ app/
               SettingsUi.kt
               SfxRuntime.kt
               SingularityLensPulse.kt
+              SpriteSheets.kt
               StellarFlare.kt
               UpgradeConstructionFlash.kt
               UpgradeProgression.kt
@@ -395,6 +401,7 @@ tools/
     audit_character_candidates.py
     audit_chatgpt_originals.py
     audit_complete_sprite_manifest.py
+    audit_visual_budget.py
     autonomous_walk.py
     build_character_bank_mobile_review.py
     build_character_candidate_bank.py
@@ -465,6 +472,7 @@ tools/
     render_chatgpt_originals.py
     render_original_character_previews.py
     repair_shadowed_character_atlas.py
+    resize_runtime_sprites.py
     rigged_tech_actions_v3.py
     rigged_tech_walk_v2.py
     soft_skin_deform.py
@@ -13309,8 +13317,11 @@ import kotlinx.coroutines.runBlocking
 class SmokeSeedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION_SEED) return
-        val requestedCash = intent.getLongExtra(EXTRA_CASH, DEFAULT_CASH).toDouble()
-            .coerceIn(0.0, EconomyMath.MAX_VALUE)
+        val requestedCash = (intent.getStringExtra(EXTRA_CASH_TEXT)?.trim()?.toDoubleOrNull()
+            ?: intent.getLongExtra(EXTRA_CASH, DEFAULT_CASH).toDouble())
+            .takeIf { it.isFinite() }
+            ?.coerceIn(0.0, EconomyMath.MAX_VALUE)
+            ?: DEFAULT_CASH.toDouble()
 
         runBlocking(Dispatchers.IO) {
             val repository = GameRepository(context.applicationContext)
@@ -13319,7 +13330,8 @@ class SmokeSeedReceiver : BroadcastReceiver() {
             repository.save(
                 s = save.state.copy(
                     cash = seededCash,
-                    lifetimeCash = maxOf(save.state.lifetimeCash, seededCash)
+                    lifetimeCash = maxOf(save.state.lifetimeCash, seededCash),
+                    allTimeCash = maxOf(save.state.allTimeCash, seededCash),
                 ),
                 m = save.meta.copy(onboardingCompleted = true),
                 creditedPurchaseTokens = save.creditedPurchaseTokens
@@ -13330,6 +13342,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_SEED = "com.zerotoempire.game.DEBUG_SMOKE_SEED"
         const val EXTRA_CASH = "cash"
+        const val EXTRA_CASH_TEXT = "cashText"
         const val DEFAULT_CASH = 3_000L
     }
 }
@@ -13770,6 +13783,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
@@ -13781,7 +13795,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13796,6 +13812,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -13806,14 +13823,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -13838,6 +13855,9 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val ascensionReady = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
+    val context = LocalContext.current
+    val cityClock = rememberCityWorldClock(MotionQuality.reducedMotion(context))
+    CompositionLocalProvider(LocalCityClock provides cityClock) {
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { AscendantCompactHud(state, onOpenSettings = { showSettings = true }) }
         if (ascensionReady) {
@@ -13913,18 +13933,32 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
             }
         }
         item {
-            Box(Modifier.fillMaxWidth().height(620.dp)) {
-                AscendantCityStage(era.index, Modifier.fillMaxSize())
+            val stageHeight = CitySceneLayout.stageHeightDp(LocalConfiguration.current.screenWidthDp)
+            BoxWithConstraints(Modifier.fillMaxWidth().height(stageHeight)) {
+                AscendantCityStage(
+                    eraIndex = era.index,
+                    modifier = Modifier.fillMaxSize(),
+                    state = state,
+                    clock = cityClock,
+                )
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     EraChip(era.index + 1, era.name)
                     Surface(color = EmpireColors.DeepSpace.copy(alpha = .82f), shape = RoundedCornerShape(14.dp)) {
                         Text(stringResource(R.string.districts_count, visible.size), Modifier.padding(horizontal = 10.dp, vertical = 7.dp), color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
                     }
                 }
-                visible.take(4).getOrNull(0)?.let { AscendantHeroLot(vm, it, state, buyMode, Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 142.dp), false) }
-                visible.take(4).getOrNull(1)?.let { AscendantHeroLot(vm, it, state, buyMode, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 238.dp), true) }
-                visible.take(4).getOrNull(2)?.let { AscendantHeroLot(vm, it, state, buyMode, Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 334.dp), false) }
-                visible.take(4).getOrNull(3)?.let { AscendantHeroLot(vm, it, state, buyMode, Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = 430.dp), true) }
+                visible.take(4).forEachIndexed { index, business ->
+                    val slot = CitySceneLayout.heroLots[index]
+                    val position = heroLotOffset(slot, maxWidth, maxHeight)
+                    AscendantHeroLot(
+                        vm = vm,
+                        business = business,
+                        state = state,
+                        mode = buyMode,
+                        modifier = Modifier.offset(x = position.x, y = position.y),
+                        alignRight = slot.x > .5f,
+                    )
+                }
                 AscendantCorePlaza(state = state, tap = vm::tap, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
             }
         }
@@ -13935,6 +13969,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
         item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
         item { Box(Modifier.padding(horizontal = 14.dp)) { PremiumAscensionCard(vm, state) } }
         item { Spacer(Modifier.height(22.dp)) }
+    }
     }
     if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })
 }
@@ -13973,6 +14008,8 @@ private fun AscendantCompactHud(state: GameState, onOpenSettings: () -> Unit) {
 internal fun AscendantCityStage(
     eraIndex: Int,
     modifier: Modifier = Modifier,
+    state: GameState? = null,
+    clock: CityWorldClock? = null,
     // Only the isolated debug QA caller sets these. Null preserves the
     // shipping city's existing clock, actors and motion accessibility policy.
     reviewWorldFrame: Int? = null,
@@ -13982,46 +14019,15 @@ internal fun AscendantCityStage(
     val context = LocalContext.current
     // Read Compose-backed policy on recomposition: Battery Saver can change while the game is open.
     val reducedMotion = MotionQuality.reducedMotion(context)
-    var ambientFrame by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(reducedMotion, reviewWorldFrame != null) {
-        if (reviewWorldFrame != null) {
-            // One common manually controllable clock in the review APK.
-            // Never launch a second ticker that could desync city and atlas.
-            return@LaunchedEffect
-        }
-        if (reducedMotion) {
-            ambientFrame = 0
-        } else {
-            // Derive the animation phase from monotonic elapsed time rather than
-            // counting coroutine wakeups. A busy device may delay a wakeup, but
-            // pedestrians, vehicles and sprite atlases must stay in sync.
-            val startedAt = android.os.SystemClock.uptimeMillis()
-            while (true) {
-                delay(100)
-                // 10_080 is divisible by the 168-frame pedestrian route,
-                // 180-frame vehicle route and 6/8/10-frame atlas loops.
-                val elapsedTicks = (android.os.SystemClock.uptimeMillis() - startedAt) / 100L
-                ambientFrame = (elapsedTicks % 10_080L).toInt()
-            }
-        }
-    }
-
-    val displayedFrame = reviewWorldFrame ?: ambientFrame
     val displayedReducedMotion = if (reviewWorldFrame == null) reducedMotion else false
+    val providedClock = LocalCityClock.current
+    val activeClock = clock ?: providedClock ?: rememberCityWorldClock(displayedReducedMotion, reviewWorldFrame)
+    val displayedFrame = reviewWorldFrame ?: activeClock.worldFrame.value
+    val mood = rememberCityMood(state)
 
     Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFF07101C), Color(0xFF101B24), Color(0xFF080D13))))) {
         EraVistaAAA(eraIndex, Modifier.fillMaxSize())
-        Canvas(Modifier.fillMaxSize()) {
-            val w=size.width; val h=size.height
-            repeat(7){i-> val bw=w*(.065f+(i%3)*.018f); val bh=h*(.07f+(i%4)*.024f); val x=w*(.03f+i*.145f); val y=h*.31f-bh; drawRect(Color(0xB510171D),Offset(x,y),Size(bw,bh)); drawRect(EmpireColors.Gold.copy(alpha=.12f),Offset(x+bw*.18f,y+bh*.28f),Size(bw*.12f,3f)); drawRect(EmpireColors.Cyan.copy(alpha=.10f),Offset(x+bw*.54f,y+bh*.48f),Size(bw*.16f,3f)) }
-            val ground=Path().apply{moveTo(0f,h*.30f);lineTo(w,h*.17f);lineTo(w,h);lineTo(0f,h);close()}; drawPath(ground,Color(0xE5141B20)); drawLine(Color.White.copy(alpha=.06f),Offset(0f,h*.30f),Offset(w,h*.17f),2f)
-            val road=Path().apply{moveTo(w*.36f,h*.30f);lineTo(w*.57f,h*.26f);lineTo(w*.88f,h);lineTo(w*.18f,h);close()}; drawPath(road,Color(0xFF1B2227)); drawLine(Color.White.copy(alpha=.05f),Offset(w*.37f,h*.31f),Offset(w*.20f,h),2f); drawLine(Color.White.copy(alpha=.05f),Offset(w*.56f,h*.28f),Offset(w*.86f,h),2f); drawLine(EmpireColors.Gold.copy(alpha=.34f),Offset(w*.47f,h*.31f),Offset(w*.53f,h*.95f),3f)
-            repeat(4){i->val y=h*(.42f+i*.145f);drawLine(EmpireColors.Cyan.copy(alpha=.20f),Offset(w*.10f,y),Offset(w*.50f,h*.91f),2f);drawLine(EmpireColors.Cyan.copy(alpha=.15f),Offset(w*.90f,y-h*.025f),Offset(w*.50f,h*.91f),2f)}
-            repeat(3){i->val y=h*(.39f+i*.19f);drawLine(Color(0xFF6F5B3C).copy(alpha=.24f),Offset(0f,y),Offset(w*.22f,y-h*.025f),5f);drawCircle(EmpireColors.Gold.copy(alpha=.18f),6f,Offset(w*.22f,y-h*.025f))}
-            repeat(4){i->val y=h*(.34f+i*.155f);val left=i%2==0;val x=if(left)w*.035f else w*.595f;val pad=Path().apply{moveTo(x,y+h*.035f);lineTo(x+w*.25f,y);lineTo(x+w*.39f,y+h*.045f);lineTo(x+w*.13f,y+h*.083f);close()};drawPath(pad,Color(0xE5263034));drawPath(pad,EmpireColors.Cyan.copy(alpha=.12f),style=Stroke(2f));drawLine(EmpireColors.Gold.copy(alpha=.18f),Offset(x+w*.06f,y+h*.056f),Offset(x+w*.31f,y+h*.02f),3f)}
-            drawRect(Color(0xFF0E151A),Offset(0f,h*.90f),Size(w*.16f,h*.10f));drawRect(Color(0xFF0E151A),Offset(w*.86f,h*.88f),Size(w*.14f,h*.12f))
-        }
+        CityGroundLayer(eraIndex, activeClock.worldFrame, Modifier.fillMaxSize())
         ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedMachineLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedCharacterLayer(
@@ -14031,14 +14037,30 @@ internal fun AscendantCityStage(
             modifier = Modifier.fillMaxSize(),
             roleFilter = reviewRoleFilter,
             actionOverride = reviewActionOverride,
+            mood = mood,
+            smoothFrame = activeClock.smoothFrame,
         )
         ReviewedWorldTraffic(
             worldFrame = displayedFrame,
             reducedMotion = displayedReducedMotion,
             modifier = Modifier.fillMaxSize(),
+            smoothFrame = activeClock.smoothFrame,
         )
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent,Color.Transparent,EmpireColors.Void.copy(alpha=.24f)))))
     }
+}
+
+private fun heroLotOffset(
+    slot: SceneSlot,
+    stageWidth: Dp,
+    stageHeight: Dp,
+): DpOffset {
+    val lotWidth = 178.dp
+    val x = (stageWidth * slot.x - lotWidth / 2)
+        .coerceIn(8.dp, (stageWidth - lotWidth - 8.dp).coerceAtLeast(8.dp))
+    val y = (stageHeight * slot.y - 96.dp)
+        .coerceIn(96.dp, (stageHeight - 170.dp).coerceAtLeast(96.dp))
+    return DpOffset(x, y)
 }
 
 @Composable
@@ -14072,19 +14094,26 @@ private fun AscendantHeroLot(
             WorldBusinessVisual(business.id, business.level, 88.dp)
         }
         Surface(
-            color = EmpireColors.DeepSpace.copy(alpha = .84f),
+            color = EmpireColors.DeepSpace.copy(alpha = .88f),
             shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.border(1.dp, accent.copy(alpha = .28f), RoundedCornerShape(12.dp))
+            modifier = Modifier
+                .border(1.dp, accent.copy(alpha = .34f), RoundedCornerShape(12.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color.Black.copy(alpha = .22f), Color.Transparent)
+                    ),
+                    RoundedCornerShape(12.dp),
+                ),
         ) {
-            Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = 9.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(business.name, color = EmpireColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(business.name, color = EmpireColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("LV ${business.level} • ${moneyV2(income)}/s", color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
-                Spacer(Modifier.width(5.dp))
+                Spacer(Modifier.width(6.dp))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(if (quote.count > 0) "+${quote.count}" else "—", color = if (affordable) EmpireColors.GoldBright else EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                    Text(if (quote.count > 0) moneyV2(quote.cost) else stringResource(R.string.goals_locked), color = EmpireColors.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(if (quote.count > 0) "+${quote.count}" else "—", color = if (affordable) EmpireColors.GoldBright else EmpireColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                    Text(if (quote.count > 0) moneyV2(quote.cost) else stringResource(R.string.goals_locked), color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -16026,6 +16055,75 @@ fun BusinessGroup04Evolution(id: Int, level: Int, iconSize: Dp, modifier: Modifi
 }
 ```
 
+## File: app/src/main/java/com/zerotoempire/game/BusinessProductionMotion.kt
+```kotlin
+package com.zerotoempire.game
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+
+private data class ProductionFx(
+    val effect: CanonicalFx,
+    val x: Float,
+    val y: Float,
+    val sizeFraction: Float,
+    val periodFrames: Int,
+    val phase: Int,
+    val alpha: Float,
+)
+
+private fun productionFxFor(businessId: Int, tier: Int): List<ProductionFx> = when (businessId) {
+    0 -> if (tier >= 2) listOf(ProductionFx(CanonicalFx.STEAM_VENT, .60f, .10f, .30f, 30, 0, .50f)) else emptyList()
+    1 -> if (tier >= 2) listOf(ProductionFx(CanonicalFx.INCOME_PICKUP_SPARKLE, .70f, .24f, .24f, 36, 8, .50f)) else emptyList()
+    4 -> if (tier >= 1) listOf(ProductionFx(CanonicalFx.CYAN_ENERGY_PULSE, .50f, .28f, .30f, 32, 4, .38f)) else emptyList()
+    5 -> if (tier >= 2) listOf(ProductionFx(CanonicalFx.CYAN_ENERGY_PULSE, .32f, .20f, .24f, 36, 12, .34f)) else emptyList()
+    6 -> if (tier >= 1) listOf(ProductionFx(CanonicalFx.ORBITAL_ION_TRAIL, .24f, .14f, .26f, 36, 6, .40f)) else emptyList()
+    13 -> if (tier >= 2) listOf(ProductionFx(CanonicalFx.SINGULARITY_LENS_PULSE, .50f, .24f, .32f, 40, 2, .40f)) else emptyList()
+    else -> emptyList()
+}
+
+/**
+ * Boucle lente d'animation sur les businesses qui n'ont ni IndustrialBusinessFx
+ * (2/3) ni BusinessTierVfxAfterPrimary (7..12). Lit worldFrame dans le lambda
+ * de dessin : 10 i/s, aucune recomposition. Reduced motion ou absence d'horloge
+ * (écrans hors scène) → frame représentative statique.
+ */
+@Composable
+internal fun BusinessProductionMotion(businessId: Int, tier: Int, modifier: Modifier = Modifier) {
+    val effects = remember(businessId, tier) { productionFxFor(businessId, tier) }
+    if (effects.isEmpty()) return
+    val context = LocalContext.current
+    val clock = LocalCityClock.current
+    Canvas(modifier) {
+        val frame = clock?.worldFrame?.value ?: 0
+        effects.forEach { fx ->
+            val progress = ((frame + fx.phase) % fx.periodFrames) / fx.periodFrames.toFloat()
+            val sheet = SpriteSheets.bitmap(context, canonicalFxRasterRes(fx.effect))
+            val cellW = sheet.width / 4
+            val cellH = sheet.height / 2
+            val index = canonicalFxFrameIndex(progress)
+            val side = (size.minDimension * fx.sizeFraction).toInt().coerceAtLeast(1)
+            drawImage(
+                image = sheet,
+                srcOffset = IntOffset((index % 4) * cellW, (index / 4) * cellH),
+                srcSize = IntSize(cellW, cellH),
+                dstOffset = IntOffset(
+                    (size.width * fx.x - side / 2f).toInt(),
+                    (size.height * fx.y - side / 2f).toInt(),
+                ),
+                dstSize = IntSize(side, side),
+                alpha = fx.alpha * (1f - progress * .55f),
+            )
+        }
+    }
+}
+```
+
 ## File: app/src/main/java/com/zerotoempire/game/CanonicalBusinessRaster.kt
 ```kotlin
 package com.zerotoempire.game
@@ -16362,13 +16460,11 @@ internal fun powerCorePulseFx(eraIndex: Int): CanonicalFx? = when (eraIndex) {
 ```kotlin
 package com.zerotoempire.game
 
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
@@ -16402,7 +16498,7 @@ internal fun CanonicalFxSprite(
 ) {
     val context = LocalContext.current
     val sheet = remember(effect) {
-        BitmapFactory.decodeResource(context.resources, canonicalFxRasterRes(effect)).asImageBitmap()
+        SpriteSheets.bitmap(context, canonicalFxRasterRes(effect))
     }
     val p = progress.coerceIn(0f, 1f)
     val scale = startScale + (endScale - startScale) * p
@@ -17018,6 +17114,341 @@ fun CinematicRuntimeTransitionOverlay(
                 drawLine(cyan.copy(alpha = cornerAlpha), Offset(size.width - inset, size.height - inset), Offset(size.width - inset, size.height - inset - cornerLength), edgeWidth * .32f)
             }
         }
+    }
+}
+```
+
+## File: app/src/main/java/com/zerotoempire/game/CityCharacterDirector.kt
+```kotlin
+package com.zerotoempire.game
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
+
+internal enum class CityMood { CALM, BUILDING, MILESTONE, PRESTIGE }
+
+/** Feuille de beats couvrant les 24 paires rôle × action approuvées. */
+internal data class CharacterBeat(
+    val role: ReviewedCharacterRole,
+    val action: ReviewedCharacterAction,
+)
+
+internal val characterBeats: List<CharacterBeat> = listOf(
+    CharacterBeat(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.IDLE),
+    CharacterBeat(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WALK),
+    CharacterBeat(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WORK),
+    CharacterBeat(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.CARRY),
+    CharacterBeat(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.REPAIR),
+    CharacterBeat(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.CELEBRATE),
+    CharacterBeat(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.IDLE),
+    CharacterBeat(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.WALK),
+    CharacterBeat(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.WORK),
+    CharacterBeat(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.CARRY),
+    CharacterBeat(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.REPAIR),
+    CharacterBeat(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.CELEBRATE),
+    CharacterBeat(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.IDLE),
+    CharacterBeat(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.WALK),
+    CharacterBeat(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.WORK),
+    CharacterBeat(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.CARRY),
+    CharacterBeat(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.REPAIR),
+    CharacterBeat(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.CELEBRATE),
+    CharacterBeat(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.IDLE),
+    CharacterBeat(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.WALK),
+    CharacterBeat(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.WORK),
+    CharacterBeat(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.CARRY),
+    CharacterBeat(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.REPAIR),
+    CharacterBeat(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.CELEBRATE),
+)
+
+/**
+ * Les placements ambiants gardent leurs actions continues (IDLE/WALK/WORK).
+ * Les actions à usage unique (CARRY/REPAIR/CELEBRATE) sont jouées en beat
+ * temporaire lors d'un achat, d'un palier ou d'une ascension, puis retour au calme.
+ */
+internal fun resolveCityAction(
+    base: ReviewedCharacterAction,
+    role: ReviewedCharacterRole,
+    mood: CityMood,
+    actorIndex: Int,
+): ReviewedCharacterAction = when (mood) {
+    CityMood.CALM -> base
+    CityMood.BUILDING -> when (role) {
+        ReviewedCharacterRole.LOGISTICS -> ReviewedCharacterAction.CARRY
+        ReviewedCharacterRole.TECHNICIAN,
+        ReviewedCharacterRole.ENGINEER -> ReviewedCharacterAction.REPAIR
+        ReviewedCharacterRole.OPERATOR -> ReviewedCharacterAction.CARRY
+    }
+    CityMood.MILESTONE -> if (actorIndex % 2 == 0) ReviewedCharacterAction.CELEBRATE else ReviewedCharacterAction.WORK
+    CityMood.PRESTIGE -> ReviewedCharacterAction.CELEBRATE
+}
+
+@Composable
+internal fun rememberCityMood(state: GameState?): CityMood {
+    var mood by remember { mutableStateOf(CityMood.CALM) }
+    var lastPrestige by remember { mutableStateOf(state?.prestigePoints ?: 0) }
+    var lastLevels by remember { mutableLongStateOf(state?.businesses?.sumOf { it.level.toLong() } ?: 0L) }
+    var lastEra by remember { mutableStateOf(state?.empireLevel ?: 0) }
+    val prestige = state?.prestigePoints ?: 0
+    val levels = state?.businesses?.sumOf { it.level.toLong() } ?: 0L
+    val eraLevel = state?.empireLevel ?: 0
+    LaunchedEffect(prestige, levels, eraLevel) {
+        if (state == null) return@LaunchedEffect
+        val next = when {
+            prestige > lastPrestige -> CityMood.PRESTIGE
+            eraLevel > lastEra -> CityMood.MILESTONE
+            levels > lastLevels -> CityMood.BUILDING
+            else -> {
+                lastPrestige = prestige
+                lastLevels = levels
+                lastEra = eraLevel
+                return@LaunchedEffect
+            }
+        }
+        lastPrestige = prestige
+        lastLevels = levels
+        lastEra = eraLevel
+        mood = next
+        delay(if (next == CityMood.PRESTIGE) 4200L else 2200L)
+        mood = CityMood.CALM
+    }
+    return mood
+}
+```
+
+## File: app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt
+```kotlin
+package com.zerotoempire.game
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlin.math.sin
+
+internal fun eraSceneAccent(eraIndex: Int): Color = when (eraIndex) {
+    in 0..1 -> EmpireColors.Gold
+    in 2..5 -> EmpireColors.Cyan
+    in 6..8 -> EmpireColors.Violet
+    else -> EmpireColors.GoldBright
+}
+
+/**
+ * Sol, skyline lointaine, route, pads de lots et conduits d'énergie.
+ * Toutes les coordonnées viennent de CitySceneLayout ; la pulsation des
+ * conduits lit smoothFrame dans le lambda de dessin (redraw sans recomposition).
+ */
+@Composable
+internal fun CityGroundLayer(
+    eraIndex: Int,
+    worldFrame: State<Int>,
+    modifier: Modifier = Modifier,
+) {
+    val accent = eraSceneAccent(eraIndex)
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        repeat(9) { i ->
+            val bw = w * (.055f + (i % 3) * .014f)
+            val bh = h * (.06f + (i % 4) * .022f + if (eraIndex >= 4) .05f else 0f)
+            val x = w * (.02f + i * .112f)
+            val top = h * CitySceneLayout.HORIZON_Y - bh
+            drawRect(Color(0xB50B1218), Offset(x, top), Size(bw, bh))
+            drawRect(accent.copy(alpha = .14f), Offset(x + bw * .2f, top + bh * .28f), Size(bw * .18f, 3f))
+        }
+        val ground = Path().apply {
+            moveTo(0f, h * CitySceneLayout.HORIZON_Y)
+            lineTo(w, h * CitySceneLayout.HORIZON_Y - h * .03f)
+            lineTo(w, h); lineTo(0f, h); close()
+        }
+        drawPath(ground, Color(0xE5121A20))
+        val road = Path().apply {
+            moveTo(w * CitySceneLayout.ROAD_TOP_LEFT, h * CitySceneLayout.HORIZON_Y)
+            lineTo(w * CitySceneLayout.ROAD_TOP_RIGHT, h * CitySceneLayout.HORIZON_Y - h * .01f)
+            lineTo(w * CitySceneLayout.ROAD_BOTTOM_RIGHT, h)
+            lineTo(w * CitySceneLayout.ROAD_BOTTOM_LEFT, h); close()
+        }
+        drawPath(road, Color(0xFF1A2227))
+        drawPath(road, accent.copy(alpha = .12f), style = Stroke(width = 2f))
+        val pulse = (worldFrame.value % 180) / 180f
+        repeat(7) { i ->
+            val t = ((i / 6f) + pulse) % 1f
+            val y = CitySceneLayout.HORIZON_Y + (1f - CitySceneLayout.HORIZON_Y) * t
+            val edges = CitySceneLayout.roadEdges(y)
+            val cx = (edges.start + edges.endInclusive) / 2f
+            drawLine(
+                color = accent.copy(alpha = .30f),
+                start = Offset(w * cx, h * y),
+                end = Offset(w * (cx - .028f), h * y + h * .032f),
+                strokeWidth = 3f,
+                cap = StrokeCap.Round,
+            )
+        }
+        CitySceneLayout.heroLots.forEach { slot ->
+            val padW = w * .27f
+            val padH = h * .052f
+            val cx = w * slot.x
+            val cy = h * (slot.y - .015f)
+            val pad = Path().apply {
+                moveTo(cx, cy - padH * .55f)
+                lineTo(cx + padW * .5f, cy)
+                lineTo(cx, cy + padH * .55f)
+                lineTo(cx - padW * .5f, cy); close()
+            }
+            drawPath(pad, Color(0xE6232D31))
+            drawPath(pad, accent.copy(alpha = .18f), style = Stroke(width = 2f))
+        }
+        val core = CitySceneLayout.corePlaza
+        CitySceneLayout.heroLots.forEachIndexed { i, slot ->
+            val glow = (.10f + .10f * sin(pulse * 6.2831853f + i)).coerceAtLeast(.05f)
+            drawLine(
+                color = accent.copy(alpha = glow),
+                start = Offset(w * slot.x, h * (slot.y - .015f)),
+                end = Offset(w * core.x, h * (core.y - .03f)),
+                strokeWidth = 2.5f,
+            )
+        }
+    }
+}
+```
+
+## File: app/src/main/java/com/zerotoempire/game/CitySceneLayout.kt
+```kotlin
+package com.zerotoempire.game
+
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/** Point d'ancrage normalisé (fractions 0..1 de la scène) : x = centre, y = base/pivot. */
+internal data class SceneSlot(
+    val x: Float,
+    val y: Float,
+    val scale: Float = 1f,
+)
+
+/**
+ * Source de vérité unique pour la scène Empire : fond, route, pads des lots,
+ * terrain, machines, personnages et trafic lisent tous ces fractions.
+ */
+internal object CitySceneLayout {
+    const val HORIZON_Y = .30f
+    const val ROAD_TOP_LEFT = .38f
+    const val ROAD_TOP_RIGHT = .57f
+    const val ROAD_BOTTOM_LEFT = .17f
+    const val ROAD_BOTTOM_RIGHT = .88f
+
+    /** Ancre des 4 cartes de lots héros (gauche/droite alterné, du haut vers le bas). */
+    val heroLots = listOf(
+        SceneSlot(.23f, .43f),
+        SceneSlot(.77f, .53f),
+        SceneSlot(.24f, .67f),
+        SceneSlot(.76f, .78f),
+    )
+
+    val corePlaza = SceneSlot(.50f, .93f)
+
+    /** Edges x (gauche..droite) de la route trapézoïdale à une hauteur donnée. */
+    fun roadEdges(yFraction: Float): ClosedFloatingPointRange<Float> {
+        val t = ((yFraction - HORIZON_Y) / (1f - HORIZON_Y)).coerceIn(0f, 1f)
+        val left = ROAD_TOP_LEFT + (ROAD_BOTTOM_LEFT - ROAD_TOP_LEFT) * t
+        val right = ROAD_TOP_RIGHT + (ROAD_BOTTOM_RIGHT - ROAD_TOP_RIGHT) * t
+        return left..right
+    }
+
+    /** Parcelles sur les deux flancs de la route, du haut vers le bas. */
+    fun terrainSlots(count: Int): List<SceneSlot> = List(count) { i ->
+        val row = i / 2
+        val left = i % 2 == 0
+        SceneSlot(
+            x = if (left) .15f + (row % 2) * .04f else .85f - (row % 2) * .04f,
+            y = .44f + row * .115f,
+            scale = .86f + row * .05f,
+        )
+    }
+
+    /** Slots de circulation le long de la route, utilisés par le trafic. */
+    fun roadSlot(index: Int, count: Int, lateral: Float): SceneSlot {
+        val t = if (count <= 1) .5f else index / (count - 1f)
+        val y = .36f + .58f * t
+        val edges = roadEdges(y)
+        return SceneSlot(
+            x = edges.start + (edges.endInclusive - edges.start) * lateral.coerceIn(.08f, .92f),
+            y = y,
+            scale = .82f + .26f * t,
+        )
+    }
+
+    /** Hauteur de scène : 620 dp max sur téléphone (préserve le Power Core visible), 540 dp min. */
+    fun stageHeightDp(screenWidthDp: Int): Dp =
+        (screenWidthDp * 1.72f).coerceIn(540f, 620f).dp
+}
+```
+
+## File: app/src/main/java/com/zerotoempire/game/CityWorldClock.kt
+```kotlin
+package com.zerotoempire.game
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
+
+/** Horloge unique de la ville. `smoothFrame` ne doit être lu que dans un lambda de dessin/graphicsLayer. */
+@Stable
+internal class CityWorldClock(
+    val worldFrame: State<Int>,
+    val smoothFrame: State<Float>,
+    val reducedMotion: Boolean,
+)
+
+internal val LocalCityClock = compositionLocalOf<CityWorldClock?> { null }
+
+@Composable
+internal fun rememberCityWorldClock(
+    reducedMotion: Boolean,
+    fixedFrame: Int? = null,
+): CityWorldClock {
+    val world = remember { mutableIntStateOf(fixedFrame ?: 0) }
+    val smooth = remember { mutableFloatStateOf(fixedFrame?.toFloat() ?: 0f) }
+    LaunchedEffect(reducedMotion, fixedFrame) {
+        if (fixedFrame != null) {
+            world.intValue = fixedFrame
+            smooth.floatValue = fixedFrame.toFloat()
+            return@LaunchedEffect
+        }
+        if (reducedMotion) {
+            world.intValue = 0
+            smooth.floatValue = 0f
+            return@LaunchedEffect
+        }
+        val startedAt = android.os.SystemClock.uptimeMillis()
+        while (true) {
+            val elapsed = android.os.SystemClock.uptimeMillis() - startedAt
+            // 10_080 = PPCM des boucles 168/180 frames et des atlas 6/8/10 frames.
+            smooth.floatValue = ((elapsed / 100f) % 10_080f)
+            val stepped = ((elapsed / 100L) % 10_080L).toInt()
+            if (stepped != world.intValue) world.intValue = stepped
+            delay(16L)
+        }
+    }
+    return remember(world, smooth) {
+        CityWorldClock(world, smooth, reducedMotion)
     }
 }
 ```
@@ -18969,7 +19400,6 @@ fun EraVistaAAA(eraIndex: Int, modifier: Modifier = Modifier) {
             9 -> drawRealityEra(w, h, drift, lowPower)
             else -> drawTranscendentEra(w, h, drift, lowPower)
         }
-        if (!reduced) drawAmbientTraffic(w, h, era, drift, lowPower)
     }
 }
 
@@ -19035,43 +19465,6 @@ private fun DrawScope.drawAtmosphericDepth(w: Float, h: Float, era: Int, drift: 
             Size(w * .76f, h * .52f),
             style = Stroke(1.4f)
         )
-    }
-}
-
-private fun DrawScope.drawAmbientTraffic(w: Float, h: Float, era: Int, drift: Float, lowPower: Boolean) {
-    val count = if (lowPower) 2 else when {
-        era <= 1 -> 3
-        era <= 5 -> 5
-        else -> 7
-    }
-    val accent = when (era) {
-        0 -> EmpireArtPalette.Gold
-        1 -> Color(0xFFFF9B55)
-        2, 4 -> EmpireArtPalette.Cyan
-        3 -> EmpireArtPalette.Violet
-        5 -> EmpireArtPalette.Red
-        6 -> EmpireArtPalette.GoldHot
-        7 -> EmpireArtPalette.Violet
-        8 -> EmpireArtPalette.Cyan
-        9 -> Color(0xFFFF68D8)
-        else -> Color(0xFFFFE36E)
-    }
-    repeat(count) { i ->
-        val lane = .18f + (i % 4) * .115f
-        val speed = .55f + (i % 3) * .22f
-        val phase = (drift * speed + i * .173f) % 1f
-        val reverse = i % 2 == 1
-        val x = if (reverse) w * (1.08f - phase * 1.16f) else w * (-.08f + phase * 1.16f)
-        val y = h * lane + sin((phase + i) * PI.toFloat() * 2f) * h * if (era >= 6) .035f else .012f
-        val trail = w * if (era >= 6) .075f else .04f
-        val alpha = if (lowPower) .26f else .42f
-        val start = Offset(x + if (reverse) trail else -trail, y)
-        val end = Offset(x, y)
-        drawLine(accent.copy(alpha = alpha * .48f), start, end, if (era >= 6) 2.1f else 1.4f)
-        drawCircle(accent.copy(alpha = alpha), if (era >= 6) 2.6f else 1.9f, end)
-        if (!lowPower && era >= 3) {
-            drawCircle(Color.White.copy(alpha = alpha * .7f), 1f, end)
-        }
     }
 }
 
@@ -20782,7 +21175,6 @@ internal fun IncomePickupSparkle(modifier: Modifier = Modifier) {
 ```kotlin
 package com.zerotoempire.game
 
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20793,7 +21185,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -20825,7 +21216,7 @@ private fun IndustrialFxLoop(
         IndustrialFxKind.SMOKE -> R.drawable.zte_fx_03_final
     }
     val sheet: ImageBitmap = remember(resource) {
-        BitmapFactory.decodeResource(context.resources, resource).asImageBitmap()
+        SpriteSheets.bitmap(context, resource)
     }
     var frame by remember { mutableIntStateOf(0) }
 
@@ -24218,6 +24609,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -24227,6 +24619,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -24321,6 +24714,8 @@ internal fun ReviewedCharacterLayer(
     // at the exact dimensions used in the city. Defaults preserve gameplay.
     roleFilter: ReviewedCharacterRole? = null,
     actionOverride: ReviewedCharacterAction? = null,
+    mood: CityMood = CityMood.CALM,
+    smoothFrame: State<Float>? = null,
 ) {
     val context = LocalContext.current
     val lateEraScale = if (eraIndex >= 4) 1.08f else 1f
@@ -24328,8 +24723,8 @@ internal fun ReviewedCharacterLayer(
     val placements = remember {
         listOf(
             CharacterPlacement(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WORK, .094f, .494f, 45.dp, 0),
-            CharacterPlacement(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.WALK, .311f, .603f, 42.dp, 3, .18f),
-            CharacterPlacement(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.WALK, .564f, .734f, 43.dp, 5, .16f),
+            CharacterPlacement(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.WALK, .360f, .603f, 42.dp, 3, .14f),
+            CharacterPlacement(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.WALK, .500f, .734f, 43.dp, 5, .14f),
             CharacterPlacement(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.WORK, .794f, .535f, 46.dp, 7),
             CharacterPlacement(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.IDLE, .200f, .803f, 36.dp, 2),
             // Match the 37dp OP boot's authored planted speed (38 atlas pixels
@@ -24337,19 +24732,23 @@ internal fun ReviewedCharacterLayer(
             // The old 0.18f journey moved only 0.81dp/tick and visibly skated
             // the planted heel. 0.26f travels ~1.17dp/tick; other roles stay
             // unchanged. No sprite IDs or approval/ledger state are changed.
-            CharacterPlacement(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WALK, .681f, .839f, 37.dp, 6, .26f),
+            CharacterPlacement(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WALK, .620f, .839f, 37.dp, 6, .24f),
             CharacterPlacement(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.WORK, .883f, .697f, 39.dp, 4),
             CharacterPlacement(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.IDLE, .433f, .863f, 35.dp, 1),
         )
     }
 
-    val visiblePlacements = remember(placements, roleFilter, actionOverride) {
+    val visiblePlacements = remember(placements, roleFilter, actionOverride, mood) {
         placements
-            .filter { roleFilter == null || it.role == roleFilter }
-            .map { placement ->
-                if (actionOverride == null) placement
-                else placement.copy(action = actionOverride)
+            .mapIndexed { index, placement ->
+                val base = if (actionOverride == null) placement else placement.copy(action = actionOverride)
+                if (actionOverride == null && mood != CityMood.CALM) {
+                    base.copy(action = resolveCityAction(base.action, base.role, mood, index))
+                } else {
+                    base
+                }
             }
+            .filter { roleFilter == null || it.role == roleFilter }
     }
     // An override must load the *new* action atlas, not reuse cached WALK
     // while only changing its frame index. With no overrides, this is the
@@ -24367,6 +24766,7 @@ internal fun ReviewedCharacterLayer(
     }
 
     BoxWithConstraints(modifier.fillMaxSize()) {
+        val stageWidthPx = with(LocalDensity.current) { maxWidth.toPx() }
         val scale = minOf(maxWidth.value / 360f, maxHeight.value / 620f)
             .coerceIn(.75f, 1.20f) * lateEraScale
         visiblePlacements.forEachIndexed { index, placement ->
@@ -24386,7 +24786,21 @@ internal fun ReviewedCharacterLayer(
             val actorModifier = Modifier
                 .offset(x = x, y = y)
                 .size(dimension)
-                .graphicsLayer { scaleX = if (sample.facingLeft) -1f else 1f }
+                .graphicsLayer {
+                    scaleX = if (sample.facingLeft) -1f else 1f
+                    val smooth = smoothFrame?.value
+                    if (smooth != null && placement.action == ReviewedCharacterAction.WALK && !reducedMotion) {
+                        val next = ambientCharacterMotion(
+                            action = placement.action,
+                            worldFrame = worldFrame + 1,
+                            phaseFrames = placement.phaseFrames,
+                            travelFraction = placement.travelFraction,
+                            reducedMotion = false,
+                        )
+                        val fraction = (smooth - worldFrame).coerceIn(0f, 1f)
+                        translationX = (next.xOffsetFraction - sample.xOffsetFraction) * fraction * stageWidthPx
+                    }
+                }
             // Only the explicit isolated review path exposes individual
             // characters to uiautomator. Production uses the original
             // modifier and still has no debug-only accessibility labels.
@@ -24464,13 +24878,19 @@ internal fun CharacterAtlasFrame(
 ```kotlin
 package com.zerotoempire.game
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -24488,16 +24908,36 @@ internal fun ReviewedMachineLayer(eraIndex: Int, modifier: Modifier = Modifier) 
         intArrayOf(R.drawable.zte_machine_12_0_final, R.drawable.zte_machine_13_0_final, R.drawable.zte_machine_13_1_final),
     )
     val ids = groups[eraIndex.coerceIn(0, groups.lastIndex)]
-    val x = listOf(18.dp, 94.dp, 188.dp, 270.dp)
-    val y = listOf(280.dp, 360.dp, 430.dp, 500.dp)
-    Box(modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val side = (maxWidth * .13f).coerceIn(36.dp, 56.dp)
         ids.forEachIndexed { index, resId ->
-            Image(
-                painter = painterResource(resId),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.offset(x[index], y[index]).size(if (eraIndex >= 4) 54.dp else 48.dp),
-            )
+            val depth = if (ids.size <= 1) .5f else index / (ids.size - 1f)
+            val yFraction = .38f + .50f * depth
+            val edges = CitySceneLayout.roadEdges(yFraction)
+            val onLeft = index % 2 == 0
+            val scale = .84f + .20f * depth
+            val sprite = side * scale
+            val x = if (onLeft) {
+                (maxWidth * edges.start - sprite - 6.dp).coerceAtLeast(6.dp)
+            } else {
+                (maxWidth * edges.endInclusive + 6.dp).coerceAtMost((maxWidth - sprite - 6.dp).coerceAtLeast(6.dp))
+            }
+            val y = (maxHeight * yFraction - sprite * .78f).coerceIn(0.dp, (maxHeight - sprite).coerceAtLeast(0.dp))
+            Box(Modifier.offset(x = x, y = y).size(sprite)) {
+                Canvas(Modifier.align(Alignment.BottomCenter).size(width = sprite * .82f, height = sprite * .26f)) {
+                    drawOval(
+                        color = Color.Black.copy(alpha = .30f),
+                        topLeft = Offset.Zero,
+                        size = Size(size.width, size.height),
+                    )
+                }
+                Image(
+                    painter = painterResource(resId),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
     }
 }
@@ -24528,22 +24968,19 @@ internal fun ReviewedTerrainLayer(eraIndex: Int, modifier: Modifier = Modifier) 
         intArrayOf(R.drawable.zte_terrain_12_final, R.drawable.zte_terrain_13_final),
     )
     val group = when { eraIndex <= 1 -> groups[0]; eraIndex <= 3 -> groups[1]; eraIndex <= 5 -> groups[2]; else -> groups[3] }
-    // These are physical ground tiles, not an offscreen decoration row.
-    // The old absolute 610/654dp offsets clipped almost every tile inside the
-    // shipping 620dp stage, even though every resource was technically loaded.
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val side = minOf(88.dp, ((maxWidth - 16.dp) / 4f).coerceAtLeast(32.dp))
-        val usableWidth = (maxWidth - side - 16.dp).coerceAtLeast(0.dp)
-        val groundTop = (maxHeight - side - 16.dp).coerceAtLeast(0.dp)
+        val slots = CitySceneLayout.terrainSlots(group.size)
         group.forEachIndexed { index, resId ->
-            val laneFraction = if (group.size <= 1) .5f else index.toFloat() / (group.size - 1)
-            val x = 8.dp + usableWidth * laneFraction
-            val y = (groundTop - if (index % 2 == 1) 10.dp else 0.dp).coerceAtLeast(0.dp)
+            val slot = slots[index]
+            val side = (maxWidth * .24f * slot.scale).coerceIn(56.dp, 110.dp)
+            val x = (maxWidth * slot.x - side / 2).coerceIn(0.dp, (maxWidth - side).coerceAtLeast(0.dp))
+            val y = (maxHeight * slot.y - side / 2).coerceIn(maxHeight * .34f, (maxHeight - side).coerceAtLeast(maxHeight * .34f))
             Image(
                 painter = painterResource(resId),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.offset(x, y).size(side),
+                alpha = .55f + .35f * slot.scale.coerceIn(0f, 1f),
+                modifier = Modifier.offset(x = x, y = y).size(side),
             )
         }
     }
@@ -25144,6 +25581,27 @@ internal fun SingularityLensPulse(modifier: Modifier = Modifier) {
             alpha = .78f
         )
     }
+}
+```
+
+## File: app/src/main/java/com/zerotoempire/game/SpriteSheets.kt
+```kotlin
+package com.zerotoempire.game
+
+import android.content.Context
+import android.graphics.BitmapFactory
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+
+/** Cache partagé des feuilles FX 4x2 (512 px) pour éviter un décodage par instance. */
+internal object SpriteSheets {
+    private val cache = mutableMapOf<Int, ImageBitmap>()
+
+    fun bitmap(context: Context, @DrawableRes resId: Int): ImageBitmap =
+        cache.getOrPut(resId) {
+            BitmapFactory.decodeResource(context.resources, resId).asImageBitmap()
+        }
 }
 ```
 
@@ -25834,6 +26292,11 @@ internal fun WorldBusinessVisual(
                 tier = tier,
                 modifier = Modifier.fillMaxSize()
             )
+            BusinessProductionMotion(
+                businessId = businessId,
+                tier = tier,
+                modifier = Modifier.fillMaxSize(),
+            )
 
             if (businessId in 0..3 && tier >= 1) {
                 FoundryWorkerTraffic(
@@ -25863,6 +26326,11 @@ internal fun WorldBusinessVisual(
                 businessId = businessId,
                 tier = tier,
                 modifier = Modifier.fillMaxSize()
+            )
+            BusinessProductionMotion(
+                businessId = businessId,
+                tier = tier,
+                modifier = Modifier.fillMaxSize(),
             )
             UpgradeConstructionFlash(trigger = level, modifier = Modifier.fillMaxSize())
         }
@@ -25997,6 +26465,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -26004,6 +26473,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
@@ -26050,26 +26520,18 @@ private data class TrafficPlacement(
     val phaseFrames: Int,
 )
 
-private val vehiclePlacements = listOf(
-    TrafficPlacement(.45f,.37f,.090f, .06f,.035f, 0),
-    TrafficPlacement(.54f,.43f,.105f,-.05f,.040f,17),
-    TrafficPlacement(.43f,.50f,.112f, .07f,.050f,31),
-    TrafficPlacement(.58f,.58f,.125f,-.08f,.055f,49),
-    TrafficPlacement(.39f,.66f,.132f, .09f,.060f,68),
-    TrafficPlacement(.63f,.73f,.145f,-.10f,.065f,83),
-    TrafficPlacement(.34f,.79f,.090f, .08f,.055f,101),
-    TrafficPlacement(.69f,.84f,.150f,-.07f,.050f,119),
-    TrafficPlacement(.46f,.89f,.158f, .05f,.035f,137),
-    TrafficPlacement(.57f,.94f,.090f,-.04f,.030f,151),
-    TrafficPlacement(.51f,.33f,.088f, .03f,.020f,11),
-    TrafficPlacement(.61f,.48f,.100f,-.04f,.025f,39),
-    TrafficPlacement(.36f,.56f,.108f, .04f,.030f,57),
-    TrafficPlacement(.66f,.68f,.118f,-.05f,.035f,76),
-    TrafficPlacement(.49f,.81f,.126f, .05f,.035f,94),
-    TrafficPlacement(.73f,.55f,.112f,-.03f,.020f,123),
-    TrafficPlacement(.28f,.62f,.104f, .03f,.020f,142),
-    TrafficPlacement(.78f,.63f,.110f,-.03f,.020f,158),
-)
+private val vehiclePlacements = List(18) { i ->
+    val lateral = if (i % 2 == 0) .26f else .74f
+    val slot = CitySceneLayout.roadSlot(i, 18, lateral)
+    TrafficPlacement(
+        x = slot.x,
+        y = slot.y,
+        width = .085f + slot.scale * .07f,
+        travelX = if (i % 2 == 0) .05f else -.05f,
+        travelY = .025f,
+        phaseFrames = (i * 37) % 180,
+    )
+}
 
 private val propPlacements = listOf(
     Triple(.12f,.38f,.085f), Triple(.83f,.40f,.080f), Triple(.17f,.43f,.088f),
@@ -26089,6 +26551,7 @@ internal fun ReviewedWorldTraffic(
     worldFrame: Int,
     reducedMotion: Boolean,
     modifier: Modifier = Modifier,
+    smoothFrame: State<Float>? = null,
 ) {
     val context = LocalContext.current
     val vehicles = remember { worldTrafficSprites.map { ImageBitmap.imageResource(context.resources, it) } }
@@ -26096,10 +26559,12 @@ internal fun ReviewedWorldTraffic(
 
     Box(modifier) {
         Canvas(Modifier.fillMaxSize()) {
+            val subFrame = ((smoothFrame?.value ?: worldFrame.toFloat()) - worldFrame).coerceIn(0f, 1f)
             vehiclePlacements.forEachIndexed { i, placement ->
                 val sample = trafficSample(
                     placement = placement,
                     worldFrame = worldFrame,
+                    subFrame = subFrame,
                     reducedMotion = reducedMotion,
                 )
                 drawSprite(
@@ -26110,12 +26575,16 @@ internal fun ReviewedWorldTraffic(
                     pivot = .72f,
                     shadow = true,
                     alpha = sample.alpha,
+                    facingLeft = placement.travelX < 0f,
                 )
             }
 
-            // Props stay still: motion belongs to actors/traffic and remains visually legible.
+        }
+        // Props stay still: motion belongs to actors/traffic and remains visually legible.
+        // Static props live in a separate Canvas so 60fps vehicle frames never redraw them.
+        Canvas(Modifier.fillMaxSize()) {
             propPlacements.forEachIndexed { i, (x,y,w) ->
-                drawSprite(props[i], x,y,w,.78f,false,1f)
+                drawSprite(props[i], x,y,w,.78f,false,1f, facingLeft = false)
             }
         }
     }
@@ -26151,6 +26620,24 @@ internal fun ambientTrafficMotion(
     )
 }
 
+internal fun smoothAmbientTrafficMotion(
+    worldFrame: Int,
+    subFrame: Float,
+    phaseFrames: Int,
+    travelX: Float,
+    travelY: Float,
+    reducedMotion: Boolean,
+): AmbientTrafficMotion {
+    if (reducedMotion) return ambientTrafficMotion(0, phaseFrames, travelX, travelY, true)
+    val a = ambientTrafficMotion(worldFrame, phaseFrames, travelX, travelY, false)
+    val b = ambientTrafficMotion(worldFrame + 1, phaseFrames, travelX, travelY, false)
+    return AmbientTrafficMotion(
+        deltaX = a.deltaX + (b.deltaX - a.deltaX) * subFrame,
+        deltaY = a.deltaY + (b.deltaY - a.deltaY) * subFrame,
+        alpha = a.alpha + (b.alpha - a.alpha) * subFrame,
+    )
+}
+
 private data class TrafficSample(
     val x: Float,
     val y: Float,
@@ -26160,10 +26647,12 @@ private data class TrafficSample(
 private fun trafficSample(
     placement: TrafficPlacement,
     worldFrame: Int,
+    subFrame: Float,
     reducedMotion: Boolean,
 ): TrafficSample {
-    val motion = ambientTrafficMotion(
+    val motion = smoothAmbientTrafficMotion(
         worldFrame = worldFrame,
+        subFrame = subFrame,
         phaseFrames = placement.phaseFrames,
         travelX = placement.travelX,
         travelY = placement.travelY,
@@ -26184,6 +26673,7 @@ private fun DrawScope.drawSprite(
     pivot: Float,
     shadow: Boolean,
     alpha: Float,
+    facingLeft: Boolean,
 ) {
     val targetWidth=(size.width*widthFraction).toInt().coerceAtLeast(1)
     val targetHeight=(targetWidth*(image.height.toFloat()/image.width.toFloat())).toInt().coerceAtLeast(1)
@@ -26196,14 +26686,28 @@ private fun DrawScope.drawSprite(
             Size(targetWidth*.76f,targetHeight*.14f),
         )
     }
-    drawImage(
-        image=image,
-        srcOffset=IntOffset.Zero,
-        srcSize=IntSize(image.width,image.height),
-        dstOffset=IntOffset(x,y),
-        dstSize=IntSize(targetWidth,targetHeight),
-        alpha=alpha,
-    )
+    if (facingLeft) {
+        val center = Offset(x + targetWidth / 2f, y + targetHeight / 2f)
+        scale(scaleX = -1f, scaleY = 1f, pivot = center) {
+            drawImage(
+                image=image,
+                srcOffset=IntOffset.Zero,
+                srcSize=IntSize(image.width,image.height),
+                dstOffset=IntOffset(x,y),
+                dstSize=IntSize(targetWidth,targetHeight),
+                alpha=alpha,
+            )
+        }
+    } else {
+        drawImage(
+            image=image,
+            srcOffset=IntOffset.Zero,
+            srcSize=IntSize(image.width,image.height),
+            dstOffset=IntOffset(x,y),
+            dstSize=IntSize(targetWidth,targetHeight),
+            alpha=alpha,
+        )
+    }
 }
 ```
 
@@ -29278,7 +29782,10 @@ extra_registry = sorted(registered - expected)
 missing_files = sorted(name for name in expected if not (DRAWABLES / f"{name}.webp").is_file() and not (DRAWABLES / f"{name}.png").is_file())
 ⋮----
 placement_re = re.compile(
-exercised_pairs = set(placement_re.findall(layer))
+DIRECTOR = ROOT / "app/src/main/java/com/zerotoempire/game/CityCharacterDirector.kt"
+director = DIRECTOR.read_text(encoding="utf-8") if DIRECTOR.is_file() else ""
+beat_re = re.compile(
+exercised_pairs = set(placement_re.findall(layer)) | set(beat_re.findall(director))
 exercised = {
 unexercised = sorted(expected - exercised)
 ```
@@ -30306,6 +30813,27 @@ python3 "$SCRIPT_DIR/parse_emulator_performance.py" \
 timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/final.png" || fail "final-screenshot-unavailable"
 timeout -k 5s 25s adb shell dumpsys activity activities > "$EVIDENCE/activity.txt" || fail "final-activity-dump-unavailable"
 timeout -k 5s 25s adb shell dumpsys window windows > "$EVIDENCE/window.txt" || fail "final-window-dump-unavailable"
+
+# Regression: Industrial/Megacity eras have a 5-sprite machine group and must render.
+adb shell am force-stop "$PKG" || true
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --es cashText "1e6" > "$EVIDENCE/era2-seed.txt"
+sleep 1
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/era2-start.txt" || fail "era2-start-failed"
+sleep 3
+check_alive
+dismiss_offline_dialog_if_present "era2-offline"
+click_node "EMPIRE" "era2-empire-tab"
+sleep 1
+assert_ui_contains "INDUSTRIAL AGE" "era2-era-label"
+# The ascension banner pushes the stage fold down at this era; scroll once to reveal the core.
+adb shell input swipe 540 1700 540 800 300
+sleep 1
+assert_ui_contains "Power Core" "era2-power-core"
+adb exec-out screencap -p > "$EVIDENCE/stage-era2.png"
+test -s "$EVIDENCE/stage-era2.png" || fail "era2-screenshot-empty"
+
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"
@@ -33805,6 +34333,26 @@ p=Path(runtime.replace(chr(96),''))
 r=validate(aid,p)
 ⋮----
 out=ROOT/'art/production/final-sprite-completion-audit.json'
+```
+
+## File: tools/sprites/audit_visual_budget.py
+```python
+#!/usr/bin/env python3
+"""Audit runtime sprite pixel/file-size budgets in app/src/main/res/drawable-nodpi."""
+⋮----
+ROOT = Path(__file__).resolve().parents[2]
+DRAWABLES = ROOT / "app/src/main/res/drawable-nodpi"
+⋮----
+BUDGETS = {
+MAX_TOTAL_BYTES = 24 * 1024 * 1024
+⋮----
+def limit_for(name: str) -> int
+⋮----
+violations: list[str] = []
+total = 0
+files = sorted(p for p in DRAWABLES.glob("zte_*.*") if p.suffix.lower() in {".webp", ".png"})
+⋮----
+limit = limit_for(path.name)
 ```
 
 ## File: tools/sprites/autonomous_walk.py
@@ -40401,6 +40949,29 @@ total = sum(item["removed_gray_pixels"] for item in details)
 evidence = {
 ```
 
+## File: tools/sprites/resize_runtime_sprites.py
+```python
+#!/usr/bin/env python3
+"""Resize runtime sprite copies to display-size budgets. Masters under art/ are untouched."""
+⋮----
+ROOT = Path(__file__).resolve().parents[2]
+DRAWABLES = ROOT / "app/src/main/res/drawable-nodpi"
+LIMITS = [
+QUALITY = 88
+⋮----
+def limit_for(name: str) -> int | None
+⋮----
+changed = 0
+⋮----
+limit = limit_for(path.name)
+⋮----
+img = src.convert("RGBA") if src.mode in ("RGBA", "LA", "P") else src.convert("RGB")
+⋮----
+scale = limit / max(img.size)
+size = (max(1, round(img.width * scale)), max(1, round(img.height * scale)))
+out = img.resize(size, Image.Resampling.LANCZOS)
+```
+
 ## File: tools/sprites/rigged_tech_actions_v3.py
 ```python
 #!/usr/bin/env python3
@@ -43485,8 +44056,18 @@ The player starts with a tiny street stand and compounds their way through incre
 - **Previously dormant UI wired**: richer Command Center (`PremiumGoalsCenter`), progression strip, viral milestone share chip and reward chests; dead tabs, screens and legacy stubs removed. The Store shows localized Google Play Billing prices when available.
 - **Accessibility**: larger minimum label sizes, 48 dp controls, haptics on Power Core taps and purchases, semantics for the Power Core, settings button and asset cards.
 - Emulator functional smoke additionally asserts the ascension card and the settings sheet.
-- Local verification on this pass: `testDebugUnitTest`, `lintDebug` and `assembleDebug` pass; hosted CI and emulator smoke remain to be run on the new head.
-- Local verification on this pass: `testDebugUnitTest`, `lintDebug` and `assembleDebug` pass; hosted CI and emulator smoke remain to be run on the new head.
+- Local verification on this pass: `testDebugUnitTest`, `lintDebug` and `assembleDebug` pass (APK debug 98 Mo) ; le smoke émulateur hébergé a validé le flux complet sur `3477bbbc`.
+
+## Living city visual pass — 19 December 2026
+
+- **Crash de rendu corrigé aux ères Industrial/Megacity** : `ReviewedMachineLayer` indexait une liste de 4 offsets avec un groupe de 5 sprites ; les machines sont désormais placées à partir du nombre réel de sprites et ancrées sur les bords de la route.
+- **Scène 2.5D unifiée** : `CitySceneLayout` porte une géométrie normalisée unique (horizon, route trapézoïdale, pads des 4 lots héros, parcelles de terrain, conduits d'énergie) consommée par `CityGroundLayer`, `ReviewedTerrainLayer`, `ReviewedMachineLayer`, `ReviewedCharacterLayer` et `WorldTrafficArt`. Les offsets absolus en dp et le Canvas inline minifié sont remplacés par une composition responsive dont la hauteur reste plafonnée à 620 dp pour garder le Power Core visible.
+- **Horloge partagée** : `CityWorldClock` expose `worldFrame` (10 i/s pour les atlas/FX, 10 080 ticks) et `smoothFrame` (60 i/s lu uniquement dans les lambdas de dessin/`graphicsLayer`). Les marcheurs et les véhicules interpolent leurs translations sans recomposition ; le trafic suit des voies de route, s'oriente selon le sens de circulation et les props statiques vivent dans un Canvas séparé.
+- **24 atlas personnages utilisés** : `CityCharacterDirector` joue `CARRY`/`REPAIR` lors d'un achat, `CELEBRATE` lors d'un palier ou d'une ascension (beats temporisés de 2,2 s / 4,2 s), puis revient aux boucles continues `IDLE`/`WALK`/`WORK` exigées par le contrat d'animation. `audit_character_runtime.py` passe de 8 à 24 atlas exercés.
+- **Businesses animés sans nouvel asset** : `BusinessProductionMotion` boucle les feuilles FX 8 frames sur les businesses 0, 1, 4, 5, 6 et 13 (les autres avaient déjà leurs FX dédiés), avec cache partagé `SpriteSheets` ; reduced motion/battery saver figent une frame représentative.
+- **Lisibilité** : cartes de lots héros avec scrim, bordures et tailles 12/10 sp, ombres de contact intégrées aux machines, retrait du double trafic d'ambiance de `EraVistaAAA`.
+- **Budget sprites** : `tools/sprites/audit_visual_budget.py` et `tools/sprites/resize_runtime_sprites.py` ramènent les copies runtime de 76,8 Mo à 13,0 Mo (business ≤ 512 px, terrain/machines/props/véhicules ≤ 256 px, power core ≤ 384 px) sans toucher aux masters `art/` ni aux atlas `zte_chr_*` (contrat 1024/256). Le faux webp `zte_business_00_t1_runtime.webp` non référencé est supprimé.
+- **Smoke** : `SmokeSeedReceiver` accepte `cashText` (sauts d'ère), et le smoke vérifie désormais qu'une ère Industrial (`1e6`) démarre sans crash et affiche le Power Core (`stage-era2.png`).
 
 ## Release candidate status — 19 October 2026
 
