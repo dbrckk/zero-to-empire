@@ -1,13 +1,12 @@
 # Change impact
 
-Base: a9d00ae001711b71ee954328475413effccd769b
-Head: 64761080f9c9927becf8c54ea9d8ad41003e9266
+Base: 61d902f54a434f5b67176504c1b58275377c1dcf
+Head: 519c7bd6ac33ec93eec574152ae3c8c2e0374892
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/GameViewModel.kt
-- M app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt
-- M app/src/main/res/values-fr/strings.xml
-- M app/src/main/res/values/strings.xml
+- A app/src/main/res/drawable/ic_empire_monochrome.xml
+- A app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml
+- A app/src/main/res/mipmap-anydpi-v33/ic_launcher_round.xml
 
 ## Affected areas
 - app

@@ -70,16 +70,19 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T22:40:05Z
+Generated: 2026-12-22T22:44:27Z
 
 ### Git
 - Branch: `main`
-- Head: `64761080f9c9`
-- Commit date: 2026-12-22T22:39:46Z
-- Commit: chore(ai): record claim-all pass
-- Tracked files: 1887
+- Head: `519c7bd6ac33`
+- Commit date: 2026-12-22T22:44:08Z
+- Commit: chore(ai): record themed icon pass
+- Tracked files: 1890
 
 ### Recently changed files
+- `app/src/main/res/drawable/ic_empire_monochrome.xml`
+- `app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml`
+- `app/src/main/res/mipmap-anydpi-v33/ic_launcher_round.xml`
 - `app/src/main/java/com/zerotoempire/game/GameViewModel.kt`
 - `app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt`
 - `app/src/main/res/values-fr/strings.xml`
@@ -88,7 +91,6 @@ Generated: 2026-12-22T22:40:05Z
 - `app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt`
 - `app/src/main/java/com/zerotoempire/game/OnboardingArt.kt`
 - `app/src/main/java/com/zerotoempire/game/AnimatedMoneyText.kt`
-- `app/src/main/java/com/zerotoempire/game/IdentityUi.kt`
 
 ### Project signals
 - `build.gradle.kts`
