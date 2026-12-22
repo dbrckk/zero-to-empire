@@ -1,13 +1,11 @@
 # Change impact
 
-Base: 6055a21729ebf3160844731084ba33093a7ff942
-Head: 5bdf2d1a733caed3b979748eeb4ec3cce96b7d59
+Base: 23607f2a0dd6257f1375a6009dfae1ecc6a3b91c
+Head: 5161d75bd14455f7ea550a91baa2ee8c190e16e9
 
 ## Changed files
 - M app/src/main/java/com/zerotoempire/game/GameViewModel.kt
-- M app/src/main/java/com/zerotoempire/game/GoalCopy.kt
-- M app/src/main/java/com/zerotoempire/game/IdentitySystems.kt
-- M app/src/main/java/com/zerotoempire/game/IdentityUi.kt
+- M app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt
 - M app/src/main/res/values-fr/strings.xml
 - M app/src/main/res/values/strings.xml
 

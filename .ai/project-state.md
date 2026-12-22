@@ -52,27 +52,24 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T20:15:08Z
+Generated: 2026-12-22T20:35:35Z
 
 ### Git
 - Branch: `main`
-- Head: `5bdf2d1a733c`
-- Commit date: 2026-12-22T20:14:49Z
-- Commit: feat(i18n): localize celebrations and era copy
+- Head: `5161d75bd144`
+- Commit date: 2026-12-22T20:35:13Z
+- Commit: chore(ai): record manager auto-invest pass
 - Tracked files: 1885
 
 ### Recently changed files
+- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
 - `app/src/main/java/com/zerotoempire/game/GameViewModel.kt`
+- `app/src/main/res/values-fr/strings.xml`
+- `app/src/main/res/values/strings.xml`
 - `app/src/main/java/com/zerotoempire/game/GoalCopy.kt`
 - `app/src/main/java/com/zerotoempire/game/IdentitySystems.kt`
 - `app/src/main/java/com/zerotoempire/game/IdentityUi.kt`
-- `app/src/main/res/values-fr/strings.xml`
-- `app/src/main/res/values/strings.xml`
 - `app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt`
-- `app/src/main/java/com/zerotoempire/game/PremiumSfx.kt`
-- `app/src/main/java/com/zerotoempire/game/SfxRuntime.kt`
-- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
-- `app/src/main/java/com/zerotoempire/game/AmbientLifeLayer.kt`
 
 ### Project signals
 - `build.gradle.kts`
