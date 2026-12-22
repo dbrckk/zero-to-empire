@@ -2,6 +2,7 @@ package com.zerotoempire.game
 
 import androidx.compose.ui.res.stringResource
 import android.content.Intent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
@@ -15,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,23 +28,24 @@ fun ViralShareChip(state: GameState) {
     val headline = shareMilestoneHeadline(milestone)
     val body = shareMilestoneBody(milestone)
     val chooserTitle = stringResource(R.string.share_chooser_title)
-    Surface(
-        onClick = {
-            val text = buildString {
-                append(headline)
-                append("\n")
-                append(body)
-                append("\n\nZERO → EMPIRE")
-            }
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, text)
-            }
-            context.startActivity(Intent.createChooser(intent, chooserTitle))
-        },
-        modifier = Modifier.heightIn(min = 48.dp),
+    EmpirePanel(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button) {
+                val text = buildString {
+                    append(headline)
+                    append("\n")
+                    append(body)
+                    append("\n\nZERO → EMPIRE")
+                }
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }
+                context.startActivity(Intent.createChooser(intent, chooserTitle))
+            },
         shape = RoundedCornerShape(50),
-        color = EmpireColors.SurfaceHigh
+        accent = EmpireColors.Cyan,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
