@@ -186,6 +186,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                     shape = RoundedCornerShape(18.dp),
                     accent = if (canBuy) EmpireColors.Gold else EmpireColors.Cyan,
                     strong = canBuy,
+                    shimmer = canBuy,
                 ) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
