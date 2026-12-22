@@ -1,7 +1,10 @@
 package com.zerotoempire.game
 
 import androidx.compose.ui.res.stringResource
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +29,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -78,10 +84,11 @@ fun PremiumGoalsCenter(
         }
 
         item {
-            Surface(
-                color = EmpireColors.Cyan.copy(alpha = .08f),
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier.fillMaxWidth().border(1.dp, EmpireColors.Cyan.copy(alpha = .22f), RoundedCornerShape(24.dp))
+            EmpirePanel(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                accent = EmpireColors.Cyan,
+                strong = true,
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Text(stringResource(R.string.goals_campaign_status), color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
@@ -107,10 +114,11 @@ fun PremiumGoalsCenter(
 
         item {
             val claimable = vm.canClaimDaily()
-            Surface(
-                color = EmpireColors.Gold.copy(alpha = .10f),
-                shape = RoundedCornerShape(22.dp),
-                modifier = Modifier.fillMaxWidth().border(1.dp, EmpireColors.Gold.copy(alpha = .24f), RoundedCornerShape(22.dp))
+            EmpirePanel(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                accent = EmpireColors.Gold,
+                strong = claimable,
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Text(stringResource(R.string.goals_daily_drop), color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
@@ -121,14 +129,13 @@ fun PremiumGoalsCenter(
                         fontSize = 10.sp
                     )
                     Spacer(Modifier.height(11.dp))
-                    Button(
+                    EmpireGoldButton(
+                        text = if (claimable) stringResource(R.string.goals_claim_daily) else stringResource(R.string.goals_claimed_today),
                         onClick = { vm.claimDaily() },
                         enabled = claimable,
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Text(if (claimable) stringResource(R.string.goals_claim_daily) else stringResource(R.string.goals_claimed_today), fontWeight = FontWeight.Black, fontSize = 10.sp)
-                    }
+                        modifier = Modifier.fillMaxWidth(),
+                        textSize = 10,
+                    )
                 }
             }
         }
@@ -144,7 +151,7 @@ fun PremiumGoalsCenter(
         items(visibleMissions, key = { it.id }) { mission ->
             PremiumGoalCard(
                 title = missionTitle(mission),
-                subtitle = "+${mission.rewardGems} gems",
+                subtitle = stringResource(R.string.goals_reward_gems, mission.rewardGems),
                 progress = mission.fraction,
                 stateLabel = when {
                     mission.claimed -> stringResource(R.string.goals_done)
@@ -170,7 +177,7 @@ fun PremiumGoalsCenter(
                 progress = if (achievement.unlocked) 1f else 0f,
                 stateLabel = when {
                     achievement.claimed -> stringResource(R.string.goals_done)
-                    achievement.unlocked -> "+${achievement.rewardGems} GEMS"
+                    achievement.unlocked -> stringResource(R.string.goals_reward_gems, achievement.rewardGems)
                     else -> stringResource(R.string.goals_locked)
                 },
                 enabled = achievement.unlocked && !achievement.claimed,
@@ -208,14 +215,19 @@ private fun PremiumGoalCard(
     accent: Color,
     onClick: () -> Unit
 ) {
-    Surface(
-        color = if (enabled) accent.copy(alpha = .09f) else EmpireColors.Surface.copy(alpha = .91f),
-        shape = RoundedCornerShape(20.dp),
-        modifier = Modifier.fillMaxWidth().border(
-            1.dp,
-            if (enabled) accent.copy(alpha = .35f) else Color.White.copy(alpha = .05f),
-            RoundedCornerShape(20.dp)
-        )
+    val context = LocalContext.current
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = MotionQuality.animationDuration(context, 420)),
+        label = "goal-progress",
+    )
+    EmpirePanel(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        accent = if (enabled) accent else Color.White.copy(alpha = .18f),
+        strong = enabled,
     ) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -223,17 +235,16 @@ private fun PremiumGoalCard(
                     Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                TextButton(
-                    onClick = onClick,
-                    enabled = enabled,
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) {
-                    Text(stateLabel, color = if (enabled) accent else EmpireColors.TextSecondary, fontWeight = FontWeight.Black, fontSize = 10.sp)
+                Spacer(Modifier.width(8.dp))
+                if (enabled) {
+                    EmpireBuyTag(text = stateLabel, enabled = true)
+                } else {
+                    Text(stateLabel, color = EmpireColors.TextSecondary, fontWeight = FontWeight.Black, fontSize = 10.sp)
                 }
             }
             Spacer(Modifier.height(6.dp))
             LinearProgressIndicator(
-                progress = { progress.coerceIn(0f, 1f) },
+                progress = { animatedProgress },
                 modifier = Modifier.fillMaxWidth().height(5.dp),
                 color = accent,
                 trackColor = EmpireColors.SurfaceHigh
