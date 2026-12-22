@@ -2,6 +2,7 @@ package com.zerotoempire.game
 
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,12 +37,11 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Surface(
-            color = EmpireColors.Violet.copy(alpha = .10f),
-            shape = RoundedCornerShape(22.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, EmpireColors.Violet.copy(alpha = .22f), RoundedCornerShape(22.dp))
+        EmpirePanel(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            accent = EmpireColors.Violet,
+            strong = true,
         ) {
             Column(Modifier.padding(15.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -73,12 +74,18 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
             }
         }
 
-        FilledTonalButton(
-            onClick = { open = true },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            shape = RoundedCornerShape(16.dp),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp)
+        EmpirePanel(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button) { open = true },
+            shape = RoundedCornerShape(18.dp),
+            accent = if (unclaimed > 0) EmpireColors.Gold else EmpireColors.Cyan,
+            strong = unclaimed > 0,
         ) {
+            Row(
+                Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
             MetaSprite(MetaSpriteKind.MISSION, 25.dp, active = unclaimed > 0)
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
@@ -86,6 +93,7 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                 Text(stringResource(R.string.weekly_complete_count, completed, challenges.size), color = EmpireColors.TextSecondary, fontSize = 10.sp)
             }
             Text(if (unclaimed > 0) stringResource(R.string.weekly_claim_count, unclaimed) else stringResource(R.string.open), color = if (unclaimed > 0) EmpireColors.Gold else EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Black)
+            }
         }
     }
 
@@ -109,7 +117,8 @@ private fun ChallengeDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = EmpireColors.SurfaceHigh,
+        containerColor = EmpireColors.Void,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Column {
                 Text(stringResource(R.string.weekly_command), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
@@ -122,7 +131,12 @@ private fun ChallengeDialog(
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 items(orderedChallenges, key = { it.id }) { challenge ->
-                    Surface(color = EmpireColors.Surface, shape = RoundedCornerShape(14.dp)) {
+                    EmpirePanel(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        accent = if (challenge.completed) EmpireColors.Success else EmpireColors.Cyan,
+                        strong = challenge.completed && !challenge.claimed,
+                    ) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
@@ -150,22 +164,17 @@ private fun ChallengeDialog(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(progressText, color = EmpireColors.TextSecondary, fontSize = 10.sp, modifier = Modifier.weight(1f))
                                 Spacer(Modifier.width(8.dp))
-                                Button(
+                                EmpireGoldButton(
+                                    text = when {
+                                        challenge.claimed -> stringResource(R.string.goals_done)
+                                        challenge.completed -> stringResource(R.string.goals_claim)
+                                        else -> stringResource(R.string.in_progress)
+                                    },
                                     onClick = { if (onClaim(challenge.id)) haptic(HapticFeedbackType.LongPress) },
                                     enabled = challenge.completed && !challenge.claimed,
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                    modifier = Modifier.heightIn(min = 48.dp)
-                                ) {
-                                    Text(
-                                        when {
-                                            challenge.claimed -> stringResource(R.string.goals_done)
-                                            challenge.completed -> stringResource(R.string.goals_claim)
-                                            else -> stringResource(R.string.in_progress)
-                                        },
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Black
-                                    )
-                                }
+                                    textSize = 10,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                )
                             }
                         }
                     }
