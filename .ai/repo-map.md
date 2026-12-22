@@ -34404,11 +34404,38 @@ halo = layer()
 ⋮----
 def airship(p: float) -> Image.Image
 ⋮----
+"""Dark-gold surveillance airship: armored envelope, attached gondola, spinning turbines."""
+⋮----
+w = lambda v: max(1, int(v * s))
+⋮----
 d = ImageDraw.Draw(im)
 ⋮----
-x = cx + k * 0.10 * s
+# Swept stabilizers behind the envelope.
+fin = (36, 44, 57, 255)
 ⋮----
-angle = p * 4 * math.pi
+# Envelope body: charcoal hull with layered specular bands.
+⋮----
+# Blackened-brass bands clipped to the hull silhouette.
+⋮----
+x = cx + frac * s
+⋮----
+# Sensor mast and armored prow.
+⋮----
+nose = [(cx + 0.27 * s, cy - 0.075 * s), (cx + 0.345 * s, cy - 0.026 * s),
+⋮----
+# Twin struts and the armored gondola.
+⋮----
+x = cx + side * 0.072 * s
+⋮----
+wx = cx + (-0.072 + k * 0.046) * s
+⋮----
+# Side engine nacelles with orbiting turbine blades and cyan/fuel glow.
+angle = 2 * math.pi * p
+⋮----
+ex = cx + side * 0.168 * s
+ey = cy + 0.152 * s
+⋮----
+a = angle + k * math.pi / 2
 ⋮----
 def drone(p: float) -> Image.Image
 ⋮----

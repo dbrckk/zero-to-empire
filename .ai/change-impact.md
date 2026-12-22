@@ -1,14 +1,17 @@
 # Change impact
 
-Base: 8ae06b3b8df097ed9b6881683ddeea66ac3ad061
-Head: 2a05e1f3849ab9176af798c6857180494fc95a97
+Base: bed079157487ca645a677292f70e9257deaaba7b
+Head: 84140824b7cd137a23f6d53a25c5e4d791a8186e
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/ChallengeUi.kt
-- M app/src/main/java/com/zerotoempire/game/GameViewModel.kt
+- M app/src/main/res/drawable-nodpi/zte_ambient_airship_final.webp
+- M art/generated/premium_ambient/zte_ambient_airship_final.png
+- M tools/art/generate_ambient_pack.py
 
 ## Affected areas
 - app
+- art
+- tools
 
 ## Related test candidates
 - No direct filename-based test match detected.
