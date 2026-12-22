@@ -125,7 +125,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
                     heroLotCount = visible.take(4).size,
                 )
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    EraChip(era.index + 1, era.name)
+                    EraChip(era.index + 1, eraName(era))
                     EmpireStatChip(
                         label = stringResource(R.string.districts_count, visible.size),
                         accent = EmpireColors.Cyan,
