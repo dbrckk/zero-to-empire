@@ -5,6 +5,28 @@ import androidx.compose.ui.res.stringResource
 
 /** Localized display copy for Command Center content; progression models stay language-neutral. */
 @Composable
+internal fun liveEventName(event: LiveEvent): String {
+    val res = when (event.id) {
+        "friday_rush" -> R.string.event_friday_rush_name
+        "golden_saturday" -> R.string.event_golden_saturday_name
+        "legacy_sunday" -> R.string.event_legacy_sunday_name
+        else -> null
+    }
+    return if (res != null) stringResource(res) else event.name
+}
+
+@Composable
+internal fun liveEventDescription(event: LiveEvent): String {
+    val res = when (event.id) {
+        "friday_rush" -> R.string.event_friday_rush_desc
+        "golden_saturday" -> R.string.event_golden_saturday_desc
+        "legacy_sunday" -> R.string.event_legacy_sunday_desc
+        else -> null
+    }
+    return if (res != null) stringResource(res) else event.description
+}
+
+@Composable
 internal fun upgradeName(upgrade: Upgrade): String {
     val res = when (upgrade.id) {
         "tap" -> R.string.upgrade_tap_name

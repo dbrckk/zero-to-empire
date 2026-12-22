@@ -46,23 +46,27 @@ fun EmpirePulseBar(state: GameState, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (event != null) {
+            val eventName = liveEventName(event)
+            val eventDescription = liveEventDescription(event)
             EmpirePanel(
                 modifier = Modifier
                     .weight(1f)
-                    .semantics { stateDescription = "${event.name} live event, income multiplied by ${event.incomeMultiplier}" },
+                    .semantics { stateDescription = "$eventName, ×${event.incomeMultiplier}" },
                 shape = RoundedCornerShape(14.dp),
                 accent = EmpireColors.Gold,
             ) {
                 Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp)) {
-                    Text("${event.icon} ${event.name.uppercase()}  ×${event.incomeMultiplier}", color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = .8.sp)
-                    Text(event.description, color = EmpireColors.TextSecondary, fontSize = 10.sp)
+                    Text("${event.icon} ${eventName.uppercase()}  ×${event.incomeMultiplier}", color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = .8.sp)
+                    Text(eventDescription, color = EmpireColors.TextSecondary, fontSize = 10.sp)
                 }
             }
         }
         if (boostRemaining > 0L) {
+            val boostLabel = stringResource(R.string.pulse_boost)
+            val boostRemainingLabel = formatBoostRemaining(boostRemaining)
             EmpirePanel(
                 modifier = Modifier.semantics {
-                    stateDescription = "Profit boost active for ${formatBoostRemaining(boostRemaining)}"
+                    stateDescription = "$boostLabel $boostRemainingLabel"
                 },
                 shape = RoundedCornerShape(14.dp),
                 accent = EmpireColors.Cyan,
