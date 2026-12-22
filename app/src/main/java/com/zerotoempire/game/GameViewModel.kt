@@ -381,7 +381,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
      */
     private fun autoInvest() {
         val s = _state.value
-        if (s.hiredManagerIds.isEmpty()) return
+        if (s.hiredManagerIds.isEmpty() || !GameSettings.state.value.autoInvestEnabled) return
         val reserve = s.businesses
             .filter { it.level == 0 && it.id !in s.hiredManagerIds }
             .minOfOrNull { it.nextCost } ?: 0.0

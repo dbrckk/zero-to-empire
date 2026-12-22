@@ -11,6 +11,7 @@ data class GameSettingsState(
     val sfxEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
     val reduceMotion: Boolean = false,
+    val autoInvestEnabled: Boolean = true,
     val musicVolume: Float = 0.55f,
     val language: String = "system"
 )
@@ -40,6 +41,7 @@ object GameSettings {
             sfxEnabled = p.getBoolean("sfx_enabled", true),
             hapticsEnabled = p.getBoolean("haptics_enabled", true),
             reduceMotion = p.getBoolean("reduce_motion", false),
+            autoInvestEnabled = p.getBoolean("auto_invest_enabled", true),
             musicVolume = p.getFloat("music_volume", 0.55f).coerceIn(0f, 1f),
             language = p.getString("language", LANGUAGE_SYSTEM) ?: LANGUAGE_SYSTEM
         )
@@ -52,6 +54,7 @@ object GameSettings {
     fun setSfxEnabled(enabled: Boolean) = update { it.copy(sfxEnabled = enabled) }
     fun setHapticsEnabled(enabled: Boolean) = update { it.copy(hapticsEnabled = enabled) }
     fun setReduceMotion(enabled: Boolean) = update { it.copy(reduceMotion = enabled) }
+    fun setAutoInvestEnabled(enabled: Boolean) = update { it.copy(autoInvestEnabled = enabled) }
     fun setMusicVolume(volume: Float) = update { it.copy(musicVolume = volume.coerceIn(0f, 1f)) }
 
     fun setLanguage(language: String) {
@@ -77,6 +80,7 @@ object GameSettings {
             ?.putBoolean("sfx_enabled", next.sfxEnabled)
             ?.putBoolean("haptics_enabled", next.hapticsEnabled)
             ?.putBoolean("reduce_motion", next.reduceMotion)
+            ?.putBoolean("auto_invest_enabled", next.autoInvestEnabled)
             ?.putFloat("music_volume", next.musicVolume)
             ?.putString("language", next.language)
             ?.apply()

@@ -110,6 +110,11 @@ fun SettingsDialog(
                     GameSettings.setHapticsEnabled(!settings.hapticsEnabled)
                 }
 
+                SettingsSection(stringResource(R.string.settings_automation))
+                SettingsToggleRow(stringResource(R.string.settings_auto_invest), if (settings.autoInvestEnabled) onLabel else offLabel, settings.autoInvestEnabled) {
+                    GameSettings.setAutoInvestEnabled(!settings.autoInvestEnabled)
+                }
+
                 SettingsSection(stringResource(R.string.settings_visuals))
                 SettingsToggleRow(stringResource(R.string.settings_reduce_motion), if (settings.reduceMotion) onLabel else offLabel, settings.reduceMotion) {
                     GameSettings.setReduceMotion(!settings.reduceMotion)

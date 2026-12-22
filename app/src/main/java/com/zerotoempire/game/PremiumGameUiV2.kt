@@ -175,6 +175,7 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel) {
 @Composable
 private fun PremiumManagersTab(vm: GameViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val settings by GameSettings.state.collectAsStateWithLifecycle()
     val visible = remember(state.hiredManagerIds, state.eraLifetimeCash, state.cash) {
         ContentUnlocks.visibleManagers(state)
     }
@@ -185,6 +186,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
         items(visible, key = { it.businessId }) { manager ->
             val hired = manager.businessId in state.hiredManagerIds
             val business = state.businesses.firstOrNull { it.id == manager.businessId }
+            val autoOff = hired && !settings.autoInvestEnabled
             val autoPaused = hired && business != null &&
                 business.level < Int.MAX_VALUE && business.level + 1 == business.nextMilestone
             val canHire = !hired && state.cash >= manager.cost
@@ -195,12 +197,14 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 else -> EmpireColors.TextSecondary
             }
             val status = when {
+                autoOff -> stringResource(R.string.manager_auto_off)
                 hired && autoPaused -> stringResource(R.string.manager_auto_paused, business?.nextMilestone ?: 0)
                 hired -> stringResource(R.string.manager_auto_active)
                 canHire -> stringResource(R.string.manager_ready_status)
                 else -> stringResource(R.string.manager_need_status, moneyV2(shortfall))
             }
             val statusColor = when {
+                autoOff -> EmpireColors.TextSecondary
                 hired && autoPaused -> EmpireColors.GoldBright
                 hired -> EmpireColors.Cyan
                 canHire -> EmpireColors.GoldBright
