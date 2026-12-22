@@ -1,12 +1,12 @@
 # Change impact
 
-Base: 61d902f54a434f5b67176504c1b58275377c1dcf
-Head: 519c7bd6ac33ec93eec574152ae3c8c2e0374892
+Base: b4c84b45c841fb1c17f176b8d20f7440aa24dc30
+Head: 57ee322a5207d7baf834d8b562bd3f360305a7b2
 
 ## Changed files
-- A app/src/main/res/drawable/ic_empire_monochrome.xml
-- A app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml
-- A app/src/main/res/mipmap-anydpi-v33/ic_launcher_round.xml
+- M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
+- M app/src/main/res/values-fr/strings.xml
+- M app/src/main/res/values/strings.xml
 
 ## Affected areas
 - app
