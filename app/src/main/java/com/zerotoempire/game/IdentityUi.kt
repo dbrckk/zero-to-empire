@@ -65,7 +65,8 @@ fun EmpireRoot(vm: GameViewModel = viewModel()) {
 private fun OfflineReturnDialog(reward: OfflineReward, offlineRank: Int, onCollect: () -> Unit, onDouble: () -> Unit) {
     AlertDialog(
         onDismissRequest = {},
-        containerColor = EmpireColors.SurfaceHigh,
+        containerColor = EmpireColors.Void,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Column {
                 Text(stringResource(R.string.offline_title), color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
@@ -74,12 +75,26 @@ private fun OfflineReturnDialog(reward: OfflineReward, offlineRank: Int, onColle
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("+${moneyV2(reward.cash)}", color = EmpireColors.GoldBright, fontSize = 30.sp, fontWeight = FontWeight.Black)
-                Text(
-                    stringResource(R.string.offline_collected_line, formatOfflineDuration(reward.paidSeconds), formatOfflineDuration(reward.elapsedSeconds)),
-                    color = EmpireColors.TextSecondary,
-                    fontSize = 12.sp
-                )
+                EmpirePanel(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    accent = EmpireColors.Gold,
+                    strong = true,
+                ) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(
+                            "+${moneyV2(reward.cash)}",
+                            color = EmpireColors.GoldBright,
+                            fontSize = 30.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                        Text(
+                            stringResource(R.string.offline_collected_line, formatOfflineDuration(reward.paidSeconds), formatOfflineDuration(reward.elapsedSeconds)),
+                            color = EmpireColors.TextSecondary,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
                 if (reward.elapsedSeconds > reward.paidSeconds) {
                     Text(
                         stringResource(R.string.offline_cap, 8 + offlineRank.coerceIn(0, 8)),
@@ -95,20 +110,18 @@ private fun OfflineReturnDialog(reward: OfflineReward, offlineRank: Int, onColle
             }
         },
         confirmButton = {
-            Button(
+            EmpireGoldButton(
+                text = stringResource(R.string.offline_collect),
                 onClick = onCollect,
+                textSize = 12,
                 modifier = Modifier.heightIn(min = 48.dp),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = EmpireColors.Gold, contentColor = EmpireColors.Void)
-            ) {
-                Text(stringResource(R.string.offline_collect), fontWeight = FontWeight.Black)
-            }
+            )
         },
         dismissButton = {
             TextButton(onClick = onDouble, enabled = reward.eligible, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.offline_double), fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.offline_double), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
             }
-        }
+        },
     )
 }
 
