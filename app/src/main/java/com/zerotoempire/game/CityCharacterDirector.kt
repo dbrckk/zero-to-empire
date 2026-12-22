@@ -75,22 +75,26 @@ internal fun rememberCityMood(state: GameState?): CityMood {
     val prestige = state?.prestigePoints ?: 0
     val levels = state?.businesses?.sumOf { it.level.toLong() } ?: 0L
     val eraLevel = state?.empireLevel ?: 0
-    LaunchedEffect(prestige, levels, eraLevel) {
+    val tiers = state?.businesses?.sumOf { WorldSpriteRegistry.tierForLevel(it.level) } ?: 0
+    var lastTiers by remember { mutableStateOf(tiers) }
+    LaunchedEffect(prestige, levels, eraLevel, tiers) {
         if (state == null) return@LaunchedEffect
         val next = when {
             prestige > lastPrestige -> CityMood.PRESTIGE
-            eraLevel > lastEra -> CityMood.MILESTONE
+            eraLevel > lastEra || tiers > lastTiers -> CityMood.MILESTONE
             levels > lastLevels -> CityMood.BUILDING
             else -> {
                 lastPrestige = prestige
                 lastLevels = levels
                 lastEra = eraLevel
+                lastTiers = tiers
                 return@LaunchedEffect
             }
         }
         lastPrestige = prestige
         lastLevels = levels
         lastEra = eraLevel
+        lastTiers = tiers
         mood = next
         delay(if (next == CityMood.PRESTIGE) 4200L else 2200L)
         mood = CityMood.CALM
