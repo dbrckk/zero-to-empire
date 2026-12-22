@@ -57,28 +57,25 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T21:31:34Z
+Generated: 2026-12-22T21:43:21Z
 
 ### Git
 - Branch: `main`
-- Head: `0172e8a3ab85`
-- Commit date: 2026-12-22T21:31:13Z
-- Commit: chore(ai): record brand icon pass
+- Head: `8028dd53ca57`
+- Commit date: 2026-12-22T21:42:57Z
+- Commit: chore(ai): record secondary screens polish pass
 - Tracked files: 1887
 
 ### Recently changed files
+- `app/src/main/res/values-fr/strings.xml`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`
+- `app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt`
+- `app/src/main/java/com/zerotoempire/game/GoalCopy.kt`
+- `app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt`
 - `app/src/main/res/drawable/ic_empire_foreground.xml`
 - `marketing/play-store-assets/store-artwork-manifest.json`
 - `marketing/play-store-assets/zero-to-empire-icon-512.png`
-- `.github/workflows/play-store-artwork.yml`
-- `marketing/play-store-assets/zero-to-empire-feature-1024x500.png`
-- `marketing/play-store-feature-graphic.svg`
-- `marketing/play-store-listing.md`
-- `tools/marketing/export_play_store_artwork.py`
-- `tools/marketing/render_feature_graphic.py`
-- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
-- `app/src/main/java/com/zerotoempire/game/PurchaseDeltaBurst.kt`
-- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
 
 ### Project signals
 - `build.gradle.kts`

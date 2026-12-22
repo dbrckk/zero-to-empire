@@ -1,16 +1,18 @@
 # Change impact
 
-Base: 3b1c3217b6def95490352a174e885a5c25d8b352
-Head: 0172e8a3ab85900200f04268a827fa30924965b5
+Base: 32702cbbd57145345017c64eb57d1a262e03acab
+Head: 8028dd53ca5701673af77d6abf9db88eee8aa01a
 
 ## Changed files
-- M app/src/main/res/drawable/ic_empire_foreground.xml
-- M marketing/play-store-assets/store-artwork-manifest.json
-- M marketing/play-store-assets/zero-to-empire-icon-512.png
+- M app/src/main/java/com/zerotoempire/game/ChallengeUi.kt
+- M app/src/main/java/com/zerotoempire/game/GoalCopy.kt
+- M app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt
+- M app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt
+- M app/src/main/res/values-fr/strings.xml
+- M app/src/main/res/values/strings.xml
 
 ## Affected areas
 - app
-- marketing
 
 ## Related test candidates
 - No direct filename-based test match detected.
