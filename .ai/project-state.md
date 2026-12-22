@@ -45,20 +45,24 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T18:21:41Z
+Generated: 2026-12-22T18:26:41Z
 
 ### Git
 - Branch: `main`
-- Head: `493ea091942f`
-- Commit date: 2026-12-22T17:21:20Z
-- Commit: feat(ui): add power core tap feedback
+- Head: `f4b09efa3feb`
+- Commit date: 2026-12-22T18:26:18Z
+- Commit: feat(ui): polish section headers and live pulse panels
 - Tracked files: 1872
 
 ### Recently changed files
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
+- `app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt`
+- `app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt`
+- `app/src/main/java/com/zerotoempire/game/PremiumGameFeel.kt`
+- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
+- `app/src/main/java/com/zerotoempire/game/UpgradeTreeScreen.kt`
 - `app/src/main/java/com/zerotoempire/game/EmpireTapBurst.kt`
 - `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
-- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
 
 ### Project signals
 - `build.gradle.kts`

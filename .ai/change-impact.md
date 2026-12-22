@@ -1,15 +1,15 @@
 # Change impact
 
-Base: 86c753eecca1ff7a870906d27d501b9e433ab3c9
-Head: 493ea091942fb1b9d7ed29e6eb03c839edcfd087
+Base: b825ddbff6d8bcdc53c20f43e626a490950d7835
+Head: f4b09efa3feb03da3287ed3e96d8bbe1b9eb0367
 
 ## Changed files
 - M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
-- M app/src/main/java/com/zerotoempire/game/CommerceUi.kt
-- A app/src/main/java/com/zerotoempire/game/EmpireStageGrade.kt
-- A app/src/main/java/com/zerotoempire/game/EmpireTapBurst.kt
-- A app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt
+- M app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt
+- M app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt
+- M app/src/main/java/com/zerotoempire/game/PremiumGameFeel.kt
 - M app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt
+- M app/src/main/java/com/zerotoempire/game/UpgradeTreeScreen.kt
 
 ## Affected areas
 - app

@@ -13991,9 +13991,10 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
                 )
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     EraChip(era.index + 1, era.name)
-                    Surface(color = EmpireColors.DeepSpace.copy(alpha = .82f), shape = RoundedCornerShape(14.dp)) {
-                        Text(stringResource(R.string.districts_count, visible.size), Modifier.padding(horizontal = 10.dp, vertical = 7.dp), color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
-                    }
+                    EmpireStatChip(
+                        label = stringResource(R.string.districts_count, visible.size),
+                        accent = EmpireColors.Cyan,
+                    )
                 }
                 visible.take(4).forEachIndexed { index, business ->
                     val slot = CitySceneLayout.heroLots[index]
@@ -14019,7 +14020,12 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
         }
         item { PurchaseModeRailWorld(vm, buyMode) }
         item { EmpirePulseBar(state) }
-        item { Text(stringResource(R.string.district_network), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp) }
+        item {
+            EmpireSectionHeader(
+                title = stringResource(R.string.district_network),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
         visible.drop(4).forEach { business -> item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) } }
         item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
         item { Box(Modifier.padding(horizontal = 14.dp)) { PremiumAscensionCard(vm, state) } }
@@ -19200,11 +19206,12 @@ fun EmpirePulseBar(state: GameState, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (event != null) {
-            Surface(
-                color = EmpireColors.Gold.copy(alpha = .12f),
+            EmpirePanel(
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { stateDescription = "${event.name} live event, income multiplied by ${event.incomeMultiplier}" },
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.weight(1f).border(1.dp, EmpireColors.Gold.copy(alpha = .30f), RoundedCornerShape(14.dp))
-                    .semantics { stateDescription = "${event.name} live event, income multiplied by ${event.incomeMultiplier}" }
+                accent = EmpireColors.Gold,
             ) {
                 Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp)) {
                     Text("${event.icon} ${event.name.uppercase()}  ×${event.incomeMultiplier}", color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = .8.sp)
@@ -19213,11 +19220,12 @@ fun EmpirePulseBar(state: GameState, modifier: Modifier = Modifier) {
             }
         }
         if (boostRemaining > 0L) {
-            Surface(
-                color = EmpireColors.Cyan.copy(alpha = .12f),
+            EmpirePanel(
+                modifier = Modifier.semantics {
+                    stateDescription = "Profit boost active for ${formatBoostRemaining(boostRemaining)}"
+                },
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.border(1.dp, EmpireColors.Cyan.copy(alpha = .30f), RoundedCornerShape(14.dp))
-                    .semantics { stateDescription = "Profit boost active for ${formatBoostRemaining(boostRemaining)}" }
+                accent = EmpireColors.Cyan,
             ) {
                 Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp)) {
                     Text(stringResource(R.string.pulse_boost), color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = .8.sp)
@@ -19413,6 +19421,8 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19645,6 +19655,39 @@ internal fun EmpireDockButton(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+@Composable
+internal fun EmpireSectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    trailing: String? = null,
+) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .width(3.dp)
+                .height(16.dp)
+                .background(EmpireGradients.Gold, RoundedCornerShape(2.dp))
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = title,
+            color = EmpireColors.TextSecondary,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = 1.5.sp,
+            modifier = Modifier.weight(1f),
+        )
+        trailing?.let {
+            Text(
+                text = it,
+                color = EmpireColors.TextSecondary,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
     }
 }
 
@@ -24310,10 +24353,10 @@ fun PremiumProgressionStrip(state: GameState) {
     val next = ContentUnlocks.nextHiddenBusiness(state)
     val era = EmpireEras.current(state.eraLifetimeCash)
     val unlockProgress = if (next == null) 1f else ContentUnlocks.progressToNextUnlock(state)
-    Surface(
-        color = EmpireColors.Surface.copy(alpha = .72f),
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        modifier = Modifier.fillMaxWidth().border(1.dp, EmpireColors.Cyan.copy(alpha = .10f), RoundedCornerShape(20.dp))
+        accent = EmpireColors.Cyan,
     ) {
         Column(Modifier.padding(horizontal = 15.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -24442,9 +24485,14 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel) {
     val targetPoints=Progression.prestigeReward(state.lifetimeCash)
     val gain=(targetPoints-state.prestigePoints).coerceAtLeast(0)
     var confirmAscension by remember { mutableStateOf(false) }
-    Surface(color=EmpireColors.Gold.copy(alpha=.09f),shape=RoundedCornerShape(26.dp),modifier=Modifier.fillMaxWidth().border(1.dp,EmpireColors.Gold.copy(alpha=.20f),RoundedCornerShape(26.dp))){
-        Column(Modifier.padding(18.dp)){
-            Text(stringResource(R.string.ascension_label),color=EmpireColors.Gold,fontSize=10.sp,fontWeight=FontWeight.Black,letterSpacing=2.sp)
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        accent = EmpireColors.Gold,
+        strong = gain > 0,
+    ) {
+        Column(Modifier.padding(18.dp)) {
+            Text(stringResource(R.string.ascension_label), color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
             Text(stringResource(R.string.ascension_tagline),color=EmpireColors.TextPrimary,fontSize=21.sp,fontWeight=FontWeight.Black)
             Text(stringResource(R.string.ascension_power_line, String.format(java.util.Locale.US, "%.2f", state.prestigeMultiplier), gain),color=EmpireColors.TextSecondary,fontSize=11.sp)
             Spacer(Modifier.height(12.dp))
@@ -24467,8 +24515,124 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel) {
     }
 }
 
-@Composable private fun PremiumManagersTab(vm:GameViewModel,state:GameState){val visible=remember(state.hiredManagerIds,state.eraLifetimeCash,state.cash){ContentUnlocks.visibleManagers(state)};PremiumListShell(stringResource(R.string.managers_title),stringResource(R.string.managers_subtitle)){items(visible,key={it.businessId}){manager->val hired=manager.businessId in state.hiredManagerIds;val canHire=!hired&&state.cash>=manager.cost;val shortfall=(manager.cost-state.cash).coerceAtLeast(0.0);val cardColor=when{hired->EmpireColors.Cyan.copy(alpha=.10f);canHire->EmpireColors.Gold.copy(alpha=.10f);else->EmpireColors.Surface.copy(alpha=.92f)};val borderColor=when{hired->EmpireColors.Cyan.copy(alpha=.30f);canHire->EmpireColors.Gold.copy(alpha=.40f);else->Color.White.copy(alpha=.06f)};val status=when{hired->stringResource(R.string.manager_hired_status);canHire->stringResource(R.string.manager_ready_status);else->stringResource(R.string.manager_need_status, moneyV2(shortfall))};val statusColor=when{hired->EmpireColors.Cyan;canHire->EmpireColors.GoldBright;else->EmpireColors.TextSecondary};Surface(color=cardColor,shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth().border(1.dp,borderColor,RoundedCornerShape(22.dp))){Row(Modifier.padding(15.dp),verticalAlignment=Alignment.CenterVertically){ManagerPortrait(manager.businessId,62.dp);Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text(manager.name,color=EmpireColors.TextPrimary,fontSize=17.sp,fontWeight=FontWeight.Black,maxLines=1,overflow=TextOverflow.Ellipsis);Text(manager.title,color=EmpireColors.TextSecondary,fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis);Spacer(Modifier.height(3.dp));Text(stringResource(R.string.manager_production, manager.incomeMultiplier),color=if(hired)EmpireColors.Cyan else EmpireColors.Gold,fontSize=11.sp,fontWeight=FontWeight.Bold);Text(status,color=statusColor,fontSize=10.sp,fontWeight=FontWeight.Black,letterSpacing=.6.sp,maxLines=1,overflow=TextOverflow.Ellipsis)};Spacer(Modifier.width(8.dp));Button(onClick={vm.hireManager(manager.businessId)},enabled=canHire,modifier=Modifier.width(112.dp).height(48.dp),shape=RoundedCornerShape(13.dp),contentPadding=PaddingValues(horizontal=8.dp),colors=ButtonDefaults.buttonColors(containerColor=EmpireColors.Gold,contentColor=EmpireColors.Void)){Text(when{hired->stringResource(R.string.hired);canHire->stringResource(R.string.hire)+" • ${moneyV2(manager.cost)}";else->moneyV2(manager.cost)},fontSize=9.sp,fontWeight=FontWeight.Black,maxLines=1,overflow=TextOverflow.Ellipsis)}}}}}}
-@Composable private fun PremiumListShell(title:String,subtitle:String,content:androidx.compose.foundation.lazy.LazyListScope.()->Unit){LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp,18.dp,16.dp,30.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){item{Column{Text(title,color=EmpireColors.TextPrimary,fontSize=27.sp,fontWeight=FontWeight.Black);Text(subtitle,color=EmpireColors.TextSecondary,fontSize=11.sp)}};content()}}
+@Composable
+private fun PremiumManagersTab(vm: GameViewModel, state: GameState) {
+    val visible = remember(state.hiredManagerIds, state.eraLifetimeCash, state.cash) {
+        ContentUnlocks.visibleManagers(state)
+    }
+    PremiumListShell(
+        title = stringResource(R.string.managers_title),
+        subtitle = stringResource(R.string.managers_subtitle),
+    ) {
+        items(visible, key = { it.businessId }) { manager ->
+            val hired = manager.businessId in state.hiredManagerIds
+            val canHire = !hired && state.cash >= manager.cost
+            val shortfall = (manager.cost - state.cash).coerceAtLeast(0.0)
+            val accent = when {
+                hired -> EmpireColors.Cyan
+                canHire -> EmpireColors.Gold
+                else -> EmpireColors.TextSecondary
+            }
+            val status = when {
+                hired -> stringResource(R.string.manager_hired_status)
+                canHire -> stringResource(R.string.manager_ready_status)
+                else -> stringResource(R.string.manager_need_status, moneyV2(shortfall))
+            }
+            val statusColor = when {
+                hired -> EmpireColors.Cyan
+                canHire -> EmpireColors.GoldBright
+                else -> EmpireColors.TextSecondary
+            }
+            EmpirePanel(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                accent = accent,
+                strong = canHire,
+            ) {
+                Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ManagerPortrait(manager.businessId, 62.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            manager.name,
+                            color = EmpireColors.TextPrimary,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            manager.title,
+                            color = EmpireColors.TextSecondary,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            stringResource(R.string.manager_production, manager.incomeMultiplier),
+                            color = if (hired) EmpireColors.Cyan else EmpireColors.Gold,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            status,
+                            color = statusColor,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = .6.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    EmpireGoldButton(
+                        text = when {
+                            hired -> stringResource(R.string.hired)
+                            canHire -> stringResource(R.string.hire) + " • " + moneyV2(manager.cost)
+                            else -> moneyV2(manager.cost)
+                        },
+                        onClick = { vm.hireManager(manager.businessId) },
+                        enabled = canHire,
+                        textSize = 9,
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                        modifier = Modifier.width(112.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PremiumListShell(
+    title: String,
+    subtitle: String,
+    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
+) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp, 18.dp, 16.dp, 30.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .width(3.dp)
+                        .height(42.dp)
+                        .background(EmpireGradients.Gold, RoundedCornerShape(2.dp))
+                )
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(title, color = EmpireColors.TextPrimary, fontSize = 27.sp, fontWeight = FontWeight.Black)
+                    Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                }
+            }
+        }
+        content()
+    }
+}
 @Composable
 private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (PremiumTab) -> Unit) {
     Box(
@@ -27074,7 +27238,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -27090,12 +27253,11 @@ fun PremiumUpgradeTreeScreen(vm: GameViewModel, state: GameState) {
     ) {
         item { PremiumUpgradeTree(vm, state, Modifier.fillMaxWidth()) }
         item {
-            Button(
+            EmpireGoldButton(
+                text = stringResource(R.string.upgrades_boost),
                 onClick = vm::activateProfitBoost,
-                modifier = Modifier.fillMaxWidth().height(50.dp)
-            ) {
-                Text(stringResource(R.string.upgrades_boost), fontWeight = FontWeight.Black)
-            }
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
