@@ -149,6 +149,9 @@ private fun PremiumManagersTab(vm: GameViewModel, state: GameState) {
     ) {
         items(visible, key = { it.businessId }) { manager ->
             val hired = manager.businessId in state.hiredManagerIds
+            val business = state.businesses.firstOrNull { it.id == manager.businessId }
+            val autoPaused = hired && business != null &&
+                business.level < Int.MAX_VALUE && business.level + 1 == business.nextMilestone
             val canHire = !hired && state.cash >= manager.cost
             val shortfall = (manager.cost - state.cash).coerceAtLeast(0.0)
             val accent = when {
@@ -157,11 +160,13 @@ private fun PremiumManagersTab(vm: GameViewModel, state: GameState) {
                 else -> EmpireColors.TextSecondary
             }
             val status = when {
-                hired -> stringResource(R.string.manager_hired_status)
+                hired && autoPaused -> stringResource(R.string.manager_auto_paused, business?.nextMilestone ?: 0)
+                hired -> stringResource(R.string.manager_auto_active)
                 canHire -> stringResource(R.string.manager_ready_status)
                 else -> stringResource(R.string.manager_need_status, moneyV2(shortfall))
             }
             val statusColor = when {
+                hired && autoPaused -> EmpireColors.GoldBright
                 hired -> EmpireColors.Cyan
                 canHire -> EmpireColors.GoldBright
                 else -> EmpireColors.TextSecondary
