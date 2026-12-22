@@ -1,14 +1,11 @@
 # Change impact
 
-Base: 26726b6e9bd02ac4e41a35eb5356107c3a588d54
-Head: 7b07f2e8f900cde1767275e2a35471497688259e
+Base: dafd0125ab9a6de0b1f6ef0c8098adbdb72fb0ad
+Head: e5ae56e3333ee5bf2595be8a67311b0eb5018239
 
 ## Changed files
-- A app/src/main/java/com/zerotoempire/game/AnimatedMoneyText.kt
 - M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
-- M app/src/main/java/com/zerotoempire/game/PremiumGameFeel.kt
-- M app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt
-- A app/src/main/java/com/zerotoempire/game/PurchaseDeltaBurst.kt
+- M app/src/main/java/com/zerotoempire/game/PurchaseDeltaBurst.kt
 
 ## Affected areas
 - app

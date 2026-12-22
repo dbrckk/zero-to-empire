@@ -54,19 +54,19 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T21:09:42Z
+Generated: 2026-12-22T21:11:01Z
 
 ### Git
 - Branch: `main`
-- Head: `7b07f2e8f900`
-- Commit date: 2026-12-22T21:09:13Z
-- Commit: chore(ai): record premium motion pass
+- Head: `e5ae56e3333e`
+- Commit date: 2026-12-22T21:10:42Z
+- Commit: fix(ui): avoid purchase burst noise under auto-invest
 - Tracked files: 1887
 
 ### Recently changed files
-- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/java/com/zerotoempire/game/PurchaseDeltaBurst.kt`
+- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
 - `app/src/main/java/com/zerotoempire/game/PremiumGameFeel.kt`
 - `app/src/main/java/com/zerotoempire/game/AnimatedMoneyText.kt`
 
