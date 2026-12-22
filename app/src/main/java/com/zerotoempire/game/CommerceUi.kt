@@ -259,27 +259,50 @@ private fun StoreRow(
     val pending = product in pendingPurchases
     val processing = purchaseInFlight == product && !pending
     val enabled = !owned && purchaseInFlight == null && !pending
-    Surface(color = EmpireColors.Surface, shape = RoundedCornerShape(14.dp)) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        accent = if (owned) EmpireColors.Cyan else EmpireColors.Gold,
+        strong = enabled,
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             MetaSprite(kind, 38.dp, active = !owned)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black)
-                Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 10.sp)
                 if (!owned && !price.isNullOrBlank()) {
-                    Text(price, color = EmpireColors.GoldBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    EmpireBuyTag(text = price, enabled = enabled)
                 }
             }
             Spacer(Modifier.width(8.dp))
-            Button(
+            EmpireGoldButton(
+                text = when {
+                    owned -> stringResource(R.string.owned)
+                    pending -> stringResource(R.string.pending)
+                    processing -> stringResource(R.string.processing)
+                    else -> stringResource(R.string.buy)
+                },
                 onClick = purchase,
                 enabled = enabled,
+                textSize = 10,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                 modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .semantics { contentDescription = when { owned -> "$title owned"; pending -> "$title payment pending Google Play confirmation"; processing -> "$title purchase processing"; else -> "Buy $title" } }
-            ) {
-                Text(when { owned -> stringResource(R.string.owned); pending -> stringResource(R.string.pending); processing -> stringResource(R.string.processing); else -> stringResource(R.string.buy) }, fontSize = 10.sp)
-            }
+                    .widthIn(min = 86.dp)
+                    .semantics {
+                        contentDescription = when {
+                            owned -> "$title owned"
+                            pending -> "$title payment pending Google Play confirmation"
+                            processing -> "$title purchase processing"
+                            else -> "Buy $title"
+                        }
+                    },
+            )
         }
     }
 }
