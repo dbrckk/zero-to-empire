@@ -132,23 +132,43 @@ def airship(p: float) -> Image.Image:
 
 
 def drone(p: float) -> Image.Image:
+    """Dark-bronze quad surveillance drone with cyan rotor rings."""
     im, s = layer(), SIZE
-    bob = math.sin(2 * math.pi * p) * 0.055 * s
-    cx, cy = 0.50 * s, 0.46 * s + bob
-    glow(im, cx, cy, 0.24 * s, CYAN, 74)
-    beam = layer()
-    ImageDraw.Draw(beam).polygon([(cx, cy + 0.04 * s), (cx - 0.22 * s, 0.92 * s), (cx + 0.22 * s, 0.92 * s)], fill=(*CYAN, int(26 + 18 * (0.5 + 0.5 * math.sin(2 * math.pi * p)))))
-    im.alpha_composite(beam.filter(ImageFilter.GaussianBlur(0.03 * s)))
+    w = lambda v: max(1, int(v * s))
+    bob = math.sin(2 * math.pi * p) * 0.034 * s
+    cx, cy = 0.50 * s, 0.47 * s + bob
+    angle = 2 * math.pi * p
+    glow(im, cx, cy, 0.23 * s, CYAN, 42)
+    glow(im, cx, 0.78 * s, 0.15 * s, CYAN_DIM, 34)
     d = ImageDraw.Draw(im)
-    rotor = 0.62 + 0.38 * abs(math.cos(2 * math.pi * p))
+
     for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
-        rx, ry = cx + sx * 0.21 * s, cy + sy * 0.11 * s
-        d.line([(cx, cy), (rx, ry)], fill=(26, 92, 112, 235), width=max(1, int(0.016 * s)))
-        d.ellipse([rx - 0.075 * s * rotor, ry - 0.022 * s, rx + 0.075 * s * rotor, ry + 0.022 * s], fill=(*CYAN_DIM, 235), outline=(*CYAN, 235))
-        d.ellipse([rx - 0.018 * s, ry - 0.018 * s, rx + 0.018 * s, ry + 0.018 * s], fill=(*WHITE, 230))
-    d.polygon([(cx, cy - 0.14 * s), (cx + 0.11 * s, cy), (cx, cy + 0.14 * s), (cx - 0.11 * s, cy)], fill=(10, 22, 32, 255), outline=(*CYAN, 245))
-    d.ellipse([cx - 0.04 * s, cy - 0.04 * s, cx + 0.04 * s, cy + 0.04 * s], fill=(*CYAN, 255))
-    glow(im, cx, cy, 0.06 * s, CYAN, 180)
+        rx, ry = cx + sx * 0.205 * s, cy + sy * 0.092 * s
+        d.line([(cx, cy), (rx, ry)], fill=(46, 54, 68, 255), width=w(0.018))
+        d.line([(cx, cy), (rx, ry)], fill=(*GOLD, 155), width=w(0.005))
+        d.ellipse([rx - 0.078 * s, ry - 0.031 * s, rx + 0.078 * s, ry + 0.031 * s],
+                  fill=(9, 16, 25, 215), outline=(*GOLD, 225), width=w(0.006))
+        d.ellipse([rx - 0.055 * s, ry - 0.021 * s, rx + 0.055 * s, ry + 0.021 * s],
+                  outline=(*CYAN, 190), width=w(0.004))
+        for k in range(2):
+            a = angle * 2 + k * math.pi / 2
+            dx, dy = math.cos(a) * 0.054 * s, math.sin(a) * 0.020 * s
+            d.line([(rx - dx, ry - dy), (rx + dx, ry + dy)], fill=(110, 224, 244, 220), width=w(0.005))
+        d.ellipse([rx - 0.015 * s, ry - 0.015 * s, rx + 0.015 * s, ry + 0.015 * s],
+                  fill=(*GOLD_HI, 240))
+
+    body = [(cx, cy - 0.135 * s), (cx + 0.112 * s, cy), (cx, cy + 0.125 * s), (cx - 0.112 * s, cy)]
+    d.polygon(body, fill=(20, 26, 36, 255))
+    d.line(body + [body[0]], fill=(*GOLD, 230), width=w(0.007))
+    inner = [(cx, cy - 0.095 * s), (cx + 0.074 * s, cy), (cx, cy + 0.088 * s), (cx - 0.074 * s, cy)]
+    d.polygon(inner, fill=(10, 17, 26, 255))
+    d.line(inner[:3], fill=(120, 212, 232, 145), width=w(0.004))
+    d.line([(cx - 0.090 * s, cy - 0.015 * s), (cx + 0.090 * s, cy - 0.015 * s)],
+           fill=(*GOLD, 160), width=w(0.005))
+    d.ellipse([cx - 0.038 * s, cy - 0.038 * s, cx + 0.038 * s, cy + 0.038 * s], fill=(*CYAN_DIM, 255))
+    d.ellipse([cx - 0.026 * s, cy - 0.026 * s, cx + 0.026 * s, cy + 0.026 * s], fill=(*CYAN, 255))
+    d.ellipse([cx - 0.011 * s, cy - 0.011 * s, cx + 0.011 * s, cy + 0.011 * s], fill=(*WHITE, 255))
+    glow(im, cx, cy, 0.052 * s, CYAN, 165)
     return im
 
 
@@ -166,17 +186,43 @@ def steam(p: float) -> Image.Image:
 
 
 def holo(p: float) -> Image.Image:
+    """Gold-framed cyan hologram terminal with a soft looping scanline."""
     im, s = layer(), SIZE
-    flick = 0.78 if p < 0.80 else 0.58
-    glow(im, 0.50 * s, 0.48 * s, 0.28 * s, VIOLET, int(76 * flick))
+    w = lambda v: max(1, int(v * s))
+    flick = 0.90 + 0.10 * math.sin(2 * math.pi * p)
+    glow(im, 0.50 * s, 0.48 * s, 0.27 * s, CYAN_DIM, int(58 * flick))
     d = ImageDraw.Draw(im)
-    d.polygon([(0.28 * s, 0.24 * s), (0.72 * s, 0.24 * s), (0.78 * s, 0.72 * s), (0.22 * s, 0.72 * s)], fill=(*INK, int(212 * flick)), outline=(*VIOLET, int(240 * flick)))
+
+    frame = [(0.29 * s, 0.22 * s), (0.71 * s, 0.22 * s), (0.78 * s, 0.74 * s), (0.22 * s, 0.74 * s)]
+    d.polygon(frame, fill=(7, 20, 32, int(205 * flick)))
+    d.line(frame + [frame[0]], fill=(*GOLD, int(238 * flick)), width=w(0.008))
+    inner_frame = [(0.315 * s, 0.255 * s), (0.685 * s, 0.255 * s), (0.740 * s, 0.705 * s), (0.260 * s, 0.705 * s)]
+    d.line(inner_frame + [inner_frame[0]], fill=(*CYAN, int(140 * flick)), width=w(0.004))
+
+    # Header rule and data rows kept left of the emblem.
+    d.line([(0.31 * s, 0.305 * s), (0.69 * s, 0.305 * s)], fill=(*GOLD, int(190 * flick)), width=w(0.004))
     for k in range(3):
-        y = (0.34 + k * 0.09) * s
-        d.rectangle([0.34 * s, y, (0.60 - k * 0.05) * s, y + 0.035 * s], fill=(*CYAN, int((215 - k * 30) * flick)))
-    scan = 0.28 * s + 0.40 * s * p
-    d.line([(0.25 * s, scan), (0.75 * s, scan)], fill=(*WHITE, int(100 * flick)), width=max(1, int(0.007 * s)))
-    d.polygon([(0.50 * s, 0.38 * s), (0.60 * s, 0.48 * s), (0.50 * s, 0.58 * s), (0.40 * s, 0.48 * s)], fill=(*VIOLET, int(230 * flick)))
+        y = (0.355 + k * 0.078) * s
+        end = (0.555 - k * 0.042) * s
+        d.rounded_rectangle([0.33 * s, y, end, y + 0.036 * s], radius=int(0.012 * s),
+                            fill=(*CYAN, int((205 - k * 28) * flick)))
+    for k in range(3):
+        y = (0.365 + k * 0.078) * s
+        d.ellipse([0.592 * s, y, 0.614 * s, y + 0.018 * s], fill=(*GOLD_HI, int(205 * flick)))
+
+    # Compact gold/cyan emblem, separated from the data rows.
+    emblem = [(0.63 * s, 0.585 * s), (0.675 * s, 0.625 * s), (0.63 * s, 0.665 * s), (0.585 * s, 0.625 * s)]
+    d.polygon(emblem, fill=(26, 72, 90, int(220 * flick)))
+    d.line(emblem + [emblem[0]], fill=(*GOLD, int(235 * flick)), width=w(0.006))
+    d.ellipse([0.618 * s, 0.613 * s, 0.642 * s, 0.637 * s], fill=(*CYAN, int(225 * flick)))
+
+    # Fade the scanline in/out at the loop seam.
+    edge = min(1.0, p / 0.12, (1.0 - p) / 0.12)
+    scan_y = (0.265 + 0.43 * p) * s
+    d.line([(0.275 * s, scan_y), (0.725 * s, scan_y)],
+           fill=(*WHITE, int(115 * flick * max(0.0, edge))), width=w(0.006))
+    d.line([(0.30 * s, scan_y + 0.012 * s), (0.70 * s, scan_y + 0.012 * s)],
+           fill=(*CYAN, int(46 * flick * max(0.0, edge))), width=w(0.010))
     return im
 
 
