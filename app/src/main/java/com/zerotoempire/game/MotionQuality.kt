@@ -13,6 +13,11 @@ object MotionQuality {
      */
     private val animationsEnabledState = mutableStateOf<Boolean?>(null)
     private val lowPowerModeState = mutableStateOf<Boolean?>(null)
+    private val userReducedMotionState = mutableStateOf(false)
+
+    fun setUserReducedMotion(enabled: Boolean) {
+        userReducedMotionState.value = enabled
+    }
 
     fun refresh(context: Context) {
         animationsEnabledState.value = ValueAnimator.areAnimatorsEnabled()
@@ -34,7 +39,8 @@ object MotionQuality {
      * Decorative motion is disabled when Android animations are disabled or Battery Saver is active.
      * This keeps low-power mode genuinely static instead of running the same infinite transitions slower.
      */
-    fun reducedMotion(context: Context): Boolean = !animationsEnabled(context) || lowPowerMode(context)
+    fun reducedMotion(context: Context): Boolean =
+        userReducedMotionState.value || !animationsEnabled(context) || lowPowerMode(context)
 
     fun particleBudget(context: Context, requested: Int): Int = when {
         reducedMotion(context) -> 0

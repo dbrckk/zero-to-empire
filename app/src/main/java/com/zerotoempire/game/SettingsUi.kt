@@ -110,6 +110,11 @@ fun SettingsDialog(
                     GameSettings.setHapticsEnabled(!settings.hapticsEnabled)
                 }
 
+                SettingsSection(stringResource(R.string.settings_visuals))
+                SettingsToggleRow(stringResource(R.string.settings_reduce_motion), if (settings.reduceMotion) onLabel else offLabel, settings.reduceMotion) {
+                    GameSettings.setReduceMotion(!settings.reduceMotion)
+                }
+
                 SettingsSection(stringResource(R.string.settings_language))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     LanguageButton(stringResource(R.string.settings_english), settings.language == GameSettings.LANGUAGE_EN, Modifier.weight(1f)) {
@@ -140,7 +145,7 @@ fun SettingsDialog(
 
                 SettingsSection(stringResource(R.string.settings_stats))
                 SettingsStatRow(stringResource(R.string.settings_all_time), EmpireNumberFormat.money(state.eraLifetimeCash))
-                SettingsStatRow(stringResource(R.string.settings_era), EmpireEras.current(state.eraLifetimeCash).name)
+                SettingsStatRow(stringResource(R.string.settings_era), eraName(EmpireEras.current(state.eraLifetimeCash)))
                 SettingsStatRow(stringResource(R.string.settings_ascensions), meta.prestigeCount.toString())
                 SettingsStatRow(stringResource(R.string.settings_taps), meta.totalTaps.toString())
                 SettingsStatRow(stringResource(R.string.settings_purchases), meta.totalPurchases.toString())
