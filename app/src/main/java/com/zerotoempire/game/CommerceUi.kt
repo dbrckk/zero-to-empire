@@ -89,62 +89,30 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
         EmpireRoot(vm)
         if (activity != null) {
             val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            Box(
+            Row(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(bottom = 80.dp + navBottom)
-            ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(EmpireColors.Void)
-                    .padding(top = 12.dp, bottom = 10.dp)
-            ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(start = 16.dp, end = 16.dp, bottom = 78.dp + navBottom),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FilledTonalButton(
+                EmpireDockButton(
+                    label = stringResource(R.string.store),
                     onClick = { showStore = true },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .border(1.dp, EmpireColors.Gold.copy(alpha = .28f), RoundedCornerShape(16.dp)),
-                    shape = RoundedCornerShape(16.dp),
-                    contentPadding = PaddingValues(vertical = 9.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = EmpireColors.SurfaceHigh.copy(alpha = .94f),
-                        contentColor = EmpireColors.GoldBright,
-                    ),
+                    modifier = Modifier.weight(1f),
                 ) {
-                    MetaSprite(MetaSpriteKind.STORE, 23.dp)
-                    Spacer(Modifier.width(5.dp))
-                    Text(stringResource(R.string.store), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                    MetaSprite(MetaSpriteKind.STORE, 22.dp)
                 }
-                FilledTonalButton(
+                EmpireDockButton(
+                    label = stringResource(R.string.boost_cta),
                     onClick = vm::requestProfitBoostAd,
                     enabled = adsAllowed,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .border(1.dp, EmpireColors.Gold.copy(alpha = .28f), RoundedCornerShape(16.dp)),
-                    shape = RoundedCornerShape(16.dp),
-                    contentPadding = PaddingValues(vertical = 9.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = EmpireColors.SurfaceHigh.copy(alpha = .94f),
-                        contentColor = EmpireColors.GoldBright,
-                    ),
+                    highlighted = true,
+                    modifier = Modifier.weight(1f),
                 ) {
-                    MetaSprite(MetaSpriteKind.BOOST, 23.dp, active = adsAllowed)
-                    Spacer(Modifier.width(5.dp))
-                    Text(stringResource(R.string.boost_cta), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                    MetaSprite(MetaSpriteKind.BOOST, 22.dp, active = adsAllowed)
                 }
-            }
-            }
             }
         }
     }
