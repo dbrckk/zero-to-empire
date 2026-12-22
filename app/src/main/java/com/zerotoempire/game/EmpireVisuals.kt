@@ -1,0 +1,311 @@
+package com.zerotoempire.game
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+internal object EmpireGradients {
+    val Panel = Brush.verticalGradient(listOf(Color(0xFF162C48), Color(0xFF0A1627)))
+    val PanelStrong = Brush.verticalGradient(listOf(Color(0xFF1D3857), Color(0xFF0B1829)))
+    val Gold = Brush.verticalGradient(listOf(Color(0xFFFFEDB5), Color(0xFFF5C255), Color(0xFFCB8A24)))
+    val GoldDisabled = Brush.verticalGradient(listOf(Color(0xFF27384C), Color(0xFF162437)))
+    val Dock = Brush.verticalGradient(listOf(Color(0xF2142942), Color(0xF20A1525)))
+}
+
+@Composable
+internal fun EmpirePanel(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(22.dp),
+    accent: Color = EmpireColors.Gold,
+    strong: Boolean = false,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(if (strong) EmpireGradients.PanelStrong else EmpireGradients.Panel)
+            .border(
+                1.dp,
+                Brush.verticalGradient(
+                    listOf(accent.copy(alpha = .46f), Color.White.copy(alpha = .05f))
+                ),
+                shape,
+            ),
+        content = content,
+    )
+}
+
+@Composable
+internal fun EmpireGoldButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    textSize: Int = 13,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed && enabled) .96f else 1f, label = "goldButtonPress")
+    Box(
+        modifier = modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(RoundedCornerShape(15.dp))
+            .background(if (enabled) EmpireGradients.Gold else EmpireGradients.GoldDisabled)
+            .border(
+                1.dp,
+                if (enabled) Color(0xFFFFF4D2).copy(alpha = .75f) else Color.White.copy(alpha = .08f),
+                RoundedCornerShape(15.dp),
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .heightIn(min = 48.dp)
+            .padding(contentPadding),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextSecondary,
+            fontWeight = FontWeight.Black,
+            fontSize = textSize.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+internal fun EmpireBuyTag(
+    text: String,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(if (enabled) EmpireGradients.Gold else EmpireGradients.GoldDisabled)
+            .border(
+                1.dp,
+                if (enabled) Color.White.copy(alpha = .35f) else Color.White.copy(alpha = .06f),
+                RoundedCornerShape(10.dp),
+            )
+            .padding(horizontal = 7.dp, vertical = 5.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextSecondary,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Black,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+internal fun EmpireStatChip(
+    label: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    leading: @Composable (() -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xB30A1627))
+            .border(1.dp, accent.copy(alpha = .24f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 9.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        leading?.invoke()
+        Text(
+            text = label,
+            color = accent,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Black,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+internal fun EmpireIconButton(
+    onClick: () -> Unit,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) .94f else 1f, label = "iconButtonPress")
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(CircleShape)
+            .background(EmpireGradients.Panel)
+            .border(1.dp, EmpireColors.Gold.copy(alpha = .36f), CircleShape)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+        content = { content() },
+    )
+}
+
+@Composable
+internal fun EmpireDockButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    highlighted: Boolean = false,
+    icon: @Composable () -> Unit,
+) {
+    val accent = if (highlighted) EmpireColors.GoldBright else EmpireColors.TextPrimary
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                if (highlighted) {
+                    Brush.verticalGradient(listOf(Color(0xFF332914), Color(0xFF161B25)))
+                } else {
+                    EmpireGradients.Dock
+                }
+            )
+            .border(
+                1.dp,
+                if (highlighted) EmpireColors.Gold.copy(alpha = .40f) else Color.White.copy(alpha = .08f),
+                RoundedCornerShape(14.dp),
+            )
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        icon()
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = label,
+            color = if (enabled) accent else EmpireColors.TextSecondary.copy(alpha = .55f),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Black,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+internal fun EmpireTabIcon(
+    index: Int,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val color = if (active) EmpireColors.GoldBright else EmpireColors.TextSecondary.copy(alpha = .82f)
+    Canvas(modifier.size(23.dp)) {
+        val s = size.minDimension
+        val stroke = 2.1.dp.toPx()
+        when (index % 4) {
+            0 -> {
+                drawRoundRect(color, Offset(s * .10f, s * .46f), Size(s * .20f, s * .42f), CornerRadius(s * .035f))
+                drawRoundRect(color, Offset(s * .38f, s * .24f), Size(s * .24f, s * .64f), CornerRadius(s * .04f))
+                drawRoundRect(color, Offset(s * .70f, s * .38f), Size(s * .20f, s * .50f), CornerRadius(s * .035f))
+            }
+            1 -> {
+                drawCircle(color, s * .15f, Offset(s * .5f, s * .30f), style = Stroke(stroke))
+                drawArc(
+                    color,
+                    200f,
+                    140f,
+                    false,
+                    Offset(s * .18f, s * .47f),
+                    Size(s * .64f, s * .46f),
+                    style = Stroke(stroke),
+                )
+            }
+            2 -> {
+                val p = Path().apply {
+                    moveTo(s * .5f, s * .08f)
+                    lineTo(s * .86f, s * .29f)
+                    lineTo(s * .86f, s * .71f)
+                    lineTo(s * .5f, s * .92f)
+                    lineTo(s * .14f, s * .71f)
+                    lineTo(s * .14f, s * .29f)
+                    close()
+                }
+                drawPath(p, color, style = Stroke(stroke))
+                drawCircle(color, s * .11f, Offset(s * .5f, s * .5f))
+            }
+            else -> {
+                val p = Path().apply {
+                    moveTo(s * .5f, s * .08f)
+                    lineTo(s * .61f, s * .38f)
+                    lineTo(s * .92f, s * .40f)
+                    lineTo(s * .68f, s * .59f)
+                    lineTo(s * .76f, s * .90f)
+                    lineTo(s * .5f, s * .72f)
+                    lineTo(s * .24f, s * .90f)
+                    lineTo(s * .32f, s * .59f)
+                    lineTo(s * .08f, s * .40f)
+                    lineTo(s * .39f, s * .38f)
+                    close()
+                }
+                drawPath(p, color, style = Stroke(stroke))
+                if (active) drawCircle(color, s * .065f, Offset(s * .5f, s * .5f))
+            }
+        }
+    }
+}
