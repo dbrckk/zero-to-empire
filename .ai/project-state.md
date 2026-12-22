@@ -66,23 +66,23 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T22:22:08Z
+Generated: 2026-12-22T22:26:52Z
 
 ### Git
 - Branch: `main`
-- Head: `c828baf5e6ba`
-- Commit date: 2026-12-22T22:21:27Z
-- Commit: chore(ai): record command deck surfaces pass
+- Head: `6317bbe5198e`
+- Commit date: 2026-12-22T22:26:34Z
+- Commit: chore(ai): record offline reward animation pass
 - Tracked files: 1887
 
 ### Recently changed files
+- `app/src/main/java/com/zerotoempire/game/AnimatedMoneyText.kt`
+- `app/src/main/java/com/zerotoempire/game/IdentityUi.kt`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/res/drawable/splash_background.xml`
 - `app/src/main/java/com/zerotoempire/game/SettingsUi.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
-- `app/src/main/java/com/zerotoempire/game/ViralUi.kt`
-- `app/src/main/java/com/zerotoempire/game/GoalCopy.kt`
 
 ### Project signals
 - `build.gradle.kts`

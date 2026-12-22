@@ -1,10 +1,11 @@
 # Change impact
 
-Base: c1908a1adfc3eb6fe94a00b3f3dfc1e657281026
-Head: c828baf5e6ba4cde09528caf03b61d7544d84490
+Base: f733de5ec6a254053af73fae7993ecbfeb068ad4
+Head: 6317bbe5198e7004606e78b1c6cf725cc5a0abe0
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
+- M app/src/main/java/com/zerotoempire/game/AnimatedMoneyText.kt
+- M app/src/main/java/com/zerotoempire/game/IdentityUi.kt
 
 ## Affected areas
 - app
