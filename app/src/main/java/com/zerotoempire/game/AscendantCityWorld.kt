@@ -114,6 +114,45 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
                 }
             }
         }
+        item {
+            val stageHeight = CitySceneLayout.stageHeightDp(LocalConfiguration.current.screenWidthDp)
+            BoxWithConstraints(Modifier.fillMaxWidth().height(stageHeight)) {
+                AscendantCityStage(
+                    eraIndex = era.index,
+                    modifier = Modifier.fillMaxSize(),
+                    state = state,
+                    clock = cityClock,
+                    heroLotCount = visible.take(4).size,
+                )
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    EraChip(era.index + 1, era.name)
+                    EmpireStatChip(
+                        label = stringResource(R.string.districts_count, visible.size),
+                        accent = EmpireColors.Cyan,
+                    )
+                }
+                visible.take(4).forEachIndexed { index, business ->
+                    val slot = CitySceneLayout.heroLots[index]
+                    val position = heroLotOffset(slot, maxWidth, maxHeight)
+                    AscendantHeroLot(
+                        vm = vm,
+                        business = business,
+                        state = state,
+                        mode = buyMode,
+                        modifier = Modifier.offset(x = position.x, y = position.y),
+                    )
+                }
+                AscendantCorePlaza(state = state, tap = vm::tap, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+                val orb by vm.goldenOrb.collectAsStateWithLifecycle()
+                val orbReward by vm.goldenOrbReward.collectAsStateWithLifecycle()
+                GoldenOrbOverlay(
+                    orb = orb,
+                    reward = orbReward,
+                    onClaim = vm::claimGoldenOrb,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
         // Make the economy playable without hunting through a long district list.
         // Quotes and purchases use the same ViewModel path as every business lot.
         item {
@@ -196,45 +235,6 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
                         }
                     }
                 }
-            }
-        }
-        item {
-            val stageHeight = CitySceneLayout.stageHeightDp(LocalConfiguration.current.screenWidthDp)
-            BoxWithConstraints(Modifier.fillMaxWidth().height(stageHeight)) {
-                AscendantCityStage(
-                    eraIndex = era.index,
-                    modifier = Modifier.fillMaxSize(),
-                    state = state,
-                    clock = cityClock,
-                    heroLotCount = visible.take(4).size,
-                )
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    EraChip(era.index + 1, era.name)
-                    EmpireStatChip(
-                        label = stringResource(R.string.districts_count, visible.size),
-                        accent = EmpireColors.Cyan,
-                    )
-                }
-                visible.take(4).forEachIndexed { index, business ->
-                    val slot = CitySceneLayout.heroLots[index]
-                    val position = heroLotOffset(slot, maxWidth, maxHeight)
-                    AscendantHeroLot(
-                        vm = vm,
-                        business = business,
-                        state = state,
-                        mode = buyMode,
-                        modifier = Modifier.offset(x = position.x, y = position.y),
-                    )
-                }
-                AscendantCorePlaza(state = state, tap = vm::tap, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
-                val orb by vm.goldenOrb.collectAsStateWithLifecycle()
-                val orbReward by vm.goldenOrbReward.collectAsStateWithLifecycle()
-                GoldenOrbOverlay(
-                    orb = orb,
-                    reward = orbReward,
-                    onClaim = vm::claimGoldenOrb,
-                    modifier = Modifier.fillMaxSize(),
-                )
             }
         }
         item { PurchaseModeRailWorld(vm, buyMode) }
