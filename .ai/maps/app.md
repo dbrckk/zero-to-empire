@@ -14870,8 +14870,11 @@ package com.zerotoempire.game
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14937,6 +14940,9 @@ fun SettingsDialog(
     val importedLabel = stringResource(R.string.settings_imported)
     val invalidLabel = stringResource(R.string.settings_invalid)
     val noClipboardLabel = stringResource(R.string.settings_no_clipboard)
+    val storeUrl = "https://play.google.com/store/apps/details?id=${context.packageName}"
+    val shareAppMessage = stringResource(R.string.settings_share_app_message, storeUrl)
+    val shareChooserTitle = stringResource(R.string.share_chooser_title)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -15014,6 +15020,23 @@ fun SettingsDialog(
                     status = if (vm.importSave(raw)) importedLabel else invalidLabel
                 }
                 SettingsActionRow(stringResource(R.string.settings_reset), accent = EmpireColors.Gold) { confirmReset = true }
+
+                SettingsSection(stringResource(R.string.settings_community))
+                SettingsActionRow(stringResource(R.string.settings_rate)) {
+                    val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}"))
+                    try {
+                        context.startActivity(market)
+                    } catch (_: ActivityNotFoundException) {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(storeUrl)))
+                    }
+                }
+                SettingsActionRow(stringResource(R.string.settings_share_app)) {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, shareAppMessage)
+                    }
+                    context.startActivity(Intent.createChooser(send, shareChooserTitle))
+                }
 
                 SettingsSection(stringResource(R.string.settings_stats))
                 SettingsStatRow(stringResource(R.string.settings_all_time), EmpireNumberFormat.money(state.eraLifetimeCash))

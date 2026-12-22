@@ -1,13 +1,10 @@
 # Change impact
 
-Base: e818e2861855127aeac81cf20af68a094208c291
-Head: 41aa47c3a0eae3f5b670a656e545c1c9995f3b0b
+Base: b6700a0902d5f976c0f8ca8f236b4bff92a4aa3c
+Head: 4ac96351007519524bb6f4eef8d652943239e87f
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/GoalCopy.kt
-- M app/src/main/java/com/zerotoempire/game/ViralUi.kt
-- M app/src/main/res/values-fr/strings.xml
-- M app/src/main/res/values/strings.xml
+- M app/src/main/res/drawable/splash_background.xml
 
 ## Affected areas
 - app
