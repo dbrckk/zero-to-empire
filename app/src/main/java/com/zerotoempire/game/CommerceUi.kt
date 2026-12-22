@@ -191,12 +191,13 @@ private fun StoreDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = EmpireColors.SurfaceHigh,
+        containerColor = EmpireColors.Void,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MetaSprite(MetaSpriteKind.STORE, 34.dp)
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.store_title), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.store_title), color = EmpireColors.Gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
             }
         },
         text = {
@@ -217,7 +218,17 @@ private fun StoreDialog(
                 StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purchaseInFlight, pendingPurchases, StoreProduct.STARTER_PACK, MetaSpriteKind.BOOST) { onPurchase(StoreProduct.STARTER_PACK) }
                 StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
                 StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
-                OutlinedButton(onClick = onRestore, enabled = purchaseInFlight == null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.restore_purchases)) }
+                TextButton(
+                    onClick = onRestore,
+                    enabled = purchaseInFlight == null,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.restore_purchases),
+                        color = EmpireColors.Gold,
+                        fontWeight = FontWeight.Black,
+                    )
+                }
                 TextButton(onClick = onPrivacyPolicy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.privacy_policy)) }
                 if (onPrivacyOptions != null) {
                     TextButton(onClick = onPrivacyOptions, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.privacy)) }
