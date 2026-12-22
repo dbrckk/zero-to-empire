@@ -3,6 +3,7 @@
 Status: active — Android pipelines functional; original character art still requires premium visual-semantic and production approval.
 
 ## Working
+- **2026-12-22 (buy-mode polish pass)**: localized the `NEXT` milestone buy mode to `PALIER` in FR and added selection haptics on the purchase-mode rail. No logic/save changes, no new tests; local `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug` PASS; device smoke pending.
 - **2026-12-22 (themed icon pass)**: added an Android 13+ monochrome adaptive-icon layer (`ic_empire_monochrome` + `mipmap-anydpi-v33`) matching the megatower emblem, so Material You themed launchers tint the game icon correctly. No gameplay changes, no new tests; local `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug` PASS; device themed-icon smoke pending.
 - **2026-12-22 (claim-all QoL pass)**: added `claimAllMissions()`/`claimAllAchievements()` and localized `CLAIM ALL (N)` gold buttons in Goals when more than one reward is ready, with haptic feedback. Uses existing claim paths, no save-schema changes, no new tests; local `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug` PASS; device smoke pending.
 - **2026-12-22 (CTA shimmer pass)**: added an optional gold shimmer sweep to `EmpirePanel`, used on the affordable "next investment" card to draw the eye to the primary purchase; respects reduced motion. No logic/save changes, no new tests; local `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug` PASS; device visual smoke pending.
