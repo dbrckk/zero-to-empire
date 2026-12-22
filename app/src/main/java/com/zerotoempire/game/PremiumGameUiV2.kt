@@ -72,6 +72,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 private enum class PremiumTab(@param:StringRes val labelRes: Int) {
@@ -83,21 +85,25 @@ private enum class PremiumTab(@param:StringRes val labelRes: Int) {
 
 @Composable
 fun PremiumZeroToEmpireApp(vm: GameViewModel) {
-    val state by vm.state.collectAsStateWithLifecycle()
-    val meta by vm.meta.collectAsStateWithLifecycle()
     val buyMode by vm.buyMode.collectAsStateWithLifecycle()
     var tab by remember { mutableStateOf(PremiumTab.EMPIRE) }
-    val era = EmpireEras.current(state.eraLifetimeCash)
-    val dailyReady = remember(meta.lastDailyClaimEpochDay, meta.streakDays) { vm.canClaimDaily() }
+    val eraIndex by vm.state
+        .map { EmpireEras.current(it.eraLifetimeCash).index }
+        .distinctUntilChanged()
+        .collectAsStateWithLifecycle(initialValue = EmpireEras.current(vm.state.value.eraLifetimeCash).index)
+    val dailyReady by vm.meta
+        .map { it.lastDailyClaimEpochDay != java.time.LocalDate.now().toEpochDay() }
+        .distinctUntilChanged()
+        .collectAsStateWithLifecycle(initialValue = vm.canClaimDaily())
     MaterialTheme(colorScheme = EmpireColorScheme) {
         Scaffold(containerColor = EmpireColors.Void, bottomBar = { PremiumNav(tab, dailyReady) { tab = it } }) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
-                EmpireAmbientBackdrop(era.index, Modifier.fillMaxSize())
+                EmpireAmbientBackdrop(eraIndex, Modifier.fillMaxSize())
                 when (tab) {
-                    PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, state, buyMode)
-                    PremiumTab.MANAGERS -> PremiumManagersTab(vm, state)
-                    PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm, state)
-                    PremiumTab.GOALS -> PremiumGoalsCenter(vm, state, meta)
+                    PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, buyMode)
+                    PremiumTab.MANAGERS -> PremiumManagersTab(vm)
+                    PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm)
+                    PremiumTab.GOALS -> PremiumGoalsCenter(vm)
                 }
             }
         }
@@ -139,7 +145,8 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel) {
 }
 
 @Composable
-private fun PremiumManagersTab(vm: GameViewModel, state: GameState) {
+private fun PremiumManagersTab(vm: GameViewModel) {
+    val state by vm.state.collectAsStateWithLifecycle()
     val visible = remember(state.hiredManagerIds, state.eraLifetimeCash, state.cash) {
         ContentUnlocks.visibleManagers(state)
     }

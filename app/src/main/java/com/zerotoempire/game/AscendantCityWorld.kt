@@ -75,7 +75,8 @@ private val CORE_ERA_SPRITES = intArrayOf(
  * Economy and save behavior remain delegated to the existing GameViewModel.
  */
 @Composable
-internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMode: BuyMode) {
+internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
+    val state by vm.state.collectAsStateWithLifecycle()
     val visible = remember(state.businesses, state.eraLifetimeCash) { ContentUnlocks.visibleBusinesses(state) }
     val era = EmpireEras.current(state.eraLifetimeCash)
     var showSettings by remember { mutableStateOf(false) }
