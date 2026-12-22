@@ -88,6 +88,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         )
                         _state.value = updated
                         checkEraUnlock(updated)
+                        autoInvest()
                     }
                 }
             }
@@ -370,6 +371,41 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             )
         } else if (actualCount >= 10) _celebration.value = MajorCelebration("MASS EXPANSION", "+$actualCount ${b.name} levels", "▲", "EXPANSION", businessId = id, copyId = "mass_expansion", copyParams = listOf(actualCount.toString()))
         scheduleSave(); return BulkQuote(actualCount, actualCost)
+    }
+
+    /**
+     * Les managers réinvestissent seulement l'excédent :
+     * - on garde de quoi acheter le prochain business non possédé ;
+     * - on exige deux fois le coût suivant pour ne pas vider la trésorerie ;
+     * - on s'arrête juste avant un palier pour laisser le joueur déclencher le coffre.
+     */
+    private fun autoInvest() {
+        val s = _state.value
+        if (s.hiredManagerIds.isEmpty()) return
+        val reserve = s.businesses
+            .filter { it.level == 0 && it.id !in s.hiredManagerIds }
+            .minOfOrNull { it.nextCost } ?: 0.0
+        var cash = s.cash
+        var purchases = 0L
+        val updated = s.businesses.map { b ->
+            if (b.id !in s.hiredManagerIds || b.level >= Int.MAX_VALUE) return@map b
+            val next = b.level + 1
+            if (b.nextMilestone == next) return@map b
+            val cost = b.nextCost
+            if (!cost.isFinite() || cost <= 0.0) return@map b
+            val budget = cash - reserve
+            if (budget < cost || budget - cost < cost) return@map b
+            cash -= cost
+            purchases += 1
+            b.copy(level = next)
+        }
+        if (purchases == 0L) return
+        _state.value = s.copy(cash = cash.coerceAtLeast(0.0), businesses = updated)
+        _meta.value = _meta.value.copy(
+            totalPurchases = safeLongAdd(_meta.value.totalPurchases, purchases)
+        )
+        checkEraUnlock(_state.value)
+        scheduleSave()
     }
 
     fun hireManager(businessId:Int):Boolean{val s=_state.value;val m=Managers.catalog.firstOrNull{it.businessId==businessId}?:return false;if(businessId in s.hiredManagerIds||s.cash<m.cost)return false;_state.value=s.copy(cash=s.cash-m.cost,hiredManagerIds=s.hiredManagerIds+businessId);scheduleSave();return true}
