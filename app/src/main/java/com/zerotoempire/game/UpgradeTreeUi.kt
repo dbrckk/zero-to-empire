@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,6 +42,7 @@ fun PremiumUpgradeTree(
     modifier: Modifier = Modifier
 ) {
     val nodes = UpgradeProgression.nodes(state)
+    val haptic = rememberHapticPlayer()
     val overall = UpgradeProgression.overallProgress(state)
     val mastered = UpgradeProgression.masteredCount(state)
     val unlockedTier = UpgradeProgression.unlockedTier(state)
@@ -111,7 +113,10 @@ fun PremiumUpgradeTree(
                 gemCost = upgrade.gemCost,
                 node = node,
                 gems = state.gems,
-                onUpgrade = { vm.buyUpgrade(node.id) }
+                onUpgrade = {
+                    haptic(HapticFeedbackType.LongPress)
+                    vm.buyUpgrade(node.id)
+                }
             )
         }
     }

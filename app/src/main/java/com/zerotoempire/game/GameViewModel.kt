@@ -35,6 +35,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val goldenOrb: StateFlow<GoldenOrb?> = _goldenOrb.asStateFlow()
     private val _goldenOrbReward = MutableStateFlow<GoldenOrbReward?>(null)
     val goldenOrbReward: StateFlow<GoldenOrbReward?> = _goldenOrbReward.asStateFlow()
+    private val _manualPurchaseCue = MutableStateFlow(0L)
+    val manualPurchaseCue: StateFlow<Long> = _manualPurchaseCue.asStateFlow()
     private var orbSequence = 0
     private var orbRewardJob: Job? = null
 
@@ -345,6 +347,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val updatedBusiness = b.copy(level = newLevel)
         _state.value = s.copy(cash = (s.cash - actualCost).coerceAtLeast(0.0), businesses = s.businesses.map { if (it.id == id) updatedBusiness else it })
         _meta.value = _meta.value.copy(totalPurchases = safeLongAdd(_meta.value.totalPurchases, actualCount.toLong()))
+        _manualPurchaseCue.value = _manualPurchaseCue.value + 1
         val crossed = BulkPurchase.crossedMilestones(b.level, newLevel)
         if (crossed.isNotEmpty()) {
             val top = crossed.last()

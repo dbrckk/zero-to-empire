@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -44,6 +45,7 @@ fun PremiumGoalsCenter(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
+    val haptic = rememberHapticPlayer()
     val missions = vm.missions()
     val achievements = vm.achievements()
     val visibleMissions = missions.sortedBy { mission ->
@@ -131,7 +133,10 @@ fun PremiumGoalsCenter(
                     Spacer(Modifier.height(11.dp))
                     EmpireGoldButton(
                         text = if (claimable) stringResource(R.string.goals_claim_daily) else stringResource(R.string.goals_claimed_today),
-                        onClick = { vm.claimDaily() },
+                        onClick = {
+                            haptic(HapticFeedbackType.LongPress)
+                            vm.claimDaily()
+                        },
                         enabled = claimable,
                         modifier = Modifier.fillMaxWidth(),
                         textSize = 10,
@@ -160,7 +165,10 @@ fun PremiumGoalsCenter(
                 },
                 enabled = mission.completed && !mission.claimed,
                 accent = if (mission.completed && !mission.claimed) EmpireColors.Gold else EmpireColors.Cyan,
-                onClick = { vm.claimMission(mission.id) }
+                onClick = {
+                    haptic(HapticFeedbackType.LongPress)
+                    vm.claimMission(mission.id)
+                }
             )
         }
 
@@ -182,7 +190,10 @@ fun PremiumGoalsCenter(
                 },
                 enabled = achievement.unlocked && !achievement.claimed,
                 accent = if (achievement.unlocked) EmpireColors.Violet else EmpireColors.TextSecondary,
-                onClick = { vm.claimAchievement(achievement.id) }
+                onClick = {
+                    haptic(HapticFeedbackType.LongPress)
+                    vm.claimAchievement(achievement.id)
+                }
             )
         }
     }

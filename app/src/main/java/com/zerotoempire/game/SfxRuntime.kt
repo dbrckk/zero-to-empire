@@ -17,9 +17,10 @@ fun SfxRuntime(vm: GameViewModel) {
         if (tracker.initialized && meta.totalTaps > tracker.taps) GameSfxBus.play(PremiumSfxCue.TAP, .72f)
         tracker.taps = meta.totalTaps
     }
-    LaunchedEffect(meta.totalPurchases) {
-        if (tracker.initialized && meta.totalPurchases > tracker.purchases) GameSfxBus.play(PremiumSfxCue.PURCHASE, .82f)
-        tracker.purchases = meta.totalPurchases
+    val manualPurchaseCue = vm.manualPurchaseCue.collectAsStateWithLifecycle().value
+    LaunchedEffect(manualPurchaseCue) {
+        if (tracker.initialized && manualPurchaseCue > tracker.purchaseCue) GameSfxBus.play(PremiumSfxCue.PURCHASE, .82f)
+        tracker.purchaseCue = manualPurchaseCue
     }
     LaunchedEffect(state.hiredManagerIds.size) {
         if (tracker.initialized && state.hiredManagerIds.size > tracker.managers) GameSfxBus.play(PremiumSfxCue.HIRE, .95f)
@@ -51,7 +52,7 @@ fun SfxRuntime(vm: GameViewModel) {
 private class SfxTracker {
     var initialized = false
     var taps = 0L
-    var purchases = 0L
+    var purchaseCue = 0L
     var managers = 0
     var rewardScore = 0
     var prestiges = 0
