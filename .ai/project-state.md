@@ -72,26 +72,26 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T22:48:27Z
+Generated: 2026-12-22T22:52:23Z
 
 ### Git
 - Branch: `main`
-- Head: `57ee322a5207`
-- Commit date: 2026-12-22T22:48:10Z
-- Commit: chore(ai): record buy-mode polish pass
+- Head: `2a05e1f3849a`
+- Commit date: 2026-12-22T22:52:05Z
+- Commit: chore(ai): record weekly claim-all pass
 - Tracked files: 1890
 
 ### Recently changed files
+- `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`
+- `app/src/main/java/com/zerotoempire/game/GameViewModel.kt`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
 - `app/src/main/res/drawable/ic_empire_monochrome.xml`
 - `app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml`
 - `app/src/main/res/mipmap-anydpi-v33/ic_launcher_round.xml`
-- `app/src/main/java/com/zerotoempire/game/GameViewModel.kt`
 - `app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt`
 - `app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt`
-- `app/src/main/java/com/zerotoempire/game/OnboardingArt.kt`
 
 ### Project signals
 - `build.gradle.kts`

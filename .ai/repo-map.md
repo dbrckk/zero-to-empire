@@ -17311,6 +17311,7 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
         ChallengeDialog(
             challenges = challenges,
             onClaim = { vm.claimChallenge(it) },
+            onClaimAll = { vm.claimAllChallenges() },
             onDismiss = { open = false }
         )
     }
@@ -17320,10 +17321,12 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
 private fun ChallengeDialog(
     challenges: List<TimedChallenge>,
     onClaim: (String) -> Boolean,
+    onClaimAll: () -> Int,
     onDismiss: () -> Unit
 ) {
     val haptic = rememberHapticPlayer()
     val orderedChallenges = remember(challenges) { ChallengeOrdering.forCommandCenter(challenges) }
+    val claimable = orderedChallenges.count { it.completed && !it.claimed }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -17340,6 +17343,16 @@ private fun ChallengeDialog(
                 modifier = Modifier.heightIn(max = 440.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
+                if (claimable > 1) {
+                    item {
+                        EmpireGoldButton(
+                            text = stringResource(R.string.goals_claim_all_count, claimable),
+                            onClick = { if (onClaimAll() > 0) haptic(HapticFeedbackType.LongPress) },
+                            modifier = Modifier.fillMaxWidth(),
+                            textSize = 11,
+                        )
+                    }
+                }
                 items(orderedChallenges, key = { it.id }) { challenge ->
                     EmpirePanel(
                         modifier = Modifier.fillMaxWidth(),
@@ -21875,6 +21888,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun claimAllAchievements(): Int {
         val ids = achievements().filter { it.unlocked && !it.claimed }.map { it.id }
         return ids.count { claimAchievement(it) }
+    }
+
+    fun claimAllChallenges(): Int {
+        val ids = challenges().filter { it.completed && !it.claimed }.map { it.id }
+        return ids.count { claimChallenge(it) }
     }
 
     fun claimChallenge(id: String): Boolean { val c=challenges().firstOrNull{it.id==id}?:return false; if(!c.completed||c.claimed)return false; val g=safeGemAdd(_state.value.gems,c.rewardGems);_state.value=_state.value.copy(gems=g); _meta.value=_meta.value.copy(gems=g,claimedChallengeIds=_meta.value.claimedChallengeIds+id); _celebration.value=MajorCelebration("CHALLENGE COMPLETE","+${c.rewardGems} gems earned","★","WEEKLY", copyId = "challenge_complete", copyParams = listOf(c.rewardGems.toString())); scheduleSave(); return true }

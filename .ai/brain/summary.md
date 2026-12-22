@@ -2,10 +2,10 @@
 
 - Index mode: incremental
 - Files indexed: 319
-- Files reparsed this run: 1
-- Symbols: 1709
+- Files reparsed this run: 2
+- Symbols: 1710
 - Internal import edges: 100
-- Impacted files: 1
+- Impacted files: 2
 - Selected tests: 0
 
 ## Languages
@@ -13,7 +13,7 @@
 - python: 144 files
 
 ## Highest-density symbol files
-- app/src/main/java/com/zerotoempire/game/GameViewModel.kt: 48 symbols
+- app/src/main/java/com/zerotoempire/game/GameViewModel.kt: 49 symbols
 - app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt: 29 symbols
 - tools/sprites/kaggle_character_sheet_factory_v1.py: 29 symbols
 - app/src/main/java/com/zerotoempire/game/PlayBillingGateway.kt: 26 symbols
@@ -43,10 +43,10 @@
 ## ast-grep enrichment
 - ast-grep outline: available
 - AST index mode: incremental
-- AST files reparsed this run: 1
+- AST files reparsed this run: 2
 - outline files retained: 340
 - top-level items retained: 4559
-- direct members retained: 1184
+- direct members retained: 1185
 - symbol shards: 26
 - route named symbols via ast-routing.json, then fetch one ast-symbols/<initial>.json shard
 

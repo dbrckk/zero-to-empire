@@ -5,154 +5,1162 @@
   "semantic": false,
   "note": "Occurrences are lexical word matches; verify source/LSP/compiler data before relying on them.",
   "symbols": {
-    "AscendantCityEmpireWorld": {
+    "ChallengeDock": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "line": 78,
+        "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+        "line": 26,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 26,
+          "preview": "fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 151,
+          "preview": "item { ChallengeDock(vm, Modifier.fillMaxWidth()) }",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "ChallengeDialog": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+        "line": 111,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 101,
+          "preview": "ChallengeDialog(",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 111,
+          "preview": "private fun ChallengeDialog(",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "GameViewModel": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 18,
+        "kind": "class",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 75,
+          "preview": "* Economy and save behavior remain delegated to the existing GameViewModel.",
+          "definition_candidate": false
+        },
         {
           "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
           "line": 78,
           "preview": "internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {",
-          "definition_candidate": true
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 130,
-          "preview": "PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, buyMode)",
-          "definition_candidate": false
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "AscendantCompactHud": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "line": 262,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 90,
-          "preview": "item { AscendantCompactHud(state, onOpenSettings = { showSettings = true }) }",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 262,
-          "preview": "private fun AscendantCompactHud(state: GameState, onOpenSettings: () -> Unit) {",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "AscendantCityStage": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "line": 321,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/debug/java/com/zerotoempire/game/CharacterReviewActivity.kt",
-          "line": 283,
-          "preview": "AscendantCityStage(",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 123,
-          "preview": "AscendantCityStage(",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 321,
-          "preview": "internal fun AscendantCityStage(",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 3
-    },
-    "heroLotOffset": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "line": 380,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 139,
-          "preview": "val position = heroLotOffset(slot, maxWidth, maxHeight)",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 381,
-          "preview": "private fun heroLotOffset(",
-          "definition_candidate": false
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "AscendantHeroLot": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "line": 395,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 140,
-          "preview": "AscendantHeroLot(",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 395,
-          "preview": "private fun AscendantHeroLot(",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "AscendantWorldLot": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "line": 485,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 252,
-          "preview": "visible.drop(4).forEach { business -> item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) } }",
+          "line": 396,
+          "preview": "vm: GameViewModel,",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
           "line": 485,
           "preview": "private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: GameState, mode: BuyMode, row: Int) {",
-          "definition_candidate": true
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 660,
+          "preview": "private fun PurchaseModeRailWorld(vm: GameViewModel, selected: BuyMode) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 26,
+          "preview": "fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 32,
+          "preview": "fun CommerceRoot(vm: GameViewModel = viewModel()) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArtCompat.kt",
+          "line": 59,
+          "preview": "val vm: GameViewModel = viewModel()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 19,
+          "preview": "class GameViewModel(application: Application) : AndroidViewModel(application) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GrowthRuntime.kt",
+          "line": 23,
+          "preview": "fun GrowthRuntimeRoot(vm: GameViewModel = viewModel()) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/IdentityUi.kt",
+          "line": 27,
+          "preview": "fun EmpireRoot(vm: GameViewModel = viewModel()) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/InterstitialController.kt",
+          "line": 14,
+          "preview": "vm: GameViewModel,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 94,
+          "preview": "fun PremiumZeroToEmpireApp(vm: GameViewModel) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 141,
+          "preview": "@Composable internal fun PremiumAscensionCard(vm:GameViewModel,state:GameState){",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 176,
+          "preview": "private fun PremiumManagersTab(vm: GameViewModel) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 43,
+          "preview": "vm: GameViewModel,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PurchaseRecovery.kt",
+          "line": 44,
+          "preview": "fun GameViewModel.applyEntitlements(",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/RewardedController.kt",
+          "line": 13,
+          "preview": "vm: GameViewModel",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 54,
+          "preview": "vm: GameViewModel,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SfxRuntime.kt",
+          "line": 9,
+          "preview": "fun SfxRuntime(vm: GameViewModel) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeScreen.kt",
+          "line": 19,
+          "preview": "fun PremiumUpgradeTreeScreen(vm: GameViewModel) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
+          "line": 40,
+          "preview": "vm: GameViewModel,",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 22
+    },
+    "goldenOrbLoop": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 109,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 106,
+          "preview": "launch { goldenOrbLoop() }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 110,
+          "preview": "private suspend fun goldenOrbLoop() {",
+          "definition_candidate": false
         }
       ],
       "occurrence_count": 2
     },
-    "AscendantCorePlaza": {
+    "claimGoldenOrb": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "line": 559,
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 134,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 154,
+          "preview": "onClaim = vm::claimGoldenOrb,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 135,
+          "preview": "fun claimGoldenOrb() {",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "onAppBackgrounded": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 168,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 169,
+          "preview": "fun onAppBackgrounded(nowMillis: Long = System.currentTimeMillis()) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GrowthRuntime.kt",
+          "line": 39,
+          "preview": "Lifecycle.Event.ON_STOP -> vm.onAppBackgrounded()",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "onAppForegrounded": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 185,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 186,
+          "preview": "fun onAppForegrounded(nowMillis: Long = System.currentTimeMillis()) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GrowthRuntime.kt",
+          "line": 38,
+          "preview": "Lifecycle.Event.ON_START -> vm.onAppForegrounded()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GrowthRuntime.kt",
+          "line": 44,
+          "preview": "if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) vm.onAppForegrounded()",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 3
+    },
+    "setBuyMode": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 206,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 700,
+          "preview": "vm.setBuyMode(mode)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 207,
+          "preview": "fun setBuyMode(mode: BuyMode) { _buyMode.value = mode }",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "completeOnboarding": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 208,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 208,
+          "preview": "fun completeOnboarding() { if (!_meta.value.onboardingCompleted) { _meta.value = _meta.value.copy(onboardingCompleted = true); scheduleSave() } }",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/IdentityUi.kt",
+          "line": 39,
+          "preview": "onComplete = { GameSfxBus.play(PremiumSfxCue.REWARD); vm.completeOnboarding() }",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "dismissCelebration": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 209,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 209,
+          "preview": "fun dismissCelebration() { _celebration.value = null }",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/IdentityUi.kt",
+          "line": 48,
+          "preview": "onDismiss = vm::dismissCelebration",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "dismissOfflineReward": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 210,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 210,
+          "preview": "fun dismissOfflineReward() {",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/IdentityUi.kt",
+          "line": 56,
+          "preview": "onCollect = vm::dismissOfflineReward,",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "requestDoubleOfflineAd": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 214,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 214,
+          "preview": "fun requestDoubleOfflineAd() {",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/IdentityUi.kt",
+          "line": 57,
+          "preview": "onDouble = vm::requestDoubleOfflineAd",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "onRewardedUnavailable": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 218,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 218,
+          "preview": "fun onRewardedUnavailable(placement: RewardPlacement) {",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/RewardedController.kt",
+          "line": 28,
+          "preview": "vm.onRewardedUnavailable(placement)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/RewardedController.kt",
+          "line": 33,
+          "preview": "vm.onRewardedUnavailable(placement)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/RewardedController.kt",
+          "line": 51,
+          "preview": "vm.onRewardedUnavailable(placement)",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 4
+    },
+    "requestProfitBoostAd": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 225,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 109,
+          "preview": "onClick = vm::requestProfitBoostAd,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 225,
+          "preview": "fun requestProfitBoostAd() {",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 432,
+          "preview": "fun activateProfitBoost(){requestProfitBoostAd()}",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 3
+    },
+    "canClaimDaily": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 229,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 229,
+          "preview": "fun canClaimDaily(): Boolean = _meta.value.lastDailyClaimEpochDay != LocalDate.now().toEpochDay()",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 107,
+          "preview": "initialValue = remember(vm) { vm.canClaimDaily() }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 118,
+          "preview": "val claimable = vm.canClaimDaily()",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 3
+    },
+    "ensureChallengeWeek": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 230,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 31,
+          "preview": "if (meta.challengeWeekKey != currentWeek) vm.ensureChallengeWeek()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 101,
+          "preview": "ensureChallengeWeek()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 231,
+          "preview": "fun ensureChallengeWeek() {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 259,
+          "preview": "fun challenges(): List<TimedChallenge> { ensureChallengeWeek(); return ChallengeRotation.current(_state.value, _meta.value) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 342,
+          "preview": "ensureChallengeWeek()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 355,
+          "preview": "ensureChallengeWeek()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 435,
+          "preview": "ensureChallengeWeek()",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 7
+    },
+    "claimDaily": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 243,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 244,
+          "preview": "fun claimDaily(): RewardDay? {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 138,
+          "preview": "vm.claimDaily()",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "missions": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 256,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
+          "line": 31,
+          "preview": "val missions = stringSetPreferencesKey(\"claimed_missions\")",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
+          "line": 108,
+          "preview": "claimedMissionIds = p[Keys.missions] ?: emptySet(),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
+          "line": 137,
+          "preview": "p[Keys.missions] = m.claimedMissionIds",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 257,
+          "preview": "fun missions(): List<Mission> = Progression.missions(_state.value, _meta.value)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 261,
+          "preview": "fun claimMission(id: String): Boolean { val m=missions().firstOrNull{it.id==id}?:return false; if(!m.completed||m.claimed)return false; val g=safeGemAdd(_state.value.gems,m.rewardG",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 264,
+          "preview": "val ids = missions().filter { it.completed && !it.claimed }.map { it.id }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 49,
+          "preview": "val missions = vm.missions()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 51,
+          "preview": "val visibleMissions = missions.sortedBy { mission ->",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 65,
+          "preview": "val missionDone = missions.count { it.claimed }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 66,
+          "preview": "val missionReady = missions.count { it.completed && !it.claimed }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 109,
+          "preview": "GoalStat(stringResource(R.string.goals_missions_stat), \"$missionDone/${missions.size}\", missionReady)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt",
+          "line": 78,
+          "preview": "fun missions(state: GameState, meta: PlayerMeta): List<Mission> {",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 12
+    },
+    "achievements": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 258,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
+          "line": 32,
+          "preview": "val achievements = stringSetPreferencesKey(\"claimed_achievements\")",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
+          "line": 109,
+          "preview": "claimedAchievementIds = p[Keys.achievements] ?: emptySet(),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
+          "line": 138,
+          "preview": "p[Keys.achievements] = m.claimedAchievementIds",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 258,
+          "preview": "fun achievements(): List<Achievement> = Progression.achievements(_state.value, _meta.value)",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 262,
+          "preview": "fun claimAchievement(id: String):Boolean { val a=achievements().firstOrNull{it.id==id}?:return false; if(!a.unlocked||a.claimed)return false; val g=safeGemAdd(_state.value.gems,a.r",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 269,
+          "preview": "val ids = achievements().filter { it.unlocked && !it.claimed }.map { it.id }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 50,
+          "preview": "val achievements = vm.achievements()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 58,
+          "preview": "val visibleAchievements = achievements.sortedBy { achievement ->",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 67,
+          "preview": "val achievementDone = achievements.count { it.claimed }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 68,
+          "preview": "val achievementReady = achievements.count { it.unlocked && !it.claimed }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 110,
+          "preview": "GoalStat(stringResource(R.string.goals_achievements_stat), \"$achievementDone/${achievements.size}\", achievementReady)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt",
+          "line": 114,
+          "preview": "fun achievements(state: GameState, meta: PlayerMeta): List<Achievement> {",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 12
+    },
+    "challenges": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 259,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 24,
+          "preview": "/** Goals command module: permanent Dynasty campaign rank + rotating weekly challenges. */",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 33,
+          "preview": "val challenges = remember(state, meta, currentWeek) { ChallengeRotation.current(state, meta) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 35,
+          "preview": "val completed = challenges.count { it.completed }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 36,
+          "preview": "val unclaimed = challenges.count { it.completed && !it.claimed }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 93,
+          "preview": "Text(stringResource(R.string.weekly_complete_count, completed, challenges.size), color = EmpireColors.TextSecondary, fontSize = 10.sp)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 102,
+          "preview": "challenges = challenges,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 112,
+          "preview": "challenges: List<TimedChallenge>,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 118,
+          "preview": "val orderedChallenges = remember(challenges) { ChallengeOrdering.forCommandCenter(challenges) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/Challenges.kt",
+          "line": 46,
+          "preview": "fun forCommandCenter(challenges: List<TimedChallenge>): List<TimedChallenge> =",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/Challenges.kt",
+          "line": 47,
+          "preview": "challenges.sortedBy { challenge ->",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
+          "line": 33,
+          "preview": "val challenges = stringSetPreferencesKey(\"claimed_challenges\")",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
+          "line": 110,
+          "preview": "claimedChallengeIds = p[Keys.challenges] ?: emptySet(),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
+          "line": 139,
+          "preview": "p[Keys.challenges] = m.claimedChallengeIds",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 259,
+          "preview": "fun challenges(): List<TimedChallenge> { ensureChallengeWeek(); return ChallengeRotation.current(_state.value, _meta.value) }",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 274,
+          "preview": "val ids = challenges().filter { it.completed && !it.claimed }.map { it.id }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 278,
+          "preview": "fun claimChallenge(id: String): Boolean { val c=challenges().firstOrNull{it.id==id}?:return false; if(!c.completed||c.claimed)return false; val g=safeGemAdd(_state.value.gems,c.rew",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/WeeklyChallengeTest.kt",
+          "line": 24,
+          "preview": "val challenges = ChallengeRotation.current(GameState(), meta, date)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/WeeklyChallengeTest.kt",
+          "line": 26,
+          "preview": "assertEquals(450.0, challenges.first { it.metric == ChallengeMetric.TAPS }.progress, 0.0)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/WeeklyChallengeTest.kt",
+          "line": 27,
+          "preview": "assertEquals(120.0, challenges.first { it.metric == ChallengeMetric.PURCHASES }.progress, 0.0)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/WeeklyChallengeTest.kt",
+          "line": 28,
+          "preview": "assertEquals(1.0, challenges.first { it.metric == ChallengeMetric.PRESTIGES }.progress, 0.0)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/WeeklyChallengeTest.kt",
+          "line": 29,
+          "preview": "assertFalse(challenges.first { it.metric == ChallengeMetric.TAPS }.completed)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/prepare_phone_screenshots.py",
+          "line": 21,
+          "preview": "\"04-goals\": (\"Daily challenges and goals\", \"D\u00e9fis et objectifs quotidiens\"),",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 22
+    },
+    "claimMission": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 260,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 261,
+          "preview": "fun claimMission(id: String): Boolean { val m=missions().firstOrNull{it.id==id}?:return false; if(!m.completed||m.claimed)return false; val g=safeGemAdd(_state.value.gems,m.rewardG",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 265,
+          "preview": "return ids.count { claimMission(it) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 183,
+          "preview": "vm.claimMission(mission.id)",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 3
+    },
+    "claimAchievement": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 262,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 262,
+          "preview": "fun claimAchievement(id: String):Boolean { val a=achievements().firstOrNull{it.id==id}?:return false; if(!a.unlocked||a.claimed)return false; val g=safeGemAdd(_state.value.gems,a.r",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 270,
+          "preview": "return ids.count { claimAchievement(it) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 221,
+          "preview": "vm.claimAchievement(achievement.id)",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 3
+    },
+    "claimAllMissions": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 263,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 263,
+          "preview": "fun claimAllMissions(): Int {",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 162,
+          "preview": "vm.claimAllMissions()",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "claimAllAchievements": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 267,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 268,
+          "preview": "fun claimAllAchievements(): Int {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 200,
+          "preview": "vm.claimAllAchievements()",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "claimAllChallenges": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 272,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 104,
+          "preview": "onClaimAll = { vm.claimAllChallenges() },",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 273,
+          "preview": "fun claimAllChallenges(): Int {",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "claimChallenge": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 277,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 103,
+          "preview": "onClaim = { vm.claimChallenge(it) },",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 275,
+          "preview": "return ids.count { claimChallenge(it) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 278,
+          "preview": "fun claimChallenge(id: String): Boolean { val c=challenges().firstOrNull{it.id==id}?:return false; if(!c.completed||c.claimed)return false; val g=safeGemAdd(_state.value.gems,c.rew",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 3
+    },
+    "applyEntitlements": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 279,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 53,
+          "preview": "billing.restore { result -> val restored = result.products; if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 68,
+          "preview": "vm.applyEntitlements(restored, authoritativePermanentEntitlements = result is RestoreResult.Success)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 135,
+          "preview": "vm.applyEntitlements(restored, authoritativePermanentEntitlements = result is RestoreResult.Success)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 280,
+          "preview": "fun applyEntitlements(",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PurchaseRecovery.kt",
+          "line": 44,
+          "preview": "fun GameViewModel.applyEntitlements(",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PurchaseRecovery.kt",
+          "line": 48,
+          "preview": "applyEntitlements(products.toSet(), authoritativePermanentEntitlements)",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 6
+    },
+    "applyPurchase": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 310,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 155,
+          "preview": "vm.applyPurchase(result.product, result.transactionId)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 311,
+          "preview": "fun applyPurchase(product: StoreProduct, transactionId: String) {",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "rewardDoubleOffline": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 322,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 323,
+          "preview": "fun rewardDoubleOffline() {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/RewardedController.kt",
+          "line": 41,
+          "preview": "RewardPlacement.DOUBLE_OFFLINE_EARNINGS -> vm.rewardDoubleOffline()",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "rewardProfitBoost": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 335,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 335,
+          "preview": "fun rewardProfitBoost() {",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/RewardedController.kt",
+          "line": 42,
+          "preview": "RewardPlacement.PROFIT_BOOST -> vm.rewardProfitBoost()",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "tap": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 340,
         "kind": "symbol",
         "language": "kotlin"
       },
@@ -167,18 +1175,108 @@
           "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
           "line": 559,
           "preview": "private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modifier = Modifier) {",
-          "definition_candidate": true
-        },
-        {
-          "file": "tools/sprites/integrate_fx05_runtime.py",
-          "line": 65,
-          "preview": "raise SystemExit(\"AscendantCorePlaza surface anchor missing; refusing unsafe FX-05 patch\")",
           "definition_candidate": false
         },
         {
-          "file": "tools/sprites/integrate_fx05_runtime.py",
-          "line": 69,
-          "preview": "print(\"Integrated FX-05 cyan pulse into AscendantCorePlaza\")",
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 619,
+          "preview": "tap()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/Challenges.kt",
+          "line": 37,
+          "preview": "TimedChallenge(\"$key:tap\", \"Tap Storm\", \"Generate capital manually 500 times this week.\", ChallengeMetric.TAPS, 500.0, 20, weeklyTaps, claimed(\"tap\")),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
+          "line": 38,
+          "preview": "val tapUpgradeRank: Int get() = upgradeRanks[\"tap\"] ?: 0",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 341,
+          "preview": "fun tap() {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+          "line": 58,
+          "preview": "\"tap\" -> R.string.upgrade_tap_name",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+          "line": 70,
+          "preview": "\"tap\" -> R.string.upgrade_tap_desc",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+          "line": 341,
+          "preview": "\"tap\" -> R.string.goal_challenge_tap_title",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+          "line": 353,
+          "preview": "\"tap\" -> R.string.goal_challenge_tap_desc",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/Managers.kt",
+          "line": 42,
+          "preview": "Upgrade(\"tap\", \"Golden Touch\", \"+25% tap value per rank\", 15, 10),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PowerCoreTapImpact.kt",
+          "line": 21,
+          "preview": "* Short-lived, tap-triggered VFX for the Power Core.",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/ChallengeRotationTest.kt",
+          "line": 36,
+          "preview": "val meta = PlayerMeta(totalTaps = 600, claimedChallengeIds = setOf(\"$key:tap\"))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/EconomySafetyTest.kt",
+          "line": 41,
+          "preview": "upgradeRanks = mapOf(\"income\" to Int.MAX_VALUE, \"tap\" to Int.MAX_VALUE, \"prestige\" to Int.MAX_VALUE)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/NumericStabilityTest.kt",
+          "line": 25,
+          "preview": "upgradeRanks = mapOf(\"tap\" to 10, \"income\" to 20, \"offline\" to 8, \"prestige\" to 15)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/PrestigeResetTest.kt",
+          "line": 19,
+          "preview": "upgradeRanks = mapOf(\"income\" to 4, \"tap\" to 2, \"offline\" to 3, \"prestige\" to 5),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/WeeklyChallengeTest.kt",
+          "line": 38,
+          "preview": "claimedChallengeIds = setOf(\"$key:tap\")",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/local_review_ui_target.py",
+          "line": 6,
+          "preview": "Prints: \"x y\" for adb shell input tap, exiting 1 if not visible/clickable.",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/integrate_fx06_runtime.py",
+          "line": 2,
+          "preview": "\"\"\"Idempotently wire the validated FX-06 warm pulse sheet into the power-core tap UI.\"\"\"",
           "definition_candidate": false
         },
         {
@@ -189,47 +1287,1013 @@
         },
         {
           "file": "tools/sprites/integrate_fx06_runtime.py",
+          "line": 25,
+          "preview": ".clickable(role = Role.Button) { tap() }",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/integrate_fx06_runtime.py",
           "line": 49,
           "preview": "private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modifier = Modifier) {",
           "definition_candidate": false
         },
         {
           "file": "tools/sprites/integrate_fx06_runtime.py",
-          "line": 130,
-          "preview": "raise SystemExit(\"AscendantCorePlaza source changed; refusing unsafe patch\")",
-          "definition_candidate": false
-        },
-        {
-          "file": "tools/sprites/integrate_fx06_runtime.py",
-          "line": 135,
-          "preview": "print(\"Integrated FX-06 into AscendantCorePlaza\")",
+          "line": 86,
+          "preview": "tap()",
           "definition_candidate": false
         }
       ],
-      "occurrence_count": 8
+      "occurrence_count": 23
     },
-    "PurchaseModeRailWorld": {
+    "buy": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "line": 660,
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 350,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 289,
+          "preview": "else -> stringResource(R.string.buy)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 351,
+          "preview": "fun buy(id: Int) { buyBulk(id, _buyMode.value) }",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "bulkQuote": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 352,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
           "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 244,
-          "preview": "item { PurchaseModeRailWorld(vm, buyMode) }",
+          "line": 163,
+          "preview": "val quote = vm.bulkQuote(business.id, buyMode)",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 660,
-          "preview": "private fun PurchaseModeRailWorld(vm: GameViewModel, selected: BuyMode) {",
+          "line": 402,
+          "preview": "val quote = vm.bulkQuote(business.id, mode)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 406,
+          "preview": "val costQuote = if (quote.count > 0) quote else vm.bulkQuote(business.id, BuyMode.X1)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 486,
+          "preview": "val quote = vm.bulkQuote(business.id, mode)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 352,
+          "preview": "fun bulkQuote(id: Int, mode: BuyMode = _buyMode.value): BulkQuote { val s = _state.value; val b = s.businesses.firstOrNull { it.id == id } ?: return BulkQuote(0, 0.0); return BulkP",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 5
+    },
+    "buyBulk": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 353,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 185,
+          "preview": ".clickable(enabled = canBuy, role = Role.Button) { vm.buyBulk(business.id, buyMode) },",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 414,
+          "preview": "vm.buyBulk(business.id, mode)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 501,
+          "preview": "vm.buyBulk(business.id, mode)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 351,
+          "preview": "fun buy(id: Int) { buyBulk(id, _buyMode.value) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 354,
+          "preview": "fun buyBulk(id: Int, mode: BuyMode): BulkQuote {",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 5
+    },
+    "autoInvest": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 400,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 93,
+          "preview": "autoInvest()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 400,
+          "preview": "private fun autoInvest() {",
           "definition_candidate": true
         }
       ],
       "occurrence_count": 2
+    },
+    "hireManager": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 428,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 429,
+          "preview": "fun hireManager(businessId:Int):Boolean{val s=_state.value;val m=Managers.catalog.firstOrNull{it.businessId==businessId}?:return false;if(businessId in s.hiredManagerIds||s.cash<m.",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 262,
+          "preview": "onClick = { vm.hireManager(manager.businessId) },",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "buyUpgrade": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 430,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 430,
+          "preview": "fun buyUpgrade(id:String):Boolean{val s=_state.value;val u=Upgrades.catalog.firstOrNull{it.id==id}?:return false;val r=s.upgradeRanks[id]?:0;if(r>=u.maxRank||s.gems<u.gemCost)retur",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
+          "line": 118,
+          "preview": "vm.buyUpgrade(node.id)",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "grantGems": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 431,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 316,
+          "preview": "StoreProduct.GEM_PACK_SMALL -> grantGems(120)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 317,
+          "preview": "StoreProduct.GEM_PACK_MEDIUM -> grantGems(650)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 431,
+          "preview": "fun grantGems(amount:Int){if(amount>0){_state.value=_state.value.copy(gems=safeGemAdd(_state.value.gems,amount));syncMetaCurrency();scheduleSave()}}",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PurchaseRecovery.kt",
+          "line": 50,
+          "preview": "if (extraGems > 0) grantGems(extraGems)",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 4
+    },
+    "activateProfitBoost": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 432,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 150,
+          "preview": "activateProfitBoost(5)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 303,
+          "preview": "if (restoredStarter) activateProfitBoost(30)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 315,
+          "preview": "StoreProduct.STARTER_PACK -> if (!_meta.value.starterPackOwned) { _state.value = _state.value.copy(gems = safeGemAdd(_state.value.gems, 250)); _meta.value = _meta.value.copy(gems =",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 337,
+          "preview": "activateProfitBoost(10)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 432,
+          "preview": "fun activateProfitBoost(){requestProfitBoostAd()}",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 433,
+          "preview": "fun activateProfitBoost(minutes:Int){if(minutes<=0)return;val s=_state.value;val base=maxOf(System.currentTimeMillis(),s.boostEndsAtMillis);val extension=minutes.toLong()*60_000L;v",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeScreen.kt",
+          "line": 30,
+          "preview": "onClick = vm::activateProfitBoost,",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 7
+    },
+    "prestige": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 434,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CityCharacterDirector.kt",
+          "line": 75,
+          "preview": "val prestige = state?.prestigePoints ?: 0",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CityCharacterDirector.kt",
+          "line": 80,
+          "preview": "LaunchedEffect(prestige, levels, eraLevel, tiers) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CityCharacterDirector.kt",
+          "line": 83,
+          "preview": "prestige > lastPrestige -> CityMood.PRESTIGE",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CityCharacterDirector.kt",
+          "line": 87,
+          "preview": "lastPrestige = prestige",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CityCharacterDirector.kt",
+          "line": 94,
+          "preview": "lastPrestige = prestige",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
+          "line": 36,
+          "preview": "val prestigeUpgradeRank: Int get() = upgradeRanks[\"prestige\"] ?: 0",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
+          "line": 22,
+          "preview": "val prestige = intPreferencesKey(\"prestige\")",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
+          "line": 92,
+          "preview": "prestigePoints = (p[Keys.prestige] ?: 0).coerceAtLeast(0),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
+          "line": 128,
+          "preview": "p[Keys.prestige] = s.prestigePoints.coerceAtLeast(0)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 434,
+          "preview": "fun prestige(){",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+          "line": 61,
+          "preview": "\"prestige\" -> R.string.upgrade_prestige_name",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+          "line": 73,
+          "preview": "\"prestige\" -> R.string.upgrade_prestige_desc",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/LateGame.kt",
+          "line": 31,
+          "preview": "/** A recommended prestige becomes attractive at ~25%+ permanent improvement. */",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/Managers.kt",
+          "line": 45,
+          "preview": "Upgrade(\"prestige\", \"Legacy Network\", \"+8% prestige power per rank\", 35, 15)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 169,
+          "preview": "confirmButton={TextButton(onClick={confirmAscension=false;vm.prestige()},modifier=Modifier.height(48.dp)){Text(stringResource(R.string.ascension_confirm_cta, gain),fontWeight=FontW",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumSprites.kt",
+          "line": 74,
+          "preview": "// Level-based prestige shell.",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/EconomySafetyTest.kt",
+          "line": 41,
+          "preview": "upgradeRanks = mapOf(\"income\" to Int.MAX_VALUE, \"tap\" to Int.MAX_VALUE, \"prestige\" to Int.MAX_VALUE)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/EconomySafetyTest.kt",
+          "line": 60,
+          "preview": "upgradeRanks = mapOf(\"income\" to 4, \"prestige\" to 2),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/LongCampaignInvariantTest.kt",
+          "line": 20,
+          "preview": "upgradeRanks = mapOf(\"income\" to 10, \"prestige\" to 10),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/LongCampaignInvariantTest.kt",
+          "line": 57,
+          "preview": "upgradeRanks = mapOf(\"income\" to 20, \"offline\" to 8, \"prestige\" to 15),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/LongCampaignInvariantTest.kt",
+          "line": 89,
+          "preview": "upgradeRanks = mapOf(\"income\" to 20, \"prestige\" to 15)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/NumericStabilityTest.kt",
+          "line": 25,
+          "preview": "upgradeRanks = mapOf(\"tap\" to 10, \"income\" to 20, \"offline\" to 8, \"prestige\" to 15)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/PrestigeCycleTest.kt",
+          "line": 30,
+          "preview": "upgradeRanks = mapOf(\"income\" to 5, \"prestige\" to 4),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/PrestigeResetTest.kt",
+          "line": 19,
+          "preview": "upgradeRanks = mapOf(\"income\" to 4, \"tap\" to 2, \"offline\" to 3, \"prestige\" to 5),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/ProgressionCycleTest.kt",
+          "line": 23,
+          "preview": "upgradeRanks = mapOf(\"income\" to 3, \"offline\" to 2, \"prestige\" to 1),",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory.py",
+          "line": 21,
+          "preview": "DELTA={0:'starter: very small one-storey shell, low roofline, sparse machinery, no tower or gantry',1:'reinforced: retain starter shell, add one attached machinery enclosure and ro",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v11.py",
+          "line": 47,
+          "preview": "6:'ultimate: retain entire evolved structure, add a tall attached central prestige crown and heroic integrated machinery'",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v13.py",
+          "line": 49,
+          "preview": "6:'ultimate: preserve the complete evolved structure and add a tall central prestige crown and heroic attached machinery',",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v14.py",
+          "line": 15,
+          "preview": "TIER={0:'tiny one-storey starter; no tower or crane',1:'small reinforced upgrade; one attached module',2:'medium industrial upgrade; wider footprint',3:'large automated upgrade; co",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v16.py",
+          "line": 55,
+          "preview": "13: 'transcendent core, radial systems, prestige crown',",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v16.py",
+          "line": 79,
+          "preview": "6:'apex tech headquarters: prestige data-core crown, multi-level fused research wings and maximum integrated machinery, one iconic connected building',",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v16.py",
+          "line": 105,
+          "preview": "5:'late-game red-alloy palace-factory with dominant command spire, massive fused industrial wings and dense prestige machinery',",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v16.py",
+          "line": 147,
+          "preview": "0: 'compact vertical transcendent core with two short fused side pylons and a low prestige crown; one connected starter silhouette, no radial starburst',",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v16.py",
+          "line": 153,
+          "preview": "6: 'continue T5 into the final vertical apex: maximum-height transcendent core, monumental fused side citadels, multi-level prestige crown and integrated energy routing; remain rec",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v16_10.py",
+          "line": 43,
+          "preview": "13:'Transcendent Nexus, apex civilization energy nexus, dark pearl-and-gold connected megastructure, central transcendent core, radial attached systems and prestige crown'",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v16_10.py",
+          "line": 59,
+          "preview": "13:'radial apex nexus with central core, integrated attached systems and a compact prestige crown'",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v16_10.py",
+          "line": 68,
+          "preview": "6:'mastery evolution: apex Tech Company headquarters with a distinct prestige crown/data core, multi-level connected lab wings and maximum integrated machinery; clearly evolved fro",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v16_10.py",
+          "line": 206,
+          "preview": "# every prestige/detail tier to redesign the footprint from scratch.",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v17.py",
+          "line": 55,
+          "preview": "13: 'transcendent core, radial systems, prestige crown',",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v17.py",
+          "line": 79,
+          "preview": "6:'apex tech headquarters: prestige data-core crown, multi-level fused research wings and maximum integrated machinery, one iconic connected building',",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v17.py",
+          "line": 105,
+          "preview": "5:'late-game red-alloy palace-factory with dominant command spire, massive fused industrial wings and dense prestige machinery',",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v17.py",
+          "line": 147,
+          "preview": "0: 'compact vertical transcendent core with two short fused side pylons and a low prestige crown; one connected starter silhouette, no radial starburst',",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v17.py",
+          "line": 153,
+          "preview": "6: 'continue T5 into the final vertical apex: maximum-height transcendent core, monumental fused side citadels, multi-level prestige crown and integrated energy routing; remain rec",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_sprite_factory.py",
+          "line": 79,
+          "preview": "a=['rugged closed supply crate','compact closed retail stock crate','heatproof closed tool chest','closed assembly parts bin','closed industrial logistics crate','sealed component ",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_sprite_factory.py",
+          "line": 81,
+          "preview": "exact={'VEH-09':'ONE futuristic enclosed MAGLEV FREIGHT CAPSULE, ZERO wheels, continuous smooth magnetic levitation hull, four flush glowing rectangular magnetic lift emitters, lar",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 45
+    },
+    "exportSave": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 445,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 446,
+          "preview": "fun exportSave(): String = SaveTransfer.encode(_state.value, _meta.value)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 147,
+          "preview": "val payload = vm.exportSave()",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "importSave": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 449,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 449,
+          "preview": "fun importSave(raw: String): Boolean {",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 153,
+          "preview": "status = if (vm.importSave(raw)) importedLabel else invalidLabel",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "resetSave": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 467,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 467,
+          "preview": "fun resetSave() {",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 212,
+          "preview": "vm.resetSave()",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "checkEraUnlock": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 484,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 92,
+          "preview": "checkEraUnlock(updated)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 202,
+          "preview": "checkEraUnlock(updated)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 348,
+          "preview": "_state.value=u; _meta.value=_meta.value.copy(totalTaps=(_meta.value.totalTaps+1).coerceAtLeast(_meta.value.totalTaps)); checkEraUnlock(u); scheduleSave()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 425,
+          "preview": "checkEraUnlock(_state.value)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 485,
+          "preview": "private fun checkEraUnlock(s:GameState){val era=EmpireEras.current(s.eraLifetimeCash);if(era.index>_meta.value.highestEraSeen){_meta.value=_meta.value.copy(highestEraSeen=era.index",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 5
+    },
+    "syncMetaCurrency": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 486,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 156,
+          "preview": "syncMetaCurrency()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 430,
+          "preview": "fun buyUpgrade(id:String):Boolean{val s=_state.value;val u=Upgrades.catalog.firstOrNull{it.id==id}?:return false;val r=s.upgradeRanks[id]?:0;if(r>=u.maxRank||s.gems<u.gemCost)retur",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 431,
+          "preview": "fun grantGems(amount:Int){if(amount>0){_state.value=_state.value.copy(gems=safeGemAdd(_state.value.gems,amount));syncMetaCurrency();scheduleSave()}}",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 486,
+          "preview": "private fun syncMetaCurrency(){_meta.value=_meta.value.copy(gems=_state.value.gems)}",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 4
+    },
+    "scheduleSave": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 487,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 161,
+          "preview": "scheduleSave()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 203,
+          "preview": "scheduleSave()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 208,
+          "preview": "fun completeOnboarding() { if (!_meta.value.onboardingCompleted) { _meta.value = _meta.value.copy(onboardingCompleted = true); scheduleSave() } }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 241,
+          "preview": "scheduleSave()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 254,
+          "preview": "scheduleSave(); return reward",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 261,
+          "preview": "fun claimMission(id: String): Boolean { val m=missions().firstOrNull{it.id==id}?:return false; if(!m.completed||m.claimed)return false; val g=safeGemAdd(_state.value.gems,m.rewardG",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 262,
+          "preview": "fun claimAchievement(id: String):Boolean { val a=achievements().firstOrNull{it.id==id}?:return false; if(!a.unlocked||a.claimed)return false; val g=safeGemAdd(_state.value.gems,a.r",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 278,
+          "preview": "fun claimChallenge(id: String): Boolean { val c=challenges().firstOrNull{it.id==id}?:return false; if(!c.completed||c.claimed)return false; val g=safeGemAdd(_state.value.gems,c.rew",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 308,
+          "preview": "scheduleSave()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 320,
+          "preview": "scheduleSave()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 333,
+          "preview": "scheduleSave()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 348,
+          "preview": "_state.value=u; _meta.value=_meta.value.copy(totalTaps=(_meta.value.totalTaps+1).coerceAtLeast(_meta.value.totalTaps)); checkEraUnlock(u); scheduleSave()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 391,
+          "preview": "scheduleSave(); return BulkQuote(actualCount, actualCost)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 426,
+          "preview": "scheduleSave()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 429,
+          "preview": "fun hireManager(businessId:Int):Boolean{val s=_state.value;val m=Managers.catalog.firstOrNull{it.businessId==businessId}?:return false;if(businessId in s.hiredManagerIds||s.cash<m.",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 430,
+          "preview": "fun buyUpgrade(id:String):Boolean{val s=_state.value;val u=Upgrades.catalog.firstOrNull{it.id==id}?:return false;val r=s.upgradeRanks[id]?:0;if(r>=u.maxRank||s.gems<u.gemCost)retur",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 431,
+          "preview": "fun grantGems(amount:Int){if(amount>0){_state.value=_state.value.copy(gems=safeGemAdd(_state.value.gems,amount));syncMetaCurrency();scheduleSave()}}",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 433,
+          "preview": "fun activateProfitBoost(minutes:Int){if(minutes<=0)return;val s=_state.value;val base=maxOf(System.currentTimeMillis(),s.boostEndsAtMillis);val extension=minutes.toLong()*60_000L;v",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 443,
+          "preview": "scheduleSave()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 462,
+          "preview": "scheduleSave()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 485,
+          "preview": "private fun checkEraUnlock(s:GameState){val era=EmpireEras.current(s.eraLifetimeCash);if(era.index>_meta.value.highestEraSeen){_meta.value=_meta.value.copy(highestEraSeen=era.index",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 487,
+          "preview": "private fun scheduleSave(){",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 22
+    },
+    "persistNow": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 500,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 70,
+          "preview": "if (appForeground) persistNow()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 102,
+          "preview": "persistNow()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 481,
+          "preview": "if (loaded) persistNow()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 495,
+          "preview": "persistNow()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 500,
+          "preview": "private suspend fun persistNow(){",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 5
+    },
+    "safeGemAdd": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 509,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 155,
+          "preview": "_state.value = s.copy(gems = safeGemAdd(s.gems, gems))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 251,
+          "preview": "val newGems = safeGemAdd(s.gems, reward.gems)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 261,
+          "preview": "fun claimMission(id: String): Boolean { val m=missions().firstOrNull{it.id==id}?:return false; if(!m.completed||m.claimed)return false; val g=safeGemAdd(_state.value.gems,m.rewardG",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 262,
+          "preview": "fun claimAchievement(id: String):Boolean { val a=achievements().firstOrNull{it.id==id}?:return false; if(!a.unlocked||a.claimed)return false; val g=safeGemAdd(_state.value.gems,a.r",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 278,
+          "preview": "fun claimChallenge(id: String): Boolean { val c=challenges().firstOrNull{it.id==id}?:return false; if(!c.completed||c.claimed)return false; val g=safeGemAdd(_state.value.gems,c.rew",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 301,
+          "preview": "if (totalRecoveredGems > 0) _state.value = _state.value.copy(gems = safeGemAdd(_state.value.gems, totalRecoveredGems))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 315,
+          "preview": "StoreProduct.STARTER_PACK -> if (!_meta.value.starterPackOwned) { _state.value = _state.value.copy(gems = safeGemAdd(_state.value.gems, 250)); _meta.value = _meta.value.copy(gems =",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 371,
+          "preview": "val newGems = safeGemAdd(after.gems, chest.gems)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 431,
+          "preview": "fun grantGems(amount:Int){if(amount>0){_state.value=_state.value.copy(gems=safeGemAdd(_state.value.gems,amount));syncMetaCurrency();scheduleSave()}}",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 509,
+          "preview": "private fun safeGemAdd(current:Int, amount:Int):Int = if(amount<=0) current else if(current>Int.MAX_VALUE-amount) Int.MAX_VALUE else current+amount",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 10
+    },
+    "safeLongAdd": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 510,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 364,
+          "preview": "_meta.value = _meta.value.copy(totalPurchases = safeLongAdd(_meta.value.totalPurchases, actualCount.toLong()))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 423,
+          "preview": "totalPurchases = safeLongAdd(_meta.value.totalPurchases, purchases)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 510,
+          "preview": "private fun safeLongAdd(current:Long, amount:Long):Long = if(amount<=0) current else if(current>Long.MAX_VALUE-amount) Long.MAX_VALUE else current+amount",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 3
+    },
+    "onCleared": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "line": 511,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 511,
+          "preview": "override fun onCleared(){if(loaded&&appForeground){val s=_state.value;val m=_meta.value;viewModelScope.launch{repository.save(s,m)}};super.onCleared()}",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 1
     }
   }
 }
