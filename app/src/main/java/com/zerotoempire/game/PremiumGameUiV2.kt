@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,9 +38,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,6 +53,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -75,8 +74,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private enum class PremiumTab(@param:StringRes val labelRes: Int, val glyph: String) {
-    EMPIRE(R.string.tab_empire, "◉"), MANAGERS(R.string.tab_managers, "◇"), UPGRADES(R.string.tab_upgrades, "⬡"), GOALS(R.string.tab_goals, "★")
+private enum class PremiumTab(@param:StringRes val labelRes: Int) {
+    EMPIRE(R.string.tab_empire),
+    MANAGERS(R.string.tab_managers),
+    UPGRADES(R.string.tab_upgrades),
+    GOALS(R.string.tab_goals),
 }
 
 @Composable
@@ -112,9 +114,12 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel) {
             Text(stringResource(R.string.ascension_tagline),color=EmpireColors.TextPrimary,fontSize=21.sp,fontWeight=FontWeight.Black)
             Text(stringResource(R.string.ascension_power_line, String.format(java.util.Locale.US, "%.2f", state.prestigeMultiplier), gain),color=EmpireColors.TextSecondary,fontSize=11.sp)
             Spacer(Modifier.height(12.dp))
-            Button(onClick={confirmAscension=true},enabled=gain>0,modifier=Modifier.fillMaxWidth().height(48.dp),shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=EmpireColors.Gold,contentColor=EmpireColors.Void)){
-                Text(if(gain>0) stringResource(R.string.ascension_confirm_cta, gain) else stringResource(R.string.ascension_build_more),fontWeight=FontWeight.Black)
-            }
+            EmpireGoldButton(
+                text = if (gain > 0) stringResource(R.string.ascension_confirm_cta, gain) else stringResource(R.string.ascension_build_more),
+                onClick = { confirmAscension = true },
+                enabled = gain > 0,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
     if(confirmAscension&&gain>0){
@@ -130,6 +135,72 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel) {
 
 @Composable private fun PremiumManagersTab(vm:GameViewModel,state:GameState){val visible=remember(state.hiredManagerIds,state.eraLifetimeCash,state.cash){ContentUnlocks.visibleManagers(state)};PremiumListShell(stringResource(R.string.managers_title),stringResource(R.string.managers_subtitle)){items(visible,key={it.businessId}){manager->val hired=manager.businessId in state.hiredManagerIds;val canHire=!hired&&state.cash>=manager.cost;val shortfall=(manager.cost-state.cash).coerceAtLeast(0.0);val cardColor=when{hired->EmpireColors.Cyan.copy(alpha=.10f);canHire->EmpireColors.Gold.copy(alpha=.10f);else->EmpireColors.Surface.copy(alpha=.92f)};val borderColor=when{hired->EmpireColors.Cyan.copy(alpha=.30f);canHire->EmpireColors.Gold.copy(alpha=.40f);else->Color.White.copy(alpha=.06f)};val status=when{hired->stringResource(R.string.manager_hired_status);canHire->stringResource(R.string.manager_ready_status);else->stringResource(R.string.manager_need_status, moneyV2(shortfall))};val statusColor=when{hired->EmpireColors.Cyan;canHire->EmpireColors.GoldBright;else->EmpireColors.TextSecondary};Surface(color=cardColor,shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth().border(1.dp,borderColor,RoundedCornerShape(22.dp))){Row(Modifier.padding(15.dp),verticalAlignment=Alignment.CenterVertically){ManagerPortrait(manager.businessId,62.dp);Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text(manager.name,color=EmpireColors.TextPrimary,fontSize=17.sp,fontWeight=FontWeight.Black,maxLines=1,overflow=TextOverflow.Ellipsis);Text(manager.title,color=EmpireColors.TextSecondary,fontSize=11.sp,maxLines=1,overflow=TextOverflow.Ellipsis);Spacer(Modifier.height(3.dp));Text(stringResource(R.string.manager_production, manager.incomeMultiplier),color=if(hired)EmpireColors.Cyan else EmpireColors.Gold,fontSize=11.sp,fontWeight=FontWeight.Bold);Text(status,color=statusColor,fontSize=10.sp,fontWeight=FontWeight.Black,letterSpacing=.6.sp,maxLines=1,overflow=TextOverflow.Ellipsis)};Spacer(Modifier.width(8.dp));Button(onClick={vm.hireManager(manager.businessId)},enabled=canHire,modifier=Modifier.width(112.dp).height(48.dp),shape=RoundedCornerShape(13.dp),contentPadding=PaddingValues(horizontal=8.dp),colors=ButtonDefaults.buttonColors(containerColor=EmpireColors.Gold,contentColor=EmpireColors.Void)){Text(when{hired->stringResource(R.string.hired);canHire->stringResource(R.string.hire)+" • ${moneyV2(manager.cost)}";else->moneyV2(manager.cost)},fontSize=9.sp,fontWeight=FontWeight.Black,maxLines=1,overflow=TextOverflow.Ellipsis)}}}}}}
 @Composable private fun PremiumListShell(title:String,subtitle:String,content:androidx.compose.foundation.lazy.LazyListScope.()->Unit){LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp,18.dp,16.dp,30.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){item{Column{Text(title,color=EmpireColors.TextPrimary,fontSize=27.sp,fontWeight=FontWeight.Black);Text(subtitle,color=EmpireColors.TextSecondary,fontSize=11.sp)}};content()}}
-@Composable private fun PremiumNav(selected:PremiumTab,dailyReady:Boolean,onSelect:(PremiumTab)->Unit){NavigationBar(containerColor=EmpireColors.Surface,modifier=Modifier.navigationBarsPadding()){PremiumTab.entries.forEach{tab->val active=selected==tab;NavigationBarItem(selected=active,onClick={onSelect(tab)},colors=NavigationBarItemDefaults.colors(selectedIconColor=EmpireColors.GoldBright,selectedTextColor=EmpireColors.GoldBright,unselectedIconColor=EmpireColors.TextPrimary.copy(alpha=.78f),unselectedTextColor=EmpireColors.TextPrimary.copy(alpha=.78f),indicatorColor=EmpireColors.Gold.copy(alpha=.18f)),icon={val showBadge=tab==PremiumTab.GOALS&&dailyReady;Box(contentAlignment=Alignment.Center){Text(tab.glyph,fontSize=18.sp,fontWeight=FontWeight.Black,color=if(active)EmpireColors.GoldBright else EmpireColors.TextPrimary.copy(alpha=.78f));if(showBadge){Box(Modifier.align(Alignment.TopEnd).padding(top=1.dp).size(8.dp).background(EmpireColors.GoldBright,CircleShape))}}},label={Text(stringResource(tab.labelRes),fontSize=11.sp,fontWeight=FontWeight.Bold)},alwaysShowLabel=true)}}}
+@Composable
+private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (PremiumTab) -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color(0xF20D1C30), Color(0xFF070F1B))))
+            .border(1.dp, Color.White.copy(alpha = .07f))
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 10.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            PremiumTab.entries.forEachIndexed { index, tab ->
+                val active = selected == tab
+                val shape = RoundedCornerShape(15.dp)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(56.dp)
+                        .clip(shape)
+                        .background(
+                            if (active) {
+                                Brush.verticalGradient(listOf(Color(0xFF2B2415), Color(0xFF181C24)))
+                            } else {
+                                Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
+                            }
+                        )
+                        .border(
+                            1.dp,
+                            if (active) EmpireColors.Gold.copy(alpha = .34f) else Color.Transparent,
+                            shape,
+                        )
+                        .clickable(role = Role.Tab) { onSelect(tab) }
+                        .semantics { this.selected = active },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Box {
+                            EmpireTabIcon(index, active)
+                            if (tab == PremiumTab.GOALS && dailyReady) {
+                                Box(
+                                    Modifier
+                                        .align(Alignment.TopEnd)
+                                        .offset(x = 3.dp, y = (-2).dp)
+                                        .size(7.dp)
+                                        .background(EmpireColors.GoldBright, CircleShape)
+                                )
+                            }
+                        }
+                        Text(
+                            stringResource(tab.labelRes),
+                            color = if (active) EmpireColors.GoldBright else EmpireColors.TextSecondary.copy(alpha = .88f),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Black,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 private fun moneyV2(value: Double): String = EmpireNumberFormat.compact(value)
