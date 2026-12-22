@@ -5,6 +5,32 @@ import androidx.compose.ui.res.stringResource
 
 /** Localized display copy for Command Center content; progression models stay language-neutral. */
 @Composable
+internal fun shareMilestoneHeadline(item: ShareMilestone): String {
+    val res = when (item.id) {
+        "million" -> R.string.share_million_headline
+        "billion" -> R.string.share_billion_headline
+        "trillion" -> R.string.share_trillion_headline
+        "planet" -> R.string.share_planet_headline
+        "galaxy" -> R.string.share_galaxy_headline
+        else -> null
+    }
+    return if (res != null) stringResource(res) else item.headline
+}
+
+@Composable
+internal fun shareMilestoneBody(item: ShareMilestone): String {
+    val res = when (item.id) {
+        "million" -> R.string.share_million_body
+        "billion" -> R.string.share_billion_body
+        "trillion" -> R.string.share_trillion_body
+        "planet" -> R.string.share_planet_body
+        "galaxy" -> R.string.share_galaxy_body
+        else -> null
+    }
+    return if (res != null) stringResource(res) else item.body
+}
+
+@Composable
 internal fun liveEventName(event: LiveEvent): String {
     val res = when (event.id) {
         "friday_rush" -> R.string.event_friday_rush_name

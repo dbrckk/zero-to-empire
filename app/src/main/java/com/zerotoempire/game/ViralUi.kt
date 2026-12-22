@@ -23,19 +23,22 @@ import androidx.compose.ui.unit.sp
 fun ViralShareChip(state: GameState) {
     val milestone = ViralMilestones.latestUnlocked(state.eraLifetimeCash) ?: return
     val context = LocalContext.current
+    val headline = shareMilestoneHeadline(milestone)
+    val body = shareMilestoneBody(milestone)
+    val chooserTitle = stringResource(R.string.share_chooser_title)
     Surface(
         onClick = {
             val text = buildString {
-                append(milestone.headline)
+                append(headline)
                 append("\n")
-                append(milestone.body)
+                append(body)
                 append("\n\nZERO → EMPIRE")
             }
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_TEXT, text)
             }
-            context.startActivity(Intent.createChooser(intent, "Share your empire"))
+            context.startActivity(Intent.createChooser(intent, chooserTitle))
         },
         modifier = Modifier.heightIn(min = 48.dp),
         shape = RoundedCornerShape(50),
