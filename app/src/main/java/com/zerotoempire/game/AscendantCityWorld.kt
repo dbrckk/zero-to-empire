@@ -658,7 +658,14 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
 
 @Composable
 private fun PurchaseModeRailWorld(vm: GameViewModel, selected: BuyMode) {
-    val modes = listOf(BuyMode.X1 to "×1", BuyMode.X10 to "×10", BuyMode.X25 to "×25", BuyMode.MILESTONE to "NEXT", BuyMode.MAX to "MAX")
+    val haptic = rememberHapticPlayer()
+    val modes = listOf(
+        BuyMode.X1 to "×1",
+        BuyMode.X10 to "×10",
+        BuyMode.X25 to "×25",
+        BuyMode.MILESTONE to stringResource(R.string.buy_mode_next),
+        BuyMode.MAX to "MAX",
+    )
     EmpirePanel(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
         shape = RoundedCornerShape(16.dp),
@@ -688,7 +695,10 @@ private fun PurchaseModeRailWorld(vm: GameViewModel, selected: BuyMode) {
                             if (active) EmpireColors.Gold.copy(alpha = .58f) else Color.Transparent,
                             shape,
                         )
-                        .clickable(role = Role.RadioButton) { vm.setBuyMode(mode) },
+                        .clickable(role = Role.RadioButton) {
+                            haptic(HapticFeedbackType.TextHandleMove)
+                            vm.setBuyMode(mode)
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
