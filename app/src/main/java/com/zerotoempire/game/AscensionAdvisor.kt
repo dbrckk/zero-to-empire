@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,11 +30,11 @@ fun AscensionAdvisor(state: GameState, modifier: Modifier = Modifier) {
     val improvement = ((afterPower / beforePower) - 1.0).coerceAtLeast(0.0)
     val recommended = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
 
-    Surface(
+    EmpirePanel(
         modifier = modifier.fillMaxWidth(),
-        color = EmpireColors.Violet.copy(alpha = if (recommended) .22f else .12f),
         shape = RoundedCornerShape(16.dp),
-        shadowElevation = if (recommended) 10.dp else 3.dp
+        accent = if (recommended) EmpireColors.Gold else EmpireColors.Violet,
+        strong = recommended,
     ) {
         Row(
             Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
@@ -43,13 +43,13 @@ fun AscensionAdvisor(state: GameState, modifier: Modifier = Modifier) {
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (recommended) "ASCENSION READY" else "ASCENSION CHARGING",
+                    if (recommended) stringResource(R.string.ascension_ready) else stringResource(R.string.ascension_charging),
                     color = if (recommended) EmpireColors.Gold else EmpireColors.TextSecondary,
                     fontWeight = FontWeight.Black,
                     fontSize = 10.sp
                 )
                 Text(
-                    "+$gain LEGACY  •  +${String.format(Locale.US, "%.0f", improvement * 100)}% permanent power",
+                    stringResource(R.string.ascension_advisor_gain, gain, String.format(Locale.US, "%.0f", improvement * 100)),
                     color = EmpireColors.TextPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 10.sp
