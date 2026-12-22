@@ -82,11 +82,12 @@ private fun OfflineReturnDialog(reward: OfflineReward, offlineRank: Int, onColle
                     strong = true,
                 ) {
                     Column(Modifier.padding(14.dp)) {
-                        Text(
-                            "+${moneyV2(reward.cash)}",
+                        AnimatedMoneyText(
+                            value = reward.cash,
+                            prefix = "+",
+                            startFromZero = true,
                             color = EmpireColors.GoldBright,
                             fontSize = 30.sp,
-                            fontWeight = FontWeight.Black
                         )
                         Text(
                             stringResource(R.string.offline_collected_line, formatOfflineDuration(reward.paidSeconds), formatOfflineDuration(reward.elapsedSeconds)),

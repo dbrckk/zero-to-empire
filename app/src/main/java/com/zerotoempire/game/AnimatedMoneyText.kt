@@ -1,6 +1,7 @@
 package com.zerotoempire.game
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Row
@@ -9,7 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -29,19 +32,33 @@ internal fun AnimatedMoneyText(
     color: Color = EmpireColors.TextPrimary,
     fontSize: TextUnit = 31.sp,
     fontWeight: FontWeight = FontWeight.Black,
+    prefix: String = "",
+    startFromZero: Boolean = false,
 ) {
     val context = LocalContext.current
     val reduced = MotionQuality.reducedMotion(context)
     val lowPower = MotionQuality.lowPowerMode(context)
-    val from = remember { mutableDoubleStateOf(value) }
+    val from = remember { mutableDoubleStateOf(if (startFromZero) 0.0 else value) }
     val to = remember { mutableDoubleStateOf(value) }
-    val progress = remember { Animatable(1f) }
+    val progress = remember { Animatable(if (startFromZero) 0f else 1f) }
+    var primed by remember { mutableStateOf(!startFromZero) }
 
     LaunchedEffect(value, reduced, lowPower) {
         if (reduced || lowPower) {
             from.doubleValue = value
             to.doubleValue = value
             progress.snapTo(1f)
+            return@LaunchedEffect
+        }
+        if (!primed) {
+            primed = true
+            from.doubleValue = 0.0
+            to.doubleValue = value
+            progress.snapTo(0f)
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 680, easing = FastOutSlowInEasing),
+            )
             return@LaunchedEffect
         }
         if (value == to.doubleValue) return@LaunchedEffect
@@ -58,7 +75,7 @@ internal fun AnimatedMoneyText(
     val displayed = from.doubleValue + (to.doubleValue - from.doubleValue) * progress.value
     Row(modifier = modifier) {
         Text(
-            text = moneyV2(displayed),
+            text = "$prefix${moneyV2(displayed)}",
             color = color,
             fontSize = fontSize,
             fontWeight = fontWeight,
