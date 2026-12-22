@@ -34451,11 +34451,32 @@ inner = [(cx, cy - 0.095 * s), (cx + 0.074 * s, cy), (cx, cy + 0.088 * s), (cx -
 ⋮----
 def steam(p: float) -> Image.Image
 ⋮----
-ph = (p + i / 6) % 1.0
-x = 0.50 * s + math.sin(ph * 2 * math.pi + i * 1.7) * 0.11 * s
-y = 0.86 * s - ph * 0.68 * s
-r = (0.045 + 0.10 * ph) * s
-puff = layer()
+"""Stable stylized vapor column with four low-alpha puffs rising through it."""
+⋮----
+# Fixed plume architecture: consistent silhouette across every frame.
+⋮----
+t = k / 8.0
+x = 0.50 * s + math.sin(t * 2.4 * math.pi + 0.4) * 0.055 * s * (0.3 + t) + math.sin(k * 2.1) * 0.016 * s
+y = 0.88 * s - t * 0.59 * s
+r = (0.036 + 0.105 * t) * s
+a = int(158 * (1.0 - t) ** 1.05)
+⋮----
+wx = x + math.cos(t * 2.2 * math.pi + k * 0.8) * 0.050 * s
+wy = y - 0.015 * s
+wr = r * 0.54
+⋮----
+a2 = int(138 * (1.0 - t / 0.60))
+r2 = r * 0.62
+⋮----
+# Animated wisps: rising, curling and fading with a clean wrap.
+wisps = layer()
+dw = ImageDraw.Draw(wisps)
+⋮----
+ph = (p + i / 3.0) % 1.0
+x = 0.50 * s + math.sin(ph * 2 * math.pi + i * 1.4) * 0.060 * s * (0.3 + ph)
+y = 0.84 * s - ph * 0.56 * s
+r = (0.034 + 0.080 * ph) * s
+a = int(148 * (1.0 - ph) ** 0.95)
 ⋮----
 def holo(p: float) -> Image.Image
 ⋮----

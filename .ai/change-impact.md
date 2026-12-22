@@ -1,13 +1,11 @@
 # Change impact
 
-Base: 6b8343b83fe4ab34648ae762f9c2c62be5a8829b
-Head: 5b444c73a3431357d62ec1c6c028d8f9ea7eca1e
+Base: 0237133389d6521e2900dc1e18106f8a6ce2220c
+Head: f6945beed4b8c1d67bb329c6e7007a98f285c5e6
 
 ## Changed files
-- M app/src/main/res/drawable-nodpi/zte_ambient_drone_final.webp
-- M app/src/main/res/drawable-nodpi/zte_ambient_holo_final.webp
-- M art/generated/premium_ambient/zte_ambient_drone_final.png
-- M art/generated/premium_ambient/zte_ambient_holo_final.png
+- M app/src/main/res/drawable-nodpi/zte_ambient_steam_final.webp
+- M art/generated/premium_ambient/zte_ambient_steam_final.png
 - M tools/art/generate_ambient_pack.py
 
 ## Affected areas
