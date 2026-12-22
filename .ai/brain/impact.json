@@ -1,129 +1,347 @@
 {
   "schema_version": 1,
   "generated_by": "dbrckk/repo-brain",
-  "base": "56acd9eed737535d63ba7344722857f7327c89ef",
-  "head": "4e2c623ad6a6063b5b6474c0eaa545bbfedd6762",
+  "base": "4e2c623ad6a6063b5b6474c0eaa545bbfedd6762",
+  "head": "64761080f9c9927becf8c54ea9d8ad41003e9266",
   "index_mode": "incremental",
   "changed_files": [
     {
-      "path": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+      "path": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
       "status": "M"
     },
     {
-      "path": "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt",
+      "path": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+      "status": "M"
+    },
+    {
+      "path": "app/src/main/res/values-fr/strings.xml",
+      "status": "M"
+    },
+    {
+      "path": "app/src/main/res/values/strings.xml",
       "status": "M"
     }
   ],
   "changed_source_files": [
-    "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-    "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt"
+    "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+    "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt"
   ],
   "impacted_files": [
-    "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-    "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt"
+    "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+    "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt"
   ],
   "impacted_symbols": [
     {
-      "name": "AscendantCityEmpireWorld",
-      "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-      "line": 78
+      "name": "GameViewModel",
+      "kind": "class",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 18
     },
     {
-      "name": "AscendantCompactHud",
+      "name": "goldenOrbLoop",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 109
+    },
+    {
+      "name": "claimGoldenOrb",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 134
+    },
+    {
+      "name": "onAppBackgrounded",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 168
+    },
+    {
+      "name": "onAppForegrounded",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 185
+    },
+    {
+      "name": "setBuyMode",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 206
+    },
+    {
+      "name": "completeOnboarding",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 208
+    },
+    {
+      "name": "dismissCelebration",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 209
+    },
+    {
+      "name": "dismissOfflineReward",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 210
+    },
+    {
+      "name": "requestDoubleOfflineAd",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 214
+    },
+    {
+      "name": "onRewardedUnavailable",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 218
+    },
+    {
+      "name": "requestProfitBoostAd",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 225
+    },
+    {
+      "name": "canClaimDaily",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 229
+    },
+    {
+      "name": "ensureChallengeWeek",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 230
+    },
+    {
+      "name": "claimDaily",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 243
+    },
+    {
+      "name": "missions",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 256
+    },
+    {
+      "name": "achievements",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 258
+    },
+    {
+      "name": "challenges",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 259
+    },
+    {
+      "name": "claimMission",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 260
+    },
+    {
+      "name": "claimAchievement",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
       "line": 262
     },
     {
-      "name": "AscendantCityStage",
+      "name": "claimAllMissions",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-      "line": 321
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 263
     },
     {
-      "name": "heroLotOffset",
+      "name": "claimAllAchievements",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-      "line": 380
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 267
     },
     {
-      "name": "AscendantHeroLot",
+      "name": "claimChallenge",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 272
+    },
+    {
+      "name": "applyEntitlements",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 274
+    },
+    {
+      "name": "applyPurchase",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 305
+    },
+    {
+      "name": "rewardDoubleOffline",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 317
+    },
+    {
+      "name": "rewardProfitBoost",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 330
+    },
+    {
+      "name": "tap",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 335
+    },
+    {
+      "name": "buy",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 345
+    },
+    {
+      "name": "bulkQuote",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 347
+    },
+    {
+      "name": "buyBulk",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 348
+    },
+    {
+      "name": "autoInvest",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
       "line": 395
     },
     {
-      "name": "AscendantWorldLot",
+      "name": "hireManager",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-      "line": 485
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 423
     },
     {
-      "name": "AscendantCorePlaza",
+      "name": "buyUpgrade",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-      "line": 559
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 425
     },
     {
-      "name": "PurchaseModeRailWorld",
+      "name": "grantGems",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-      "line": 660
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 426
     },
     {
-      "name": "EmpireGradients",
-      "kind": "class",
-      "file": "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt",
-      "line": 53
+      "name": "activateProfitBoost",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 427
     },
     {
-      "name": "EmpirePanel",
+      "name": "activateProfitBoost",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt",
-      "line": 63
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 428
     },
     {
-      "name": "EmpireGoldButton",
+      "name": "prestige",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt",
-      "line": 115
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 429
     },
     {
-      "name": "EmpireBuyTag",
+      "name": "exportSave",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt",
-      "line": 159
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 440
     },
     {
-      "name": "EmpireStatChip",
+      "name": "importSave",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt",
-      "line": 188
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 444
     },
     {
-      "name": "EmpireIconButton",
+      "name": "resetSave",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt",
-      "line": 216
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 462
     },
     {
-      "name": "EmpireDockButton",
+      "name": "checkEraUnlock",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt",
-      "line": 245
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 479
     },
     {
-      "name": "EmpireSectionHeader",
+      "name": "syncMetaCurrency",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt",
-      "line": 289
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 481
     },
     {
-      "name": "EmpireTabIcon",
+      "name": "scheduleSave",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt",
-      "line": 322
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 482
+    },
+    {
+      "name": "persistNow",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 495
+    },
+    {
+      "name": "safeGemAdd",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 504
+    },
+    {
+      "name": "safeLongAdd",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 505
+    },
+    {
+      "name": "onCleared",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 506
+    },
+    {
+      "name": "PremiumGoalsCenter",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+      "line": 42
+    },
+    {
+      "name": "GoalStat",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+      "line": 229
+    },
+    {
+      "name": "GoalSectionHeader",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+      "line": 238
+    },
+    {
+      "name": "PremiumGoalCard",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+      "line": 246
     }
   ],
   "selected_tests": []

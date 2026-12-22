@@ -69,16 +69,20 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T22:35:51Z
+Generated: 2026-12-22T22:40:05Z
 
 ### Git
 - Branch: `main`
-- Head: `4e2c623ad6a6`
-- Commit date: 2026-12-22T22:35:28Z
-- Commit: chore(ai): record CTA shimmer pass
+- Head: `64761080f9c9`
+- Commit date: 2026-12-22T22:39:46Z
+- Commit: chore(ai): record claim-all pass
 - Tracked files: 1887
 
 ### Recently changed files
+- `app/src/main/java/com/zerotoempire/game/GameViewModel.kt`
+- `app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt`
+- `app/src/main/res/values-fr/strings.xml`
+- `app/src/main/res/values/strings.xml`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt`
 - `app/src/main/java/com/zerotoempire/game/OnboardingArt.kt`

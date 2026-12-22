@@ -2,14 +2,14 @@
 
 Summary: 0 success / 1 failure / 3 active
 
-- Android Emulator Smoke: in_progress / pending (4e2c623a)
-- Android CI: pending / pending (4e2c623a)
+- Android CI: pending / pending (64761080)
+- Android Emulator Smoke: in_progress / pending (64761080)
+- Reconcile reviewed run 25: completed / skipped (4e2c623a)
+- Android Emulator Smoke: completed / cancelled (4e2c623a)
+- Android CI: in_progress / pending (4e2c623a)
 - Reconcile reviewed run 25: completed / skipped (56acd9ee)
-- Android CI: in_progress / pending (56acd9ee)
+- Android CI: completed / cancelled (56acd9ee)
 - Android Emulator Smoke: completed / failure (56acd9ee)
-- Reconcile reviewed run 25: completed / skipped (6317bbe5)
-- Android CI: completed / cancelled (6317bbe5)
-- Android Emulator Smoke: completed / cancelled (6317bbe5)
 
 ## Latest failed run structure
 - Job: smoke
