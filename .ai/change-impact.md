@@ -1,10 +1,10 @@
 # Change impact
 
-Base: 00f93d4de22b24559f6462700890a60c01f2370f
-Head: 192499c57751f71deed2415285a0048b75c96f1f
+Base: 3144b92962c7a90fdbe06145a50d1c71147524ae
+Head: 0f911125a24721f13102d5ed44c284b948b24bc6
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/SettingsUi.kt
+- M app/src/main/java/com/zerotoempire/game/CommerceUi.kt
 
 ## Affected areas
 - app

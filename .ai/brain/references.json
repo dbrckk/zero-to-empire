@@ -5,269 +5,110 @@
   "semantic": false,
   "note": "Occurrences are lexical word matches; verify source/LSP/compiler data before relying on them.",
   "symbols": {
-    "SettingsDialog": {
+    "CommerceRoot": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-        "line": 53,
+        "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+        "line": 32,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 258,
-          "preview": "if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })",
+          "file": "app/src/main/java/com/zerotoempire/game/AdMobRewardedGateway.kt",
+          "line": 33,
+          "preview": "* CommerceRoot only enables this gateway after the privacy gate allows ad requests.",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 53,
-          "preview": "fun SettingsDialog(",
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 32,
+          "preview": "fun CommerceRoot(vm: GameViewModel = viewModel()) {",
           "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "SettingsSection": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-        "line": 226,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
+        },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 95,
-          "preview": "SettingsSection(stringResource(R.string.settings_audio))",
+          "file": "app/src/main/java/com/zerotoempire/game/GrowthRuntime.kt",
+          "line": 75,
+          "preview": "// Draw ambience first. CommerceRoot contains every interactive surface.",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 119,
-          "preview": "SettingsSection(stringResource(R.string.settings_save))",
+          "file": "app/src/main/java/com/zerotoempire/game/GrowthRuntime.kt",
+          "line": 77,
+          "preview": "CommerceRoot(vm)",
           "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 131,
-          "preview": "SettingsSection(stringResource(R.string.settings_automation))",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 136,
-          "preview": "SettingsSection(stringResource(R.string.settings_visuals))",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 141,
-          "preview": "SettingsSection(stringResource(R.string.settings_language))",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 157,
-          "preview": "SettingsSection(stringResource(R.string.settings_stats))",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 165,
-          "preview": "SettingsSection(stringResource(R.string.settings_community))",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 226,
-          "preview": "private fun SettingsSection(title: String) {",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 8
-    },
-    "SettingsToggleRow": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-        "line": 231,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 96,
-          "preview": "SettingsToggleRow(stringResource(R.string.settings_music), if (settings.musicEnabled) onLabel else offLabel, settings.musicEnabled) {",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 112,
-          "preview": "SettingsToggleRow(stringResource(R.string.settings_sfx), if (settings.sfxEnabled) onLabel else offLabel, settings.sfxEnabled) {",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 115,
-          "preview": "SettingsToggleRow(stringResource(R.string.settings_vibrations), if (settings.hapticsEnabled) onLabel else offLabel, settings.hapticsEnabled) {",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 132,
-          "preview": "SettingsToggleRow(stringResource(R.string.settings_auto_invest), if (settings.autoInvestEnabled) onLabel else offLabel, settings.autoInvestEnabled) {",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 137,
-          "preview": "SettingsToggleRow(stringResource(R.string.settings_reduce_motion), if (settings.reduceMotion) onLabel else offLabel, settings.reduceMotion) {",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 231,
-          "preview": "private fun SettingsToggleRow(label: String, value: String, active: Boolean, onClick: () -> Unit) {",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 6
-    },
-    "LanguageButton": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-        "line": 263,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 143,
-          "preview": "LanguageButton(stringResource(R.string.settings_english), settings.language == GameSettings.LANGUAGE_EN, Modifier.weight(1f)) {",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 147,
-          "preview": "LanguageButton(stringResource(R.string.settings_french), settings.language == GameSettings.LANGUAGE_FR, Modifier.weight(1f)) {",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 151,
-          "preview": "LanguageButton(stringResource(R.string.settings_auto), settings.language == GameSettings.LANGUAGE_SYSTEM, Modifier.weight(1f)) {",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 263,
-          "preview": "private fun LanguageButton(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {",
-          "definition_candidate": true
         }
       ],
       "occurrence_count": 4
     },
-    "SettingsActionRow": {
+    "StoreDialog": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-        "line": 288,
+        "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+        "line": 180,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
           "line": 120,
-          "preview": "SettingsActionRow(stringResource(R.string.settings_export)) {",
+          "preview": "if (showStore && activity != null) StoreDialog(",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 125,
-          "preview": "SettingsActionRow(stringResource(R.string.settings_import)) {",
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 146,
+          "preview": "if (purchaseInFlight != null) return@StoreDialog",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 129,
-          "preview": "SettingsActionRow(stringResource(R.string.settings_reset), accent = EmpireColors.Gold) { confirmReset = true }",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 166,
-          "preview": "SettingsActionRow(stringResource(R.string.settings_rate)) {",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 174,
-          "preview": "SettingsActionRow(stringResource(R.string.settings_share_app)) {",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 288,
-          "preview": "private fun SettingsActionRow(label: String, accent: androidx.compose.ui.graphics.Color = EmpireColors.Cyan, onClick: () -> Unit) {",
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 180,
+          "preview": "private fun StoreDialog(",
           "definition_candidate": true
         }
       ],
-      "occurrence_count": 6
+      "occurrence_count": 3
     },
-    "SettingsStatRow": {
+    "StoreRow": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-        "line": 307,
+        "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+        "line": 248,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 158,
-          "preview": "SettingsStatRow(stringResource(R.string.settings_all_time), EmpireNumberFormat.money(state.eraLifetimeCash))",
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 228,
+          "preview": "StoreRow(stringResource(R.string.store_remove_ads), stringResource(R.string.store_remove_ads_desc), StoreProduct.REMOVE_ADS in owned, prices[StoreProduct.REMOVE_ADS], purchaseInFli",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 159,
-          "preview": "SettingsStatRow(stringResource(R.string.settings_era), eraName(EmpireEras.current(state.eraLifetimeCash)))",
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 229,
+          "preview": "StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purch",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 160,
-          "preview": "SettingsStatRow(stringResource(R.string.settings_ascensions), meta.prestigeCount.toString())",
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 230,
+          "preview": "StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StorePro",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 161,
-          "preview": "SettingsStatRow(stringResource(R.string.settings_taps), meta.totalTaps.toString())",
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 231,
+          "preview": "StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StorePr",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 162,
-          "preview": "SettingsStatRow(stringResource(R.string.settings_purchases), meta.totalPurchases.toString())",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 163,
-          "preview": "SettingsStatRow(stringResource(R.string.settings_dynasty), stringResource(R.string.settings_dynasty_rank, DynastyProgression.status(state, meta).rank.level))",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-          "line": 307,
-          "preview": "private fun SettingsStatRow(label: String, value: String) {",
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 248,
+          "preview": "private fun StoreRow(",
           "definition_candidate": true
         }
       ],
-      "occurrence_count": 7
+      "occurrence_count": 5
     }
   }
 }

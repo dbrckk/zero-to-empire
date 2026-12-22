@@ -5,19 +5,19 @@
   "semantic": false,
   "note": "Dependencies are known symbol names lexically present inside the symbol's AST/source range.",
   "symbols": {
-    "SettingsDialog": {
+    "CommerceRoot": {
       "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-        "start": 52,
-        "end": 223
+        "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+        "start": 31,
+        "end": 177
       },
       "symbol_dependencies": [
         {
-          "symbol": "DynastyProgression",
+          "symbol": "AdMobRewardedGateway",
           "definitions": [
             {
-              "file": "app/src/main/java/com/zerotoempire/game/DynastyProgression.kt",
-              "line": 25,
+              "file": "app/src/main/java/com/zerotoempire/game/AdMobRewardedGateway.kt",
+              "line": 11,
               "kind": "class",
               "language": "kotlin"
             }
@@ -25,11 +25,11 @@
           "relation": "class_like"
         },
         {
-          "symbol": "EmpireColors",
+          "symbol": "Cancelled",
           "definitions": [
             {
-              "file": "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
-              "line": 5,
+              "file": "app/src/main/java/com/zerotoempire/game/Monetization.kt",
+              "line": 54,
               "kind": "class",
               "language": "kotlin"
             }
@@ -37,23 +37,11 @@
           "relation": "class_like"
         },
         {
-          "symbol": "EmpireEras",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
-              "line": 10,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        },
-        {
-          "symbol": "EmpireGoldButton",
+          "symbol": "EmpireDockButton",
           "definitions": [
             {
               "file": "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt",
-              "line": 115,
+              "line": 245,
               "kind": "symbol",
               "language": "kotlin"
             }
@@ -61,35 +49,29 @@
           "relation": "class_like"
         },
         {
-          "symbol": "EmpireNumberFormat",
+          "symbol": "EmpireRoot",
           "definitions": [
             {
-              "file": "app/src/main/java/com/zerotoempire/game/EmpireNumberFormat.kt",
-              "line": 5,
-              "kind": "class",
+              "file": "app/src/main/java/com/zerotoempire/game/IdentityUi.kt",
+              "line": 27,
+              "kind": "symbol",
               "language": "kotlin"
             }
           ],
           "relation": "class_like"
         },
         {
-          "symbol": "GameSettings",
+          "symbol": "Failed",
           "definitions": [
             {
-              "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
-              "line": 20,
+              "file": "app/src/main/java/com/zerotoempire/game/Monetization.kt",
+              "line": 56,
               "kind": "class",
               "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        },
-        {
-          "symbol": "GameState",
-          "definitions": [
+            },
             {
-              "file": "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
-              "line": 17,
+              "file": "app/src/main/java/com/zerotoempire/game/Monetization.kt",
+              "line": 67,
               "kind": "class",
               "language": "kotlin"
             }
@@ -109,11 +91,95 @@
           "relation": "class_like"
         },
         {
-          "symbol": "GrowthEvent",
+          "symbol": "LocalBillingDiagnostics",
           "definitions": [
             {
-              "file": "app/src/main/java/com/zerotoempire/game/GrowthTelemetry.kt",
-              "line": 5,
+              "file": "app/src/main/java/com/zerotoempire/game/BillingDiagnostics.kt",
+              "line": 52,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "MetaSprite",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/MetaSpriteArt.kt",
+              "line": 30,
+              "kind": "symbol",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "MetaSpriteKind",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/MetaSpriteArt.kt",
+              "line": 26,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "Pending",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/Monetization.kt",
+              "line": 55,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "PlayBillingGateway",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/PlayBillingGateway.kt",
+              "line": 16,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "PrivacyConsentManager",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/PrivacyConsentManager.kt",
+              "line": 12,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "PrivacyPolicyDialog",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/PrivacyPolicy.kt",
+              "line": 36,
+              "kind": "symbol",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "PurchaseResult",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/Monetization.kt",
+              "line": 51,
               "kind": "interface",
               "language": "kotlin"
             }
@@ -121,11 +187,23 @@
           "relation": "class_like"
         },
         {
-          "symbol": "LanguageButton",
+          "symbol": "RestoreResult",
           "definitions": [
             {
-              "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-              "line": 263,
+              "file": "app/src/main/java/com/zerotoempire/game/Monetization.kt",
+              "line": 58,
+              "kind": "interface",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "StoreDialog",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+              "line": 180,
               "kind": "symbol",
               "language": "kotlin"
             }
@@ -133,11 +211,11 @@
           "relation": "same_file"
         },
         {
-          "symbol": "LocalGrowthTelemetry",
+          "symbol": "StoreProduct",
           "definitions": [
             {
-              "file": "app/src/main/java/com/zerotoempire/game/GrowthTelemetry.kt",
-              "line": 24,
+              "file": "app/src/main/java/com/zerotoempire/game/Monetization.kt",
+              "line": 36,
               "kind": "class",
               "language": "kotlin"
             }
@@ -145,95 +223,31 @@
           "relation": "class_like"
         },
         {
-          "symbol": "SettingsActionRow",
+          "symbol": "Success",
           "definitions": [
             {
-              "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-              "line": 288,
-              "kind": "symbol",
+              "file": "app/src/main/java/com/zerotoempire/game/Monetization.kt",
+              "line": 53,
+              "kind": "class",
               "language": "kotlin"
-            }
-          ],
-          "relation": "same_file"
-        },
-        {
-          "symbol": "SettingsOpened",
-          "definitions": [
+            },
             {
-              "file": "app/src/main/java/com/zerotoempire/game/GrowthTelemetry.kt",
-              "line": 18,
+              "file": "app/src/main/java/com/zerotoempire/game/Monetization.kt",
+              "line": 62,
               "kind": "class",
               "language": "kotlin"
             }
           ],
           "relation": "class_like"
-        },
-        {
-          "symbol": "SettingsSection",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-              "line": 226,
-              "kind": "symbol",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "same_file"
-        },
-        {
-          "symbol": "SettingsStatRow",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-              "line": 307,
-              "kind": "symbol",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "same_file"
-        },
-        {
-          "symbol": "SettingsToggleRow",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-              "line": 231,
-              "kind": "symbol",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "same_file"
         }
       ],
-      "dependency_count": 16
+      "dependency_count": 18
     },
-    "SettingsSection": {
+    "StoreDialog": {
       "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-        "start": 225,
-        "end": 228
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "EmpireSectionHeader",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt",
-              "line": 289,
-              "kind": "symbol",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        }
-      ],
-      "dependency_count": 1
-    },
-    "SettingsToggleRow": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-        "start": 230,
-        "end": 260
+        "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+        "start": 179,
+        "end": 245
       },
       "symbol_dependencies": [
         {
@@ -243,6 +257,100 @@
               "file": "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
               "line": 5,
               "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "MetaSprite",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/MetaSpriteArt.kt",
+              "line": 30,
+              "kind": "symbol",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "MetaSpriteKind",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/MetaSpriteArt.kt",
+              "line": 26,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "StoreProduct",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/Monetization.kt",
+              "line": 36,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "StoreRow",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+              "line": 248,
+              "kind": "symbol",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "same_file"
+        }
+      ],
+      "dependency_count": 5
+    },
+    "StoreRow": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+        "start": 247,
+        "end": 308
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "EmpireBuyTag",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt",
+              "line": 159,
+              "kind": "symbol",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "EmpireColors",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
+              "line": 5,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "EmpireGoldButton",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt",
+              "line": 115,
+              "kind": "symbol",
               "language": "kotlin"
             }
           ],
@@ -259,23 +367,25 @@
             }
           ],
           "relation": "class_like"
-        }
-      ],
-      "dependency_count": 2
-    },
-    "LanguageButton": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-        "start": 262,
-        "end": 285
-      },
-      "symbol_dependencies": [
+        },
         {
-          "symbol": "EmpireColors",
+          "symbol": "MetaSprite",
           "definitions": [
             {
-              "file": "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
-              "line": 5,
+              "file": "app/src/main/java/com/zerotoempire/game/MetaSpriteArt.kt",
+              "line": 30,
+              "kind": "symbol",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "MetaSpriteKind",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/MetaSpriteArt.kt",
+              "line": 26,
               "kind": "class",
               "language": "kotlin"
             }
@@ -283,67 +393,11 @@
           "relation": "class_like"
         },
         {
-          "symbol": "EmpirePanel",
+          "symbol": "StoreProduct",
           "definitions": [
             {
-              "file": "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt",
-              "line": 63,
-              "kind": "symbol",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        }
-      ],
-      "dependency_count": 2
-    },
-    "SettingsActionRow": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-        "start": 287,
-        "end": 304
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "EmpireColors",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
-              "line": 5,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        },
-        {
-          "symbol": "EmpirePanel",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt",
-              "line": 63,
-              "kind": "symbol",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        }
-      ],
-      "dependency_count": 2
-    },
-    "SettingsStatRow": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-        "start": 306,
-        "end": 312
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "EmpireColors",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
-              "line": 5,
+              "file": "app/src/main/java/com/zerotoempire/game/Monetization.kt",
+              "line": 36,
               "kind": "class",
               "language": "kotlin"
             }
@@ -351,7 +405,7 @@
           "relation": "class_like"
         }
       ],
-      "dependency_count": 1
+      "dependency_count": 7
     }
   }
 }

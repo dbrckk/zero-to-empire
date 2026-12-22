@@ -76,26 +76,23 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T23:45:25Z
+Generated: 2026-12-22T23:56:22Z
 
 ### Git
 - Branch: `main`
-- Head: `192499c57751`
-- Commit date: 2026-12-22T23:45:08Z
-- Commit: fix(settings): surface save actions before automation and language
+- Head: `0f911125a247`
+- Commit date: 2026-12-22T23:55:58Z
+- Commit: fix(store): keep restore purchases visible above product cards
 - Tracked files: 1890
 
 ### Recently changed files
+- `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
 - `app/src/main/java/com/zerotoempire/game/SettingsUi.kt`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/java/com/zerotoempire/game/GoldenOrb.kt`
 - `app/src/main/res/drawable-nodpi/zte_ambient_steam_final.webp`
 - `art/generated/premium_ambient/zte_ambient_steam_final.png`
 - `tools/art/generate_ambient_pack.py`
-- `app/src/main/res/drawable-nodpi/zte_ambient_drone_final.webp`
-- `app/src/main/res/drawable-nodpi/zte_ambient_holo_final.webp`
-- `art/generated/premium_ambient/zte_ambient_drone_final.png`
-- `art/generated/premium_ambient/zte_ambient_holo_final.png`
 
 ### Project signals
 - `build.gradle.kts`
