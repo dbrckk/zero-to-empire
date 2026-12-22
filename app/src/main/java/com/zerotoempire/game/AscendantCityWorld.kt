@@ -314,7 +314,7 @@ internal fun AscendantCityStage(
             smoothFrame = activeClock.smoothFrame,
             eraIndex = eraIndex,
         )
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent,Color.Transparent,EmpireColors.Void.copy(alpha=.24f)))))
+        EmpireStageGrade(eraIndex, Modifier.fillMaxSize())
     }
 }
 
