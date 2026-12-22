@@ -14,6 +14,8 @@ from pathlib import Path
 import cairosvg
 from PIL import Image
 
+from render_feature_graphic import render_feature_graphic
+
 ROOT = Path(__file__).resolve().parents[2]
 A = "{http://schemas.android.com/apk/res/android}"
 OUT = ROOT / "marketing/play-store-assets"
@@ -67,13 +69,8 @@ def export() -> dict:
     # specifically requires a 32-bit icon, so force RGBA before validation.
     with Image.open(icon_path) as image:
         image.convert("RGBA").save(icon_path, "PNG", optimize=True)
-    source_feature = ROOT / "marketing/play-store-feature-graphic.svg"
-    cairosvg.svg2png(url=str(source_feature), write_to=str(feature_path))
-    # Play requires 24-bit RGB, explicitly remove the PNG alpha channel.
-    with Image.open(feature_path) as image:
-        rgb = Image.new("RGB", image.size, "#050914")
-        rgb.paste(image.convert("RGBA"), mask=image.convert("RGBA").getchannel("A"))
-        rgb.save(feature_path, "PNG", optimize=True)
+    # Feature graphic is composited from the game's own tier-6 sprites.
+    render_feature_graphic(feature_path)
     with Image.open(icon_path) as image:
         assert image.size == (512, 512) and image.mode == "RGBA", "Play icon must be RGBA 512²"
     with Image.open(feature_path) as image:
@@ -81,7 +78,7 @@ def export() -> dict:
     assert icon_path.stat().st_size <= 1024 * 1024, "Play icon size exceeds 1024 KiB"
     manifest = {
         "format": "zte-store-assets-v1",
-        "source": "repository-owned Android vector launcher and feature graphic",
+        "source": "repository-owned Android vector launcher and tier-6 game-sprite feature graphic",
         "artifacts": [
             {"path": str(icon_path.relative_to(ROOT)), "size": "512x512", "mode": "RGBA", "sha256": sha256(icon_path)},
             {"path": str(feature_path.relative_to(ROOT)), "size": "1024x500", "mode": "RGB", "sha256": sha256(feature_path)}
