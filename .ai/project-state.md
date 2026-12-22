@@ -65,23 +65,23 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T22:18:09Z
+Generated: 2026-12-22T22:22:08Z
 
 ### Git
 - Branch: `main`
-- Head: `4ac963510075`
-- Commit date: 2026-12-22T22:17:41Z
-- Commit: chore(ai): record splash brand pass
+- Head: `c828baf5e6ba`
+- Commit date: 2026-12-22T22:21:27Z
+- Commit: chore(ai): record command deck surfaces pass
 - Tracked files: 1887
 
 ### Recently changed files
+- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/res/drawable/splash_background.xml`
 - `app/src/main/java/com/zerotoempire/game/SettingsUi.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
 - `app/src/main/java/com/zerotoempire/game/ViralUi.kt`
 - `app/src/main/java/com/zerotoempire/game/GoalCopy.kt`
-- `app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt`
 
 ### Project signals
 - `build.gradle.kts`

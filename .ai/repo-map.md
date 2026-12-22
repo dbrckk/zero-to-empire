@@ -14160,15 +14160,17 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
             // The only production path to ascension used to live in an unused
             // private tab. Surface it at the top and scroll to the real card.
             item {
-                Surface(
-                    color = EmpireColors.Gold.copy(alpha = .12f),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)
-                        .border(1.dp, EmpireColors.Gold.copy(alpha = .45f), RoundedCornerShape(14.dp))
+                EmpirePanel(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 4.dp)
                         .clickable(role = Role.Button) {
                             val target = (listState.layoutInfo.totalItemsCount - 2).coerceAtLeast(0)
                             scope.launch { listState.animateScrollToItem(target) }
                         },
+                    shape = RoundedCornerShape(14.dp),
+                    accent = EmpireColors.Gold,
+                    strong = true,
                 ) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
@@ -14674,20 +14676,19 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
             eraIndex = coreIndex,
             modifier = Modifier.size(146.dp),
         )
-        Surface(
-            color = EmpireColors.DeepSpace.copy(alpha = .42f),
-            shape = CircleShape,
+        EmpirePanel(
             modifier = Modifier
                 .size(98.dp)
-                .border(2.dp, EmpireColors.Gold.copy(alpha = .48f), CircleShape)
                 .semantics { contentDescription = coreLabel }
                 .clickable(role = Role.Button) {
                     haptic(HapticFeedbackType.TextHandleMove)
                     tapSerial += 1
                     tap()
                 },
+            shape = CircleShape,
+            accent = EmpireColors.Gold,
         ) {
-            Box(contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.size(88.dp)) {
                     val side = minOf(size.width, size.height).toInt()
                     drawImage(
@@ -14706,10 +14707,10 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
             accent = EmpireColors.GoldBright,
             modifier = Modifier.align(Alignment.TopCenter).size(120.dp),
         )
-        Surface(
-            color = EmpireColors.DeepSpace.copy(alpha = .90f),
-            shape = RoundedCornerShape(10.dp),
+        EmpirePanel(
             modifier = Modifier.align(Alignment.BottomCenter),
+            shape = RoundedCornerShape(10.dp),
+            accent = EmpireColors.Gold,
         ) {
             Text(
                 stringResource(R.string.power_core_label, moneyV2(state.tapValue)),
