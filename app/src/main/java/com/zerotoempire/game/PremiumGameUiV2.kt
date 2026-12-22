@@ -87,14 +87,18 @@ private enum class PremiumTab(@param:StringRes val labelRes: Int) {
 fun PremiumZeroToEmpireApp(vm: GameViewModel) {
     val buyMode by vm.buyMode.collectAsStateWithLifecycle()
     var tab by remember { mutableStateOf(PremiumTab.EMPIRE) }
-    val eraIndex by vm.state
-        .map { EmpireEras.current(it.eraLifetimeCash).index }
-        .distinctUntilChanged()
-        .collectAsStateWithLifecycle(initialValue = EmpireEras.current(vm.state.value.eraLifetimeCash).index)
-    val dailyReady by vm.meta
-        .map { it.lastDailyClaimEpochDay != java.time.LocalDate.now().toEpochDay() }
-        .distinctUntilChanged()
-        .collectAsStateWithLifecycle(initialValue = vm.canClaimDaily())
+    val eraFlow = remember(vm) {
+        vm.state.map { EmpireEras.current(it.eraLifetimeCash).index }.distinctUntilChanged()
+    }
+    val eraIndex by eraFlow.collectAsStateWithLifecycle(
+        initialValue = remember(vm) { EmpireEras.current(vm.state.value.eraLifetimeCash).index }
+    )
+    val dailyFlow = remember(vm) {
+        vm.meta.map { it.lastDailyClaimEpochDay != java.time.LocalDate.now().toEpochDay() }.distinctUntilChanged()
+    }
+    val dailyReady by dailyFlow.collectAsStateWithLifecycle(
+        initialValue = remember(vm) { vm.canClaimDaily() }
+    )
     MaterialTheme(colorScheme = EmpireColorScheme) {
         Scaffold(containerColor = EmpireColors.Void, bottomBar = { PremiumNav(tab, dailyReady) { tab = it } }) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
