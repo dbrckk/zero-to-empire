@@ -191,47 +191,80 @@ fun SettingsDialog(
 
 @Composable
 private fun SettingsSection(title: String) {
-    Text(title, color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+    EmpireSectionHeader(title)
 }
 
 @Composable
 private fun SettingsToggleRow(label: String, value: String, active: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = if (active) EmpireColors.Cyan.copy(alpha = .10f) else EmpireColors.Surface,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+    EmpirePanel(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Switch, onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        accent = if (active) EmpireColors.Cyan else Color.White,
+        strong = active,
     ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
-            Text(value, color = if (active) EmpireColors.Cyan else EmpireColors.TextSecondary, fontWeight = FontWeight.Black, fontSize = 12.sp)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                label,
+                color = EmpireColors.TextPrimary,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                value,
+                color = if (active) EmpireColors.Cyan else EmpireColors.TextSecondary,
+                fontWeight = FontWeight.Black,
+                fontSize = 12.sp,
+            )
         }
     }
 }
 
 @Composable
 private fun LanguageButton(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
+    EmpirePanel(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.RadioButton, onClick = onClick),
         shape = RoundedCornerShape(12.dp),
-        color = if (selected) EmpireColors.Violet.copy(alpha = .28f) else EmpireColors.Surface,
-        modifier = modifier.heightIn(min = 48.dp)
+        accent = if (selected) EmpireColors.Violet else Color.White,
+        strong = selected,
     ) {
-        Row(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = if (selected) EmpireColors.TextPrimary else EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Black)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                label,
+                color = if (selected) EmpireColors.TextPrimary else EmpireColors.TextSecondary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Black,
+            )
         }
     }
 }
 
 @Composable
 private fun SettingsActionRow(label: String, accent: androidx.compose.ui.graphics.Color = EmpireColors.Cyan, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = accent.copy(alpha = .10f),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+    EmpirePanel(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        accent = accent,
     ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(label, color = accent, fontWeight = FontWeight.Black, fontSize = 12.sp)
         }
     }
