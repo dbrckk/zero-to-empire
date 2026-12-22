@@ -467,28 +467,57 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
         horizontalArrangement = if (alignRight) Arrangement.End else Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            color = EmpireColors.Surface.copy(alpha = .94f),
-            shape = RoundedCornerShape(18.dp),
-            modifier = Modifier.fillMaxWidth(.96f)
-                .border(1.dp, if (affordable) EmpireColors.Gold.copy(alpha = .38f) else Color.White.copy(alpha = .07f), RoundedCornerShape(18.dp))
+        EmpirePanel(
+            modifier = Modifier
+                .fillMaxWidth(.96f)
                 .clickable(enabled = affordable, role = Role.Button) {
                     haptic(if (quote.count >= 25) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
                     vm.buyBulk(business.id, mode)
-                }
+                },
+            shape = RoundedCornerShape(18.dp),
+            accent = if (affordable) EmpireColors.Gold else Color.White,
+            strong = affordable,
         ) {
-            Row(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(68.dp), contentAlignment = Alignment.Center) {
-                    WorldBusinessVisual(business.id, business.level, 66.dp)
+            Row(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+                    WorldBusinessVisual(business.id, business.level, 68.dp)
                 }
-                Spacer(Modifier.width(9.dp))
+                Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(business.name, color = EmpireColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("LV ${business.level} • ${moneyV2(income)}/s", color = EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        business.name,
+                        color = EmpireColors.TextPrimary,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        "LV ${business.level} • ${moneyV2(income)}/s",
+                        color = EmpireColors.Cyan,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(if (quote.count > 0) "+${quote.count}" else "—", color = if (affordable) EmpireColors.GoldBright else EmpireColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Black)
-                    Text(if (quote.count > 0) moneyV2(quote.cost) else stringResource(R.string.goals_locked), color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(8.dp))
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (quote.count > 0) {
+                        EmpireBuyTag(text = "+${quote.count}", enabled = affordable)
+                        Text(
+                            moneyV2(quote.cost),
+                            color = EmpireColors.TextSecondary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    } else {
+                        Text("—", color = EmpireColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                        Text(
+                            stringResource(R.string.goals_locked),
+                            color = EmpireColors.TextSecondary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
             }
         }
