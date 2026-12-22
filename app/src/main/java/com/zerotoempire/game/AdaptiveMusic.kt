@@ -9,6 +9,8 @@ import android.media.AudioTrack
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.sin
 
 /** Resource-free adaptive soundtrack synthesized at runtime. */
@@ -153,7 +155,8 @@ class AdaptiveMusicEngine(context: Context) {
                 val shimmer = if (tier >= 4) sin(2 * PI * root * 4.0 * t) * .06 else 0.0
                 val drive = if (tier >= 7) sin(2 * PI * root * .5 * t) * pulse * .22 else pulse * .08
                 val effectiveVolume = volume.toDouble() * focusVolumeMultiplier
-                val amp = effectiveVolume * (pad + shimmer + drive)
+                val ambience = ambientLayer(t, tier, root)
+                val amp = effectiveVolume * (pad + shimmer + drive + ambience)
                 val left = (amp * 26_000.0).coerceIn(-32767.0, 32767.0).toInt().toShort()
                 val rightPhase = sin(2 * PI * root * 1.0025 * t) * .03 * effectiveVolume
                 val right = ((amp + rightPhase) * 26_000.0).coerceIn(-32767.0, 32767.0).toInt().toShort()
@@ -166,6 +169,62 @@ class AdaptiveMusicEngine(context: Context) {
             }
         }
     }
+
+    /** Lit d'ambiance doux : ville, industrie, données, cosmos, transcendance. */
+    private fun ambientLayer(t: Double, tier: Int, root: Double): Double {
+        val wind = (valueNoise(t * .35, 1.3) - .5) * .045
+        return when (tier) {
+            0, 1 -> wind + distantBell(t) * .030
+            2, 3 -> wind + machineHum(t, root) * .040 + machinePulse(t) * .035 + steamHiss(t) * .018
+            4, 5 -> wind + dataChirp(t) * .028 + machineHum(t, root * 2.0) * .022
+            6, 7, 8 -> wind + cosmicSwell(t, root) * .060 + orbitalBeacon(t) * .014
+            else -> wind + cosmicSwell(t, root) * .045 + choir(t, root) * .040
+        }
+    }
+
+    private fun valueNoise(t: Double, seed: Double): Double {
+        val i = floor(t).toLong()
+        val f = t - floor(t)
+        fun hash(n: Long): Double {
+            val v = sin((n * 127.1 + seed * 311.7) * 12.9898) * 43758.5453
+            return v - floor(v)
+        }
+        val a = hash(i)
+        val b = hash(i + 1)
+        val u = f * f * (3.0 - 2.0 * f)
+        return a + (b - a) * u
+    }
+
+    private fun distantBell(t: Double): Double {
+        val p = t % 9.0
+        return if (p < 1.4) sin(2 * PI * 523.25 * t) * exp(-p * 3.2) else 0.0
+    }
+
+    private fun machineHum(t: Double, root: Double): Double =
+        sin(2 * PI * root * .75 * t) * .35 + sin(2 * PI * root * 1.5 * t) * .18
+
+    private fun machinePulse(t: Double): Double {
+        val p = (t * 1.25) % 1.0
+        return if (p < .10) sin(2 * PI * 55.0 * t) * (1.0 - p / .10) else 0.0
+    }
+
+    private fun steamHiss(t: Double): Double =
+        (valueNoise(t * 6.0, 9.7) - .5) * (.5 + .5 * sin(2 * PI * .11 * t))
+
+    private fun dataChirp(t: Double): Double {
+        val p = t % 5.0
+        return if (p < .25) sin(2 * PI * (1200.0 + 600.0 * p) * t) * exp(-p * 10.0) else 0.0
+    }
+
+    private fun cosmicSwell(t: Double, root: Double): Double =
+        sin(2 * PI * root * 1.5 * t + sin(t * .11)) * .30 +
+            sin(2 * PI * root * 3.0 * t) * .14
+
+    private fun orbitalBeacon(t: Double): Double =
+        sin(2 * PI * 1318.5 * t) * (.5 + .5 * sin(2 * PI * .07 * t)) * .20
+
+    private fun choir(t: Double, root: Double): Double =
+        (sin(2 * PI * root * 2.0 * t) + sin(2 * PI * root * 2.5 * t) + sin(2 * PI * root * 3.0 * t)) / 3.0 * .60
 }
 
 object GameMusicBus {
