@@ -25,8 +25,10 @@ import androidx.compose.ui.unit.sp
 internal fun PurchaseDeltaBurst(
     level: Int,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     color: Color = EmpireColors.GoldBright,
 ) {
+    if (!enabled) return
     val context = LocalContext.current
     val reduced = MotionQuality.reducedMotion(context)
     var previous by remember { mutableIntStateOf(level) }
