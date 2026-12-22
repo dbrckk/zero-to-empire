@@ -470,6 +470,10 @@ private fun AscendantHeroLot(
                 }
             }
         }
+        PurchaseDeltaBurst(
+            level = business.level,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp),
+        )
     }
 }
 
@@ -538,6 +542,10 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
                     }
                 }
             }
+            PurchaseDeltaBurst(
+                level = business.level,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 2.dp),
+            )
         }
     }
 }
