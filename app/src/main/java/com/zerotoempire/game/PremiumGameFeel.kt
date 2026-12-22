@@ -13,8 +13,12 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -24,6 +28,12 @@ fun PremiumProgressionStrip(state: GameState) {
     val next = ContentUnlocks.nextHiddenBusiness(state)
     val era = EmpireEras.current(state.eraLifetimeCash)
     val unlockProgress = if (next == null) 1f else ContentUnlocks.progressToNextUnlock(state)
+    val context = LocalContext.current
+    val animatedProgress by animateFloatAsState(
+        targetValue = unlockProgress.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = MotionQuality.animationDuration(context, 620)),
+        label = "unlock-progress",
+    )
     EmpirePanel(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -33,12 +43,12 @@ fun PremiumProgressionStrip(state: GameState) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.strip_momentum), color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
-                    Text(if (next == null) stringResource(R.string.strip_all_revealed) else stringResource(R.string.strip_next, next.name), color = EmpireColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                    Text(if (next == null) stringResource(R.string.strip_all_revealed) else stringResource(R.string.strip_next, next.let { businessName(it) }), color = EmpireColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Black)
                 }
                 Text(stringResource(R.string.strip_era, era.index + 1), color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             }
             Spacer(Modifier.height(8.dp))
-            LinearProgressIndicator(progress = { unlockProgress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp), color = EmpireColors.Cyan, trackColor = EmpireColors.SurfaceHigh)
+            LinearProgressIndicator(progress = { animatedProgress }, modifier = Modifier.fillMaxWidth().height(4.dp), color = EmpireColors.Cyan, trackColor = EmpireColors.SurfaceHigh)
         }
     }
 }
