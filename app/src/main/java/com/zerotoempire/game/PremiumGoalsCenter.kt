@@ -153,6 +153,19 @@ fun PremiumGoalsCenter(
         item {
             GoalSectionHeader(stringResource(R.string.goals_missions), if (missionReady > 0) stringResource(if (missionReady == 1) R.string.goals_missions_ready else R.string.goals_missions_ready_plural, missionReady) else stringResource(R.string.goals_missions_short))
         }
+        if (missionReady > 1) {
+            item {
+                EmpireGoldButton(
+                    text = stringResource(R.string.goals_claim_all_count, missionReady),
+                    onClick = {
+                        haptic(HapticFeedbackType.LongPress)
+                        vm.claimAllMissions()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    textSize = 11,
+                )
+            }
+        }
         items(visibleMissions, key = { it.id }) { mission ->
             PremiumGoalCard(
                 title = missionTitle(mission),
@@ -177,6 +190,19 @@ fun PremiumGoalsCenter(
                 stringResource(R.string.goals_achievements),
                 if (achievementReady > 0) stringResource(if (achievementReady == 1) R.string.goals_achievements_ready else R.string.goals_achievements_ready_plural, achievementReady) else stringResource(R.string.goals_achievements_short)
             )
+        }
+        if (achievementReady > 1) {
+            item {
+                EmpireGoldButton(
+                    text = stringResource(R.string.goals_claim_all_count, achievementReady),
+                    onClick = {
+                        haptic(HapticFeedbackType.LongPress)
+                        vm.claimAllAchievements()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    textSize = 11,
+                )
+            }
         }
         items(visibleAchievements, key = { it.id }) { achievement ->
             PremiumGoalCard(
