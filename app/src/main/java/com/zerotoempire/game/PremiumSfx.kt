@@ -11,7 +11,7 @@ import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.random.Random
 
-enum class PremiumSfxCue { TAP, PURCHASE, REWARD, MILESTONE, PRESTIGE, UI }
+enum class PremiumSfxCue { TAP, PURCHASE, REWARD, MILESTONE, PRESTIGE, UI, HIRE }
 
 /**
  * Original resource-free sound design. Short WAVs are synthesized once into cache and loaded through
@@ -49,61 +49,72 @@ class PremiumSfxEngine(context: Context) {
 
     private fun ensureWave(cue: PremiumSfxCue): File {
         val dir = File(appContext.cacheDir, "premium_sfx").apply { mkdirs() }
-        val file = File(dir, "${cue.name.lowercase()}_v2.wav")
+        val file = File(dir, "${cue.name.lowercase()}_v3.wav")
         if (file.exists() && file.length() > 128) return file
         val pcm = synthesize(cue)
-        writeWave(file, pcm, 22_050)
+        writeWave(file, pcm, 44_100)
         return file
     }
 
     private fun synthesize(cue: PremiumSfxCue): ShortArray {
-        val sampleRate = 22_050
+        val sampleRate = 44_100
         val duration = when (cue) {
-            PremiumSfxCue.TAP -> .075
-            PremiumSfxCue.UI -> .055
-            PremiumSfxCue.PURCHASE -> .16
-            PremiumSfxCue.REWARD -> .32
-            PremiumSfxCue.MILESTONE -> .48
-            PremiumSfxCue.PRESTIGE -> .72
+            PremiumSfxCue.TAP -> .08
+            PremiumSfxCue.UI -> .06
+            PremiumSfxCue.PURCHASE -> .20
+            PremiumSfxCue.REWARD -> .36
+            PremiumSfxCue.MILESTONE -> .52
+            PremiumSfxCue.PRESTIGE -> .80
+            PremiumSfxCue.HIRE -> .42
         }
         val n = (sampleRate * duration).toInt()
         val random = Random(cue.ordinal * 7717 + 41)
         return ShortArray(n) { i ->
             val t = i.toDouble() / sampleRate
             val x = i.toDouble() / n
-            val attack = (x / .06).coerceIn(0.0, 1.0)
+            val attack = (x / .025).coerceIn(0.0, 1.0)
             val decay = exp(-x * when (cue) {
-                PremiumSfxCue.TAP, PremiumSfxCue.UI -> 9.0
-                PremiumSfxCue.PURCHASE -> 6.0
-                PremiumSfxCue.REWARD -> 4.5
-                PremiumSfxCue.MILESTONE -> 3.8
-                PremiumSfxCue.PRESTIGE -> 3.1
+                PremiumSfxCue.TAP, PremiumSfxCue.UI -> 8.5
+                PremiumSfxCue.PURCHASE -> 5.8
+                PremiumSfxCue.REWARD -> 4.2
+                PremiumSfxCue.MILESTONE -> 3.5
+                PremiumSfxCue.PRESTIGE -> 2.8
+                PremiumSfxCue.HIRE -> 5.0
             })
             val env = attack * decay
             val signal = when (cue) {
-                PremiumSfxCue.TAP -> {
-                    val f = 820.0 - 260.0 * x
-                    sin(2 * PI * f * t) * .78 + (random.nextDouble() * 2 - 1) * .08
-                }
-                PremiumSfxCue.UI -> sin(2 * PI * (1080.0 + 120.0 * x) * t) * .55
+                PremiumSfxCue.TAP ->
+                    bell(t, 880.0 - 220.0 * x, 22.0) * .70 + (random.nextDouble() * 2 - 1) * exp(-x * 28.0) * .06
+                PremiumSfxCue.UI ->
+                    bell(t, 1175.0 + 90.0 * x, 30.0) * .48
                 PremiumSfxCue.PURCHASE -> {
-                    sin(2 * PI * (310.0 + 520.0 * x) * t) * .55 +
-                        sin(2 * PI * (620.0 + 750.0 * x) * t) * .32
+                    bell(t, 330.0 + 420.0 * x, 12.0) * .48 +
+                        bell(t, 660.0 + 520.0 * x, 14.0) * .26
                 }
-                PremiumSfxCue.REWARD -> chord(t, x, 523.25, 659.25, 783.99) * .62
-                PremiumSfxCue.MILESTONE -> chord(t, x, 392.0, 523.25, 783.99) * .70 + sin(2 * PI * (150.0 + 300.0 * x) * t) * .18
+                PremiumSfxCue.REWARD ->
+                    chord(t, x, 523.25, 659.25, 783.99, 1046.5) * .62
+                PremiumSfxCue.MILESTONE ->
+                    chord(t, x, 392.0, 523.25, 783.99) * .62 + bell(t, 150.0 + 240.0 * x, 6.0) * .22
                 PremiumSfxCue.PRESTIGE -> {
-                    val sweep = sin(2 * PI * (120.0 + 900.0 * x * x) * t) * .42
-                    val shimmer = chord(t, x, 440.0, 659.25, 987.77) * .45
-                    sweep + shimmer + (random.nextDouble() * 2 - 1) * .025
+                    val sweep = bell(t, 110.0 + 760.0 * x * x, 4.0) * .40
+                    val shim = chord(t, x, 440.0, 659.25, 987.77, 1318.5) * .42
+                    sweep + shim + (random.nextDouble() * 2 - 1) * .018
                 }
+                PremiumSfxCue.HIRE ->
+                    bell(t, 329.63, 10.0) * .40 + bell(t, 493.88, 11.0) * .28 + bell(t, 659.25, 13.0) * .18
             }
-            (signal * env * 25_000.0).coerceIn(-32767.0, 32767.0).toInt().toShort()
+            (kotlin.math.tanh(signal * 1.18) * env * 27_000.0).coerceIn(-32767.0, 32767.0).toInt().toShort()
         }
     }
 
+    private fun bell(t: Double, frequency: Double, decay: Double): Double =
+        sin(2 * PI * frequency * t) * exp(-t * decay) +
+            .24 * sin(2 * PI * frequency * 2.01 * t) * exp(-t * decay * 1.7)
+
     private fun chord(t: Double, x: Double, vararg frequencies: Double): Double =
-        frequencies.mapIndexed { index, f -> sin(2 * PI * (f * (1.0 + x * .025 * (index + 1))) * t) }.average()
+        frequencies.mapIndexed { index, f ->
+            sin(2 * PI * (f * (1.0 + x * .018 * (index + 1))) * t)
+        }.average()
 
     private fun writeWave(file: File, pcm: ShortArray, sampleRate: Int) {
         val dataSize = pcm.size * 2

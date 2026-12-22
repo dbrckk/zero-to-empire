@@ -22,7 +22,7 @@ fun SfxRuntime(vm: GameViewModel) {
         tracker.purchases = meta.totalPurchases
     }
     LaunchedEffect(state.hiredManagerIds.size) {
-        if (tracker.initialized && state.hiredManagerIds.size > tracker.managers) GameSfxBus.play(PremiumSfxCue.PURCHASE, .92f)
+        if (tracker.initialized && state.hiredManagerIds.size > tracker.managers) GameSfxBus.play(PremiumSfxCue.HIRE, .95f)
         tracker.managers = state.hiredManagerIds.size
     }
     LaunchedEffect(meta.streakDays, meta.claimedMissionIds.size, meta.claimedAchievementIds.size, meta.claimedChallengeIds.size) {
