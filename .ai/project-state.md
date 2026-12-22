@@ -48,21 +48,22 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T19:29:41Z
+Generated: 2026-12-22T19:31:24Z
 
 ### Git
 - Branch: `main`
-- Head: `a46df8057d01`
-- Commit date: 2026-12-22T19:29:02Z
-- Commit: feat(i18n): localize business and manager titles
+- Head: `784864746682`
+- Commit date: 2026-12-22T19:31:03Z
+- Commit: feat(i18n): localize store status messages
 - Tracked files: 1874
 
 ### Recently changed files
+- `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
+- `app/src/main/res/values-fr/strings.xml`
+- `app/src/main/res/values/strings.xml`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/java/com/zerotoempire/game/GoalCopy.kt`
 - `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
-- `app/src/main/res/values-fr/strings.xml`
-- `app/src/main/res/values/strings.xml`
 - `app/src/main/java/com/zerotoempire/game/IdentityUi.kt`
 - `app/src/main/java/com/zerotoempire/game/SettingsUi.kt`
 

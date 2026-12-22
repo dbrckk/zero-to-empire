@@ -5176,11 +5176,11 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
             vm.applyEntitlements(restored, authoritativePermanentEntitlements = result is RestoreResult.Success)
             status = when (result) {
                 is RestoreResult.Success -> when {
-                    restored.isNotEmpty() -> "Purchases restored."
-                    result.pendingProducts.isNotEmpty() -> "Payment is still pending Google Play confirmation."
-                    else -> "No purchases found."
+                    restored.isNotEmpty() -> context.getString(R.string.store_restore_success)
+                    result.pendingProducts.isNotEmpty() -> context.getString(R.string.store_restore_pending)
+                    else -> context.getString(R.string.store_restore_empty)
                 }
-                is RestoreResult.Failed -> if (restored.isEmpty()) result.reason else "${result.reason} Some purchases were restored."
+                is RestoreResult.Failed -> if (restored.isEmpty()) result.reason else context.getString(R.string.store_restore_partial, result.reason)
             }
         } },
         onPurchase = { product ->
@@ -5194,7 +5194,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                         pendingPurchases = pendingPurchases - result.product
                         if (!result.product.consumable) owned = owned + result.product
                         vm.applyPurchase(result.product, result.transactionId)
-                        status = "Purchase completed."
+                        status = context.getString(R.string.store_purchase_success)
                     }
                     PurchaseResult.Cancelled -> {
                         purchaseInFlight = null
@@ -5203,7 +5203,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                     PurchaseResult.Pending -> {
                         purchaseInFlight = null
                         pendingPurchases = pendingPurchases + product
-                        status = "Purchase pending. You can close the Store; the reward will unlock after Google Play confirms payment."
+                        status = context.getString(R.string.store_purchase_pending)
                     }
                     is PurchaseResult.Failed -> {
                         purchaseInFlight = null
