@@ -3,6 +3,7 @@
 Status: active — Android pipelines functional; original character art still requires premium visual-semantic and production approval.
 
 ## Working
+- **2026-12-22 (CTA shimmer pass)**: added an optional gold shimmer sweep to `EmpirePanel`, used on the affordable "next investment" card to draw the eye to the primary purchase; respects reduced motion. No logic/save changes, no new tests; local `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug` PASS; device visual smoke pending.
 - **2026-12-22 (onboarding motion pass)**: first onboarding key art now breathes with a slow scale/float/opacity pulse (static fallback in reduced motion), matching the animated later onboarding steps. No logic/save changes, no new tests; local `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug` PASS; device visual smoke pending.
 - **2026-12-22 (offline reward animation pass)**: offline return reward now counts up from zero with gold styling via `AnimatedMoneyText`; reduced-motion/low-power modes snap immediately (no zero flash). No logic/save changes, no new tests; local `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug` PASS; device visual smoke pending.
 - **2026-12-22 (command deck surfaces pass)**: unified the ascension-ready banner, Power Core touch surface and Power Core label on `EmpirePanel` with gold accents, removing the last old `Surface` blocks from the main city screen. No logic/save changes, no new tests; local `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug` PASS; device visual smoke pending.
