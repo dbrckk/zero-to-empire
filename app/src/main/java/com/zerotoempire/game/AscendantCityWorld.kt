@@ -211,31 +211,63 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
 @Composable
 private fun AscendantCompactHud(state: GameState, onOpenSettings: () -> Unit) {
     val settingsLabel = stringResource(R.string.hud_settings)
-    Surface(color = EmpireColors.Surface.copy(alpha = .94f), shape = RoundedCornerShape(0.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.hud_capital), color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                Text(moneyV2(state.cash), color = EmpireColors.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Black)
-            }
-            HudChip("+${moneyV2(state.incomePerSecond)}/s", EmpireColors.Success)
-            Spacer(Modifier.width(6.dp))
-            HudChip("◆ ${state.gems}", EmpireColors.Violet)
-            Spacer(Modifier.width(6.dp))
-            Surface(
-                onClick = onOpenSettings,
-                color = EmpireColors.SurfaceHigh,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.height(48.dp).semantics { contentDescription = settingsLabel }
-            ) {
-                Box(Modifier.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-                    Text("⚙", color = EmpireColors.Gold, fontSize = 19.sp)
+    val multiplier = state.permanentIncomeMultiplier * state.boostMultiplier * state.eventMultiplier
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color(0xF20A1627), Color(0xCC0A1627))))
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.hud_capital),
+                        color = EmpireColors.TextSecondary,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 2.sp,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        MetaSprite(MetaSpriteKind.CASH, 34.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            moneyV2(state.cash),
+                            color = EmpireColors.TextPrimary,
+                            fontSize = 31.sp,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1,
+                        )
+                    }
                 }
+                EmpireIconButton(
+                    onClick = onOpenSettings,
+                    contentDescription = settingsLabel,
+                ) {
+                    Text("⚙", color = EmpireColors.GoldBright, fontSize = 21.sp)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                EmpireStatChip(
+                    label = "+${moneyV2(state.incomePerSecond)}/s",
+                    accent = EmpireColors.Success,
+                    modifier = Modifier.weight(1f),
+                )
+                EmpireStatChip(
+                    label = "◆ ${state.gems}",
+                    accent = EmpireColors.Violet,
+                    modifier = Modifier.weight(1f),
+                )
+                EmpireStatChip(
+                    label = "×${String.format(java.util.Locale.US, "%.1f", multiplier)}",
+                    accent = EmpireColors.GoldBright,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
 }
 
-@Composable private fun HudChip(text: String, accent: Color) { Surface(color = accent.copy(alpha = .11f), shape = RoundedCornerShape(12.dp), modifier = Modifier.border(1.dp, accent.copy(alpha = .25f), RoundedCornerShape(12.dp))) { Text(text, Modifier.padding(horizontal = 8.dp, vertical = 7.dp), color = accent, fontSize = 10.sp, fontWeight = FontWeight.Black) } }
 @Composable private fun EraChip(number: Int, name: String) { Surface(color = EmpireColors.DeepSpace.copy(alpha = .88f), shape = RoundedCornerShape(15.dp), modifier = Modifier.border(1.dp, EmpireColors.Gold.copy(alpha = .25f), RoundedCornerShape(15.dp))) { Column(Modifier.padding(horizontal = 11.dp, vertical = 7.dp)) { Text(stringResource(R.string.era_short, number), color = EmpireColors.Gold, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp); Text(name.uppercase(), color = EmpireColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Black) } } }
 
 @Composable
