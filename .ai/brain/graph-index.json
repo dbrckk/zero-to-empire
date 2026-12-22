@@ -123,14 +123,12 @@
         "app/src/main/java/com/zerotoempire/game/OfflineProgress.kt",
         "app/src/main/java/com/zerotoempire/game/PremiumGameFeel.kt",
         "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-        "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
         "app/src/main/java/com/zerotoempire/game/PremiumSprites.kt",
         "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt",
         "app/src/main/java/com/zerotoempire/game/SaveTransfer.kt",
         "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
         "app/src/main/java/com/zerotoempire/game/UpgradeConstructionFlash.kt",
         "app/src/main/java/com/zerotoempire/game/UpgradeProgression.kt",
-        "app/src/main/java/com/zerotoempire/game/UpgradeTreeScreen.kt",
         "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
         "app/src/main/java/com/zerotoempire/game/ViralUi.kt",
         "app/src/main/java/com/zerotoempire/game/WorldBusinessVisual.kt",
@@ -160,7 +158,7 @@
         "app/src/test/java/com/zerotoempire/game/WeeklyChallengeTest.kt",
         "tools/sprites/pollinations_building_factory.py"
       ],
-      "in_degree": 58,
+      "in_degree": 56,
       "out_degree": 7,
       "path": "app/src/main/java/com/zerotoempire/game/GameEngine.kt"
     },
@@ -1091,20 +1089,6 @@
       "path": "tools/sprites/build_character_identity_polish.py"
     },
     {
-      "dependencies": [
-        "app/src/main/java/com/zerotoempire/game/DynastyProgression.kt",
-        "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
-        "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
-        "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-        "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt",
-        "app/src/main/java/com/zerotoempire/game/ViralSystems.kt"
-      ],
-      "dependents": [],
-      "in_degree": 0,
-      "out_degree": 6,
-      "path": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt"
-    },
-    {
       "dependencies": [],
       "dependents": [
         "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
@@ -1269,6 +1253,19 @@
     },
     {
       "dependencies": [
+        "app/src/main/java/com/zerotoempire/game/DynastyProgression.kt",
+        "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
+        "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+        "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt",
+        "app/src/main/java/com/zerotoempire/game/ViralSystems.kt"
+      ],
+      "dependents": [],
+      "in_degree": 0,
+      "out_degree": 5,
+      "path": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt"
+    },
+    {
+      "dependencies": [
         "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
         "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
         "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
@@ -1344,7 +1341,7 @@
       "path": "tools/sprites/audit_character_bank_motion.py"
     }
   ],
-  "edge_count": 633,
+  "edge_count": 631,
   "generated_by": "dbrckk/repo-brain-v7-graph",
   "node_count": 280,
   "schema_version": 1

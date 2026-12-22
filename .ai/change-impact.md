@@ -1,13 +1,13 @@
 # Change impact
 
-Base: 23607f2a0dd6257f1375a6009dfae1ecc6a3b91c
-Head: 5161d75bd14455f7ea550a91baa2ee8c190e16e9
+Base: d700bb4ccb483065011e5139bdec13ff01391b58
+Head: 0362da4ccfe5d558bc0467bbc8cf8e50f05daabe
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/GameViewModel.kt
+- M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
 - M app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt
-- M app/src/main/res/values-fr/strings.xml
-- M app/src/main/res/values/strings.xml
+- M app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt
+- M app/src/main/java/com/zerotoempire/game/UpgradeTreeScreen.kt
 
 ## Affected areas
 - app

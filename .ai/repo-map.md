@@ -14067,7 +14067,8 @@ private val CORE_ERA_SPRITES = intArrayOf(
  * Economy and save behavior remain delegated to the existing GameViewModel.
  */
 @Composable
-internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMode: BuyMode) {
+internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
+    val state by vm.state.collectAsStateWithLifecycle()
     val visible = remember(state.businesses, state.eraLifetimeCash) { ContentUnlocks.visibleBusinesses(state) }
     val era = EmpireEras.current(state.eraLifetimeCash)
     var showSettings by remember { mutableStateOf(false) }
@@ -25064,6 +25065,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 private enum class PremiumTab(@param:StringRes val labelRes: Int) {
@@ -25075,21 +25078,29 @@ private enum class PremiumTab(@param:StringRes val labelRes: Int) {
 
 @Composable
 fun PremiumZeroToEmpireApp(vm: GameViewModel) {
-    val state by vm.state.collectAsStateWithLifecycle()
-    val meta by vm.meta.collectAsStateWithLifecycle()
     val buyMode by vm.buyMode.collectAsStateWithLifecycle()
     var tab by remember { mutableStateOf(PremiumTab.EMPIRE) }
-    val era = EmpireEras.current(state.eraLifetimeCash)
-    val dailyReady = remember(meta.lastDailyClaimEpochDay, meta.streakDays) { vm.canClaimDaily() }
+    val eraFlow = remember(vm) {
+        vm.state.map { EmpireEras.current(it.eraLifetimeCash).index }.distinctUntilChanged()
+    }
+    val eraIndex by eraFlow.collectAsStateWithLifecycle(
+        initialValue = remember(vm) { EmpireEras.current(vm.state.value.eraLifetimeCash).index }
+    )
+    val dailyFlow = remember(vm) {
+        vm.meta.map { it.lastDailyClaimEpochDay != java.time.LocalDate.now().toEpochDay() }.distinctUntilChanged()
+    }
+    val dailyReady by dailyFlow.collectAsStateWithLifecycle(
+        initialValue = remember(vm) { vm.canClaimDaily() }
+    )
     MaterialTheme(colorScheme = EmpireColorScheme) {
         Scaffold(containerColor = EmpireColors.Void, bottomBar = { PremiumNav(tab, dailyReady) { tab = it } }) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
-                EmpireAmbientBackdrop(era.index, Modifier.fillMaxSize())
+                EmpireAmbientBackdrop(eraIndex, Modifier.fillMaxSize())
                 when (tab) {
-                    PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, state, buyMode)
-                    PremiumTab.MANAGERS -> PremiumManagersTab(vm, state)
-                    PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm, state)
-                    PremiumTab.GOALS -> PremiumGoalsCenter(vm, state, meta)
+                    PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, buyMode)
+                    PremiumTab.MANAGERS -> PremiumManagersTab(vm)
+                    PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm)
+                    PremiumTab.GOALS -> PremiumGoalsCenter(vm)
                 }
             }
         }
@@ -25131,7 +25142,8 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel) {
 }
 
 @Composable
-private fun PremiumManagersTab(vm: GameViewModel, state: GameState) {
+private fun PremiumManagersTab(vm: GameViewModel) {
+    val state by vm.state.collectAsStateWithLifecycle()
     val visible = remember(state.hiredManagerIds, state.eraLifetimeCash, state.cash) {
         ContentUnlocks.visibleManagers(state)
     }
@@ -25349,6 +25361,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -25356,14 +25369,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun PremiumGoalsCenter(
     vm: GameViewModel,
-    state: GameState,
-    meta: PlayerMeta,
     modifier: Modifier = Modifier
 ) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val meta by vm.meta.collectAsStateWithLifecycle()
     val missions = vm.missions()
     val achievements = vm.achievements()
     val visibleMissions = missions.sortedBy { mission ->
@@ -27916,12 +27930,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-fun PremiumUpgradeTreeScreen(vm: GameViewModel, state: GameState) {
+fun PremiumUpgradeTreeScreen(vm: GameViewModel) {
+    val state by vm.state.collectAsStateWithLifecycle()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp, 18.dp, 16.dp, 30.dp),
