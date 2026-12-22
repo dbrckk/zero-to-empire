@@ -1,7 +1,7 @@
 # Change impact
 
-Base: a856d4ef5f2e04fb47b29e9affb90c0adc59076b
-Head: 04881ee7b3aebe6c7723fcdf9f2d9ce5d5731ae6
+Base: 00f93d4de22b24559f6462700890a60c01f2370f
+Head: 192499c57751f71deed2415285a0048b75c96f1f
 
 ## Changed files
 - M app/src/main/java/com/zerotoempire/game/SettingsUi.kt

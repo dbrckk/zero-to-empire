@@ -76,13 +76,13 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T23:38:08Z
+Generated: 2026-12-22T23:45:25Z
 
 ### Git
 - Branch: `main`
-- Head: `04881ee7b3ae`
-- Commit date: 2026-12-22T23:37:50Z
-- Commit: fix(settings): keep save actions above fold after community section
+- Head: `192499c57751`
+- Commit date: 2026-12-22T23:45:08Z
+- Commit: fix(settings): surface save actions before automation and language
 - Tracked files: 1890
 
 ### Recently changed files
@@ -96,8 +96,6 @@ Generated: 2026-12-22T23:38:08Z
 - `app/src/main/res/drawable-nodpi/zte_ambient_holo_final.webp`
 - `art/generated/premium_ambient/zte_ambient_drone_final.png`
 - `art/generated/premium_ambient/zte_ambient_holo_final.png`
-- `app/src/main/res/drawable-nodpi/zte_ambient_airship_final.webp`
-- `art/generated/premium_ambient/zte_ambient_airship_final.png`
 
 ### Project signals
 - `build.gradle.kts`

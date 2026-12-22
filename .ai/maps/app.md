@@ -15139,6 +15139,18 @@ fun SettingsDialog(
                     GameSettings.setHapticsEnabled(!settings.hapticsEnabled)
                 }
 
+                SettingsSection(stringResource(R.string.settings_save))
+                SettingsActionRow(stringResource(R.string.settings_export)) {
+                    val payload = vm.exportSave()
+                    clipboard?.setPrimaryClip(ClipData.newPlainText("ZERO EMPIRE SAVE", payload))
+                    status = if (clipboard != null) "$copiedLabel (${payload.length})" else noClipboardLabel
+                }
+                SettingsActionRow(stringResource(R.string.settings_import)) {
+                    val raw = clipboard?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+                    status = if (vm.importSave(raw)) importedLabel else invalidLabel
+                }
+                SettingsActionRow(stringResource(R.string.settings_reset), accent = EmpireColors.Gold) { confirmReset = true }
+
                 SettingsSection(stringResource(R.string.settings_automation))
                 SettingsToggleRow(stringResource(R.string.settings_auto_invest), if (settings.autoInvestEnabled) onLabel else offLabel, settings.autoInvestEnabled) {
                     GameSettings.setAutoInvestEnabled(!settings.autoInvestEnabled)
@@ -15164,18 +15176,6 @@ fun SettingsDialog(
                         activity?.recreate()
                     }
                 }
-
-                SettingsSection(stringResource(R.string.settings_save))
-                SettingsActionRow(stringResource(R.string.settings_export)) {
-                    val payload = vm.exportSave()
-                    clipboard?.setPrimaryClip(ClipData.newPlainText("ZERO EMPIRE SAVE", payload))
-                    status = if (clipboard != null) "$copiedLabel (${payload.length})" else noClipboardLabel
-                }
-                SettingsActionRow(stringResource(R.string.settings_import)) {
-                    val raw = clipboard?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
-                    status = if (vm.importSave(raw)) importedLabel else invalidLabel
-                }
-                SettingsActionRow(stringResource(R.string.settings_reset), accent = EmpireColors.Gold) { confirmReset = true }
 
                 SettingsSection(stringResource(R.string.settings_stats))
                 SettingsStatRow(stringResource(R.string.settings_all_time), EmpireNumberFormat.money(state.eraLifetimeCash))

@@ -2,14 +2,14 @@
 
 Summary: 2 success / 1 failure / 2 active
 
-- Android CI: in_progress / pending (04881ee7)
-- Android Emulator Smoke: queued / pending (04881ee7)
+- Android Emulator Smoke: in_progress / pending (192499c5)
+- Android CI: in_progress / pending (192499c5)
+- Reconcile reviewed run 25: completed / skipped (00f93d4d)
+- Android CI: completed / success (04881ee7)
+- Android Emulator Smoke: completed / failure (04881ee7)
 - Android Emulator Smoke: completed / cancelled (a856d4ef)
 - Reconcile reviewed run 25: completed / skipped (a856d4ef)
 - Android CI: completed / success (6fff1500)
-- Android Emulator Smoke: completed / failure (6fff1500)
-- Reconcile reviewed run 25: completed / skipped (fc3e0514)
-- Reconcile existing runtime TODOs: completed / success (f6945bee)
 
 ## Latest failed run structure
 - Job: smoke
