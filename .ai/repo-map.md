@@ -19573,23 +19573,27 @@ fun EmpirePulseBar(state: GameState, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (event != null) {
+            val eventName = liveEventName(event)
+            val eventDescription = liveEventDescription(event)
             EmpirePanel(
                 modifier = Modifier
                     .weight(1f)
-                    .semantics { stateDescription = "${event.name} live event, income multiplied by ${event.incomeMultiplier}" },
+                    .semantics { stateDescription = "$eventName, ×${event.incomeMultiplier}" },
                 shape = RoundedCornerShape(14.dp),
                 accent = EmpireColors.Gold,
             ) {
                 Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp)) {
-                    Text("${event.icon} ${event.name.uppercase()}  ×${event.incomeMultiplier}", color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = .8.sp)
-                    Text(event.description, color = EmpireColors.TextSecondary, fontSize = 10.sp)
+                    Text("${event.icon} ${eventName.uppercase()}  ×${event.incomeMultiplier}", color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = .8.sp)
+                    Text(eventDescription, color = EmpireColors.TextSecondary, fontSize = 10.sp)
                 }
             }
         }
         if (boostRemaining > 0L) {
+            val boostLabel = stringResource(R.string.pulse_boost)
+            val boostRemainingLabel = formatBoostRemaining(boostRemaining)
             EmpirePanel(
                 modifier = Modifier.semantics {
-                    stateDescription = "Profit boost active for ${formatBoostRemaining(boostRemaining)}"
+                    stateDescription = "$boostLabel $boostRemainingLabel"
                 },
                 shape = RoundedCornerShape(14.dp),
                 accent = EmpireColors.Cyan,
@@ -22043,6 +22047,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 
 /** Localized display copy for Command Center content; progression models stay language-neutral. */
+@Composable
+internal fun liveEventName(event: LiveEvent): String {
+    val res = when (event.id) {
+        "friday_rush" -> R.string.event_friday_rush_name
+        "golden_saturday" -> R.string.event_golden_saturday_name
+        "legacy_sunday" -> R.string.event_legacy_sunday_name
+        else -> null
+    }
+    return if (res != null) stringResource(res) else event.name
+}
+
+@Composable
+internal fun liveEventDescription(event: LiveEvent): String {
+    val res = when (event.id) {
+        "friday_rush" -> R.string.event_friday_rush_desc
+        "golden_saturday" -> R.string.event_golden_saturday_desc
+        "legacy_sunday" -> R.string.event_legacy_sunday_desc
+        else -> null
+    }
+    return if (res != null) stringResource(res) else event.description
+}
+
 @Composable
 internal fun upgradeName(upgrade: Upgrade): String {
     val res = when (upgrade.id) {

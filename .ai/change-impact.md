@@ -1,13 +1,13 @@
 # Change impact
 
-Base: d41e45bd0d05ec84622a613d70c02c24021a354d
-Head: de1ddd98cde24c39b38f7d280ce4dc19b06ecac3
+Base: 7a6d2f00017fd6e3292a22d156c96dc0192e5f77
+Head: 01a1e4e52be1db6435c58665792753a4f5abaddc
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/GameViewModel.kt
-- M app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt
-- M app/src/main/java/com/zerotoempire/game/SfxRuntime.kt
-- M app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt
+- M app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt
+- M app/src/main/java/com/zerotoempire/game/GoalCopy.kt
+- M app/src/main/res/values-fr/strings.xml
+- M app/src/main/res/values/strings.xml
 
 ## Affected areas
 - app
