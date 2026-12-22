@@ -3,6 +3,7 @@
 Status: active — Android pipelines functional; original character art still requires premium visual-semantic and production approval.
 
 ## Working
+- **2026-12-22 (splash brand pass)**: aligned the Android splash backdrop with the new gold/cyan megatower icon (removed the leftover violet ring, gold/cyan radial glow), so first launch matches the Play icon and feature art. Local compile PASS; device splash-mask smoke pending.
 - **2026-12-22 (Play Store conversion pass)**: added a COMMUNITY section in Settings with localized `RATE ON PLAY STORE` (market deep link with HTTPS fallback) and `SHARE THE GAME` (intent chooser with localized pitch/store URL). No logic/save changes, no new unit tests; local `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug` PASS; device intent smoke pending.
 - **2026-12-22 (viral share pass)**: milestone share cards now use localized headlines/bodies and localized share-chooser title EN/FR, and the share chip uses `EmpirePanel` instead of the old surface pill. No logic/save changes, no new unit tests; local `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug` PASS; device smoke pending.
 - **2026-12-22 (live event localization pass)**: Friday Rush / Golden Saturday / Legacy Sunday names and descriptions plus their accessibility labels are localized EN/FR; fixed French apostrophe escaping in string resources. No logic/save changes, no new unit tests; local `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug` PASS; device smoke pending.
