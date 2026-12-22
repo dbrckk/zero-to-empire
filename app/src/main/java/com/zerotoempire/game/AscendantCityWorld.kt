@@ -315,7 +315,18 @@ private fun AscendantCompactHud(state: GameState, onOpenSettings: () -> Unit) {
     }
 }
 
-@Composable private fun EraChip(number: Int, name: String) { Surface(color = EmpireColors.DeepSpace.copy(alpha = .88f), shape = RoundedCornerShape(15.dp), modifier = Modifier.border(1.dp, EmpireColors.Gold.copy(alpha = .25f), RoundedCornerShape(15.dp))) { Column(Modifier.padding(horizontal = 11.dp, vertical = 7.dp)) { Text(stringResource(R.string.era_short, number), color = EmpireColors.Gold, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp); Text(name.uppercase(), color = EmpireColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Black) } } }
+@Composable private fun EraChip(number: Int, name: String) {
+    EmpirePanel(
+        modifier = Modifier,
+        shape = RoundedCornerShape(15.dp),
+        accent = EmpireColors.Gold,
+    ) {
+        Column(Modifier.padding(horizontal = 11.dp, vertical = 7.dp)) {
+            Text(stringResource(R.string.era_short, number), color = EmpireColors.Gold, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+            Text(name.uppercase(), color = EmpireColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Black)
+        }
+    }
+}
 
 @Composable
 internal fun AscendantCityStage(

@@ -142,10 +142,10 @@ internal fun GoldenOrbOverlay(
                         )
                     }
                 }
-                Surface(
-                    color = EmpireColors.DeepSpace.copy(alpha = .88f),
+                EmpirePanel(
+                    modifier = Modifier,
                     shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.border(1.dp, accent.copy(alpha = .5f), RoundedCornerShape(8.dp)),
+                    accent = accent,
                 ) {
                     Text(
                         stringResource(R.string.golden_orb_tap),
@@ -165,13 +165,13 @@ internal fun GoldenOrbOverlay(
             null -> null
         }
         if (rewardText != null) {
-            Surface(
-                color = EmpireColors.DeepSpace.copy(alpha = .94f),
-                shape = RoundedCornerShape(12.dp),
+            EmpirePanel(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 78.dp)
-                    .border(1.dp, EmpireColors.Gold.copy(alpha = .5f), RoundedCornerShape(12.dp)),
+                    .padding(top = 78.dp),
+                shape = RoundedCornerShape(12.dp),
+                accent = EmpireColors.Gold,
+                strong = true,
             ) {
                 Text(
                     rewardText,
