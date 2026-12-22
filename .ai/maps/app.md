@@ -1221,7 +1221,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
                     heroLotCount = visible.take(4).size,
                 )
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    EraChip(era.index + 1, era.name)
+                    EraChip(era.index + 1, eraName(era))
                     EmpireStatChip(
                         label = stringResource(R.string.districts_count, visible.size),
                         accent = EmpireColors.Cyan,
@@ -8984,6 +8984,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 
 /** Localized display copy for Command Center content; progression models stay language-neutral. */
+@Composable
+internal fun eraName(era: EmpireEra): String {
+    val res = when (era.index) {
+        0 -> R.string.era_0_name
+        1 -> R.string.era_1_name
+        2 -> R.string.era_2_name
+        3 -> R.string.era_3_name
+        4 -> R.string.era_4_name
+        5 -> R.string.era_5_name
+        6 -> R.string.era_6_name
+        7 -> R.string.era_7_name
+        8 -> R.string.era_8_name
+        9 -> R.string.era_9_name
+        10 -> R.string.era_10_name
+        else -> null
+    }
+    return if (res != null) stringResource(res) else era.name
+}
+
 @Composable
 internal fun businessName(business: Business): String {
     val res = when (business.id) {

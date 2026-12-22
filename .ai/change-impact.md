@@ -1,10 +1,11 @@
 # Change impact
 
-Base: 3dcb5cbcbd398502997c108952a65e02e34d4fa3
-Head: 78486474668294adcbef78ffbaa8ee7f57eb81e6
+Base: 8ba4088833984da6be98bd0b9cacd100ca44c882
+Head: 81885cb11d7282c01d6604e0fa2427bde85dea6f
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/CommerceUi.kt
+- M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
+- M app/src/main/java/com/zerotoempire/game/GoalCopy.kt
 - M app/src/main/res/values-fr/strings.xml
 - M app/src/main/res/values/strings.xml
 
