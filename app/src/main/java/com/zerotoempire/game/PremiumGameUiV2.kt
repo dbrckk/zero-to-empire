@@ -2,7 +2,13 @@ package com.zerotoempire.game
 
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -59,7 +65,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -103,11 +110,28 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel) {
         Scaffold(containerColor = EmpireColors.Void, bottomBar = { PremiumNav(tab, dailyReady) { tab = it } }) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 EmpireAmbientBackdrop(eraIndex, Modifier.fillMaxSize())
-                when (tab) {
-                    PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, buyMode)
-                    PremiumTab.MANAGERS -> PremiumManagersTab(vm)
-                    PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm)
-                    PremiumTab.GOALS -> PremiumGoalsCenter(vm)
+                val context = LocalContext.current
+                val fadeMs = MotionQuality.animationDuration(context, 180)
+                val slideMs = MotionQuality.animationDuration(context, 240)
+                AnimatedContent(
+                    targetState = tab,
+                    transitionSpec = {
+                        val forward = targetState.ordinal > initialState.ordinal
+                        val dir = if (forward) 1 else -1
+                        (fadeIn(tween(fadeMs)) + slideInHorizontally(tween(slideMs)) { dir * it / 8 })
+                            .togetherWith(
+                                fadeOut(tween(fadeMs)) + slideOutHorizontally(tween(slideMs)) { -dir * it / 10 }
+                            )
+                            .using(SizeTransform(clip = false))
+                    },
+                    label = "premium-tab",
+                ) { target ->
+                    when (target) {
+                        PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, buyMode)
+                        PremiumTab.MANAGERS -> PremiumManagersTab(vm)
+                        PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm)
+                        PremiumTab.GOALS -> PremiumGoalsCenter(vm)
+                    }
                 }
             }
         }
