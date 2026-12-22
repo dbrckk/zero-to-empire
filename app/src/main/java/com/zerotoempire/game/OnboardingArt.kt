@@ -1,6 +1,8 @@
 package com.zerotoempire.game
 
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -15,6 +17,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
@@ -27,17 +30,39 @@ import kotlin.math.sin
 
 @Composable
 fun OnboardingStepArt(step: Int) {
+    val context = LocalContext.current
+    val reduced = MotionQuality.reducedMotion(context)
     if (step.coerceIn(0, 4) == 0) {
+        val pulse = if (reduced) {
+            .5f
+        } else {
+            val transition = rememberInfiniteTransition(label = "onboarding-zero")
+            val value by transition.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 3200, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+                label = "pulse",
+            )
+            value
+        }
         Image(
             painter = painterResource(R.drawable.zte_onboarding_00_final),
             contentDescription = null,
-            modifier = Modifier.size(220.dp),
+            modifier = Modifier
+                .size(220.dp)
+                .graphicsLayer {
+                    scaleX = .985f + .035f * pulse
+                    scaleY = .985f + .035f * pulse
+                    translationY = -6f * pulse
+                    alpha = .94f + .06f * pulse
+                },
             contentScale = ContentScale.Fit,
         )
         return
     }
-    val context = LocalContext.current
-    val reduced = MotionQuality.reducedMotion(context)
     val lowPower = MotionQuality.lowPowerMode(context)
     val phase: Float
     if (reduced) {
