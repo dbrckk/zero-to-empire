@@ -173,15 +173,44 @@ def drone(p: float) -> Image.Image:
 
 
 def steam(p: float) -> Image.Image:
+    """Stable stylized vapor column with four low-alpha puffs rising through it."""
     im, s = layer(), SIZE
-    for i in range(6):
-        ph = (p + i / 6) % 1.0
-        x = 0.50 * s + math.sin(ph * 2 * math.pi + i * 1.7) * 0.11 * s
-        y = 0.86 * s - ph * 0.68 * s
-        r = (0.045 + 0.10 * ph) * s
-        puff = layer()
-        ImageDraw.Draw(puff).ellipse([x - r, y - r, x + r, y + r], fill=(210, 238, 246, int(205 * (1 - ph))))
-        im.alpha_composite(puff.filter(ImageFilter.GaussianBlur(r * 0.35)))
+    body, core = layer(), layer()
+    db, dc = ImageDraw.Draw(body), ImageDraw.Draw(core)
+
+    # Fixed plume architecture: consistent silhouette across every frame.
+    for k in range(9):
+        t = k / 8.0
+        x = 0.50 * s + math.sin(t * 2.4 * math.pi + 0.4) * 0.055 * s * (0.3 + t) + math.sin(k * 2.1) * 0.016 * s
+        y = 0.88 * s - t * 0.59 * s
+        r = (0.036 + 0.105 * t) * s
+        a = int(158 * (1.0 - t) ** 1.05)
+        db.ellipse([x - r, y - r * 0.86, x + r, y + r * 0.86], fill=(174, 208, 221, a))
+        if k % 2 == 0:
+            wx = x + math.cos(t * 2.2 * math.pi + k * 0.8) * 0.050 * s
+            wy = y - 0.015 * s
+            wr = r * 0.54
+            db.ellipse([wx - wr, wy - wr * 0.68, wx + wr, wy + wr * 0.68],
+                       fill=(160, 197, 212, int(a * 0.55)))
+        if t < 0.55:
+            a2 = int(138 * (1.0 - t / 0.60))
+            r2 = r * 0.62
+            dc.ellipse([x - r2 * 1.22, y - r2, x + r2 * 1.22, y + r2], fill=(220, 240, 247, a2))
+    im.alpha_composite(body.filter(ImageFilter.GaussianBlur(0.030 * s)))
+    im.alpha_composite(core.filter(ImageFilter.GaussianBlur(0.020 * s)))
+
+    # Animated wisps: rising, curling and fading with a clean wrap.
+    wisps = layer()
+    dw = ImageDraw.Draw(wisps)
+    for i in range(3):
+        ph = (p + i / 3.0) % 1.0
+        x = 0.50 * s + math.sin(ph * 2 * math.pi + i * 1.4) * 0.060 * s * (0.3 + ph)
+        y = 0.84 * s - ph * 0.56 * s
+        r = (0.034 + 0.080 * ph) * s
+        a = int(148 * (1.0 - ph) ** 0.95)
+        dw.ellipse([x - r, y - r * 0.78, x + r, y + r * 0.78], fill=(226, 244, 250, a))
+    im.alpha_composite(wisps.filter(ImageFilter.GaussianBlur(0.022 * s)))
+    glow(im, 0.50 * s, 0.90 * s, 0.115 * s, CYAN_DIM, 44)
     return im
 
 
