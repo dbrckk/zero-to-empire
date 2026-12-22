@@ -122,36 +122,75 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
             }.minByOrNull { (_, quote) -> quote.cost }
             nextInvestment?.let { (business, quote) ->
                 val canBuy = state.cash >= quote.cost
-                Surface(
-                    color = EmpireColors.Surface.copy(alpha = .96f),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)
-                        .border(1.dp, if (canBuy) EmpireColors.Gold.copy(alpha = .55f) else EmpireColors.Cyan.copy(alpha = .25f), RoundedCornerShape(16.dp))
+                val waitLabel = if (!canBuy && state.incomePerSecond > 0.0 && state.incomePerSecond.isFinite()) {
+                    val remaining = (quote.cost - state.cash).coerceAtLeast(0.0)
+                    val seconds = remaining / state.incomePerSecond
+                    when {
+                        !seconds.isFinite() -> stringResource(R.string.keep_earning)
+                        seconds < 60.0 -> stringResource(R.string.lt_one_min)
+                        seconds < 3600.0 -> stringResource(R.string.eta_min, kotlin.math.ceil(seconds / 60.0).toLong())
+                        seconds < 86400.0 -> stringResource(R.string.eta_hr, kotlin.math.ceil(seconds / 3600.0).toLong())
+                        else -> stringResource(R.string.eta_days, kotlin.math.ceil(seconds / 86400.0).toLong())
+                    }
+                } else {
+                    null
+                }
+                EmpirePanel(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 2.dp)
                         .clickable(enabled = canBuy, role = Role.Button) { vm.buyBulk(business.id, buyMode) },
+                    shape = RoundedCornerShape(18.dp),
+                    accent = if (canBuy) EmpireColors.Gold else EmpireColors.Cyan,
+                    strong = canBuy,
                 ) {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.next_investment), color = EmpireColors.Gold, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                            Text(business.name, color = EmpireColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("LV ${business.level} → ${business.level + quote.count}", color = EmpireColors.Cyan, fontSize = 10.sp)
+                            Text(
+                                stringResource(R.string.next_investment),
+                                color = EmpireColors.Gold,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = 1.4.sp,
+                            )
+                            Text(
+                                business.name,
+                                color = EmpireColors.TextPrimary,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Black,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                "LV ${business.level} → ${business.level + quote.count}",
+                                color = EmpireColors.Cyan,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
                         }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(if (canBuy) stringResource(R.string.buy_plus, quote.count) else stringResource(R.string.save_for_plus, quote.count), color = if (canBuy) EmpireColors.GoldBright else EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                            Text(moneyV2(quote.cost), color = EmpireColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                            if (!canBuy && state.incomePerSecond > 0.0 && state.incomePerSecond.isFinite()) {
-                                val remaining = (quote.cost - state.cash).coerceAtLeast(0.0)
-                                val seconds = remaining / state.incomePerSecond
-                                val waitLabel = when {
-                                    !seconds.isFinite() -> stringResource(R.string.keep_earning)
-                                    seconds < 60.0 -> stringResource(R.string.lt_one_min)
-                                    seconds < 3600.0 -> stringResource(R.string.eta_min, kotlin.math.ceil(seconds / 60.0).toLong())
-                                    seconds < 86400.0 -> stringResource(R.string.eta_hr, kotlin.math.ceil(seconds / 3600.0).toLong())
-                                    else -> stringResource(R.string.eta_days, kotlin.math.ceil(seconds / 86400.0).toLong())
-                                }
-                                Text(waitLabel, color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(10.dp))
+                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            if (canBuy) {
+                                EmpireBuyTag(text = stringResource(R.string.buy_plus, quote.count), enabled = true)
+                            } else {
+                                Text(
+                                    stringResource(R.string.save_for_plus, quote.count),
+                                    color = EmpireColors.TextSecondary,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Black,
+                                )
+                            }
+                            Text(
+                                moneyV2(quote.cost),
+                                color = EmpireColors.TextPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Black,
+                            )
+                            waitLabel?.let {
+                                Text(it, color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
