@@ -37,28 +37,97 @@ def glow(im: Image.Image, cx: float, cy: float, r: float, color, alpha: int) -> 
 
 
 def airship(p: float) -> Image.Image:
+    """Dark-gold surveillance airship: armored envelope, attached gondola, spinning turbines."""
     im, s = layer(), SIZE
-    cx, cy = 0.50 * s, 0.43 * s + math.sin(2 * math.pi * p) * 0.055 * s
-    glow(im, cx, cy, 0.30 * s, GOLD, 72)
+    cx, cy = 0.50 * s, 0.42 * s + math.sin(2 * math.pi * p) * 0.028 * s
+    w = lambda v: max(1, int(v * s))
+    glow(im, cx, 0.42 * s, 0.27 * s, GOLD, 38)
     d = ImageDraw.Draw(im)
-    d.ellipse([cx - 0.32 * s, cy - 0.12 * s, cx + 0.32 * s, cy + 0.12 * s], fill=(104, 68, 30, 255))
-    d.ellipse([cx - 0.27 * s, cy - 0.10 * s, cx + 0.25 * s, cy + 0.01 * s], fill=(186, 128, 58, 255))
-    d.arc([cx - 0.32 * s, cy - 0.12 * s, cx + 0.32 * s, cy + 0.12 * s], 190, 350, fill=(*GOLD_HI, 235), width=max(1, int(0.010 * s)))
-    for k in range(-2, 3):
-        x = cx + k * 0.10 * s
-        d.arc([x - 0.06 * s, cy - 0.12 * s, x + 0.06 * s, cy + 0.12 * s], 250, 110, fill=(58, 38, 18, 190), width=max(1, int(0.007 * s)))
-    d.polygon([(cx - 0.30 * s, cy - 0.02 * s), (cx - 0.42 * s, cy - 0.13 * s), (cx - 0.42 * s, cy + 0.04 * s)], fill=(128, 82, 34, 255))
-    d.polygon([(cx + 0.30 * s, cy - 0.02 * s), (cx + 0.36 * s, cy - 0.04 * s), (cx + 0.35 * s, cy + 0.01 * s)], fill=(128, 82, 34, 255))
-    d.rounded_rectangle([cx - 0.12 * s, cy + 0.12 * s, cx + 0.12 * s, cy + 0.20 * s], radius=int(0.035 * s), fill=(24, 22, 24, 255), outline=(*GOLD, 220), width=max(1, int(0.005 * s)))
-    for k in range(-2, 3):
-        d.ellipse([cx + k * 0.04 * s - 0.012 * s, cy + 0.15 * s - 0.012 * s, cx + k * 0.04 * s + 0.012 * s, cy + 0.15 * s + 0.012 * s], fill=(*GOLD_HI, 220))
-    angle = p * 4 * math.pi
+
+    # Swept stabilizers behind the envelope.
+    fin = (36, 44, 57, 255)
+    d.polygon([
+        (cx - 0.27 * s, cy - 0.055 * s), (cx - 0.46 * s, cy - 0.185 * s),
+        (cx - 0.41 * s, cy - 0.035 * s), (cx - 0.27 * s, cy - 0.015 * s),
+    ], fill=fin)
+    d.polygon([
+        (cx - 0.27 * s, cy + 0.055 * s), (cx - 0.45 * s, cy + 0.175 * s),
+        (cx - 0.40 * s, cy + 0.035 * s), (cx - 0.27 * s, cy + 0.015 * s),
+    ], fill=fin)
+    d.line([(cx - 0.445 * s, cy - 0.175 * s), (cx - 0.405 * s, cy - 0.035 * s)],
+           fill=(*GOLD, 238), width=w(0.008))
+    d.line([(cx - 0.435 * s, cy + 0.165 * s), (cx - 0.395 * s, cy + 0.035 * s)],
+           fill=(*GOLD, 238), width=w(0.008))
+
+    # Envelope body: charcoal hull with layered specular bands.
+    d.ellipse([cx - 0.33 * s, cy - 0.115 * s, cx + 0.33 * s, cy + 0.115 * s], fill=(19, 24, 33, 255))
+    d.ellipse([cx - 0.31 * s, cy - 0.105 * s, cx + 0.30 * s, cy + 0.055 * s], fill=(40, 47, 58, 255))
+    d.ellipse([cx - 0.285 * s, cy - 0.092 * s, cx + 0.12 * s, cy - 0.025 * s], fill=(22, 72, 88, 115))
+    d.arc([cx - 0.29 * s, cy - 0.095 * s, cx + 0.13 * s, cy - 0.020 * s],
+          198, 338, fill=(120, 220, 238, 110), width=w(0.005))
+    d.arc([cx - 0.33 * s, cy - 0.115 * s, cx + 0.33 * s, cy + 0.115 * s],
+          18, 162, fill=(6, 9, 14, 210), width=w(0.022))
+    d.arc([cx - 0.33 * s, cy - 0.115 * s, cx + 0.33 * s, cy + 0.115 * s],
+          196, 344, fill=(*GOLD_HI, 205), width=w(0.008))
+    d.arc([cx - 0.30 * s, cy - 0.105 * s, cx + 0.29 * s, cy + 0.095 * s],
+          205, 330, fill=(135, 215, 235, 95), width=w(0.005))
+
+    # Blackened-brass bands clipped to the hull silhouette.
+    for frac in (-0.20, -0.07, 0.07, 0.20):
+        x = cx + frac * s
+        d.arc([x - 0.042 * s, cy - 0.104 * s, x + 0.042 * s, cy + 0.104 * s],
+              246, 114, fill=(*GOLD, 215), width=w(0.008))
+        d.arc([x - 0.032 * s, cy - 0.100 * s, x + 0.030 * s, cy + 0.096 * s],
+              250, 108, fill=(*GOLD_HI, 105), width=w(0.004))
+
+    # Sensor mast and armored prow.
+    d.line([(cx - 0.08 * s, cy - 0.10 * s), (cx - 0.08 * s, cy - 0.155 * s)],
+           fill=(90, 98, 110, 255), width=w(0.008))
+    d.ellipse([cx - 0.092 * s, cy - 0.175 * s, cx - 0.068 * s, cy - 0.151 * s],
+              fill=(*GOLD_HI, 230))
+    nose = [(cx + 0.27 * s, cy - 0.075 * s), (cx + 0.345 * s, cy - 0.026 * s),
+            (cx + 0.365 * s, cy + 0.002 * s), (cx + 0.335 * s, cy + 0.040 * s),
+            (cx + 0.27 * s, cy + 0.078 * s)]
+    d.polygon(nose, fill=(39, 45, 55, 255))
+    d.line(nose + [nose[0]], fill=(*GOLD, 220), width=w(0.005))
+    glow(im, cx + 0.355 * s, cy, 0.024 * s, CYAN, 165)
+    d.ellipse([cx + 0.342 * s, cy - 0.012 * s, cx + 0.360 * s, cy + 0.012 * s],
+              fill=(*CYAN, 240))
+
+    # Twin struts and the armored gondola.
     for side in (-1, 1):
-        px, py = cx + side * 0.15 * s, cy + 0.21 * s
-        dx, dy = math.cos(angle) * 0.06 * s, math.sin(angle) * 0.025 * s
-        d.line([(px - dx, py - dy), (px + dx, py + dy)], fill=(*GOLD_HI, 220), width=max(1, int(0.009 * s)))
-        glow(im, cx + side * 0.23 * s, cy + 0.08 * s, 0.035 * s, GOLD_HI, 150)
-    glow(im, cx + 0.32 * s, cy, 0.03 * s, GOLD_HI, 140)
+        x = cx + side * 0.072 * s
+        d.line([(x, cy + 0.085 * s), (x + side * 0.012 * s, cy + 0.142 * s)],
+               fill=(80, 88, 100, 255), width=w(0.013))
+    d.rounded_rectangle([cx - 0.108 * s, cy + 0.128 * s, cx + 0.108 * s, cy + 0.202 * s],
+                        radius=int(0.028 * s), fill=(17, 22, 30, 255))
+    d.rounded_rectangle([cx - 0.108 * s, cy + 0.128 * s, cx + 0.108 * s, cy + 0.202 * s],
+                        radius=int(0.028 * s), outline=(*GOLD, 220), width=w(0.006))
+    d.line([(cx - 0.092 * s, cy + 0.142 * s), (cx + 0.092 * s, cy + 0.142 * s)],
+           fill=(*GOLD_HI, 120), width=w(0.003))
+    for k in range(4):
+        wx = cx + (-0.072 + k * 0.046) * s
+        d.rounded_rectangle([wx - 0.015 * s, cy + 0.154 * s, wx + 0.015 * s, cy + 0.179 * s],
+                            radius=int(0.006 * s), fill=(*GOLD_HI, 238))
+
+    # Side engine nacelles with orbiting turbine blades and cyan/fuel glow.
+    angle = 2 * math.pi * p
+    for side in (-1, 1):
+        ex = cx + side * 0.168 * s
+        ey = cy + 0.152 * s
+        d.rounded_rectangle([ex - 0.038 * s, ey - 0.026 * s, ex + 0.038 * s, ey + 0.026 * s],
+                            radius=int(0.020 * s), fill=(28, 34, 44, 255),
+                            outline=(*GOLD, 215), width=w(0.005))
+        d.ellipse([ex - 0.046 * s, ey + 0.012 * s, ex + 0.046 * s, ey + 0.080 * s],
+                  fill=(7, 14, 22, 195), outline=(*CYAN, 210), width=w(0.005))
+        for k in range(4):
+            a = angle + k * math.pi / 2
+            bx, by = ex + math.cos(a) * 0.036 * s, ey + 0.046 * s + math.sin(a) * 0.022 * s
+            d.line([(ex, ey + 0.046 * s), (bx, by)], fill=(*CYAN, 205), width=w(0.005))
+        d.ellipse([ex - 0.012 * s, ey + 0.034 * s, ex + 0.012 * s, ey + 0.058 * s],
+                  fill=(*CYAN, 255))
+        glow(im, ex, ey + 0.052 * s, 0.030 * s, CYAN, 110)
+
     return im
 
 
