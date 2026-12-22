@@ -21691,7 +21691,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun claimMission(id: String): Boolean { val m=missions().firstOrNull{it.id==id}?:return false; if(!m.completed||m.claimed)return false; val g=safeGemAdd(_state.value.gems,m.rewardGems);_state.value=_state.value.copy(gems=g); _meta.value=_meta.value.copy(gems=g,claimedMissionIds=_meta.value.claimedMissionIds+id); scheduleSave(); return true }
     fun claimAchievement(id: String):Boolean { val a=achievements().firstOrNull{it.id==id}?:return false; if(!a.unlocked||a.claimed)return false; val g=safeGemAdd(_state.value.gems,a.rewardGems);_state.value=_state.value.copy(gems=g); _meta.value=_meta.value.copy(gems=g,claimedAchievementIds=_meta.value.claimedAchievementIds+id); scheduleSave(); return true }
-    fun claimChallenge(id: String): Boolean { val c=challenges().firstOrNull{it.id==id}?:return false; if(!c.completed||c.claimed)return false; val g=safeGemAdd(_state.value.gems,c.rewardGems);_state.value=_state.value.copy(gems=g); _meta.value=_meta.value.copy(gems=g,claimedChallengeIds=_meta.value.claimedChallengeIds+id); _celebration.value=MajorCelebration("CHALLENGE COMPLETE","+${c.rewardGems} gems earned","★","WEEKLY"); scheduleSave(); return true }
+    fun claimChallenge(id: String): Boolean { val c=challenges().firstOrNull{it.id==id}?:return false; if(!c.completed||c.claimed)return false; val g=safeGemAdd(_state.value.gems,c.rewardGems);_state.value=_state.value.copy(gems=g); _meta.value=_meta.value.copy(gems=g,claimedChallengeIds=_meta.value.claimedChallengeIds+id); _celebration.value=MajorCelebration("CHALLENGE COMPLETE","+${c.rewardGems} gems earned","★","WEEKLY", copyId = "challenge_complete", copyParams = listOf(c.rewardGems.toString())); scheduleSave(); return true }
 
     fun applyEntitlements(
         products: Set<StoreProduct>,
@@ -21719,7 +21719,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (restoredStarter) activateProfitBoost(30)
         if (totalRecoveredGems > 0) {
             val detail = if (restoredStarter) "Starter Pack and purchase rewards restored." else "+$totalRecoveredGems gems restored."
-            _celebration.value = MajorCelebration("PURCHASE RECOVERED", detail, "◆", "STORE")
+            _celebration.value = MajorCelebration("PURCHASE RECOVERED", detail, "◆", "STORE", copyId = "purchase_recovered", copyParams = listOf(totalRecoveredGems.toString(), if (restoredStarter) "1" else "0"))
         }
         scheduleSave()
     }
@@ -21732,7 +21732,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             StoreProduct.GEM_PACK_SMALL -> grantGems(120)
             StoreProduct.GEM_PACK_MEDIUM -> grantGems(650)
         }
-        _celebration.value = MajorCelebration("PURCHASE COMPLETE", "Your empire has been upgraded.", "◆", "STORE")
+        _celebration.value = MajorCelebration("PURCHASE COMPLETE", "Your empire has been upgraded.", "◆", "STORE", copyId = "purchase_complete")
         scheduleSave()
     }
 
@@ -21745,13 +21745,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             lifetimeCash = EconomyMath.safeAdd(_state.value.lifetimeCash, reward.cash)
         )
         _offlineReward.value = null
-        _celebration.value = MajorCelebration("OFFLINE PROFITS ×2", "+${EmpireNumberFormat.compact(reward.cash)} bonus cash", "⚡", "REWARDED")
+        _celebration.value = MajorCelebration("OFFLINE PROFITS ×2", "+${EmpireNumberFormat.compact(reward.cash)} bonus cash", "⚡", "REWARDED", copyId = "offline_double", copyParams = listOf(EmpireNumberFormat.compact(reward.cash)))
         scheduleSave()
     }
     fun rewardProfitBoost() {
         if (!profitBoostAdGate.consume()) return
         activateProfitBoost(10)
-        _celebration.value = MajorCelebration("OVERDRIVE ACTIVE", "All profits doubled for 10 minutes.", "⚡", "REWARDED")
+        _celebration.value = MajorCelebration("OVERDRIVE ACTIVE", "All profits doubled for 10 minutes.", "⚡", "REWARDED", copyId = "overdrive")
     }
 
     fun tap() {
@@ -21792,9 +21792,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 "POWER SPIKE ×${GameEconomy.milestoneMultiplier(top).toInt()}",
                 "${b.name} LV $top • +${chest.gems} gems • +${chest.boostMinutes} min ×2",
                 "◆",
-                "MILESTONE"
+                "MILESTONE",
+                businessId = id,
+                businessLevel = top,
+                copyId = "power_spike",
+                copyParams = listOf(
+                    GameEconomy.milestoneMultiplier(top).toInt().toString(),
+                    chest.gems.toString(),
+                    chest.boostMinutes.toString()
+                )
             )
-        } else if (actualCount >= 10) _celebration.value = MajorCelebration("MASS EXPANSION", "+$actualCount ${b.name} levels", "▲", "EXPANSION")
+        } else if (actualCount >= 10) _celebration.value = MajorCelebration("MASS EXPANSION", "+$actualCount ${b.name} levels", "▲", "EXPANSION", businessId = id, copyId = "mass_expansion", copyParams = listOf(actualCount.toString()))
         scheduleSave(); return BulkQuote(actualCount, actualCost)
     }
 
@@ -21811,7 +21819,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             prestigeCount = if (_meta.value.prestigeCount == Int.MAX_VALUE) Int.MAX_VALUE else _meta.value.prestigeCount + 1,
             boostEndsAtMillis = reset.boostEndsAtMillis
         )
-        _celebration.value = MajorCelebration("ASCENSION COMPLETE","Legacy power permanently increased.","◇","PRESTIGE")
+        _celebration.value = MajorCelebration("ASCENSION COMPLETE","Legacy power permanently increased.","◇","PRESTIGE", copyId = "ascension_complete")
         scheduleSave()
     }
 
@@ -21830,7 +21838,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _meta.value = sanitizedMeta
         _offlineReward.value = null
         _buyMode.value = BuyMode.X1
-        _celebration.value = MajorCelebration("SAVE RESTORED", "Your empire has been imported.", "◆", "SAVE")
+        _celebration.value = MajorCelebration("SAVE RESTORED", "Your empire has been imported.", "◆", "SAVE", copyId = "save_restored")
         scheduleSave()
         return true
     }
@@ -21909,6 +21917,100 @@ internal fun eraName(era: EmpireEra): String {
         else -> null
     }
     return if (res != null) stringResource(res) else era.name
+}
+
+@Composable
+internal fun eraSubtitle(era: EmpireEra): String {
+    val res = when (era.index) {
+        0 -> R.string.era_0_subtitle
+        1 -> R.string.era_1_subtitle
+        2 -> R.string.era_2_subtitle
+        3 -> R.string.era_3_subtitle
+        4 -> R.string.era_4_subtitle
+        5 -> R.string.era_5_subtitle
+        6 -> R.string.era_6_subtitle
+        7 -> R.string.era_7_subtitle
+        8 -> R.string.era_8_subtitle
+        9 -> R.string.era_9_subtitle
+        10 -> R.string.era_10_subtitle
+        else -> null
+    }
+    return if (res != null) stringResource(res) else era.subtitle
+}
+
+@Composable
+internal fun celebrationTitle(item: MajorCelebration): String {
+    if (item.copyId == "new_era" && item.eraIndex != null) {
+        EmpireEras.catalog.getOrNull(item.eraIndex)?.let { return eraName(it) }
+    }
+    val res = when (item.copyId) {
+        "milestone", "power_spike" -> R.string.celebration_power_spike_title
+        "mass_expansion" -> R.string.celebration_mass_expansion_title
+        "challenge_complete" -> R.string.celebration_challenge_title
+        "purchase_recovered" -> R.string.celebration_purchase_recovered_title
+        "purchase_complete" -> R.string.celebration_purchase_complete_title
+        "offline_double" -> R.string.celebration_offline_double_title
+        "overdrive" -> R.string.celebration_overdrive_title
+        "ascension_complete" -> R.string.celebration_ascension_title
+        "save_restored" -> R.string.celebration_save_title
+        else -> null
+    }
+    return when {
+        res == null -> item.title
+        item.copyParams.isEmpty() -> stringResource(res)
+        else -> stringResource(res, item.copyParams[0])
+    }
+}
+
+@Composable
+internal fun celebrationSubtitle(item: MajorCelebration): String {
+    if (item.copyId == "new_era" && item.eraIndex != null) {
+        EmpireEras.catalog.getOrNull(item.eraIndex)?.let { return eraSubtitle(it) }
+    }
+    val resolvedName = item.businessId
+        ?.let { id -> defaultBusinesses().firstOrNull { it.id == id } }
+        ?.let { businessName(it) }
+        ?: ""
+    return when (item.copyId) {
+        "milestone" -> stringResource(
+            R.string.celebration_milestone_subtitle,
+            resolvedName,
+            item.businessLevel ?: 0
+        )
+        "power_spike" -> stringResource(
+            R.string.celebration_power_spike_subtitle,
+            resolvedName,
+            item.businessLevel ?: 0,
+            item.copyParams.getOrElse(1) { "" },
+            item.copyParams.getOrElse(2) { "" }
+        )
+        "mass_expansion" -> stringResource(
+            R.string.celebration_mass_expansion_subtitle,
+            item.copyParams.getOrElse(0) { "" },
+            resolvedName
+        )
+        "challenge_complete" -> stringResource(
+            R.string.celebration_challenge_subtitle,
+            item.copyParams.getOrElse(0) { "" }
+        )
+        "purchase_recovered" -> if (item.copyParams.getOrNull(1) == "1") {
+            stringResource(R.string.celebration_purchase_recovered_starter)
+        } else {
+            stringResource(
+                R.string.celebration_purchase_recovered_subtitle,
+                item.copyParams.getOrElse(0) { "" }
+            )
+        }
+        "purchase_complete" -> stringResource(R.string.celebration_purchase_complete_subtitle)
+        "offline_double" -> stringResource(
+            R.string.celebration_offline_double_subtitle,
+            item.copyParams.getOrElse(0) { "" }
+        )
+        "overdrive" -> stringResource(R.string.celebration_overdrive_subtitle)
+        "ascension_complete" -> stringResource(R.string.celebration_ascension_subtitle)
+        "save_restored" -> stringResource(R.string.celebration_save_subtitle)
+        else -> item.subtitle
+    }
 }
 
 @Composable
@@ -22527,7 +22629,10 @@ data class MajorCelebration(
     val icon: String,
     val accent: String,
     val businessId: Int? = null,
-    val businessLevel: Int? = null
+    val businessLevel: Int? = null,
+    val eraIndex: Int? = null,
+    val copyId: String? = null,
+    val copyParams: List<String> = emptyList()
 )
 
 object Celebrations {
@@ -22537,14 +22642,18 @@ object Celebrations {
         icon = business.emoji,
         accent = "MILESTONE",
         businessId = business.id,
-        businessLevel = business.level
+        businessLevel = business.level,
+        copyId = "milestone",
+        copyParams = listOf(GameEconomy.milestoneMultiplier(business.level).toInt().toString())
     )
 
     fun era(era: EmpireEra): MajorCelebration = MajorCelebration(
         title = era.name,
         subtitle = era.subtitle,
         icon = era.icon,
-        accent = "NEW ERA"
+        accent = "NEW ERA",
+        eraIndex = era.index,
+        copyId = "new_era"
     )
 }
 
@@ -22750,6 +22859,8 @@ private fun CelebrationOverlay(item: MajorCelebration, onDismiss: () -> Unit) {
     var visible by remember(item) { mutableStateOf(true) }
     LaunchedEffect(item) { delay(1500); visible = false; delay(220); onDismiss() }
     if (!visible) return
+    val title = celebrationTitle(item)
+    val subtitle = celebrationSubtitle(item)
     Box(Modifier.fillMaxSize().background(EmpireColors.Void.copy(alpha = .72f)), contentAlignment = Alignment.Center) {
         EmpirePanel(
             shape = RoundedCornerShape(28.dp),
@@ -22759,16 +22870,16 @@ private fun CelebrationOverlay(item: MajorCelebration, onDismiss: () -> Unit) {
                 .padding(24.dp)
                 .semantics {
                     liveRegion = LiveRegionMode.Assertive
-                    contentDescription = "${item.accent}. ${item.title}. ${item.subtitle}"
+                    contentDescription = "${item.accent}. $title. $subtitle"
                 },
         ) {
             Column(Modifier.padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 MetaSprite(MetaSpriteKind.ACHIEVEMENT, 70.dp)
                 Spacer(Modifier.height(12.dp))
                 Text(item.accent, color = EmpireColors.Gold, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text(item.title, color = EmpireColors.TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                Text(title, color = EmpireColors.TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
-                Text(item.subtitle, color = EmpireColors.TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
+                Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
             }
         }
     }
