@@ -1671,7 +1671,18 @@ private fun AscendantCompactHud(state: GameState, onOpenSettings: () -> Unit) {
     }
 }
 
-@Composable private fun EraChip(number: Int, name: String) { Surface(color = EmpireColors.DeepSpace.copy(alpha = .88f), shape = RoundedCornerShape(15.dp), modifier = Modifier.border(1.dp, EmpireColors.Gold.copy(alpha = .25f), RoundedCornerShape(15.dp))) { Column(Modifier.padding(horizontal = 11.dp, vertical = 7.dp)) { Text(stringResource(R.string.era_short, number), color = EmpireColors.Gold, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp); Text(name.uppercase(), color = EmpireColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Black) } } }
+@Composable private fun EraChip(number: Int, name: String) {
+    EmpirePanel(
+        modifier = Modifier,
+        shape = RoundedCornerShape(15.dp),
+        accent = EmpireColors.Gold,
+    ) {
+        Column(Modifier.padding(horizontal = 11.dp, vertical = 7.dp)) {
+            Text(stringResource(R.string.era_short, number), color = EmpireColors.Gold, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+            Text(name.uppercase(), color = EmpireColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Black)
+        }
+    }
+}
 
 @Composable
 internal fun AscendantCityStage(
@@ -9912,10 +9923,10 @@ internal fun GoldenOrbOverlay(
                         )
                     }
                 }
-                Surface(
-                    color = EmpireColors.DeepSpace.copy(alpha = .88f),
+                EmpirePanel(
+                    modifier = Modifier,
                     shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.border(1.dp, accent.copy(alpha = .5f), RoundedCornerShape(8.dp)),
+                    accent = accent,
                 ) {
                     Text(
                         stringResource(R.string.golden_orb_tap),
@@ -9935,13 +9946,13 @@ internal fun GoldenOrbOverlay(
             null -> null
         }
         if (rewardText != null) {
-            Surface(
-                color = EmpireColors.DeepSpace.copy(alpha = .94f),
-                shape = RoundedCornerShape(12.dp),
+            EmpirePanel(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 78.dp)
-                    .border(1.dp, EmpireColors.Gold.copy(alpha = .5f), RoundedCornerShape(12.dp)),
+                    .padding(top = 78.dp),
+                shape = RoundedCornerShape(12.dp),
+                accent = EmpireColors.Gold,
+                strong = true,
             ) {
                 Text(
                     rewardText,

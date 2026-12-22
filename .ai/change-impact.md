@@ -1,17 +1,14 @@
 # Change impact
 
-Base: 0237133389d6521e2900dc1e18106f8a6ce2220c
-Head: f6945beed4b8c1d67bb329c6e7007a98f285c5e6
+Base: fc3e0514c298a17d57d59040b384e60c1da010a6
+Head: 6fff1500db773168fb4602b746a968da4eba0cd5
 
 ## Changed files
-- M app/src/main/res/drawable-nodpi/zte_ambient_steam_final.webp
-- M art/generated/premium_ambient/zte_ambient_steam_final.png
-- M tools/art/generate_ambient_pack.py
+- M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
+- M app/src/main/java/com/zerotoempire/game/GoldenOrb.kt
 
 ## Affected areas
 - app
-- art
-- tools
 
 ## Related test candidates
 - No direct filename-based test match detected.
