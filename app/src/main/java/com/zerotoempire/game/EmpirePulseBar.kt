@@ -46,11 +46,12 @@ fun EmpirePulseBar(state: GameState, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (event != null) {
-            Surface(
-                color = EmpireColors.Gold.copy(alpha = .12f),
+            EmpirePanel(
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { stateDescription = "${event.name} live event, income multiplied by ${event.incomeMultiplier}" },
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.weight(1f).border(1.dp, EmpireColors.Gold.copy(alpha = .30f), RoundedCornerShape(14.dp))
-                    .semantics { stateDescription = "${event.name} live event, income multiplied by ${event.incomeMultiplier}" }
+                accent = EmpireColors.Gold,
             ) {
                 Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp)) {
                     Text("${event.icon} ${event.name.uppercase()}  ×${event.incomeMultiplier}", color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = .8.sp)
@@ -59,11 +60,12 @@ fun EmpirePulseBar(state: GameState, modifier: Modifier = Modifier) {
             }
         }
         if (boostRemaining > 0L) {
-            Surface(
-                color = EmpireColors.Cyan.copy(alpha = .12f),
+            EmpirePanel(
+                modifier = Modifier.semantics {
+                    stateDescription = "Profit boost active for ${formatBoostRemaining(boostRemaining)}"
+                },
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.border(1.dp, EmpireColors.Cyan.copy(alpha = .30f), RoundedCornerShape(14.dp))
-                    .semantics { stateDescription = "Profit boost active for ${formatBoostRemaining(boostRemaining)}" }
+                accent = EmpireColors.Cyan,
             ) {
                 Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp)) {
                     Text(stringResource(R.string.pulse_boost), color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = .8.sp)

@@ -210,9 +210,10 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
                 )
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     EraChip(era.index + 1, era.name)
-                    Surface(color = EmpireColors.DeepSpace.copy(alpha = .82f), shape = RoundedCornerShape(14.dp)) {
-                        Text(stringResource(R.string.districts_count, visible.size), Modifier.padding(horizontal = 10.dp, vertical = 7.dp), color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
-                    }
+                    EmpireStatChip(
+                        label = stringResource(R.string.districts_count, visible.size),
+                        accent = EmpireColors.Cyan,
+                    )
                 }
                 visible.take(4).forEachIndexed { index, business ->
                     val slot = CitySceneLayout.heroLots[index]
@@ -238,7 +239,12 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
         }
         item { PurchaseModeRailWorld(vm, buyMode) }
         item { EmpirePulseBar(state) }
-        item { Text(stringResource(R.string.district_network), Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp) }
+        item {
+            EmpireSectionHeader(
+                title = stringResource(R.string.district_network),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
         visible.drop(4).forEach { business -> item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) } }
         item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
         item { Box(Modifier.padding(horizontal = 14.dp)) { PremiumAscensionCard(vm, state) } }
