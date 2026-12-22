@@ -38,10 +38,11 @@ internal fun AnimatedMoneyText(
     val context = LocalContext.current
     val reduced = MotionQuality.reducedMotion(context)
     val lowPower = MotionQuality.lowPowerMode(context)
-    val from = remember { mutableDoubleStateOf(if (startFromZero) 0.0 else value) }
+    val animateOnMount = startFromZero && !reduced && !lowPower
+    val from = remember { mutableDoubleStateOf(if (animateOnMount) 0.0 else value) }
     val to = remember { mutableDoubleStateOf(value) }
-    val progress = remember { Animatable(if (startFromZero) 0f else 1f) }
-    var primed by remember { mutableStateOf(!startFromZero) }
+    val progress = remember { Animatable(if (animateOnMount) 0f else 1f) }
+    var primed by remember { mutableStateOf(!animateOnMount) }
 
     LaunchedEffect(value, reduced, lowPower) {
         if (reduced || lowPower) {
