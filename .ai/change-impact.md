@@ -1,11 +1,10 @@
 # Change impact
 
-Base: f733de5ec6a254053af73fae7993ecbfeb068ad4
-Head: 6317bbe5198e7004606e78b1c6cf725cc5a0abe0
+Base: aaeaf0e3820d90f4b35d07691c1296cbfbe17ab6
+Head: 56acd9eed737535d63ba7344722857f7327c89ef
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/AnimatedMoneyText.kt
-- M app/src/main/java/com/zerotoempire/game/IdentityUi.kt
+- M app/src/main/java/com/zerotoempire/game/OnboardingArt.kt
 
 ## Affected areas
 - app
