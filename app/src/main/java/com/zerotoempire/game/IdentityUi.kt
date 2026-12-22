@@ -149,13 +149,26 @@ private fun OnboardingOverlay(onTapSound: () -> Unit, onComplete: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             Text(current.second, color = EmpireColors.TextSecondary, fontSize = 16.sp, textAlign = TextAlign.Center, lineHeight = 23.sp)
             Spacer(Modifier.height(14.dp))
-            Surface(shape = RoundedCornerShape(50), color = EmpireColors.SurfaceHigh) { Text(current.third, modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp), color = EmpireColors.Cyan, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+            EmpirePanel(
+                shape = RoundedCornerShape(50),
+                accent = EmpireColors.Cyan,
+            ) {
+                Text(
+                    current.third,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp),
+                    color = EmpireColors.Cyan,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                )
+            }
             Spacer(Modifier.height(22.dp))
             LinearProgressIndicator(progress = { (step + 1) / steps.size.toFloat() }, modifier = Modifier.fillMaxWidth().height(5.dp), color = EmpireColors.Gold, trackColor = EmpireColors.SurfaceHigh)
             Spacer(Modifier.height(16.dp))
-            Button(onClick = { onTapSound(); if (step == steps.lastIndex) onComplete() else step++ }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp)) {
-                Text(stringResource(if (step == steps.lastIndex) R.string.onboarding_build_empire else R.string.onboarding_continue), fontWeight = FontWeight.Black)
-            }
+            EmpireGoldButton(
+                text = stringResource(if (step == steps.lastIndex) R.string.onboarding_build_empire else R.string.onboarding_continue),
+                onClick = { onTapSound(); if (step == steps.lastIndex) onComplete() else step++ },
+                modifier = Modifier.fillMaxWidth(),
+            )
             TextButton(onClick = { onTapSound(); onComplete() }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.onboarding_skip), color = EmpireColors.TextSecondary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
@@ -169,16 +182,16 @@ private fun CelebrationOverlay(item: MajorCelebration, onDismiss: () -> Unit) {
     LaunchedEffect(item) { delay(1500); visible = false; delay(220); onDismiss() }
     if (!visible) return
     Box(Modifier.fillMaxSize().background(EmpireColors.Void.copy(alpha = .72f)), contentAlignment = Alignment.Center) {
-        Surface(
+        EmpirePanel(
             shape = RoundedCornerShape(28.dp),
-            color = EmpireColors.SurfaceHigh,
-            shadowElevation = 28.dp,
+            accent = EmpireColors.Gold,
+            strong = true,
             modifier = Modifier
                 .padding(24.dp)
                 .semantics {
                     liveRegion = LiveRegionMode.Assertive
                     contentDescription = "${item.accent}. ${item.title}. ${item.subtitle}"
-                }
+                },
         ) {
             Column(Modifier.padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 MetaSprite(MetaSpriteKind.ACHIEVEMENT, 70.dp)
