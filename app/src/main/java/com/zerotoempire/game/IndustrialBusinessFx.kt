@@ -101,12 +101,12 @@ internal fun IndustrialBusinessFx(
 ) {
     when (businessId) {
         2 -> {
-            if (tier >= 2) {
+            if (tier >= 1) {
                 IndustrialFxLoop(IndustrialFxKind.SMALL_FURNACE, modifier)
             }
         }
         3 -> {
-            if (tier >= 2) {
+            if (tier >= 1) {
                 IndustrialFxLoop(IndustrialFxKind.SMOKE, modifier)
             }
             if (tier >= 4) {
