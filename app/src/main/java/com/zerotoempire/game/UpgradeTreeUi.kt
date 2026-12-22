@@ -1,6 +1,8 @@
 package com.zerotoempire.game
 
 import androidx.compose.ui.res.stringResource
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,10 +23,12 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -42,14 +46,11 @@ fun PremiumUpgradeTree(
     val unlockedTier = UpgradeProgression.unlockedTier(state)
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(0.dp)) {
-        Surface(
-            color = EmpireColors.Violet.copy(alpha = .12f),
-            shape = RoundedCornerShape(24.dp),
-            modifier = Modifier.fillMaxWidth().border(
-                1.dp,
-                EmpireColors.Violet.copy(alpha = .32f),
-                RoundedCornerShape(24.dp)
-            )
+        EmpirePanel(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            accent = EmpireColors.Violet,
+            strong = true,
         ) {
             Column(Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -105,8 +106,8 @@ fun PremiumUpgradeTree(
             if (index > 0) UpgradeConnector(active = node.state != UpgradeNodeState.LOCKED)
             val upgrade = Upgrades.catalog.first { it.id == node.id }
             UpgradeTreeNode(
-                upgradeName = upgrade.name,
-                description = upgrade.description,
+                upgradeName = upgradeName(upgrade),
+                description = upgradeDescription(upgrade),
                 gemCost = upgrade.gemCost,
                 node = node,
                 gems = state.gems,
@@ -162,19 +163,11 @@ private fun UpgradeTreeNode(
         UpgradeNodeState.LOCKED -> stringResource(R.string.upgrades_locked)
     }
 
-    Surface(
-        color = when (node.state) {
-            UpgradeNodeState.MASTERED -> EmpireColors.Cyan.copy(alpha = .09f)
-            UpgradeNodeState.IN_PROGRESS -> EmpireColors.Violet.copy(alpha = .10f)
-            UpgradeNodeState.AVAILABLE -> EmpireColors.Gold.copy(alpha = .08f)
-            UpgradeNodeState.LOCKED -> EmpireColors.Surface.copy(alpha = .58f)
-        },
-        shape = RoundedCornerShape(22.dp),
-        modifier = Modifier.fillMaxWidth().border(
-            1.dp,
-            accent.copy(alpha = if (locked) .12f else .34f),
-            RoundedCornerShape(22.dp)
-        )
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        accent = if (locked) accent.copy(alpha = .25f) else accent,
+        strong = canBuy,
     ) {
         Column(Modifier.padding(15.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -219,8 +212,14 @@ private fun UpgradeTreeNode(
             }
 
             Spacer(Modifier.height(12.dp))
+            val context = LocalContext.current
+            val animatedProgress by animateFloatAsState(
+                targetValue = node.progress.coerceIn(0f, 1f),
+                animationSpec = tween(durationMillis = MotionQuality.animationDuration(context, 420)),
+                label = "upgrade-progress",
+            )
             LinearProgressIndicator(
-                progress = { node.progress.coerceIn(0f, 1f) },
+                progress = { animatedProgress },
                 modifier = Modifier.fillMaxWidth().height(5.dp),
                 color = accent,
                 trackColor = EmpireColors.SurfaceHigh
@@ -247,29 +246,18 @@ private fun UpgradeTreeNode(
                 )
             }
             Spacer(Modifier.height(9.dp))
-            Button(
+            EmpireGoldButton(
+                text = when {
+                    mastered -> stringResource(R.string.upgrades_mastered)
+                    locked -> stringResource(R.string.upgrades_locked)
+                    shortfall > 0 -> stringResource(R.string.upgrades_need_gems, shortfall)
+                    else -> stringResource(R.string.upgrades_invest, gemCost)
+                },
                 onClick = onUpgrade,
                 enabled = canBuy,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = accent,
-                    contentColor = EmpireColors.Void,
-                    disabledContainerColor = accent.copy(alpha = .10f),
-                    disabledContentColor = EmpireColors.TextSecondary
-                )
-            ) {
-                Text(
-                    when {
-                        mastered -> stringResource(R.string.upgrades_mastered)
-                        locked -> stringResource(R.string.upgrades_locked)
-                        shortfall > 0 -> stringResource(R.string.upgrades_need_gems, shortfall)
-                        else -> stringResource(R.string.upgrades_invest, gemCost)
-                    },
-                    fontWeight = FontWeight.Black,
-                    fontSize = 11.sp
-                )
-            }
+                modifier = Modifier.fillMaxWidth(),
+                textSize = 11,
+            )
         }
     }
 }

@@ -5,6 +5,30 @@ import androidx.compose.ui.res.stringResource
 
 /** Localized display copy for Command Center content; progression models stay language-neutral. */
 @Composable
+internal fun upgradeName(upgrade: Upgrade): String {
+    val res = when (upgrade.id) {
+        "tap" -> R.string.upgrade_tap_name
+        "income" -> R.string.upgrade_income_name
+        "offline" -> R.string.upgrade_offline_name
+        "prestige" -> R.string.upgrade_prestige_name
+        else -> null
+    }
+    return if (res != null) stringResource(res) else upgrade.name
+}
+
+@Composable
+internal fun upgradeDescription(upgrade: Upgrade): String {
+    val res = when (upgrade.id) {
+        "tap" -> R.string.upgrade_tap_desc
+        "income" -> R.string.upgrade_income_desc
+        "offline" -> R.string.upgrade_offline_desc
+        "prestige" -> R.string.upgrade_prestige_desc
+        else -> null
+    }
+    return if (res != null) stringResource(res) else upgrade.description
+}
+
+@Composable
 internal fun eraName(era: EmpireEra): String {
     val res = when (era.index) {
         0 -> R.string.era_0_name
