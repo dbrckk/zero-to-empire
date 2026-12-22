@@ -1,16 +1,13 @@
 # Change impact
 
-Base: e490217f767a927f1cba2cc13f68c0ecd69a7056
-Head: 29f78af64b4d0b1ce200595acf4bafe6c2812784
+Base: d41e45bd0d05ec84622a613d70c02c24021a354d
+Head: de1ddd98cde24c39b38f7d280ce4dc19b06ecac3
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/AscensionAdvisor.kt
-- M app/src/main/java/com/zerotoempire/game/GameSettings.kt
 - M app/src/main/java/com/zerotoempire/game/GameViewModel.kt
-- M app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt
-- M app/src/main/java/com/zerotoempire/game/SettingsUi.kt
-- M app/src/main/res/values-fr/strings.xml
-- M app/src/main/res/values/strings.xml
+- M app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt
+- M app/src/main/java/com/zerotoempire/game/SfxRuntime.kt
+- M app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt
 
 ## Affected areas
 - app

@@ -8843,6 +8843,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val goldenOrb: StateFlow<GoldenOrb?> = _goldenOrb.asStateFlow()
     private val _goldenOrbReward = MutableStateFlow<GoldenOrbReward?>(null)
     val goldenOrbReward: StateFlow<GoldenOrbReward?> = _goldenOrbReward.asStateFlow()
+    private val _manualPurchaseCue = MutableStateFlow(0L)
+    val manualPurchaseCue: StateFlow<Long> = _manualPurchaseCue.asStateFlow()
     private var orbSequence = 0
     private var orbRewardJob: Job? = null
 
@@ -9153,6 +9155,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val updatedBusiness = b.copy(level = newLevel)
         _state.value = s.copy(cash = (s.cash - actualCost).coerceAtLeast(0.0), businesses = s.businesses.map { if (it.id == id) updatedBusiness else it })
         _meta.value = _meta.value.copy(totalPurchases = safeLongAdd(_meta.value.totalPurchases, actualCount.toLong()))
+        _manualPurchaseCue.value = _manualPurchaseCue.value + 1
         val crossed = BulkPurchase.crossedMilestones(b.level, newLevel)
         if (crossed.isNotEmpty()) {
             val top = crossed.last()
@@ -12810,6 +12813,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -12825,6 +12829,7 @@ fun PremiumGoalsCenter(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
+    val haptic = rememberHapticPlayer()
     val missions = vm.missions()
     val achievements = vm.achievements()
     val visibleMissions = missions.sortedBy { mission ->
@@ -12912,7 +12917,10 @@ fun PremiumGoalsCenter(
                     Spacer(Modifier.height(11.dp))
                     EmpireGoldButton(
                         text = if (claimable) stringResource(R.string.goals_claim_daily) else stringResource(R.string.goals_claimed_today),
-                        onClick = { vm.claimDaily() },
+                        onClick = {
+                            haptic(HapticFeedbackType.LongPress)
+                            vm.claimDaily()
+                        },
                         enabled = claimable,
                         modifier = Modifier.fillMaxWidth(),
                         textSize = 10,
@@ -12941,7 +12949,10 @@ fun PremiumGoalsCenter(
                 },
                 enabled = mission.completed && !mission.claimed,
                 accent = if (mission.completed && !mission.claimed) EmpireColors.Gold else EmpireColors.Cyan,
-                onClick = { vm.claimMission(mission.id) }
+                onClick = {
+                    haptic(HapticFeedbackType.LongPress)
+                    vm.claimMission(mission.id)
+                }
             )
         }
 
@@ -12963,7 +12974,10 @@ fun PremiumGoalsCenter(
                 },
                 enabled = achievement.unlocked && !achievement.claimed,
                 accent = if (achievement.unlocked) EmpireColors.Violet else EmpireColors.TextSecondary,
-                onClick = { vm.claimAchievement(achievement.id) }
+                onClick = {
+                    haptic(HapticFeedbackType.LongPress)
+                    vm.claimAchievement(achievement.id)
+                }
             )
         }
     }
@@ -15117,9 +15131,10 @@ fun SfxRuntime(vm: GameViewModel) {
         if (tracker.initialized && meta.totalTaps > tracker.taps) GameSfxBus.play(PremiumSfxCue.TAP, .72f)
         tracker.taps = meta.totalTaps
     }
-    LaunchedEffect(meta.totalPurchases) {
-        if (tracker.initialized && meta.totalPurchases > tracker.purchases) GameSfxBus.play(PremiumSfxCue.PURCHASE, .82f)
-        tracker.purchases = meta.totalPurchases
+    val manualPurchaseCue = vm.manualPurchaseCue.collectAsStateWithLifecycle().value
+    LaunchedEffect(manualPurchaseCue) {
+        if (tracker.initialized && manualPurchaseCue > tracker.purchaseCue) GameSfxBus.play(PremiumSfxCue.PURCHASE, .82f)
+        tracker.purchaseCue = manualPurchaseCue
     }
     LaunchedEffect(state.hiredManagerIds.size) {
         if (tracker.initialized && state.hiredManagerIds.size > tracker.managers) GameSfxBus.play(PremiumSfxCue.HIRE, .95f)
@@ -15151,7 +15166,7 @@ fun SfxRuntime(vm: GameViewModel) {
 private class SfxTracker {
     var initialized = false
     var taps = 0L
-    var purchases = 0L
+    var purchaseCue = 0L
     var managers = 0
     var rewardScore = 0
     var prestiges = 0
@@ -15519,6 +15534,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -15532,6 +15548,7 @@ fun PremiumUpgradeTree(
     modifier: Modifier = Modifier
 ) {
     val nodes = UpgradeProgression.nodes(state)
+    val haptic = rememberHapticPlayer()
     val overall = UpgradeProgression.overallProgress(state)
     val mastered = UpgradeProgression.masteredCount(state)
     val unlockedTier = UpgradeProgression.unlockedTier(state)
@@ -15602,7 +15619,10 @@ fun PremiumUpgradeTree(
                 gemCost = upgrade.gemCost,
                 node = node,
                 gems = state.gems,
-                onUpgrade = { vm.buyUpgrade(node.id) }
+                onUpgrade = {
+                    haptic(HapticFeedbackType.LongPress)
+                    vm.buyUpgrade(node.id)
+                }
             )
         }
     }

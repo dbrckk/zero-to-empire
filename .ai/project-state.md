@@ -60,21 +60,24 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T21:56:26Z
+Generated: 2026-12-22T22:01:09Z
 
 ### Git
 - Branch: `main`
-- Head: `29f78af64b4d`
-- Commit date: 2026-12-22T21:56:05Z
-- Commit: chore(ai): record automation and advisor pass
+- Head: `de1ddd98cde2`
+- Commit date: 2026-12-22T22:00:47Z
+- Commit: chore(ai): record feedback pass
 - Tracked files: 1887
 
 ### Recently changed files
+- `app/src/main/java/com/zerotoempire/game/GameViewModel.kt`
+- `app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt`
+- `app/src/main/java/com/zerotoempire/game/SfxRuntime.kt`
+- `app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt`
 - `app/src/main/java/com/zerotoempire/game/AscensionAdvisor.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
 - `app/src/main/java/com/zerotoempire/game/GameSettings.kt`
-- `app/src/main/java/com/zerotoempire/game/GameViewModel.kt`
 - `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
 - `app/src/main/java/com/zerotoempire/game/SettingsUi.kt`
 - `app/src/main/java/com/zerotoempire/game/MotionQuality.kt`
