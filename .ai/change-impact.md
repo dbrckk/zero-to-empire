@@ -1,11 +1,11 @@
 # Change impact
 
-Base: 7a6d2f00017fd6e3292a22d156c96dc0192e5f77
-Head: 01a1e4e52be1db6435c58665792753a4f5abaddc
+Base: e818e2861855127aeac81cf20af68a094208c291
+Head: 41aa47c3a0eae3f5b670a656e545c1c9995f3b0b
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt
 - M app/src/main/java/com/zerotoempire/game/GoalCopy.kt
+- M app/src/main/java/com/zerotoempire/game/ViralUi.kt
 - M app/src/main/res/values-fr/strings.xml
 - M app/src/main/res/values/strings.xml
 

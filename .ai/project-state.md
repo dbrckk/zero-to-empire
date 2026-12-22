@@ -62,29 +62,26 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T22:07:32Z
+Generated: 2026-12-22T22:12:39Z
 
 ### Git
 - Branch: `main`
-- Head: `01a1e4e52be1`
-- Commit date: 2026-12-22T22:07:13Z
-- Commit: chore(ai): record live event localization pass
+- Head: `41aa47c3a0ea`
+- Commit date: 2026-12-22T22:12:21Z
+- Commit: chore(ai): record viral share pass
 - Tracked files: 1887
 
 ### Recently changed files
-- `app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt`
+- `app/src/main/java/com/zerotoempire/game/ViralUi.kt`
 - `app/src/main/java/com/zerotoempire/game/GoalCopy.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
+- `app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt`
 - `app/src/main/java/com/zerotoempire/game/GameViewModel.kt`
 - `app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt`
 - `app/src/main/java/com/zerotoempire/game/SfxRuntime.kt`
 - `app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt`
 - `app/src/main/java/com/zerotoempire/game/AscensionAdvisor.kt`
-- `app/src/main/java/com/zerotoempire/game/GameSettings.kt`
-- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
-- `app/src/main/java/com/zerotoempire/game/SettingsUi.kt`
-- `app/src/main/java/com/zerotoempire/game/MotionQuality.kt`
 
 ### Project signals
 - `build.gradle.kts`

@@ -3,7 +3,7 @@
 - Index mode: incremental
 - Files indexed: 319
 - Files reparsed this run: 2
-- Symbols: 1705
+- Symbols: 1707
 - Internal import edges: 100
 - Impacted files: 2
 - Selected tests: 0
@@ -25,6 +25,7 @@
 - tools/sprites/asset_wave_orchestrator.py: 18 symbols
 - tools/sprites/hf_sprite_factory.py: 18 symbols
 - tools/sprites/kaggle_building_family_factory_v13.py: 18 symbols
+- app/src/main/java/com/zerotoempire/game/GoalCopy.kt: 17 symbols
 - app/src/main/java/com/zerotoempire/game/GrowthTelemetry.kt: 17 symbols
 - tools/sprites/kaggle_building_family_factory.py: 17 symbols
 - tools/sprites/kaggle_building_family_factory_v11.py: 17 symbols
@@ -32,7 +33,6 @@
 - tools/sprites/test_rigged_tech_actions_v3.py: 17 symbols
 - app/src/main/java/com/zerotoempire/game/BillingDiagnostics.kt: 16 symbols
 - tools/sprites/test_package_tech_actions_runtime.py: 16 symbols
-- tools/sprites/tests/test_character_identity_polish.py: 16 symbols
 
 ## Agent routing
 - Read impact.json first after project/change context.
@@ -45,7 +45,7 @@
 - AST index mode: incremental
 - AST files reparsed this run: 2
 - outline files retained: 340
-- top-level items retained: 4540
+- top-level items retained: 4544
 - direct members retained: 1182
 - symbol shards: 26
 - route named symbols via ast-routing.json, then fetch one ast-symbols/<initial>.json shard

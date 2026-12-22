@@ -9318,6 +9318,32 @@ import androidx.compose.ui.res.stringResource
 
 /** Localized display copy for Command Center content; progression models stay language-neutral. */
 @Composable
+internal fun shareMilestoneHeadline(item: ShareMilestone): String {
+    val res = when (item.id) {
+        "million" -> R.string.share_million_headline
+        "billion" -> R.string.share_billion_headline
+        "trillion" -> R.string.share_trillion_headline
+        "planet" -> R.string.share_planet_headline
+        "galaxy" -> R.string.share_galaxy_headline
+        else -> null
+    }
+    return if (res != null) stringResource(res) else item.headline
+}
+
+@Composable
+internal fun shareMilestoneBody(item: ShareMilestone): String {
+    val res = when (item.id) {
+        "million" -> R.string.share_million_body
+        "billion" -> R.string.share_billion_body
+        "trillion" -> R.string.share_trillion_body
+        "planet" -> R.string.share_planet_body
+        "galaxy" -> R.string.share_galaxy_body
+        else -> null
+    }
+    return if (res != null) stringResource(res) else item.body
+}
+
+@Composable
 internal fun liveEventName(event: LiveEvent): String {
     val res = when (event.id) {
         "friday_rush" -> R.string.event_friday_rush_name
@@ -15832,6 +15858,7 @@ package com.zerotoempire.game
 
 import androidx.compose.ui.res.stringResource
 import android.content.Intent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
@@ -15845,6 +15872,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -15853,23 +15881,27 @@ import androidx.compose.ui.unit.sp
 fun ViralShareChip(state: GameState) {
     val milestone = ViralMilestones.latestUnlocked(state.eraLifetimeCash) ?: return
     val context = LocalContext.current
-    Surface(
-        onClick = {
-            val text = buildString {
-                append(milestone.headline)
-                append("\n")
-                append(milestone.body)
-                append("\n\nZERO → EMPIRE")
-            }
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, text)
-            }
-            context.startActivity(Intent.createChooser(intent, "Share your empire"))
-        },
-        modifier = Modifier.heightIn(min = 48.dp),
+    val headline = shareMilestoneHeadline(milestone)
+    val body = shareMilestoneBody(milestone)
+    val chooserTitle = stringResource(R.string.share_chooser_title)
+    EmpirePanel(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button) {
+                val text = buildString {
+                    append(headline)
+                    append("\n")
+                    append(body)
+                    append("\n\nZERO → EMPIRE")
+                }
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }
+                context.startActivity(Intent.createChooser(intent, chooserTitle))
+            },
         shape = RoundedCornerShape(50),
-        color = EmpireColors.SurfaceHigh
+        accent = EmpireColors.Cyan,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),

@@ -5,62 +5,56 @@
   "semantic": false,
   "note": "Occurrences are lexical word matches; verify source/LSP/compiler data before relying on them.",
   "symbols": {
-    "EmpirePulseBar": {
+    "shareMilestoneHeadline": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt",
-        "line": 32,
+        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+        "line": 8,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 242,
-          "preview": "item { EmpirePulseBar(state) }",
-          "definition_candidate": false
+          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+          "line": 8,
+          "preview": "internal fun shareMilestoneHeadline(item: ShareMilestone): String {",
+          "definition_candidate": true
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt",
-          "line": 32,
-          "preview": "fun EmpirePulseBar(state: GameState, modifier: Modifier = Modifier) {",
-          "definition_candidate": true
+          "file": "app/src/main/java/com/zerotoempire/game/ViralUi.kt",
+          "line": 28,
+          "preview": "val headline = shareMilestoneHeadline(milestone)",
+          "definition_candidate": false
         }
       ],
       "occurrence_count": 2
     },
-    "formatBoostRemaining": {
+    "shareMilestoneBody": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt",
-        "line": 82,
+        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+        "line": 21,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
-          "file": "app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt",
-          "line": 66,
-          "preview": "val boostRemainingLabel = formatBoostRemaining(boostRemaining)",
-          "definition_candidate": false
+          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+          "line": 21,
+          "preview": "internal fun shareMilestoneBody(item: ShareMilestone): String {",
+          "definition_candidate": true
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt",
-          "line": 76,
-          "preview": "Text(formatBoostRemaining(boostRemaining), color = EmpireColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Black)",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt",
-          "line": 83,
-          "preview": "private fun formatBoostRemaining(millis: Long): String {",
+          "file": "app/src/main/java/com/zerotoempire/game/ViralUi.kt",
+          "line": 29,
+          "preview": "val body = shareMilestoneBody(milestone)",
           "definition_candidate": false
         }
       ],
-      "occurrence_count": 3
+      "occurrence_count": 2
     },
     "liveEventName": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 8,
+        "line": 34,
         "kind": "symbol",
         "language": "kotlin"
       },
@@ -73,7 +67,7 @@
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 8,
+          "line": 34,
           "preview": "internal fun liveEventName(event: LiveEvent): String {",
           "definition_candidate": true
         }
@@ -83,7 +77,7 @@
     "liveEventDescription": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 19,
+        "line": 45,
         "kind": "symbol",
         "language": "kotlin"
       },
@@ -96,7 +90,7 @@
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 19,
+          "line": 45,
           "preview": "internal fun liveEventDescription(event: LiveEvent): String {",
           "definition_candidate": true
         }
@@ -106,14 +100,14 @@
     "upgradeName": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 30,
+        "line": 56,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
           "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 30,
+          "line": 56,
           "preview": "internal fun upgradeName(upgrade: Upgrade): String {",
           "definition_candidate": true
         },
@@ -141,14 +135,14 @@
     "upgradeDescription": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 42,
+        "line": 68,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
           "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 42,
+          "line": 68,
           "preview": "internal fun upgradeDescription(upgrade: Upgrade): String {",
           "definition_candidate": true
         },
@@ -164,7 +158,7 @@
     "eraName": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 54,
+        "line": 80,
         "kind": "symbol",
         "language": "kotlin"
       },
@@ -177,13 +171,13 @@
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 54,
+          "line": 80,
           "preview": "internal fun eraName(era: EmpireEra): String {",
           "definition_candidate": true
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 94,
+          "line": 120,
           "preview": "EmpireEras.catalog.getOrNull(item.eraIndex)?.let { return eraName(it) }",
           "definition_candidate": false
         },
@@ -199,20 +193,20 @@
     "eraSubtitle": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 73,
+        "line": 99,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
           "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 73,
+          "line": 99,
           "preview": "internal fun eraSubtitle(era: EmpireEra): String {",
           "definition_candidate": true
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 118,
+          "line": 144,
           "preview": "EmpireEras.catalog.getOrNull(item.eraIndex)?.let { return eraSubtitle(it) }",
           "definition_candidate": false
         }
@@ -222,14 +216,14 @@
     "celebrationTitle": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 92,
+        "line": 118,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
           "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 92,
+          "line": 118,
           "preview": "internal fun celebrationTitle(item: MajorCelebration): String {",
           "definition_candidate": true
         },
@@ -263,14 +257,14 @@
     "celebrationSubtitle": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 116,
+        "line": 142,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
           "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 116,
+          "line": 142,
           "preview": "internal fun celebrationSubtitle(item: MajorCelebration): String {",
           "definition_candidate": true
         },
@@ -286,7 +280,7 @@
     "businessName": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 167,
+        "line": 193,
         "kind": "symbol",
         "language": "kotlin"
       },
@@ -311,13 +305,13 @@
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 122,
+          "line": 148,
           "preview": "?.let { businessName(it) }",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 167,
+          "line": 193,
           "preview": "internal fun businessName(business: Business): String {",
           "definition_candidate": true
         },
@@ -333,14 +327,14 @@
     "managerTitle": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 189,
+        "line": 215,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
           "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 189,
+          "line": 215,
           "preview": "internal fun managerTitle(manager: Manager): String {",
           "definition_candidate": true
         },
@@ -356,14 +350,14 @@
     "missionTitle": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 211,
+        "line": 237,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
           "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 211,
+          "line": 237,
           "preview": "internal fun missionTitle(mission: Mission): String {",
           "definition_candidate": true
         },
@@ -379,14 +373,14 @@
     "achievementTitle": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 239,
+        "line": 265,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
           "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 239,
+          "line": 265,
           "preview": "internal fun achievementTitle(achievement: Achievement): String {",
           "definition_candidate": true
         },
@@ -402,14 +396,14 @@
     "achievementDescription": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 276,
+        "line": 302,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
           "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 276,
+          "line": 302,
           "preview": "internal fun achievementDescription(achievement: Achievement): String {",
           "definition_candidate": true
         },
@@ -425,7 +419,7 @@
     "challengeTitle": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 313,
+        "line": 339,
         "kind": "symbol",
         "language": "kotlin"
       },
@@ -438,7 +432,7 @@
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 313,
+          "line": 339,
           "preview": "internal fun challengeTitle(challenge: TimedChallenge): String {",
           "definition_candidate": true
         }
@@ -448,7 +442,7 @@
     "challengeDescription": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 325,
+        "line": 351,
         "kind": "symbol",
         "language": "kotlin"
       },
@@ -461,8 +455,31 @@
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 325,
+          "line": 351,
           "preview": "internal fun challengeDescription(challenge: TimedChallenge): String {",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "ViralShareChip": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/ViralUi.kt",
+        "line": 25,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 85,
+          "preview": "item { Row(Modifier.fillMaxWidth()) { ViralShareChip(state) } }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ViralUi.kt",
+          "line": 25,
+          "preview": "fun ViralShareChip(state: GameState) {",
           "definition_candidate": true
         }
       ],

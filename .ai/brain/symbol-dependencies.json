@@ -5,11 +5,445 @@
   "semantic": false,
   "note": "Dependencies are known symbol names lexically present inside the symbol's AST/source range.",
   "symbols": {
-    "EmpirePulseBar": {
+    "shareMilestoneHeadline": {
       "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt",
-        "start": 31,
-        "end": 81
+        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+        "start": 7,
+        "end": 18
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "ShareMilestone",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/ViralSystems.kt",
+              "line": 2,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        }
+      ],
+      "dependency_count": 1
+    },
+    "shareMilestoneBody": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+        "start": 20,
+        "end": 31
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "ShareMilestone",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/ViralSystems.kt",
+              "line": 2,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        }
+      ],
+      "dependency_count": 1
+    },
+    "liveEventName": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+        "start": 33,
+        "end": 42
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "LiveEvent",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/LiveOps.kt",
+              "line": 5,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        }
+      ],
+      "dependency_count": 1
+    },
+    "liveEventDescription": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+        "start": 44,
+        "end": 53
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "LiveEvent",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/LiveOps.kt",
+              "line": 5,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        }
+      ],
+      "dependency_count": 1
+    },
+    "upgradeName": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+        "start": 55,
+        "end": 65
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "Upgrade",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/Managers.kt",
+              "line": 30,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        }
+      ],
+      "dependency_count": 1
+    },
+    "upgradeDescription": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+        "start": 67,
+        "end": 77
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "Upgrade",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/Managers.kt",
+              "line": 30,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        }
+      ],
+      "dependency_count": 1
+    },
+    "eraName": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+        "start": 79,
+        "end": 96
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "EmpireEra",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
+              "line": 2,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        }
+      ],
+      "dependency_count": 1
+    },
+    "eraSubtitle": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+        "start": 98,
+        "end": 115
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "EmpireEra",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
+              "line": 2,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        }
+      ],
+      "dependency_count": 1
+    },
+    "celebrationTitle": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+        "start": 117,
+        "end": 139
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "EmpireEras",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
+              "line": 10,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "MajorCelebration",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
+              "line": 36,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "eraName",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+              "line": 80,
+              "kind": "symbol",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "same_file"
+        }
+      ],
+      "dependency_count": 3
+    },
+    "celebrationSubtitle": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+        "start": 141,
+        "end": 190
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "EmpireEras",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
+              "line": 10,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "MajorCelebration",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
+              "line": 36,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "businessName",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+              "line": 193,
+              "kind": "symbol",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "same_file"
+        },
+        {
+          "symbol": "eraSubtitle",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+              "line": 99,
+              "kind": "symbol",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "same_file"
+        }
+      ],
+      "dependency_count": 4
+    },
+    "businessName": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+        "start": 192,
+        "end": 212
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "Business",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
+              "line": 4,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        }
+      ],
+      "dependency_count": 1
+    },
+    "managerTitle": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+        "start": 214,
+        "end": 234
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "Manager",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/Managers.kt",
+              "line": 2,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        }
+      ],
+      "dependency_count": 1
+    },
+    "missionTitle": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+        "start": 236,
+        "end": 262
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "Mission",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt",
+              "line": 6,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        }
+      ],
+      "dependency_count": 1
+    },
+    "achievementTitle": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+        "start": 264,
+        "end": 299
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "Achievement",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt",
+              "line": 18,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        }
+      ],
+      "dependency_count": 1
+    },
+    "achievementDescription": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+        "start": 301,
+        "end": 336
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "Achievement",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt",
+              "line": 18,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        }
+      ],
+      "dependency_count": 1
+    },
+    "challengeTitle": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+        "start": 338,
+        "end": 348
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "TimedChallenge",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/Challenges.kt",
+              "line": 8,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        }
+      ],
+      "dependency_count": 1
+    },
+    "challengeDescription": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+        "start": 350,
+        "end": 360
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "TimedChallenge",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/Challenges.kt",
+              "line": 8,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        }
+      ],
+      "dependency_count": 1
+    },
+    "ViralShareChip": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/ViralUi.kt",
+        "start": 24,
+        "end": 59
       },
       "symbol_dependencies": [
         {
@@ -49,11 +483,23 @@
           "relation": "class_like"
         },
         {
-          "symbol": "LiveOps",
+          "symbol": "MetaSprite",
           "definitions": [
             {
-              "file": "app/src/main/java/com/zerotoempire/game/LiveOps.kt",
-              "line": 13,
+              "file": "app/src/main/java/com/zerotoempire/game/MetaSpriteArt.kt",
+              "line": 30,
+              "kind": "symbol",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "MetaSpriteKind",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/MetaSpriteArt.kt",
+              "line": 26,
               "kind": "class",
               "language": "kotlin"
             }
@@ -61,418 +507,19 @@
           "relation": "class_like"
         },
         {
-          "symbol": "formatBoostRemaining",
+          "symbol": "ViralMilestones",
           "definitions": [
             {
-              "file": "app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt",
-              "line": 82,
-              "kind": "symbol",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "same_file"
-        }
-      ],
-      "dependency_count": 5
-    },
-    "formatBoostRemaining": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt",
-        "start": 83,
-        "end": 93
-      },
-      "symbol_dependencies": [],
-      "dependency_count": 0
-    },
-    "liveEventName": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "start": 7,
-        "end": 16
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "LiveEvent",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/LiveOps.kt",
-              "line": 5,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        }
-      ],
-      "dependency_count": 1
-    },
-    "liveEventDescription": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "start": 18,
-        "end": 27
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "LiveEvent",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/LiveOps.kt",
-              "line": 5,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        }
-      ],
-      "dependency_count": 1
-    },
-    "upgradeName": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "start": 29,
-        "end": 39
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "Upgrade",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/Managers.kt",
-              "line": 30,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        }
-      ],
-      "dependency_count": 1
-    },
-    "upgradeDescription": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "start": 41,
-        "end": 51
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "Upgrade",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/Managers.kt",
-              "line": 30,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        }
-      ],
-      "dependency_count": 1
-    },
-    "eraName": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "start": 53,
-        "end": 70
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "EmpireEra",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
-              "line": 2,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        }
-      ],
-      "dependency_count": 1
-    },
-    "eraSubtitle": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "start": 72,
-        "end": 89
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "EmpireEra",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
-              "line": 2,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        }
-      ],
-      "dependency_count": 1
-    },
-    "celebrationTitle": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "start": 91,
-        "end": 113
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "EmpireEras",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
+              "file": "app/src/main/java/com/zerotoempire/game/ViralSystems.kt",
               "line": 10,
               "kind": "class",
               "language": "kotlin"
             }
           ],
           "relation": "class_like"
-        },
-        {
-          "symbol": "MajorCelebration",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
-              "line": 36,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        },
-        {
-          "symbol": "eraName",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-              "line": 54,
-              "kind": "symbol",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "same_file"
         }
       ],
-      "dependency_count": 3
-    },
-    "celebrationSubtitle": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "start": 115,
-        "end": 164
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "EmpireEras",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
-              "line": 10,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        },
-        {
-          "symbol": "MajorCelebration",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
-              "line": 36,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        },
-        {
-          "symbol": "businessName",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-              "line": 167,
-              "kind": "symbol",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "same_file"
-        },
-        {
-          "symbol": "eraSubtitle",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-              "line": 73,
-              "kind": "symbol",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "same_file"
-        }
-      ],
-      "dependency_count": 4
-    },
-    "businessName": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "start": 166,
-        "end": 186
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "Business",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
-              "line": 4,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        }
-      ],
-      "dependency_count": 1
-    },
-    "managerTitle": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "start": 188,
-        "end": 208
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "Manager",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/Managers.kt",
-              "line": 2,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        }
-      ],
-      "dependency_count": 1
-    },
-    "missionTitle": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "start": 210,
-        "end": 236
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "Mission",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt",
-              "line": 6,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        }
-      ],
-      "dependency_count": 1
-    },
-    "achievementTitle": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "start": 238,
-        "end": 273
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "Achievement",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt",
-              "line": 18,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        }
-      ],
-      "dependency_count": 1
-    },
-    "achievementDescription": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "start": 275,
-        "end": 310
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "Achievement",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt",
-              "line": 18,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        }
-      ],
-      "dependency_count": 1
-    },
-    "challengeTitle": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "start": 312,
-        "end": 322
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "TimedChallenge",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/Challenges.kt",
-              "line": 8,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        }
-      ],
-      "dependency_count": 1
-    },
-    "challengeDescription": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "start": 324,
-        "end": 334
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "TimedChallenge",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/Challenges.kt",
-              "line": 8,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        }
-      ],
-      "dependency_count": 1
+      "dependency_count": 6
     }
   }
 }
