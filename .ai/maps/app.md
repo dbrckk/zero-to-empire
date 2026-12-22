@@ -15177,6 +15177,14 @@ fun SettingsDialog(
                 }
                 SettingsActionRow(stringResource(R.string.settings_reset), accent = EmpireColors.Gold) { confirmReset = true }
 
+                SettingsSection(stringResource(R.string.settings_stats))
+                SettingsStatRow(stringResource(R.string.settings_all_time), EmpireNumberFormat.money(state.eraLifetimeCash))
+                SettingsStatRow(stringResource(R.string.settings_era), eraName(EmpireEras.current(state.eraLifetimeCash)))
+                SettingsStatRow(stringResource(R.string.settings_ascensions), meta.prestigeCount.toString())
+                SettingsStatRow(stringResource(R.string.settings_taps), meta.totalTaps.toString())
+                SettingsStatRow(stringResource(R.string.settings_purchases), meta.totalPurchases.toString())
+                SettingsStatRow(stringResource(R.string.settings_dynasty), stringResource(R.string.settings_dynasty_rank, DynastyProgression.status(state, meta).rank.level))
+
                 SettingsSection(stringResource(R.string.settings_community))
                 SettingsActionRow(stringResource(R.string.settings_rate)) {
                     val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}"))
@@ -15193,14 +15201,6 @@ fun SettingsDialog(
                     }
                     context.startActivity(Intent.createChooser(send, shareChooserTitle))
                 }
-
-                SettingsSection(stringResource(R.string.settings_stats))
-                SettingsStatRow(stringResource(R.string.settings_all_time), EmpireNumberFormat.money(state.eraLifetimeCash))
-                SettingsStatRow(stringResource(R.string.settings_era), eraName(EmpireEras.current(state.eraLifetimeCash)))
-                SettingsStatRow(stringResource(R.string.settings_ascensions), meta.prestigeCount.toString())
-                SettingsStatRow(stringResource(R.string.settings_taps), meta.totalTaps.toString())
-                SettingsStatRow(stringResource(R.string.settings_purchases), meta.totalPurchases.toString())
-                SettingsStatRow(stringResource(R.string.settings_dynasty), stringResource(R.string.settings_dynasty_rank, DynastyProgression.status(state, meta).rank.level))
 
                 status?.let { message ->
                     Spacer(Modifier.height(4.dp))

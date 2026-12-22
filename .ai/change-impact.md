@@ -1,11 +1,10 @@
 # Change impact
 
-Base: fc3e0514c298a17d57d59040b384e60c1da010a6
-Head: 6fff1500db773168fb4602b746a968da4eba0cd5
+Base: a856d4ef5f2e04fb47b29e9affb90c0adc59076b
+Head: 04881ee7b3aebe6c7723fcdf9f2d9ce5d5731ae6
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
-- M app/src/main/java/com/zerotoempire/game/GoldenOrb.kt
+- M app/src/main/java/com/zerotoempire/game/SettingsUi.kt
 
 ## Affected areas
 - app

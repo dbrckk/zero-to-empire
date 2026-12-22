@@ -76,16 +76,17 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T23:24:22Z
+Generated: 2026-12-22T23:38:08Z
 
 ### Git
 - Branch: `main`
-- Head: `6fff1500db77`
-- Commit date: 2026-12-22T23:24:04Z
-- Commit: chore(ai): refresh session state after premium polish passes
+- Head: `04881ee7b3ae`
+- Commit date: 2026-12-22T23:37:50Z
+- Commit: fix(settings): keep save actions above fold after community section
 - Tracked files: 1890
 
 ### Recently changed files
+- `app/src/main/java/com/zerotoempire/game/SettingsUi.kt`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/java/com/zerotoempire/game/GoldenOrb.kt`
 - `app/src/main/res/drawable-nodpi/zte_ambient_steam_final.webp`
@@ -97,8 +98,6 @@ Generated: 2026-12-22T23:24:22Z
 - `art/generated/premium_ambient/zte_ambient_holo_final.png`
 - `app/src/main/res/drawable-nodpi/zte_ambient_airship_final.webp`
 - `art/generated/premium_ambient/zte_ambient_airship_final.png`
-- `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`
-- `app/src/main/java/com/zerotoempire/game/GameViewModel.kt`
 
 ### Project signals
 - `build.gradle.kts`
