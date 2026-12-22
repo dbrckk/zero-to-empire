@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -23,12 +22,11 @@ fun PremiumUpgradeTreeScreen(vm: GameViewModel, state: GameState) {
     ) {
         item { PremiumUpgradeTree(vm, state, Modifier.fillMaxWidth()) }
         item {
-            Button(
+            EmpireGoldButton(
+                text = stringResource(R.string.upgrades_boost),
                 onClick = vm::activateProfitBoost,
-                modifier = Modifier.fillMaxWidth().height(50.dp)
-            ) {
-                Text(stringResource(R.string.upgrades_boost), fontWeight = FontWeight.Black)
-            }
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

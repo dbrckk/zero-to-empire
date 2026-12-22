@@ -24,10 +24,10 @@ fun PremiumProgressionStrip(state: GameState) {
     val next = ContentUnlocks.nextHiddenBusiness(state)
     val era = EmpireEras.current(state.eraLifetimeCash)
     val unlockProgress = if (next == null) 1f else ContentUnlocks.progressToNextUnlock(state)
-    Surface(
-        color = EmpireColors.Surface.copy(alpha = .72f),
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        modifier = Modifier.fillMaxWidth().border(1.dp, EmpireColors.Cyan.copy(alpha = .10f), RoundedCornerShape(20.dp))
+        accent = EmpireColors.Cyan,
     ) {
         Column(Modifier.padding(horizontal = 15.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
