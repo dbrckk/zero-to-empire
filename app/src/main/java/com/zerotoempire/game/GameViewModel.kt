@@ -257,7 +257,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun claimMission(id: String): Boolean { val m=missions().firstOrNull{it.id==id}?:return false; if(!m.completed||m.claimed)return false; val g=safeGemAdd(_state.value.gems,m.rewardGems);_state.value=_state.value.copy(gems=g); _meta.value=_meta.value.copy(gems=g,claimedMissionIds=_meta.value.claimedMissionIds+id); scheduleSave(); return true }
     fun claimAchievement(id: String):Boolean { val a=achievements().firstOrNull{it.id==id}?:return false; if(!a.unlocked||a.claimed)return false; val g=safeGemAdd(_state.value.gems,a.rewardGems);_state.value=_state.value.copy(gems=g); _meta.value=_meta.value.copy(gems=g,claimedAchievementIds=_meta.value.claimedAchievementIds+id); scheduleSave(); return true }
-    fun claimChallenge(id: String): Boolean { val c=challenges().firstOrNull{it.id==id}?:return false; if(!c.completed||c.claimed)return false; val g=safeGemAdd(_state.value.gems,c.rewardGems);_state.value=_state.value.copy(gems=g); _meta.value=_meta.value.copy(gems=g,claimedChallengeIds=_meta.value.claimedChallengeIds+id); _celebration.value=MajorCelebration("CHALLENGE COMPLETE","+${c.rewardGems} gems earned","★","WEEKLY"); scheduleSave(); return true }
+    fun claimChallenge(id: String): Boolean { val c=challenges().firstOrNull{it.id==id}?:return false; if(!c.completed||c.claimed)return false; val g=safeGemAdd(_state.value.gems,c.rewardGems);_state.value=_state.value.copy(gems=g); _meta.value=_meta.value.copy(gems=g,claimedChallengeIds=_meta.value.claimedChallengeIds+id); _celebration.value=MajorCelebration("CHALLENGE COMPLETE","+${c.rewardGems} gems earned","★","WEEKLY", copyId = "challenge_complete", copyParams = listOf(c.rewardGems.toString())); scheduleSave(); return true }
 
     fun applyEntitlements(
         products: Set<StoreProduct>,
@@ -285,7 +285,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (restoredStarter) activateProfitBoost(30)
         if (totalRecoveredGems > 0) {
             val detail = if (restoredStarter) "Starter Pack and purchase rewards restored." else "+$totalRecoveredGems gems restored."
-            _celebration.value = MajorCelebration("PURCHASE RECOVERED", detail, "◆", "STORE")
+            _celebration.value = MajorCelebration("PURCHASE RECOVERED", detail, "◆", "STORE", copyId = "purchase_recovered", copyParams = listOf(totalRecoveredGems.toString(), if (restoredStarter) "1" else "0"))
         }
         scheduleSave()
     }
@@ -298,7 +298,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             StoreProduct.GEM_PACK_SMALL -> grantGems(120)
             StoreProduct.GEM_PACK_MEDIUM -> grantGems(650)
         }
-        _celebration.value = MajorCelebration("PURCHASE COMPLETE", "Your empire has been upgraded.", "◆", "STORE")
+        _celebration.value = MajorCelebration("PURCHASE COMPLETE", "Your empire has been upgraded.", "◆", "STORE", copyId = "purchase_complete")
         scheduleSave()
     }
 
@@ -311,13 +311,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             lifetimeCash = EconomyMath.safeAdd(_state.value.lifetimeCash, reward.cash)
         )
         _offlineReward.value = null
-        _celebration.value = MajorCelebration("OFFLINE PROFITS ×2", "+${EmpireNumberFormat.compact(reward.cash)} bonus cash", "⚡", "REWARDED")
+        _celebration.value = MajorCelebration("OFFLINE PROFITS ×2", "+${EmpireNumberFormat.compact(reward.cash)} bonus cash", "⚡", "REWARDED", copyId = "offline_double", copyParams = listOf(EmpireNumberFormat.compact(reward.cash)))
         scheduleSave()
     }
     fun rewardProfitBoost() {
         if (!profitBoostAdGate.consume()) return
         activateProfitBoost(10)
-        _celebration.value = MajorCelebration("OVERDRIVE ACTIVE", "All profits doubled for 10 minutes.", "⚡", "REWARDED")
+        _celebration.value = MajorCelebration("OVERDRIVE ACTIVE", "All profits doubled for 10 minutes.", "⚡", "REWARDED", copyId = "overdrive")
     }
 
     fun tap() {
@@ -358,9 +358,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 "POWER SPIKE ×${GameEconomy.milestoneMultiplier(top).toInt()}",
                 "${b.name} LV $top • +${chest.gems} gems • +${chest.boostMinutes} min ×2",
                 "◆",
-                "MILESTONE"
+                "MILESTONE",
+                businessId = id,
+                businessLevel = top,
+                copyId = "power_spike",
+                copyParams = listOf(
+                    GameEconomy.milestoneMultiplier(top).toInt().toString(),
+                    chest.gems.toString(),
+                    chest.boostMinutes.toString()
+                )
             )
-        } else if (actualCount >= 10) _celebration.value = MajorCelebration("MASS EXPANSION", "+$actualCount ${b.name} levels", "▲", "EXPANSION")
+        } else if (actualCount >= 10) _celebration.value = MajorCelebration("MASS EXPANSION", "+$actualCount ${b.name} levels", "▲", "EXPANSION", businessId = id, copyId = "mass_expansion", copyParams = listOf(actualCount.toString()))
         scheduleSave(); return BulkQuote(actualCount, actualCost)
     }
 
@@ -377,7 +385,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             prestigeCount = if (_meta.value.prestigeCount == Int.MAX_VALUE) Int.MAX_VALUE else _meta.value.prestigeCount + 1,
             boostEndsAtMillis = reset.boostEndsAtMillis
         )
-        _celebration.value = MajorCelebration("ASCENSION COMPLETE","Legacy power permanently increased.","◇","PRESTIGE")
+        _celebration.value = MajorCelebration("ASCENSION COMPLETE","Legacy power permanently increased.","◇","PRESTIGE", copyId = "ascension_complete")
         scheduleSave()
     }
 
@@ -396,7 +404,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _meta.value = sanitizedMeta
         _offlineReward.value = null
         _buyMode.value = BuyMode.X1
-        _celebration.value = MajorCelebration("SAVE RESTORED", "Your empire has been imported.", "◆", "SAVE")
+        _celebration.value = MajorCelebration("SAVE RESTORED", "Your empire has been imported.", "◆", "SAVE", copyId = "save_restored")
         scheduleSave()
         return true
     }

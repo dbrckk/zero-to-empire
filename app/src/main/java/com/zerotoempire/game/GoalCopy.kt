@@ -24,6 +24,100 @@ internal fun eraName(era: EmpireEra): String {
 }
 
 @Composable
+internal fun eraSubtitle(era: EmpireEra): String {
+    val res = when (era.index) {
+        0 -> R.string.era_0_subtitle
+        1 -> R.string.era_1_subtitle
+        2 -> R.string.era_2_subtitle
+        3 -> R.string.era_3_subtitle
+        4 -> R.string.era_4_subtitle
+        5 -> R.string.era_5_subtitle
+        6 -> R.string.era_6_subtitle
+        7 -> R.string.era_7_subtitle
+        8 -> R.string.era_8_subtitle
+        9 -> R.string.era_9_subtitle
+        10 -> R.string.era_10_subtitle
+        else -> null
+    }
+    return if (res != null) stringResource(res) else era.subtitle
+}
+
+@Composable
+internal fun celebrationTitle(item: MajorCelebration): String {
+    if (item.copyId == "new_era" && item.eraIndex != null) {
+        EmpireEras.catalog.getOrNull(item.eraIndex)?.let { return eraName(it) }
+    }
+    val res = when (item.copyId) {
+        "milestone", "power_spike" -> R.string.celebration_power_spike_title
+        "mass_expansion" -> R.string.celebration_mass_expansion_title
+        "challenge_complete" -> R.string.celebration_challenge_title
+        "purchase_recovered" -> R.string.celebration_purchase_recovered_title
+        "purchase_complete" -> R.string.celebration_purchase_complete_title
+        "offline_double" -> R.string.celebration_offline_double_title
+        "overdrive" -> R.string.celebration_overdrive_title
+        "ascension_complete" -> R.string.celebration_ascension_title
+        "save_restored" -> R.string.celebration_save_title
+        else -> null
+    }
+    return when {
+        res == null -> item.title
+        item.copyParams.isEmpty() -> stringResource(res)
+        else -> stringResource(res, item.copyParams[0])
+    }
+}
+
+@Composable
+internal fun celebrationSubtitle(item: MajorCelebration): String {
+    if (item.copyId == "new_era" && item.eraIndex != null) {
+        EmpireEras.catalog.getOrNull(item.eraIndex)?.let { return eraSubtitle(it) }
+    }
+    val resolvedName = item.businessId
+        ?.let { id -> defaultBusinesses().firstOrNull { it.id == id } }
+        ?.let { businessName(it) }
+        ?: ""
+    return when (item.copyId) {
+        "milestone" -> stringResource(
+            R.string.celebration_milestone_subtitle,
+            resolvedName,
+            item.businessLevel ?: 0
+        )
+        "power_spike" -> stringResource(
+            R.string.celebration_power_spike_subtitle,
+            resolvedName,
+            item.businessLevel ?: 0,
+            item.copyParams.getOrElse(1) { "" },
+            item.copyParams.getOrElse(2) { "" }
+        )
+        "mass_expansion" -> stringResource(
+            R.string.celebration_mass_expansion_subtitle,
+            item.copyParams.getOrElse(0) { "" },
+            resolvedName
+        )
+        "challenge_complete" -> stringResource(
+            R.string.celebration_challenge_subtitle,
+            item.copyParams.getOrElse(0) { "" }
+        )
+        "purchase_recovered" -> if (item.copyParams.getOrNull(1) == "1") {
+            stringResource(R.string.celebration_purchase_recovered_starter)
+        } else {
+            stringResource(
+                R.string.celebration_purchase_recovered_subtitle,
+                item.copyParams.getOrElse(0) { "" }
+            )
+        }
+        "purchase_complete" -> stringResource(R.string.celebration_purchase_complete_subtitle)
+        "offline_double" -> stringResource(
+            R.string.celebration_offline_double_subtitle,
+            item.copyParams.getOrElse(0) { "" }
+        )
+        "overdrive" -> stringResource(R.string.celebration_overdrive_subtitle)
+        "ascension_complete" -> stringResource(R.string.celebration_ascension_subtitle)
+        "save_restored" -> stringResource(R.string.celebration_save_subtitle)
+        else -> item.subtitle
+    }
+}
+
+@Composable
 internal fun businessName(business: Business): String {
     val res = when (business.id) {
         0 -> R.string.business_0_name

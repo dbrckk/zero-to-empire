@@ -194,6 +194,8 @@ private fun CelebrationOverlay(item: MajorCelebration, onDismiss: () -> Unit) {
     var visible by remember(item) { mutableStateOf(true) }
     LaunchedEffect(item) { delay(1500); visible = false; delay(220); onDismiss() }
     if (!visible) return
+    val title = celebrationTitle(item)
+    val subtitle = celebrationSubtitle(item)
     Box(Modifier.fillMaxSize().background(EmpireColors.Void.copy(alpha = .72f)), contentAlignment = Alignment.Center) {
         EmpirePanel(
             shape = RoundedCornerShape(28.dp),
@@ -203,16 +205,16 @@ private fun CelebrationOverlay(item: MajorCelebration, onDismiss: () -> Unit) {
                 .padding(24.dp)
                 .semantics {
                     liveRegion = LiveRegionMode.Assertive
-                    contentDescription = "${item.accent}. ${item.title}. ${item.subtitle}"
+                    contentDescription = "${item.accent}. $title. $subtitle"
                 },
         ) {
             Column(Modifier.padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 MetaSprite(MetaSpriteKind.ACHIEVEMENT, 70.dp)
                 Spacer(Modifier.height(12.dp))
                 Text(item.accent, color = EmpireColors.Gold, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text(item.title, color = EmpireColors.TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                Text(title, color = EmpireColors.TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
-                Text(item.subtitle, color = EmpireColors.TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
+                Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
             }
         }
     }

@@ -40,7 +40,10 @@ data class MajorCelebration(
     val icon: String,
     val accent: String,
     val businessId: Int? = null,
-    val businessLevel: Int? = null
+    val businessLevel: Int? = null,
+    val eraIndex: Int? = null,
+    val copyId: String? = null,
+    val copyParams: List<String> = emptyList()
 )
 
 object Celebrations {
@@ -50,14 +53,18 @@ object Celebrations {
         icon = business.emoji,
         accent = "MILESTONE",
         businessId = business.id,
-        businessLevel = business.level
+        businessLevel = business.level,
+        copyId = "milestone",
+        copyParams = listOf(GameEconomy.milestoneMultiplier(business.level).toInt().toString())
     )
 
     fun era(era: EmpireEra): MajorCelebration = MajorCelebration(
         title = era.name,
         subtitle = era.subtitle,
         icon = era.icon,
-        accent = "NEW ERA"
+        accent = "NEW ERA",
+        eraIndex = era.index,
+        copyId = "new_era"
     )
 }
 
