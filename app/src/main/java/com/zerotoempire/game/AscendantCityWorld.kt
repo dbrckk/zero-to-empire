@@ -278,12 +278,9 @@ private fun AscendantCompactHud(state: GameState, onOpenSettings: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         MetaSprite(MetaSpriteKind.CASH, 34.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text(
-                            moneyV2(state.cash),
-                            color = EmpireColors.TextPrimary,
-                            fontSize = 31.sp,
-                            fontWeight = FontWeight.Black,
-                            maxLines = 1,
+                        AnimatedMoneyText(
+                            value = state.cash,
+                            modifier = Modifier,
                         )
                     }
                 }
