@@ -1,21 +1,16 @@
 # Change impact
 
-Base: fc6a622cb8c13c5dde922715118767a7310c7972
-Head: b9d36420ec65b5cbe064831b48ba8fe4650e18fa
+Base: 3b1c3217b6def95490352a174e885a5c25d8b352
+Head: 0172e8a3ab85900200f04268a827fa30924965b5
 
 ## Changed files
-- M .github/workflows/play-store-artwork.yml
+- M app/src/main/res/drawable/ic_empire_foreground.xml
 - M marketing/play-store-assets/store-artwork-manifest.json
-- M marketing/play-store-assets/zero-to-empire-feature-1024x500.png
-- D marketing/play-store-feature-graphic.svg
-- M marketing/play-store-listing.md
-- M tools/marketing/export_play_store_artwork.py
-- A tools/marketing/render_feature_graphic.py
+- M marketing/play-store-assets/zero-to-empire-icon-512.png
 
 ## Affected areas
-- .github
+- app
 - marketing
-- tools
 
 ## Related test candidates
 - No direct filename-based test match detected.

@@ -56,18 +56,20 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T21:18:49Z
+Generated: 2026-12-22T21:31:34Z
 
 ### Git
 - Branch: `main`
-- Head: `b9d36420ec65`
-- Commit date: 2026-12-22T21:18:29Z
-- Commit: chore(ai): record Play feature graphic pass
+- Head: `0172e8a3ab85`
+- Commit date: 2026-12-22T21:31:13Z
+- Commit: chore(ai): record brand icon pass
 - Tracked files: 1887
 
 ### Recently changed files
-- `.github/workflows/play-store-artwork.yml`
+- `app/src/main/res/drawable/ic_empire_foreground.xml`
 - `marketing/play-store-assets/store-artwork-manifest.json`
+- `marketing/play-store-assets/zero-to-empire-icon-512.png`
+- `.github/workflows/play-store-artwork.yml`
 - `marketing/play-store-assets/zero-to-empire-feature-1024x500.png`
 - `marketing/play-store-feature-graphic.svg`
 - `marketing/play-store-listing.md`
@@ -76,7 +78,6 @@ Generated: 2026-12-22T21:18:49Z
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/java/com/zerotoempire/game/PurchaseDeltaBurst.kt`
 - `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
-- `app/src/main/java/com/zerotoempire/game/PremiumGameFeel.kt`
 
 ### Project signals
 - `build.gradle.kts`
