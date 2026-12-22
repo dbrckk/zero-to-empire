@@ -74,19 +74,23 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T23:01:25Z
+Generated: 2026-12-22T23:11:18Z
 
 ### Git
 - Branch: `main`
-- Head: `84140824b7cd`
-- Commit date: 2026-12-22T23:00:45Z
-- Commit: chore(ai): record airship art pass
+- Head: `5b444c73a343`
+- Commit date: 2026-12-22T23:10:59Z
+- Commit: chore(ai): record ambient drone/holo art pass
 - Tracked files: 1890
 
 ### Recently changed files
+- `app/src/main/res/drawable-nodpi/zte_ambient_drone_final.webp`
+- `app/src/main/res/drawable-nodpi/zte_ambient_holo_final.webp`
+- `art/generated/premium_ambient/zte_ambient_drone_final.png`
+- `art/generated/premium_ambient/zte_ambient_holo_final.png`
+- `tools/art/generate_ambient_pack.py`
 - `app/src/main/res/drawable-nodpi/zte_ambient_airship_final.webp`
 - `art/generated/premium_ambient/zte_ambient_airship_final.png`
-- `tools/art/generate_ambient_pack.py`
 - `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`
 - `app/src/main/java/com/zerotoempire/game/GameViewModel.kt`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
@@ -95,7 +99,6 @@ Generated: 2026-12-22T23:01:25Z
 - `app/src/main/res/drawable/ic_empire_monochrome.xml`
 - `app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml`
 - `app/src/main/res/mipmap-anydpi-v33/ic_launcher_round.xml`
-- `app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt`
 
 ### Project signals
 - `build.gradle.kts`

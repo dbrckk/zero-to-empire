@@ -34439,11 +34439,15 @@ a = angle + k * math.pi / 2
 ⋮----
 def drone(p: float) -> Image.Image
 ⋮----
-bob = math.sin(2 * math.pi * p) * 0.055 * s
+"""Dark-bronze quad surveillance drone with cyan rotor rings."""
 ⋮----
-beam = layer()
+bob = math.sin(2 * math.pi * p) * 0.034 * s
 ⋮----
-rotor = 0.62 + 0.38 * abs(math.cos(2 * math.pi * p))
+a = angle * 2 + k * math.pi / 2
+⋮----
+body = [(cx, cy - 0.135 * s), (cx + 0.112 * s, cy), (cx, cy + 0.125 * s), (cx - 0.112 * s, cy)]
+⋮----
+inner = [(cx, cy - 0.095 * s), (cx + 0.074 * s, cy), (cx, cy + 0.088 * s), (cx - 0.074 * s, cy)]
 ⋮----
 def steam(p: float) -> Image.Image
 ⋮----
@@ -34455,11 +34459,27 @@ puff = layer()
 ⋮----
 def holo(p: float) -> Image.Image
 ⋮----
-flick = 0.78 if p < 0.80 else 0.58
+"""Gold-framed cyan hologram terminal with a soft looping scanline."""
 ⋮----
-y = (0.34 + k * 0.09) * s
+flick = 0.90 + 0.10 * math.sin(2 * math.pi * p)
 ⋮----
-scan = 0.28 * s + 0.40 * s * p
+frame = [(0.29 * s, 0.22 * s), (0.71 * s, 0.22 * s), (0.78 * s, 0.74 * s), (0.22 * s, 0.74 * s)]
+⋮----
+inner_frame = [(0.315 * s, 0.255 * s), (0.685 * s, 0.255 * s), (0.740 * s, 0.705 * s), (0.260 * s, 0.705 * s)]
+⋮----
+# Header rule and data rows kept left of the emblem.
+⋮----
+y = (0.355 + k * 0.078) * s
+end = (0.555 - k * 0.042) * s
+⋮----
+y = (0.365 + k * 0.078) * s
+⋮----
+# Compact gold/cyan emblem, separated from the data rows.
+emblem = [(0.63 * s, 0.585 * s), (0.675 * s, 0.625 * s), (0.63 * s, 0.665 * s), (0.585 * s, 0.625 * s)]
+⋮----
+# Fade the scanline in/out at the loop seam.
+edge = min(1.0, p / 0.12, (1.0 - p) / 0.12)
+scan_y = (0.265 + 0.43 * p) * s
 ⋮----
 PAINTERS = {"airship": airship, "drone": drone, "steam": steam, "holo": holo}
 ⋮----
