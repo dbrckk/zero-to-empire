@@ -50,23 +50,29 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T19:33:20Z
+Generated: 2026-12-22T20:10:59Z
 
 ### Git
 - Branch: `main`
-- Head: `81885cb11d72`
-- Commit date: 2026-12-22T19:32:40Z
-- Commit: feat(i18n): localize era names
-- Tracked files: 1874
+- Head: `38e86de97f9d`
+- Commit date: 2026-12-22T20:10:34Z
+- Commit: chore(ai): record premium ambient asset pack
+- Tracked files: 1885
 
 ### Recently changed files
+- `app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt`
+- `app/src/main/java/com/zerotoempire/game/PremiumSfx.kt`
+- `app/src/main/java/com/zerotoempire/game/SfxRuntime.kt`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
-- `app/src/main/java/com/zerotoempire/game/GoalCopy.kt`
-- `app/src/main/res/values-fr/strings.xml`
-- `app/src/main/res/values/strings.xml`
-- `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
-- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
-- `app/src/main/java/com/zerotoempire/game/IdentityUi.kt`
+- `app/src/main/java/com/zerotoempire/game/AmbientLifeLayer.kt`
+- `app/src/main/res/drawable-nodpi/zte_ambient_airship_final.webp`
+- `app/src/main/res/drawable-nodpi/zte_ambient_drone_final.webp`
+- `app/src/main/res/drawable-nodpi/zte_ambient_holo_final.webp`
+- `app/src/main/res/drawable-nodpi/zte_ambient_steam_final.webp`
+- `art/generated/premium_ambient/zte_ambient_airship_final.png`
+- `art/generated/premium_ambient/zte_ambient_drone_final.png`
+- `art/generated/premium_ambient/zte_ambient_holo_final.png`
+- `art/generated/premium_ambient/zte_ambient_steam_final.png`
 
 ### Project signals
 - `build.gradle.kts`

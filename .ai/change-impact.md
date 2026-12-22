@@ -1,16 +1,29 @@
 # Change impact
 
-Base: 8ba4088833984da6be98bd0b9cacd100ca44c882
-Head: 81885cb11d7282c01d6604e0fa2427bde85dea6f
+Base: 58562d1267d615eb8b70e1c7f755dfbb804c7b41
+Head: 38e86de97f9d7ac69fda83a9e995284f3045dd23
 
 ## Changed files
+- M app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt
+- A app/src/main/java/com/zerotoempire/game/AmbientLifeLayer.kt
 - M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
-- M app/src/main/java/com/zerotoempire/game/GoalCopy.kt
-- M app/src/main/res/values-fr/strings.xml
-- M app/src/main/res/values/strings.xml
+- M app/src/main/java/com/zerotoempire/game/PremiumSfx.kt
+- M app/src/main/java/com/zerotoempire/game/SfxRuntime.kt
+- A app/src/main/res/drawable-nodpi/zte_ambient_airship_final.webp
+- A app/src/main/res/drawable-nodpi/zte_ambient_drone_final.webp
+- A app/src/main/res/drawable-nodpi/zte_ambient_holo_final.webp
+- A app/src/main/res/drawable-nodpi/zte_ambient_steam_final.webp
+- A art/generated/premium_ambient/zte_ambient_airship_final.png
+- A art/generated/premium_ambient/zte_ambient_drone_final.png
+- A art/generated/premium_ambient/zte_ambient_holo_final.png
+- A art/generated/premium_ambient/zte_ambient_steam_final.png
+- A tools/art/PREMIUM_AMBIENT_ART_BIBLE.md
+- A tools/art/generate_ambient_pack.py
 
 ## Affected areas
 - app
+- art
+- tools
 
 ## Related test candidates
 - No direct filename-based test match detected.

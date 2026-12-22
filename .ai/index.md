@@ -10,6 +10,6 @@ Primary context files:
 Large repository detected. Prefer the relevant segmented map before .ai/repo-map.md.
 
 ## Segmented maps
-- .ai/maps/tools.md (176 source/config files)
-- .ai/maps/app.md (170 source/config files)
+- .ai/maps/tools.md (177 source/config files)
+- .ai/maps/app.md (171 source/config files)
 - .ai/maps/docs.md (1 source/config files)

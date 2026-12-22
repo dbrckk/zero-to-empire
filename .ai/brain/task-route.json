@@ -4,17 +4,53 @@
     "expand_to": 12,
     "max_files": 3,
     "requested_max_files": 12,
-    "score_margin": 6,
+    "score_margin": 3,
     "tier": "narrow",
-    "top_score": 49
+    "top_score": 52
   },
   "cache": {
-    "fingerprint": "efaa2407d00a45f49dd8fff8ca3c2ff6a5e524e88271f4db9ab9cc55c9502914",
+    "fingerprint": "ffa62ac560fc886306a358c23725eb1bdfa2cd169719769349a0d3bd113f0fb3",
     "hit": false
   },
-  "candidate_count": 188,
+  "candidate_count": 197,
   "fallback": "If bounded context is insufficient, expand only to budget.expand_to, then use architecture/segmented maps and targeted source search.",
   "files": [
+    {
+      "learning_score": 0,
+      "matched_terms": [
+        "engine",
+        "game"
+      ],
+      "path": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "reasons": [
+        "impact",
+        "recently-changed",
+        "search-index"
+      ],
+      "score": 52,
+      "symbols": [
+        "AdaptiveMusicEngine",
+        "GameMusicBus",
+        "ambientLayer",
+        "attach",
+        "choir",
+        "cosmicSwell",
+        "dataChirp",
+        "detach",
+        "distantBell",
+        "hash",
+        "machineHum",
+        "machinePulse",
+        "orbitalBeacon",
+        "pause",
+        "pausePlayback",
+        "release",
+        "renderLoop",
+        "requestAudioFocusAndPlay",
+        "resume",
+        "resumePlayback"
+      ]
+    },
     {
       "learning_score": 0,
       "matched_terms": [
@@ -39,42 +75,27 @@
         "engine",
         "game"
       ],
-      "path": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "path": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
       "reasons": [
+        "impact",
+        "recently-changed",
         "search-index"
       ],
-      "score": 43,
+      "score": 40,
       "symbols": [
-        "AdaptiveMusicEngine",
-        "GameMusicBus",
+        "GameSfxBus",
+        "PremiumSfxCue",
+        "PremiumSfxEngine",
         "attach",
+        "bell",
+        "chord",
         "detach",
-        "pause",
-        "pausePlayback",
+        "ensureWave",
+        "play",
         "release",
-        "renderLoop",
-        "requestAudioFocusAndPlay",
-        "resume",
-        "resumePlayback",
-        "setEmpireLevel",
         "setEnabled",
-        "setVolume",
-        "start"
-      ]
-    },
-    {
-      "learning_score": 0,
-      "matched_terms": [
-        "engine",
-        "game"
-      ],
-      "path": "app/src/main/java/com/zerotoempire/game/EndgameBusinessSprites.kt",
-      "reasons": [
-        "search-index"
-      ],
-      "score": 39,
-      "symbols": [
-        "EndgameBusinessSprite"
+        "synthesize",
+        "writeWave"
       ]
     }
   ],

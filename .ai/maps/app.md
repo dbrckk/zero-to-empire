@@ -55,6 +55,7 @@ src/
             AdMobInterstitialGateway.kt
             AdMobRewardedGateway.kt
             AmbientBuildingMotion.kt
+            AmbientLifeLayer.kt
             AscendantCityWorld.kt
             AscensionAdvisor.kt
             BillingDiagnostics.kt
@@ -641,6 +642,8 @@ import android.media.AudioTrack
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.sin
 
 /** Resource-free adaptive soundtrack synthesized at runtime. */
@@ -785,7 +788,8 @@ class AdaptiveMusicEngine(context: Context) {
                 val shimmer = if (tier >= 4) sin(2 * PI * root * 4.0 * t) * .06 else 0.0
                 val drive = if (tier >= 7) sin(2 * PI * root * .5 * t) * pulse * .22 else pulse * .08
                 val effectiveVolume = volume.toDouble() * focusVolumeMultiplier
-                val amp = effectiveVolume * (pad + shimmer + drive)
+                val ambience = ambientLayer(t, tier, root)
+                val amp = effectiveVolume * (pad + shimmer + drive + ambience)
                 val left = (amp * 26_000.0).coerceIn(-32767.0, 32767.0).toInt().toShort()
                 val rightPhase = sin(2 * PI * root * 1.0025 * t) * .03 * effectiveVolume
                 val right = ((amp + rightPhase) * 26_000.0).coerceIn(-32767.0, 32767.0).toInt().toShort()
@@ -798,6 +802,62 @@ class AdaptiveMusicEngine(context: Context) {
             }
         }
     }
+
+    /** Lit d'ambiance doux : ville, industrie, données, cosmos, transcendance. */
+    private fun ambientLayer(t: Double, tier: Int, root: Double): Double {
+        val wind = (valueNoise(t * .35, 1.3) - .5) * .045
+        return when (tier) {
+            0, 1 -> wind + distantBell(t) * .030
+            2, 3 -> wind + machineHum(t, root) * .040 + machinePulse(t) * .035 + steamHiss(t) * .018
+            4, 5 -> wind + dataChirp(t) * .028 + machineHum(t, root * 2.0) * .022
+            6, 7, 8 -> wind + cosmicSwell(t, root) * .060 + orbitalBeacon(t) * .014
+            else -> wind + cosmicSwell(t, root) * .045 + choir(t, root) * .040
+        }
+    }
+
+    private fun valueNoise(t: Double, seed: Double): Double {
+        val i = floor(t).toLong()
+        val f = t - floor(t)
+        fun hash(n: Long): Double {
+            val v = sin((n * 127.1 + seed * 311.7) * 12.9898) * 43758.5453
+            return v - floor(v)
+        }
+        val a = hash(i)
+        val b = hash(i + 1)
+        val u = f * f * (3.0 - 2.0 * f)
+        return a + (b - a) * u
+    }
+
+    private fun distantBell(t: Double): Double {
+        val p = t % 9.0
+        return if (p < 1.4) sin(2 * PI * 523.25 * t) * exp(-p * 3.2) else 0.0
+    }
+
+    private fun machineHum(t: Double, root: Double): Double =
+        sin(2 * PI * root * .75 * t) * .35 + sin(2 * PI * root * 1.5 * t) * .18
+
+    private fun machinePulse(t: Double): Double {
+        val p = (t * 1.25) % 1.0
+        return if (p < .10) sin(2 * PI * 55.0 * t) * (1.0 - p / .10) else 0.0
+    }
+
+    private fun steamHiss(t: Double): Double =
+        (valueNoise(t * 6.0, 9.7) - .5) * (.5 + .5 * sin(2 * PI * .11 * t))
+
+    private fun dataChirp(t: Double): Double {
+        val p = t % 5.0
+        return if (p < .25) sin(2 * PI * (1200.0 + 600.0 * p) * t) * exp(-p * 10.0) else 0.0
+    }
+
+    private fun cosmicSwell(t: Double, root: Double): Double =
+        sin(2 * PI * root * 1.5 * t + sin(t * .11)) * .30 +
+            sin(2 * PI * root * 3.0 * t) * .14
+
+    private fun orbitalBeacon(t: Double): Double =
+        sin(2 * PI * 1318.5 * t) * (.5 + .5 * sin(2 * PI * .07 * t)) * .20
+
+    private fun choir(t: Double, root: Double): Double =
+        (sin(2 * PI * root * 2.0 * t) + sin(2 * PI * root * 2.5 * t) + sin(2 * PI * root * 3.0 * t)) / 3.0 * .60
 }
 
 object GameMusicBus {
@@ -1089,6 +1149,114 @@ internal fun Modifier.ambientBuildingMotion(
         rotationZ = sin(t * .022f + phase * 1.7f) * tilt
         transformOrigin = TransformOrigin(.5f, 1f)
     }
+}
+```
+
+## File: src/main/java/com/zerotoempire/game/AmbientLifeLayer.kt
+```kotlin
+package com.zerotoempire.game
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.sin
+
+private const val AmbientCols = 4
+private const val AmbientRows = 2
+private const val AmbientFrames = AmbientCols * AmbientRows
+private const val AmbientLoopTicks = 14f // 1,4 s à 10 ticks/s
+
+/**
+ * Couche d'ambiance vivante : bateau volant derrière la ville, puis vapeur,
+ * drones et panneau holographique devant le trafic. La clock reste lue dans
+ * le lambda Canvas et respecte reducedMotion / lowPowerMode.
+ */
+@Composable
+internal fun AmbientLifeLayer(
+    eraIndex: Int,
+    clock: CityWorldClock?,
+    front: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val reduced = MotionQuality.reducedMotion(context)
+    val lowPower = MotionQuality.lowPowerMode(context)
+    val airship = remember { SpriteSheets.bitmap(context, R.drawable.zte_ambient_airship_final) }
+    val drone = remember { SpriteSheets.bitmap(context, R.drawable.zte_ambient_drone_final) }
+    val steam = remember { SpriteSheets.bitmap(context, R.drawable.zte_ambient_steam_final) }
+    val holo = remember { SpriteSheets.bitmap(context, R.drawable.zte_ambient_holo_final) }
+
+    Canvas(modifier) {
+        val baseFrame = if (reduced || clock == null) 0f else clock.smoothFrame.value
+        val frame = if (lowPower) baseFrame * .5f else baseFrame
+        if (!front) {
+            if (eraIndex <= 5) {
+                val cycle = (frame * 2.4f / 10_080f + .12f) % 1f
+                drawAmbientFrame(
+                    sheet = airship,
+                    clockFrame = frame,
+                    phaseTicks = 0f,
+                    nx = .08f + cycle * .84f,
+                    ny = .18f + sin(frame * .012f) * .012f,
+                    sizeFraction = .30f,
+                    alpha = .58f,
+                )
+            }
+        } else {
+            if (eraIndex in 2..5) {
+                drawAmbientFrame(steam, frame, 0f, .27f, .54f, .20f, .36f)
+                if (!lowPower) drawAmbientFrame(steam, frame, 31f, .73f, .46f, .17f, .30f)
+            }
+            if (eraIndex >= 3) {
+                drawAmbientFrame(holo, frame, 0f, .50f, .32f, .19f, .52f)
+            }
+            if (eraIndex >= 4) {
+                drawAmbientFrame(drone, frame, 0f, .18f + .05f * sin(frame * .018f), .24f, .12f, .62f)
+                if (!lowPower) {
+                    drawAmbientFrame(drone, frame, 47f, .82f - .05f * sin(frame * .020f), .22f, .10f, .52f)
+                }
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawAmbientFrame(
+    sheet: ImageBitmap,
+    clockFrame: Float,
+    phaseTicks: Float,
+    nx: Float,
+    ny: Float,
+    sizeFraction: Float,
+    alpha: Float,
+) {
+    val frameIndex = ((((clockFrame + phaseTicks) / AmbientLoopTicks) * AmbientFrames).toInt()
+        .mod(AmbientFrames))
+    val cellW = sheet.width / AmbientCols
+    val cellH = sheet.height / AmbientRows
+    val side = (size.minDimension * sizeFraction).toInt().coerceAtLeast(1)
+    val dst = IntOffset(
+        x = (size.width * nx - side * .5f).toInt(),
+        y = (size.height * ny - side * .5f).toInt(),
+    )
+    drawImage(
+        image = sheet,
+        srcOffset = IntOffset(
+            x = (frameIndex % AmbientCols) * cellW,
+            y = (frameIndex / AmbientCols) * cellH,
+        ),
+        srcSize = IntSize(cellW, cellH),
+        dstOffset = dst,
+        dstSize = IntSize(side, side),
+        alpha = alpha.coerceIn(0f, 1f),
+        filterQuality = FilterQuality.High,
+    )
 }
 ```
 
@@ -1437,6 +1605,12 @@ internal fun AscendantCityStage(
     Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFF07101C), Color(0xFF101B24), Color(0xFF080D13))))) {
         EraVistaAAA(eraIndex, Modifier.fillMaxSize())
         EmpireSkyMotion(eraIndex, activeClock, Modifier.fillMaxSize())
+        AmbientLifeLayer(
+            eraIndex = eraIndex,
+            clock = activeClock,
+            front = false,
+            modifier = Modifier.fillMaxSize(),
+        )
         CityGroundLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize(), visibleLotCount = heroLotCount)
         ReviewedMachineLayer(eraIndex, Modifier.fillMaxSize())
@@ -1456,6 +1630,12 @@ internal fun AscendantCityStage(
             modifier = Modifier.fillMaxSize(),
             smoothFrame = activeClock.smoothFrame,
             eraIndex = eraIndex,
+        )
+        AmbientLifeLayer(
+            eraIndex = eraIndex,
+            clock = activeClock,
+            front = true,
+            modifier = Modifier.fillMaxSize(),
         )
         EmpireStageGrade(eraIndex, Modifier.fillMaxSize())
     }
@@ -12524,7 +12704,7 @@ import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.random.Random
 
-enum class PremiumSfxCue { TAP, PURCHASE, REWARD, MILESTONE, PRESTIGE, UI }
+enum class PremiumSfxCue { TAP, PURCHASE, REWARD, MILESTONE, PRESTIGE, UI, HIRE }
 
 /**
  * Original resource-free sound design. Short WAVs are synthesized once into cache and loaded through
@@ -12562,61 +12742,72 @@ class PremiumSfxEngine(context: Context) {
 
     private fun ensureWave(cue: PremiumSfxCue): File {
         val dir = File(appContext.cacheDir, "premium_sfx").apply { mkdirs() }
-        val file = File(dir, "${cue.name.lowercase()}_v2.wav")
+        val file = File(dir, "${cue.name.lowercase()}_v3.wav")
         if (file.exists() && file.length() > 128) return file
         val pcm = synthesize(cue)
-        writeWave(file, pcm, 22_050)
+        writeWave(file, pcm, 44_100)
         return file
     }
 
     private fun synthesize(cue: PremiumSfxCue): ShortArray {
-        val sampleRate = 22_050
+        val sampleRate = 44_100
         val duration = when (cue) {
-            PremiumSfxCue.TAP -> .075
-            PremiumSfxCue.UI -> .055
-            PremiumSfxCue.PURCHASE -> .16
-            PremiumSfxCue.REWARD -> .32
-            PremiumSfxCue.MILESTONE -> .48
-            PremiumSfxCue.PRESTIGE -> .72
+            PremiumSfxCue.TAP -> .08
+            PremiumSfxCue.UI -> .06
+            PremiumSfxCue.PURCHASE -> .20
+            PremiumSfxCue.REWARD -> .36
+            PremiumSfxCue.MILESTONE -> .52
+            PremiumSfxCue.PRESTIGE -> .80
+            PremiumSfxCue.HIRE -> .42
         }
         val n = (sampleRate * duration).toInt()
         val random = Random(cue.ordinal * 7717 + 41)
         return ShortArray(n) { i ->
             val t = i.toDouble() / sampleRate
             val x = i.toDouble() / n
-            val attack = (x / .06).coerceIn(0.0, 1.0)
+            val attack = (x / .025).coerceIn(0.0, 1.0)
             val decay = exp(-x * when (cue) {
-                PremiumSfxCue.TAP, PremiumSfxCue.UI -> 9.0
-                PremiumSfxCue.PURCHASE -> 6.0
-                PremiumSfxCue.REWARD -> 4.5
-                PremiumSfxCue.MILESTONE -> 3.8
-                PremiumSfxCue.PRESTIGE -> 3.1
+                PremiumSfxCue.TAP, PremiumSfxCue.UI -> 8.5
+                PremiumSfxCue.PURCHASE -> 5.8
+                PremiumSfxCue.REWARD -> 4.2
+                PremiumSfxCue.MILESTONE -> 3.5
+                PremiumSfxCue.PRESTIGE -> 2.8
+                PremiumSfxCue.HIRE -> 5.0
             })
             val env = attack * decay
             val signal = when (cue) {
-                PremiumSfxCue.TAP -> {
-                    val f = 820.0 - 260.0 * x
-                    sin(2 * PI * f * t) * .78 + (random.nextDouble() * 2 - 1) * .08
-                }
-                PremiumSfxCue.UI -> sin(2 * PI * (1080.0 + 120.0 * x) * t) * .55
+                PremiumSfxCue.TAP ->
+                    bell(t, 880.0 - 220.0 * x, 22.0) * .70 + (random.nextDouble() * 2 - 1) * exp(-x * 28.0) * .06
+                PremiumSfxCue.UI ->
+                    bell(t, 1175.0 + 90.0 * x, 30.0) * .48
                 PremiumSfxCue.PURCHASE -> {
-                    sin(2 * PI * (310.0 + 520.0 * x) * t) * .55 +
-                        sin(2 * PI * (620.0 + 750.0 * x) * t) * .32
+                    bell(t, 330.0 + 420.0 * x, 12.0) * .48 +
+                        bell(t, 660.0 + 520.0 * x, 14.0) * .26
                 }
-                PremiumSfxCue.REWARD -> chord(t, x, 523.25, 659.25, 783.99) * .62
-                PremiumSfxCue.MILESTONE -> chord(t, x, 392.0, 523.25, 783.99) * .70 + sin(2 * PI * (150.0 + 300.0 * x) * t) * .18
+                PremiumSfxCue.REWARD ->
+                    chord(t, x, 523.25, 659.25, 783.99, 1046.5) * .62
+                PremiumSfxCue.MILESTONE ->
+                    chord(t, x, 392.0, 523.25, 783.99) * .62 + bell(t, 150.0 + 240.0 * x, 6.0) * .22
                 PremiumSfxCue.PRESTIGE -> {
-                    val sweep = sin(2 * PI * (120.0 + 900.0 * x * x) * t) * .42
-                    val shimmer = chord(t, x, 440.0, 659.25, 987.77) * .45
-                    sweep + shimmer + (random.nextDouble() * 2 - 1) * .025
+                    val sweep = bell(t, 110.0 + 760.0 * x * x, 4.0) * .40
+                    val shim = chord(t, x, 440.0, 659.25, 987.77, 1318.5) * .42
+                    sweep + shim + (random.nextDouble() * 2 - 1) * .018
                 }
+                PremiumSfxCue.HIRE ->
+                    bell(t, 329.63, 10.0) * .40 + bell(t, 493.88, 11.0) * .28 + bell(t, 659.25, 13.0) * .18
             }
-            (signal * env * 25_000.0).coerceIn(-32767.0, 32767.0).toInt().toShort()
+            (kotlin.math.tanh(signal * 1.18) * env * 27_000.0).coerceIn(-32767.0, 32767.0).toInt().toShort()
         }
     }
 
+    private fun bell(t: Double, frequency: Double, decay: Double): Double =
+        sin(2 * PI * frequency * t) * exp(-t * decay) +
+            .24 * sin(2 * PI * frequency * 2.01 * t) * exp(-t * decay * 1.7)
+
     private fun chord(t: Double, x: Double, vararg frequencies: Double): Double =
-        frequencies.mapIndexed { index, f -> sin(2 * PI * (f * (1.0 + x * .025 * (index + 1))) * t) }.average()
+        frequencies.mapIndexed { index, f ->
+            sin(2 * PI * (f * (1.0 + x * .018 * (index + 1))) * t)
+        }.average()
 
     private fun writeWave(file: File, pcm: ShortArray, sampleRate: Int) {
         val dataSize = pcm.size * 2
@@ -14506,7 +14697,7 @@ fun SfxRuntime(vm: GameViewModel) {
         tracker.purchases = meta.totalPurchases
     }
     LaunchedEffect(state.hiredManagerIds.size) {
-        if (tracker.initialized && state.hiredManagerIds.size > tracker.managers) GameSfxBus.play(PremiumSfxCue.PURCHASE, .92f)
+        if (tracker.initialized && state.hiredManagerIds.size > tracker.managers) GameSfxBus.play(PremiumSfxCue.HIRE, .95f)
         tracker.managers = state.hiredManagerIds.size
     }
     LaunchedEffect(meta.streakDays, meta.claimedMissionIds.size, meta.claimedAchievementIds.size, meta.claimedChallengeIds.size) {

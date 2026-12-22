@@ -1,36 +1,266 @@
 {
   "schema_version": 1,
   "generated_by": "dbrckk/repo-brain",
-  "base": "78486474668294adcbef78ffbaa8ee7f57eb81e6",
-  "head": "81885cb11d7282c01d6604e0fa2427bde85dea6f",
+  "base": "81885cb11d7282c01d6604e0fa2427bde85dea6f",
+  "head": "38e86de97f9d7ac69fda83a9e995284f3045dd23",
   "index_mode": "incremental",
   "changed_files": [
+    {
+      "path": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "status": "M"
+    },
+    {
+      "path": "app/src/main/java/com/zerotoempire/game/AmbientLifeLayer.kt",
+      "status": "A"
+    },
     {
       "path": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
       "status": "M"
     },
     {
-      "path": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+      "path": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
       "status": "M"
     },
     {
-      "path": "app/src/main/res/values-fr/strings.xml",
+      "path": "app/src/main/java/com/zerotoempire/game/SfxRuntime.kt",
       "status": "M"
     },
     {
-      "path": "app/src/main/res/values/strings.xml",
-      "status": "M"
+      "path": "app/src/main/res/drawable-nodpi/zte_ambient_airship_final.webp",
+      "status": "A"
+    },
+    {
+      "path": "app/src/main/res/drawable-nodpi/zte_ambient_drone_final.webp",
+      "status": "A"
+    },
+    {
+      "path": "app/src/main/res/drawable-nodpi/zte_ambient_holo_final.webp",
+      "status": "A"
+    },
+    {
+      "path": "app/src/main/res/drawable-nodpi/zte_ambient_steam_final.webp",
+      "status": "A"
+    },
+    {
+      "path": "art/generated/premium_ambient/zte_ambient_airship_final.png",
+      "status": "A"
+    },
+    {
+      "path": "art/generated/premium_ambient/zte_ambient_drone_final.png",
+      "status": "A"
+    },
+    {
+      "path": "art/generated/premium_ambient/zte_ambient_holo_final.png",
+      "status": "A"
+    },
+    {
+      "path": "art/generated/premium_ambient/zte_ambient_steam_final.png",
+      "status": "A"
+    },
+    {
+      "path": "tools/art/PREMIUM_AMBIENT_ART_BIBLE.md",
+      "status": "A"
+    },
+    {
+      "path": "tools/art/generate_ambient_pack.py",
+      "status": "A"
     }
   ],
   "changed_source_files": [
+    "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+    "app/src/main/java/com/zerotoempire/game/AmbientLifeLayer.kt",
     "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-    "app/src/main/java/com/zerotoempire/game/GoalCopy.kt"
+    "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+    "app/src/main/java/com/zerotoempire/game/SfxRuntime.kt"
   ],
   "impacted_files": [
+    "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+    "app/src/main/java/com/zerotoempire/game/AmbientLifeLayer.kt",
     "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-    "app/src/main/java/com/zerotoempire/game/GoalCopy.kt"
+    "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+    "app/src/main/java/com/zerotoempire/game/SfxRuntime.kt"
   ],
   "impacted_symbols": [
+    {
+      "name": "AdaptiveMusicEngine",
+      "kind": "class",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 17
+    },
+    {
+      "name": "start",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 82
+    },
+    {
+      "name": "resumePlayback",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 89
+    },
+    {
+      "name": "pausePlayback",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 95
+    },
+    {
+      "name": "setEmpireLevel",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 105
+    },
+    {
+      "name": "setVolume",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 107
+    },
+    {
+      "name": "release",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 108
+    },
+    {
+      "name": "requestAudioFocusAndPlay",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 121
+    },
+    {
+      "name": "renderLoop",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 129
+    },
+    {
+      "name": "ambientLayer",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 174
+    },
+    {
+      "name": "valueNoise",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 184
+    },
+    {
+      "name": "hash",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 188
+    },
+    {
+      "name": "distantBell",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 197
+    },
+    {
+      "name": "machineHum",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 202
+    },
+    {
+      "name": "machinePulse",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 205
+    },
+    {
+      "name": "steamHiss",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 210
+    },
+    {
+      "name": "dataChirp",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 213
+    },
+    {
+      "name": "cosmicSwell",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 218
+    },
+    {
+      "name": "orbitalBeacon",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 222
+    },
+    {
+      "name": "choir",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 225
+    },
+    {
+      "name": "GameMusicBus",
+      "kind": "class",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 229
+    },
+    {
+      "name": "attach",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 235
+    },
+    {
+      "name": "resume",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 241
+    },
+    {
+      "name": "pause",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 245
+    },
+    {
+      "name": "setEmpireLevel",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 246
+    },
+    {
+      "name": "setVolume",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 247
+    },
+    {
+      "name": "setEnabled",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 248
+    },
+    {
+      "name": "detach",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 256
+    },
+    {
+      "name": "detach",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+      "line": 263
+    },
+    {
+      "name": "AmbientLifeLayer",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AmbientLifeLayer.kt",
+      "line": 26
+    },
     {
       "name": "AscendantCityEmpireWorld",
       "kind": "symbol",
@@ -53,79 +283,133 @@
       "name": "heroLotOffset",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-      "line": 367
+      "line": 379
     },
     {
       "name": "AscendantHeroLot",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-      "line": 382
+      "line": 394
     },
     {
       "name": "AscendantWorldLot",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-      "line": 467
+      "line": 479
     },
     {
       "name": "AscendantCorePlaza",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-      "line": 536
+      "line": 548
     },
     {
       "name": "PurchaseModeRailWorld",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-      "line": 638
+      "line": 650
     },
     {
-      "name": "eraName",
-      "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-      "line": 8
+      "name": "PremiumSfxCue",
+      "kind": "class",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+      "line": 13
     },
     {
-      "name": "businessName",
-      "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-      "line": 27
+      "name": "PremiumSfxEngine",
+      "kind": "class",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+      "line": 20
     },
     {
-      "name": "managerTitle",
+      "name": "play",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+      "line": 40
+    },
+    {
+      "name": "release",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+      "line": 47
+    },
+    {
+      "name": "ensureWave",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
       "line": 49
     },
     {
-      "name": "missionTitle",
+      "name": "synthesize",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-      "line": 71
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+      "line": 58
     },
     {
-      "name": "achievementTitle",
+      "name": "bell",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-      "line": 99
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+      "line": 109
     },
     {
-      "name": "achievementDescription",
+      "name": "chord",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-      "line": 136
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+      "line": 113
     },
     {
-      "name": "challengeTitle",
+      "name": "writeWave",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-      "line": 173
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+      "line": 118
     },
     {
-      "name": "challengeDescription",
+      "name": "GameSfxBus",
+      "kind": "class",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+      "line": 139
+    },
+    {
+      "name": "attach",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-      "line": 185
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+      "line": 145
+    },
+    {
+      "name": "play",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+      "line": 149
+    },
+    {
+      "name": "setEnabled",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+      "line": 154
+    },
+    {
+      "name": "detach",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+      "line": 158
+    },
+    {
+      "name": "detach",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+      "line": 165
+    },
+    {
+      "name": "SfxRuntime",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/SfxRuntime.kt",
+      "line": 9
+    },
+    {
+      "name": "SfxTracker",
+      "kind": "class",
+      "file": "app/src/main/java/com/zerotoempire/game/SfxRuntime.kt",
+      "line": 50
     }
   ],
   "selected_tests": []
