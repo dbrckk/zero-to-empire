@@ -55,21 +55,27 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T21:11:01Z
+Generated: 2026-12-22T21:18:49Z
 
 ### Git
 - Branch: `main`
-- Head: `e5ae56e3333e`
-- Commit date: 2026-12-22T21:10:42Z
-- Commit: fix(ui): avoid purchase burst noise under auto-invest
+- Head: `b9d36420ec65`
+- Commit date: 2026-12-22T21:18:29Z
+- Commit: chore(ai): record Play feature graphic pass
 - Tracked files: 1887
 
 ### Recently changed files
+- `.github/workflows/play-store-artwork.yml`
+- `marketing/play-store-assets/store-artwork-manifest.json`
+- `marketing/play-store-assets/zero-to-empire-feature-1024x500.png`
+- `marketing/play-store-feature-graphic.svg`
+- `marketing/play-store-listing.md`
+- `tools/marketing/export_play_store_artwork.py`
+- `tools/marketing/render_feature_graphic.py`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/java/com/zerotoempire/game/PurchaseDeltaBurst.kt`
 - `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
 - `app/src/main/java/com/zerotoempire/game/PremiumGameFeel.kt`
-- `app/src/main/java/com/zerotoempire/game/AnimatedMoneyText.kt`
 
 ### Project signals
 - `build.gradle.kts`

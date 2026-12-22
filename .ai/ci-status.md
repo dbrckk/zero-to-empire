@@ -1,18 +1,14 @@
 # CI status
 
-Summary: 1 success / 1 failure / 2 active
+Summary: 2 success / 0 failure / 4 active
 
-- Android CI: pending / pending (e5ae56e3)
-- Android Emulator Smoke: pending / pending (e5ae56e3)
-- Android Emulator Smoke: completed / cancelled (7b07f2e8)
-- Android CI: completed / cancelled (7b07f2e8)
-- Reconcile reviewed run 25: completed / skipped (26726b6e)
-- Android Emulator Smoke: completed / failure (0362da4c)
-- Android CI: completed / success (0362da4c)
-- Reconcile reviewed run 25: completed / skipped (d700bb4c)
-
-## Latest failed run structure
-- Job: smoke
-  - Failed step: Emulator install and launch smoke
+- Play Store Artwork Pack: in_progress / pending (b9d36420)
+- Google Play Console Submission Media Pack: in_progress / pending (b9d36420)
+- Google Play Release Preflight: completed / success (b9d36420)
+- Android CI: in_progress / pending (b9d36420)
+- Reconcile reviewed run 25: completed / skipped (fc6a622c)
+- Reconcile reviewed run 25: completed / skipped (e5ae56e3)
+- Android CI: completed / success (e5ae56e3)
+- Android Emulator Smoke: in_progress / pending (e5ae56e3)
 
 > Generated summary only; inspect GitHub Actions for full logs when needed.

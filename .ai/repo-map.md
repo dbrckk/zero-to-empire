@@ -387,6 +387,7 @@ tools/
     play_internal_draft.py
     play_release_preflight.py
     prepare_phone_screenshots.py
+    render_feature_graphic.py
     test_play_internal_draft.py
     test_validate_production_credentials.py
     validate_production_credentials.py
@@ -7110,7 +7111,8 @@ on:
     branches: [main]
     paths:
       - 'tools/marketing/export_play_store_artwork.py'
-      - 'marketing/play-store-feature-graphic.svg'
+      - 'tools/marketing/render_feature_graphic.py'
+      - 'app/src/main/res/drawable-nodpi/zte_business_*_t6_final.webp'
       - 'app/src/main/res/drawable/ic_empire_foreground.xml'
       - 'app/src/main/res/drawable/ic_empire_background.xml'
       - '.github/workflows/play-store-artwork.yml'
@@ -35003,11 +35005,7 @@ feature_path = OUT / "zero-to-empire-feature-1024x500.png"
 # CairoSVG may emit RGB when the artwork is fully opaque. Google Play
 # specifically requires a 32-bit icon, so force RGBA before validation.
 ⋮----
-source_feature = ROOT / "marketing/play-store-feature-graphic.svg"
-⋮----
-# Play requires 24-bit RGB, explicitly remove the PNG alpha channel.
-⋮----
-rgb = Image.new("RGB", image.size, "#050914")
+# Feature graphic is composited from the game's own tier-6 sprites.
 ⋮----
 manifest = {
 ```
@@ -35235,6 +35233,147 @@ def main() -> None
 parser = argparse.ArgumentParser(description=__doc__)
 ⋮----
 args = parser.parse_args()
+```
+
+## File: tools/marketing/render_feature_graphic.py
+```python
+#!/usr/bin/env python3
+"""Render the Play Store feature graphic from the game's own tier-6 sprites.
+
+Produces the required 1024x500 24-bit RGB PNG. The artwork is store-only and
+never changes gameplay resources. Run directly or through
+`tools/marketing/export_play_store_artwork.py`.
+"""
+⋮----
+ROOT = Path(__file__).resolve().parents[2]
+RES = ROOT / "app/src/main/res/drawable-nodpi"
+⋮----
+FONT_BOLD = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
+⋮----
+def _font(size: int) -> ImageFont.FreeTypeFont
+⋮----
+def _background() -> Image.Image
+⋮----
+bg = Image.new("RGB", (W, H), "#02060D")
+px = bg.load()
+⋮----
+t = y / (H - 1)
+⋮----
+k = t / 0.55
+⋮----
+k = (t - 0.55) / 0.45
+⋮----
+c = tuple(int(a + (b - a) * k) for a, b in zip(c0, c1))
+⋮----
+glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+gd = ImageDraw.Draw(glow)
+⋮----
+glow = glow.filter(ImageFilter.GaussianBlur(70))
+⋮----
+def _sky_and_halo(img: Image.Image, rng: random.Random) -> Image.Image
+⋮----
+d = ImageDraw.Draw(img)
+⋮----
+x = rng.uniform(420, 1024)
+y = rng.uniform(20, 300)
+r = rng.choice([0.5, 0.7, 0.9, 1.2])
+a = rng.randint(30, 130)
+⋮----
+halo = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+hd = ImageDraw.Draw(halo)
+⋮----
+halo = halo.rotate(-10, center=(770, 210), resample=Image.Resampling.BICUBIC)
+⋮----
+def _far_skyline(img: Image.Image) -> Image.Image
+⋮----
+far = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+fd = ImageDraw.Draw(far)
+⋮----
+path = RES / f"zte_business_{name}_t6_final.webp"
+source = Image.open(path).convert("RGBA")
+⋮----
+source = source.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+width = int(source.width * (height / source.height))
+source = source.resize((width, height), Image.Resampling.LANCZOS)
+⋮----
+source = ImageEnhance.Brightness(source).enhance(bright)
+⋮----
+a = source.getchannel("A").point(lambda v: int(v * alpha))
+⋮----
+x = int(cx - width / 2)
+y = int(bottom - height)
+⋮----
+shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+sd = ImageDraw.Draw(shadow)
+⋮----
+shadow = shadow.filter(ImageFilter.GaussianBlur(14))
+composed = Image.alpha_composite(img, shadow)
+⋮----
+def _city(img: Image.Image) -> Image.Image
+⋮----
+# Back row first, then one unmistakable hero citadel and quieter flanks.
+img = _place_sprite(img, "00", 905, 440, 240, flip=True, bright=.72, alpha=.88)
+img = _place_sprite(img, "02", 600, 444, 292, bright=.88)
+img = _place_sprite(img, "09", 855, 452, 272, bright=.92)
+img = _place_sprite(img, "01", 725, 468, 400, flip=False)
+⋮----
+def _ground_and_edges(img: Image.Image) -> Image.Image
+⋮----
+fg = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+f = ImageDraw.Draw(fg)
+⋮----
+fg = fg.filter(ImageFilter.GaussianBlur(4))
+img = Image.alpha_composite(img, fg)
+fog = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+fd = ImageDraw.Draw(fog)
+⋮----
+fog = fog.filter(ImageFilter.GaussianBlur(26))
+img = Image.alpha_composite(img, fog)
+⋮----
+edge = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+ep = edge.load()
+⋮----
+a = int(110 * ((x - 960) / 64) ** 1.4) if x > 960 else 0
+⋮----
+edge_a = max(a, int(120 * ((y - 455) / 45) ** 1.4)) if y > 455 else a
+⋮----
+img = Image.alpha_composite(img, edge)
+⋮----
+scrim = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+sp = scrim.load()
+⋮----
+a = 250
+⋮----
+t = (x - 430) / 260
+a = int(250 * (1 - t) ** 1.35)
+⋮----
+a = 0
+⋮----
+def _text(img: Image.Image) -> Image.Image
+⋮----
+draw = ImageDraw.Draw(img)
+badge_font = _font(15)
+⋮----
+x = 84
+⋮----
+tmp = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+⋮----
+grad = Image.new("RGBA", (W, H))
+gp = grad.load()
+⋮----
+k = max(0, min(1, (y - 185) / 75))
+c = (int(255 + (232 - 255) * k), int(235 + (178 - 235) * k), int(170 + (84 - 170) * k), 255)
+⋮----
+def render_feature_graphic(out_path: Path) -> Path
+⋮----
+rng = random.Random(7)
+img = _sky_and_halo(_background(), rng)
+img = _far_skyline(img)
+img = _city(img)
+img = _ground_and_edges(img)
+img = _text(img)
+⋮----
+target = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "marketing/play-store-assets/zero-to-empire-feature-1024x500.png"
 ```
 
 ## File: tools/marketing/test_play_internal_draft.py
