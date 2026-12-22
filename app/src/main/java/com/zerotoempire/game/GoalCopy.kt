@@ -5,6 +5,50 @@ import androidx.compose.ui.res.stringResource
 
 /** Localized display copy for Command Center content; progression models stay language-neutral. */
 @Composable
+internal fun businessName(business: Business): String {
+    val res = when (business.id) {
+        0 -> R.string.business_0_name
+        1 -> R.string.business_1_name
+        2 -> R.string.business_2_name
+        3 -> R.string.business_3_name
+        4 -> R.string.business_4_name
+        5 -> R.string.business_5_name
+        6 -> R.string.business_6_name
+        7 -> R.string.business_7_name
+        8 -> R.string.business_8_name
+        9 -> R.string.business_9_name
+        10 -> R.string.business_10_name
+        11 -> R.string.business_11_name
+        12 -> R.string.business_12_name
+        13 -> R.string.business_13_name
+        else -> null
+    }
+    return if (res != null) stringResource(res) else business.name
+}
+
+@Composable
+internal fun managerTitle(manager: Manager): String {
+    val res = when (manager.businessId) {
+        0 -> R.string.manager_0_title
+        1 -> R.string.manager_1_title
+        2 -> R.string.manager_2_title
+        3 -> R.string.manager_3_title
+        4 -> R.string.manager_4_title
+        5 -> R.string.manager_5_title
+        6 -> R.string.manager_6_title
+        7 -> R.string.manager_7_title
+        8 -> R.string.manager_8_title
+        9 -> R.string.manager_9_title
+        10 -> R.string.manager_10_title
+        11 -> R.string.manager_11_title
+        12 -> R.string.manager_12_title
+        13 -> R.string.manager_13_title
+        else -> null
+    }
+    return if (res != null) stringResource(res) else manager.title
+}
+
+@Composable
 internal fun missionTitle(mission: Mission): String {
     val res = when (mission.id) {
         "tap_50" -> R.string.goal_mission_tap_50

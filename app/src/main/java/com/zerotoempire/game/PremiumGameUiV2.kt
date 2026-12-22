@@ -185,7 +185,7 @@ private fun PremiumManagersTab(vm: GameViewModel, state: GameState) {
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            manager.title,
+                            managerTitle(manager),
                             color = EmpireColors.TextSecondary,
                             fontSize = 11.sp,
                             maxLines = 1,

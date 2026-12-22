@@ -197,7 +197,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, state: GameState, buyMo
                                 letterSpacing = 1.4.sp,
                             )
                             Text(
-                                business.name,
+                                businessName(business),
                                 color = EmpireColors.TextPrimary,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Black,
@@ -422,7 +422,7 @@ private fun AscendantHeroLot(
                 }
             }
             Text(
-                business.name,
+                businessName(business),
                 color = if (active) EmpireColors.TextPrimary else EmpireColors.TextPrimary.copy(alpha = .72f),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Black,
@@ -493,7 +493,7 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        business.name,
+                        businessName(business),
                         color = EmpireColors.TextPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Black,
