@@ -1,15 +1,15 @@
 # CI status
 
-Summary: 4 success / 1 failure / 3 active
+Summary: 1 success / 2 failure / 2 active
 
-- Android CI: pending / pending (f4b09efa)
-- Android Emulator Smoke: in_progress / pending (f4b09efa)
-- Android CI: in_progress / pending (493ea091)
+- Android CI: in_progress / pending (48132b3c)
+- Android Emulator Smoke: in_progress / pending (48132b3c)
+- Reconcile reviewed run 25: completed / skipped (47e5e853)
+- Reconcile reviewed run 25: completed / skipped (f4b09efa)
+- Android CI: completed / success (f4b09efa)
+- Android Emulator Smoke: completed / failure (f4b09efa)
+- Android CI: completed / cancelled (493ea091)
 - Android Emulator Smoke: completed / failure (493ea091)
-- Assemble Character Candidate Bank: completed / success (86c753ee)
-- Archive Character Candidates: completed / success (86c753ee)
-- Kaggle Async Character Collector: completed / success (86c753ee)
-- Asset Autofactory 235: completed / success (86c753ee)
 
 ## Latest failed run structure
 - Job: smoke

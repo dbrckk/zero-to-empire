@@ -46,13 +46,13 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T18:26:41Z
+Generated: 2026-12-22T18:31:48Z
 
 ### Git
 - Branch: `main`
-- Head: `f4b09efa3feb`
-- Commit date: 2026-12-22T18:26:18Z
-- Commit: feat(ui): polish section headers and live pulse panels
+- Head: `48132b3c1637`
+- Commit date: 2026-12-22T18:31:25Z
+- Commit: feat(ui): lead empire screen with the living city
 - Tracked files: 1872
 
 ### Recently changed files
