@@ -2,10 +2,10 @@
 
 - Index mode: incremental
 - Files indexed: 319
-- Files reparsed this run: 3
-- Symbols: 1702
+- Files reparsed this run: 5
+- Symbols: 1703
 - Internal import edges: 100
-- Impacted files: 3
+- Impacted files: 5
 - Selected tests: 0
 
 ## Languages
@@ -43,10 +43,10 @@
 ## ast-grep enrichment
 - ast-grep outline: available
 - AST index mode: incremental
-- AST files reparsed this run: 3
+- AST files reparsed this run: 5
 - outline files retained: 340
 - top-level items retained: 4536
-- direct members retained: 1179
+- direct members retained: 1180
 - symbol shards: 26
 - route named symbols via ast-routing.json, then fetch one ast-symbols/<initial>.json shard
 

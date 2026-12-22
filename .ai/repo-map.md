@@ -14782,8 +14782,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -14804,11 +14804,11 @@ fun AscensionAdvisor(state: GameState, modifier: Modifier = Modifier) {
     val improvement = ((afterPower / beforePower) - 1.0).coerceAtLeast(0.0)
     val recommended = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
 
-    Surface(
+    EmpirePanel(
         modifier = modifier.fillMaxWidth(),
-        color = EmpireColors.Violet.copy(alpha = if (recommended) .22f else .12f),
         shape = RoundedCornerShape(16.dp),
-        shadowElevation = if (recommended) 10.dp else 3.dp
+        accent = if (recommended) EmpireColors.Gold else EmpireColors.Violet,
+        strong = recommended,
     ) {
         Row(
             Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
@@ -14817,13 +14817,13 @@ fun AscensionAdvisor(state: GameState, modifier: Modifier = Modifier) {
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (recommended) "ASCENSION READY" else "ASCENSION CHARGING",
+                    if (recommended) stringResource(R.string.ascension_ready) else stringResource(R.string.ascension_charging),
                     color = if (recommended) EmpireColors.Gold else EmpireColors.TextSecondary,
                     fontWeight = FontWeight.Black,
                     fontSize = 10.sp
                 )
                 Text(
-                    "+$gain LEGACY  •  +${String.format(Locale.US, "%.0f", improvement * 100)}% permanent power",
+                    stringResource(R.string.ascension_advisor_gain, gain, String.format(Locale.US, "%.0f", improvement * 100)),
                     color = EmpireColors.TextPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 10.sp
@@ -21416,6 +21416,7 @@ data class GameSettingsState(
     val sfxEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
     val reduceMotion: Boolean = false,
+    val autoInvestEnabled: Boolean = true,
     val musicVolume: Float = 0.55f,
     val language: String = "system"
 )
@@ -21445,6 +21446,7 @@ object GameSettings {
             sfxEnabled = p.getBoolean("sfx_enabled", true),
             hapticsEnabled = p.getBoolean("haptics_enabled", true),
             reduceMotion = p.getBoolean("reduce_motion", false),
+            autoInvestEnabled = p.getBoolean("auto_invest_enabled", true),
             musicVolume = p.getFloat("music_volume", 0.55f).coerceIn(0f, 1f),
             language = p.getString("language", LANGUAGE_SYSTEM) ?: LANGUAGE_SYSTEM
         )
@@ -21457,6 +21459,7 @@ object GameSettings {
     fun setSfxEnabled(enabled: Boolean) = update { it.copy(sfxEnabled = enabled) }
     fun setHapticsEnabled(enabled: Boolean) = update { it.copy(hapticsEnabled = enabled) }
     fun setReduceMotion(enabled: Boolean) = update { it.copy(reduceMotion = enabled) }
+    fun setAutoInvestEnabled(enabled: Boolean) = update { it.copy(autoInvestEnabled = enabled) }
     fun setMusicVolume(volume: Float) = update { it.copy(musicVolume = volume.coerceIn(0f, 1f)) }
 
     fun setLanguage(language: String) {
@@ -21482,6 +21485,7 @@ object GameSettings {
             ?.putBoolean("sfx_enabled", next.sfxEnabled)
             ?.putBoolean("haptics_enabled", next.hapticsEnabled)
             ?.putBoolean("reduce_motion", next.reduceMotion)
+            ?.putBoolean("auto_invest_enabled", next.autoInvestEnabled)
             ?.putFloat("music_volume", next.musicVolume)
             ?.putString("language", next.language)
             ?.apply()
@@ -21915,7 +21919,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
      */
     private fun autoInvest() {
         val s = _state.value
-        if (s.hiredManagerIds.isEmpty()) return
+        if (s.hiredManagerIds.isEmpty() || !GameSettings.state.value.autoInvestEnabled) return
         val reserve = s.businesses
             .filter { it.level == 0 && it.id !in s.hiredManagerIds }
             .minOfOrNull { it.nextCost } ?: 0.0
@@ -25307,6 +25311,7 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel) {
 @Composable
 private fun PremiumManagersTab(vm: GameViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val settings by GameSettings.state.collectAsStateWithLifecycle()
     val visible = remember(state.hiredManagerIds, state.eraLifetimeCash, state.cash) {
         ContentUnlocks.visibleManagers(state)
     }
@@ -25317,6 +25322,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
         items(visible, key = { it.businessId }) { manager ->
             val hired = manager.businessId in state.hiredManagerIds
             val business = state.businesses.firstOrNull { it.id == manager.businessId }
+            val autoOff = hired && !settings.autoInvestEnabled
             val autoPaused = hired && business != null &&
                 business.level < Int.MAX_VALUE && business.level + 1 == business.nextMilestone
             val canHire = !hired && state.cash >= manager.cost
@@ -25327,12 +25333,14 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 else -> EmpireColors.TextSecondary
             }
             val status = when {
+                autoOff -> stringResource(R.string.manager_auto_off)
                 hired && autoPaused -> stringResource(R.string.manager_auto_paused, business?.nextMilestone ?: 0)
                 hired -> stringResource(R.string.manager_auto_active)
                 canHire -> stringResource(R.string.manager_ready_status)
                 else -> stringResource(R.string.manager_need_status, moneyV2(shortfall))
             }
             val statusColor = when {
+                autoOff -> EmpireColors.TextSecondary
                 hired && autoPaused -> EmpireColors.GoldBright
                 hired -> EmpireColors.Cyan
                 canHire -> EmpireColors.GoldBright
@@ -27631,6 +27639,11 @@ fun SettingsDialog(
                 }
                 SettingsToggleRow(stringResource(R.string.settings_vibrations), if (settings.hapticsEnabled) onLabel else offLabel, settings.hapticsEnabled) {
                     GameSettings.setHapticsEnabled(!settings.hapticsEnabled)
+                }
+
+                SettingsSection(stringResource(R.string.settings_automation))
+                SettingsToggleRow(stringResource(R.string.settings_auto_invest), if (settings.autoInvestEnabled) onLabel else offLabel, settings.autoInvestEnabled) {
+                    GameSettings.setAutoInvestEnabled(!settings.autoInvestEnabled)
                 }
 
                 SettingsSection(stringResource(R.string.settings_visuals))

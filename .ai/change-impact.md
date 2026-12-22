@@ -1,11 +1,13 @@
 # Change impact
 
-Base: b7024d6ef86818b9ddb8c39c53bedbf1f7e56f8a
-Head: 8fed394c957839b66ef984599d3fb0ab16f4a129
+Base: e490217f767a927f1cba2cc13f68c0ecd69a7056
+Head: 29f78af64b4d0b1ce200595acf4bafe6c2812784
 
 ## Changed files
+- M app/src/main/java/com/zerotoempire/game/AscensionAdvisor.kt
 - M app/src/main/java/com/zerotoempire/game/GameSettings.kt
-- M app/src/main/java/com/zerotoempire/game/MotionQuality.kt
+- M app/src/main/java/com/zerotoempire/game/GameViewModel.kt
+- M app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt
 - M app/src/main/java/com/zerotoempire/game/SettingsUi.kt
 - M app/src/main/res/values-fr/strings.xml
 - M app/src/main/res/values/strings.xml

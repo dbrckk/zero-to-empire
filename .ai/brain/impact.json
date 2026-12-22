@@ -1,16 +1,24 @@
 {
   "schema_version": 1,
   "generated_by": "dbrckk/repo-brain",
-  "base": "8028dd53ca5701673af77d6abf9db88eee8aa01a",
-  "head": "8fed394c957839b66ef984599d3fb0ab16f4a129",
+  "base": "8fed394c957839b66ef984599d3fb0ab16f4a129",
+  "head": "29f78af64b4d0b1ce200595acf4bafe6c2812784",
   "index_mode": "incremental",
   "changed_files": [
+    {
+      "path": "app/src/main/java/com/zerotoempire/game/AscensionAdvisor.kt",
+      "status": "M"
+    },
     {
       "path": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
       "status": "M"
     },
     {
-      "path": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+      "path": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "status": "M"
+    },
+    {
+      "path": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
       "status": "M"
     },
     {
@@ -27,16 +35,26 @@
     }
   ],
   "changed_source_files": [
+    "app/src/main/java/com/zerotoempire/game/AscensionAdvisor.kt",
     "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
-    "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+    "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+    "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
     "app/src/main/java/com/zerotoempire/game/SettingsUi.kt"
   ],
   "impacted_files": [
+    "app/src/main/java/com/zerotoempire/game/AscensionAdvisor.kt",
     "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
-    "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+    "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+    "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
     "app/src/main/java/com/zerotoempire/game/SettingsUi.kt"
   ],
   "impacted_symbols": [
+    {
+      "name": "AscensionAdvisor",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/AscensionAdvisor.kt",
+      "line": 22
+    },
     {
       "name": "GameSettingsState",
       "kind": "class",
@@ -47,121 +65,385 @@
       "name": "GameSettings",
       "kind": "class",
       "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
-      "line": 19
+      "line": 20
     },
     {
       "name": "init",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
-      "line": 28
+      "line": 29
     },
     {
       "name": "setMusicEnabled",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
-      "line": 50
+      "line": 52
     },
     {
       "name": "setSfxEnabled",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
-      "line": 52
+      "line": 54
     },
     {
       "name": "setHapticsEnabled",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
-      "line": 53
+      "line": 55
     },
     {
       "name": "setReduceMotion",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
-      "line": 54
+      "line": 56
+    },
+    {
+      "name": "setAutoInvestEnabled",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+      "line": 57
     },
     {
       "name": "setMusicVolume",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
-      "line": 55
+      "line": 58
     },
     {
       "name": "setLanguage",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
-      "line": 56
+      "line": 59
     },
     {
       "name": "savedLanguage",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
-      "line": 66
+      "line": 69
     },
     {
       "name": "update",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
-      "line": 71
+      "line": 74
     },
     {
       "name": "applyAudio",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
-      "line": 86
+      "line": 90
     },
     {
-      "name": "MotionQuality",
+      "name": "GameViewModel",
       "kind": "class",
-      "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
-      "line": 9
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 18
     },
     {
-      "name": "setUserReducedMotion",
+      "name": "goldenOrbLoop",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
-      "line": 17
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 107
     },
     {
-      "name": "refresh",
+      "name": "claimGoldenOrb",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
-      "line": 21
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 132
     },
     {
-      "name": "animationsEnabled",
+      "name": "onAppBackgrounded",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
-      "line": 26
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 166
     },
     {
-      "name": "lowPowerMode",
+      "name": "onAppForegrounded",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
-      "line": 30
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 183
     },
     {
-      "name": "queryLowPowerMode",
+      "name": "setBuyMode",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
-      "line": 33
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 204
     },
     {
-      "name": "reducedMotion",
+      "name": "completeOnboarding",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
-      "line": 43
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 206
     },
     {
-      "name": "particleBudget",
+      "name": "dismissCelebration",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
-      "line": 44
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 207
     },
     {
-      "name": "animationDuration",
+      "name": "dismissOfflineReward",
       "kind": "symbol",
-      "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
-      "line": 49
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 208
+    },
+    {
+      "name": "requestDoubleOfflineAd",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 212
+    },
+    {
+      "name": "onRewardedUnavailable",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 216
+    },
+    {
+      "name": "requestProfitBoostAd",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 223
+    },
+    {
+      "name": "canClaimDaily",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 227
+    },
+    {
+      "name": "ensureChallengeWeek",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 228
+    },
+    {
+      "name": "claimDaily",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 241
+    },
+    {
+      "name": "missions",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 254
+    },
+    {
+      "name": "achievements",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 256
+    },
+    {
+      "name": "challenges",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 257
+    },
+    {
+      "name": "claimMission",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 258
+    },
+    {
+      "name": "claimAchievement",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 260
+    },
+    {
+      "name": "claimChallenge",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 261
+    },
+    {
+      "name": "applyEntitlements",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 262
+    },
+    {
+      "name": "applyPurchase",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 293
+    },
+    {
+      "name": "rewardDoubleOffline",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 305
+    },
+    {
+      "name": "rewardProfitBoost",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 318
+    },
+    {
+      "name": "tap",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 323
+    },
+    {
+      "name": "buy",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 333
+    },
+    {
+      "name": "bulkQuote",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 335
+    },
+    {
+      "name": "buyBulk",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 336
+    },
+    {
+      "name": "autoInvest",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 382
+    },
+    {
+      "name": "hireManager",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 410
+    },
+    {
+      "name": "buyUpgrade",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 412
+    },
+    {
+      "name": "grantGems",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 413
+    },
+    {
+      "name": "activateProfitBoost",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 414
+    },
+    {
+      "name": "activateProfitBoost",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 415
+    },
+    {
+      "name": "prestige",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 416
+    },
+    {
+      "name": "exportSave",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 427
+    },
+    {
+      "name": "importSave",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 431
+    },
+    {
+      "name": "resetSave",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 449
+    },
+    {
+      "name": "checkEraUnlock",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 466
+    },
+    {
+      "name": "syncMetaCurrency",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 468
+    },
+    {
+      "name": "scheduleSave",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 469
+    },
+    {
+      "name": "persistNow",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 482
+    },
+    {
+      "name": "safeGemAdd",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 491
+    },
+    {
+      "name": "safeLongAdd",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 492
+    },
+    {
+      "name": "onCleared",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+      "line": 493
+    },
+    {
+      "name": "PremiumTab",
+      "kind": "class",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+      "line": 85
+    },
+    {
+      "name": "PremiumZeroToEmpireApp",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+      "line": 94
+    },
+    {
+      "name": "PremiumManagersTab",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+      "line": 176
+    },
+    {
+      "name": "PremiumListShell",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+      "line": 275
+    },
+    {
+      "name": "PremiumNav",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+      "line": 304
+    },
+    {
+      "name": "moneyV2",
+      "kind": "symbol",
+      "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+      "line": 370
     },
     {
       "name": "SettingsDialog",
@@ -173,31 +455,31 @@
       "name": "SettingsSection",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-      "line": 198
+      "line": 203
     },
     {
       "name": "SettingsToggleRow",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-      "line": 203
+      "line": 208
     },
     {
       "name": "LanguageButton",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-      "line": 235
+      "line": 240
     },
     {
       "name": "SettingsActionRow",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-      "line": 260
+      "line": 265
     },
     {
       "name": "SettingsStatRow",
       "kind": "symbol",
       "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
-      "line": 279
+      "line": 284
     }
   ],
   "selected_tests": []
