@@ -346,60 +346,69 @@ private fun AscendantHeroLot(
     val costQuote = if (quote.count > 0) quote else vm.bulkQuote(business.id, BuyMode.X1)
     val accent = if (affordable) EmpireColors.Gold else if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary
     val haptic = rememberHapticPlayer()
-    Column(
-        modifier = modifier.width(122.dp).clickable(enabled = affordable, role = Role.Button) {
-            haptic(HapticFeedbackType.LongPress)
-            vm.buyBulk(business.id, mode)
-        },
-        horizontalAlignment = Alignment.CenterHorizontally,
+    EmpirePanel(
+        modifier = modifier
+            .width(122.dp)
+            .clickable(enabled = affordable, role = Role.Button) {
+                haptic(HapticFeedbackType.LongPress)
+                vm.buyBulk(business.id, mode)
+            },
+        shape = RoundedCornerShape(16.dp),
+        accent = accent,
+        strong = affordable,
     ) {
-        Box(Modifier.size(78.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val baseY = size.height * .82f
-                drawOval(
-                    color = Color.Black.copy(alpha = if (active) .34f else .16f),
-                    topLeft = Offset(size.width * .12f, baseY),
-                    size = Size(size.width * .76f, size.height * .15f),
-                )
-            }
-            Box(Modifier.alpha(if (active) 1f else .22f)) {
-                WorldBusinessVisual(business.id, business.level, if (active) 72.dp else 64.dp)
-            }
-        }
-        Surface(
-            color = EmpireColors.DeepSpace.copy(alpha = .92f),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, accent.copy(alpha = if (affordable) .48f else .32f), RoundedCornerShape(10.dp)),
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(Modifier.padding(horizontal = 7.dp, vertical = 5.dp)) {
-                Text(
-                    business.name,
-                    color = if (active) EmpireColors.TextPrimary else EmpireColors.TextPrimary.copy(alpha = .72f),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Black,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "LV ${business.level}",
-                        color = if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
+            Box(Modifier.size(78.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val baseY = size.height * .82f
+                    drawOval(
+                        color = Color.Black.copy(alpha = if (active) .40f else .18f),
+                        topLeft = Offset(size.width * .12f, baseY),
+                        size = Size(size.width * .76f, size.height * .15f),
                     )
-                    Spacer(Modifier.weight(1f))
+                }
+                Box(Modifier.alpha(if (active) 1f else .22f)) {
+                    WorldBusinessVisual(business.id, business.level, if (active) 70.dp else 62.dp)
+                }
+            }
+            Text(
+                business.name,
+                color = if (active) EmpireColors.TextPrimary else EmpireColors.TextPrimary.copy(alpha = .72f),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Black,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 2.dp),
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    "LV ${business.level}",
+                    color = if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                if (quote.count > 0) {
+                    EmpireBuyTag(
+                        text = "+${quote.count} · ${moneyV2(quote.cost)}",
+                        enabled = affordable,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
                     Text(
-                        when {
-                            quote.count > 0 -> "+${quote.count} · ${moneyV2(quote.cost)}"
-                            costQuote.cost > 0.0 -> moneyV2(costQuote.cost)
-                            else -> stringResource(R.string.goals_locked)
-                        },
-                        color = if (affordable) EmpireColors.GoldBright else EmpireColors.TextSecondary,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Black,
+                        if (costQuote.cost > 0.0) moneyV2(costQuote.cost) else stringResource(R.string.goals_locked),
+                        color = EmpireColors.TextSecondary,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
