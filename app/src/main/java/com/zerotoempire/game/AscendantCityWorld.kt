@@ -45,6 +45,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -561,26 +562,41 @@ private fun AscendantCorePlaza(state:GameState,tap:()->Unit,modifier:Modifier=Mo
 @Composable
 private fun PurchaseModeRailWorld(vm: GameViewModel, selected: BuyMode) {
     val modes = listOf(BuyMode.X1 to "×1", BuyMode.X10 to "×10", BuyMode.X25 to "×25", BuyMode.MILESTONE to "NEXT", BuyMode.MAX to "MAX")
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        modes.forEach { (mode, label) ->
-            val active = mode == selected
-            Surface(
-                color = if (active) EmpireColors.Gold.copy(alpha = .18f) else EmpireColors.Surface,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp)
-                    .border(
-                        1.dp,
-                        if (active) EmpireColors.Gold.copy(alpha = .66f) else Color.White.copy(alpha = .07f),
-                        RoundedCornerShape(12.dp),
-                    )
-                    .clickable(role = Role.RadioButton) { vm.setBuyMode(mode) }
-            ) {
-                Box(contentAlignment = Alignment.Center) {
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+        shape = RoundedCornerShape(16.dp),
+        accent = EmpireColors.Cyan,
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            modes.forEach { (mode, label) ->
+                val active = mode == selected
+                val shape = RoundedCornerShape(12.dp)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(shape)
+                        .background(
+                            if (active) {
+                                Brush.verticalGradient(listOf(Color(0xFF3B2E14), Color(0xFF211A10)))
+                            } else {
+                                Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
+                            }
+                        )
+                        .border(
+                            1.dp,
+                            if (active) EmpireColors.Gold.copy(alpha = .58f) else Color.Transparent,
+                            shape,
+                        )
+                        .clickable(role = Role.RadioButton) { vm.setBuyMode(mode) },
+                    contentAlignment = Alignment.Center,
+                ) {
                     Text(
                         label,
-                        color = if (active) EmpireColors.GoldBright else EmpireColors.TextPrimary.copy(alpha = .74f),
+                        color = if (active) EmpireColors.GoldBright else EmpireColors.TextSecondary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Black,
                     )
