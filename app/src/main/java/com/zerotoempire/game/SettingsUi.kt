@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,8 +32,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,7 +73,8 @@ fun SettingsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = EmpireColors.SurfaceHigh,
+        containerColor = EmpireColors.Void,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Column {
                 Text(stringResource(R.string.settings_title), color = EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
@@ -91,6 +96,11 @@ fun SettingsDialog(
                     onValueChange = { GameSettings.setMusicVolume(it) },
                     valueRange = 0f..1f,
                     enabled = settings.musicEnabled,
+                    colors = SliderDefaults.colors(
+                        thumbColor = EmpireColors.GoldBright,
+                        activeTrackColor = EmpireColors.Gold,
+                        inactiveTrackColor = EmpireColors.SurfaceHigh,
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
                 SettingsToggleRow(stringResource(R.string.settings_sfx), if (settings.sfxEnabled) onLabel else offLabel, settings.sfxEnabled) {
@@ -150,7 +160,8 @@ fun SettingsDialog(
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            containerColor = EmpireColors.SurfaceHigh,
+            containerColor = EmpireColors.Void,
+            shape = RoundedCornerShape(24.dp),
             title = { Text(stringResource(R.string.settings_reset_title), color = EmpireColors.Gold, fontWeight = FontWeight.Black) },
             text = {
                 Text(
@@ -160,15 +171,16 @@ fun SettingsDialog(
                 )
             },
             confirmButton = {
-                Button(
+                EmpireGoldButton(
+                    text = stringResource(R.string.settings_reset_confirm),
                     onClick = {
                         confirmReset = false
                         onDismiss()
                         vm.resetSave()
                     },
+                    textSize = 12,
                     modifier = Modifier.heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(14.dp)
-                ) { Text(stringResource(R.string.settings_reset_confirm), fontWeight = FontWeight.Black) }
+                )
             },
             dismissButton = {
                 TextButton(onClick = { confirmReset = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancel)) }
