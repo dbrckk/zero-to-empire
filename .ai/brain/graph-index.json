@@ -190,6 +190,7 @@
         "app/src/main/java/com/zerotoempire/game/EraVistaAAA.kt",
         "app/src/main/java/com/zerotoempire/game/EraVistaCinematicOverlay.kt",
         "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt",
+        "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
         "app/src/main/java/com/zerotoempire/game/HologramScanSweep.kt",
         "app/src/main/java/com/zerotoempire/game/IncomePickupSparkle.kt",
         "app/src/main/java/com/zerotoempire/game/IndustrialBusinessFx.kt",
@@ -215,7 +216,7 @@
         "app/src/main/java/com/zerotoempire/game/WorldBusinessVisual.kt",
         "app/src/test/java/com/zerotoempire/game/RuntimePerformanceInvariantTest.kt"
       ],
-      "in_degree": 49,
+      "in_degree": 50,
       "out_degree": 0,
       "path": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt"
     },
@@ -1009,6 +1010,21 @@
     },
     {
       "dependencies": [
+        "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
+        "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+        "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt"
+      ],
+      "dependents": [
+        "app/src/main/java/com/zerotoempire/game/GameHaptics.kt",
+        "app/src/main/java/com/zerotoempire/game/MainActivity.kt",
+        "app/src/main/java/com/zerotoempire/game/SettingsUi.kt"
+      ],
+      "in_degree": 3,
+      "out_degree": 3,
+      "path": "app/src/main/java/com/zerotoempire/game/GameSettings.kt"
+    },
+    {
+      "dependencies": [
         "app/src/main/java/com/zerotoempire/game/CanonicalFxRaster.kt",
         "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
         "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
@@ -1194,20 +1210,6 @@
     },
     {
       "dependencies": [
-        "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
-        "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt"
-      ],
-      "dependents": [
-        "app/src/main/java/com/zerotoempire/game/GameHaptics.kt",
-        "app/src/main/java/com/zerotoempire/game/MainActivity.kt",
-        "app/src/main/java/com/zerotoempire/game/SettingsUi.kt"
-      ],
-      "in_degree": 3,
-      "out_degree": 2,
-      "path": "app/src/main/java/com/zerotoempire/game/GameSettings.kt"
-    },
-    {
-      "dependencies": [
         "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
         "app/src/main/java/com/zerotoempire/game/Monetization.kt"
       ],
@@ -1353,7 +1355,7 @@
       "path": "app/src/main/java/com/zerotoempire/game/BillingFailurePolicy.kt"
     }
   ],
-  "edge_count": 639,
+  "edge_count": 640,
   "generated_by": "dbrckk/repo-brain-v7-graph",
   "node_count": 282,
   "schema_version": 1

@@ -5,601 +5,2516 @@
   "semantic": false,
   "note": "Occurrences are lexical word matches; verify source/LSP/compiler data before relying on them.",
   "symbols": {
-    "ChallengeDock": {
+    "GameSettingsState": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+        "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+        "line": 8,
+        "kind": "class",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 9,
+          "preview": "data class GameSettingsState(",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 26,
+          "preview": "private val _state = MutableStateFlow(GameSettingsState())",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 27,
+          "preview": "val state: StateFlow<GameSettingsState> = _state.asStateFlow()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 38,
+          "preview": "val loaded = GameSettingsState(",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 72,
+          "preview": "private fun update(transform: (GameSettingsState) -> GameSettingsState) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 87,
+          "preview": "private fun applyAudio(settings: GameSettingsState) {",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 6
+    },
+    "GameSettings": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+        "line": 19,
+        "kind": "class",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameHaptics.kt",
+          "line": 13,
+          "preview": "val enabled = GameSettings.state.collectAsStateWithLifecycle().value.hapticsEnabled",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 19,
+          "preview": "object GameSettings {",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MainActivity.kt",
+          "line": 21,
+          "preview": "val language = GameSettings.savedLanguage(newBase)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MainActivity.kt",
+          "line": 22,
+          "preview": "if (language == GameSettings.LANGUAGE_FR || language == GameSettings.LANGUAGE_EN) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MainActivity.kt",
+          "line": 44,
+          "preview": "GameSettings.init(applicationContext)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 57,
+          "preview": "val settings by GameSettings.state.collectAsStateWithLifecycle()",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 91,
+          "preview": "GameSettings.setMusicEnabled(!settings.musicEnabled)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 96,
+          "preview": "onValueChange = { GameSettings.setMusicVolume(it) },",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 107,
+          "preview": "GameSettings.setSfxEnabled(!settings.sfxEnabled)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 110,
+          "preview": "GameSettings.setHapticsEnabled(!settings.hapticsEnabled)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 115,
+          "preview": "GameSettings.setReduceMotion(!settings.reduceMotion)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 120,
+          "preview": "LanguageButton(stringResource(R.string.settings_english), settings.language == GameSettings.LANGUAGE_EN, Modifier.weight(1f)) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 121,
+          "preview": "GameSettings.setLanguage(GameSettings.LANGUAGE_EN)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 124,
+          "preview": "LanguageButton(stringResource(R.string.settings_french), settings.language == GameSettings.LANGUAGE_FR, Modifier.weight(1f)) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 125,
+          "preview": "GameSettings.setLanguage(GameSettings.LANGUAGE_FR)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 128,
+          "preview": "LanguageButton(stringResource(R.string.settings_auto), settings.language == GameSettings.LANGUAGE_SYSTEM, Modifier.weight(1f)) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 129,
+          "preview": "GameSettings.setLanguage(GameSettings.LANGUAGE_SYSTEM)",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 17
+    },
+    "init": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+        "line": 28,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 29,
+          "preview": "fun init(context: Context) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 65,
+          "preview": "/** Reads the selected language without needing [init] (safe from attachBaseContext). */",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
+          "line": 51,
+          "preview": "init {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MainActivity.kt",
+          "line": 44,
+          "preview": "GameSettings.init(applicationContext)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+          "line": 33,
+          "preview": "init {",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/pollinations_building_batch.py",
+          "line": 92,
+          "preview": "raise SystemExit('rembg session init failed: '+repr(e))",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 6
+    },
+    "setMusicEnabled": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+        "line": 50,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 51,
+          "preview": "fun setMusicEnabled(enabled: Boolean) = update { it.copy(musicEnabled = enabled) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 91,
+          "preview": "GameSettings.setMusicEnabled(!settings.musicEnabled)",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "setSfxEnabled": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+        "line": 52,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 52,
+          "preview": "fun setSfxEnabled(enabled: Boolean) = update { it.copy(sfxEnabled = enabled) }",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 107,
+          "preview": "GameSettings.setSfxEnabled(!settings.sfxEnabled)",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "setHapticsEnabled": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+        "line": 53,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 53,
+          "preview": "fun setHapticsEnabled(enabled: Boolean) = update { it.copy(hapticsEnabled = enabled) }",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 110,
+          "preview": "GameSettings.setHapticsEnabled(!settings.hapticsEnabled)",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "setReduceMotion": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+        "line": 54,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 54,
+          "preview": "fun setReduceMotion(enabled: Boolean) = update { it.copy(reduceMotion = enabled) }",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 115,
+          "preview": "GameSettings.setReduceMotion(!settings.reduceMotion)",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "setMusicVolume": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+        "line": 55,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 55,
+          "preview": "fun setMusicVolume(volume: Float) = update { it.copy(musicVolume = volume.coerceIn(0f, 1f)) }",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 96,
+          "preview": "onValueChange = { GameSettings.setMusicVolume(it) },",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "setLanguage": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+        "line": 56,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 57,
+          "preview": "fun setLanguage(language: String) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 121,
+          "preview": "GameSettings.setLanguage(GameSettings.LANGUAGE_EN)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 125,
+          "preview": "GameSettings.setLanguage(GameSettings.LANGUAGE_FR)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 129,
+          "preview": "GameSettings.setLanguage(GameSettings.LANGUAGE_SYSTEM)",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 4
+    },
+    "savedLanguage": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+        "line": 66,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 66,
+          "preview": "fun savedLanguage(context: Context): String =",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MainActivity.kt",
+          "line": 21,
+          "preview": "val language = GameSettings.savedLanguage(newBase)",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "update": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+        "line": 71,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt",
+          "line": 40,
+          "preview": "// Battery Saver and system animator changes must update this active ticker.",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 51,
+          "preview": "fun setMusicEnabled(enabled: Boolean) = update { it.copy(musicEnabled = enabled) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 52,
+          "preview": "fun setSfxEnabled(enabled: Boolean) = update { it.copy(sfxEnabled = enabled) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 53,
+          "preview": "fun setHapticsEnabled(enabled: Boolean) = update { it.copy(hapticsEnabled = enabled) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 54,
+          "preview": "fun setReduceMotion(enabled: Boolean) = update { it.copy(reduceMotion = enabled) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 55,
+          "preview": "fun setMusicVolume(volume: Float) = update { it.copy(musicVolume = volume.coerceIn(0f, 1f)) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 62,
+          "preview": "update { it.copy(language = normalized) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 72,
+          "preview": "private fun update(transform: (GameSettingsState) -> GameSettingsState) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PlayBillingGateway.kt",
+          "line": 298,
+          "preview": "// PURCHASED update can still deliver the entitlement during the same app session.",
+          "definition_candidate": false
+        },
+        {
+          "file": "kaggle/github_mass_factory.py",
+          "line": 16,
+          "preview": "for c in iter(lambda:f.read(1048576),b''):h.update(c)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/art/promote_user_approved_characters.py",
+          "line": 97,
+          "preview": "a.update(strict_status=\"DONE\",pipeline_status=\"DONE\",lane=\"strict-done\",",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/metadata.py",
+          "line": 51,
+          "preview": "digest.update(chunk)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_metadata.py",
+          "line": 37,
+          "preview": "values.update(overrides)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_queue_state_policy.py",
+          "line": 264,
+          "preview": "orchestrator.save_json = lambda path, value: saved.update({\"value\": value})",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_queue_state_policy.py",
+          "line": 305,
+          "preview": "orchestrator.save_json = lambda path, value: saved.update(value=value)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/play_internal_draft.py",
+          "line": 174,
+          "preview": "edits.tracks().update(",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/test_play_internal_draft.py",
+          "line": 26,
+          "preview": "run.update(overrides)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/action_contact.py",
+          "line": 44,
+          "preview": "\"\"\"Map WORK data-update events to visible glow maxima *after* cycle reindex.",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/autonomous_walk.py",
+          "line": 218,
+          "preview": "q.update(qa_alpha)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/colab_mass_factory.py",
+          "line": 30,
+          "preview": "h.update(chunk)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v15.py",
+          "line": 139,
+          "preview": "bscore,a,recs,why=branches[0];famrec.update({'accepted':True,'selected_branch':a+1,'score':bscore,'qa':why});report['families'].append(famrec)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v16.py",
+          "line": 26,
+          "preview": "v14.STRENGTH.update({1:.40, 2:.46, 3:.52, 4:.58, 5:.64, 6:.70})",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v16.py",
+          "line": 27,
+          "preview": "v14.STEPS.update({0:10, 1:10, 2:10, 3:11, 4:12, 5:13, 6:14})",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v16_10.py",
+          "line": 25,
+          "preview": "v14.STRENGTH.update({1:.34,2:.39,3:.44,4:.49,5:.54,6:.59})",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v16_10.py",
+          "line": 26,
+          "preview": "v14.STEPS.update({0:10,1:9,2:9,3:10,4:11,5:12,6:13})",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v16_10.py",
+          "line": 27,
+          "preview": "v14.RETRIES.update({0:5,1:3,2:3,3:3,4:3,5:3,6:3})",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v17.py",
+          "line": 26,
+          "preview": "v14.STRENGTH.update({1:.40, 2:.46, 3:.52, 4:.58, 5:.64, 6:.70})",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/kaggle_building_family_factory_v17.py",
+          "line": 27,
+          "preview": "v14.STEPS.update({0:10, 1:10, 2:10, 3:11, 4:12, 5:13, 6:14})",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/lightning_studio_factory.py",
+          "line": 30,
+          "preview": "h.update(chunk)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/package_tech_actions_runtime.py",
+          "line": 113,
+          "preview": "if event.get('vfx_event')=='data-update']",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/package_tech_actions_runtime.py",
+          "line": 288,
+          "preview": "chain.update(hashlib.sha256(im.tobytes()).hexdigest().encode('ascii'))",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/promote_ter07_v3.py",
+          "line": 24,
+          "preview": "h.update(chunk)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/rigged_tech_actions_v3.py",
+          "line": 413,
+          "preview": "base_qa.update({",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/rigged_tech_actions_v3.py",
+          "line": 499,
+          "preview": "else \"data-update\" if action == \"WORK\" and i in work_indices",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/test_package_tech_actions_runtime.py",
+          "line": 169,
+          "preview": "('WORK','data-update','WORK pulse event/visual phase mismatch'),",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/test_rigged_tech_actions_v3.py",
+          "line": 281,
+          "preview": "if e[\"vfx_event\"]==\"data-update\"]",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 36
+    },
+    "applyAudio": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+        "line": 86,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 32,
+          "preview": "applyAudio(_state.value)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 47,
+          "preview": "applyAudio(loaded)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 83,
+          "preview": "applyAudio(next)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 87,
+          "preview": "private fun applyAudio(settings: GameSettingsState) {",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 4
+    },
+    "MotionQuality": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+        "line": 9,
+        "kind": "class",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AmbientBuildingMotion.kt",
+          "line": 22,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AmbientLifeLayer.kt",
+          "line": 33,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AmbientLifeLayer.kt",
+          "line": 34,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AnimatedMoneyText.kt",
+          "line": 34,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AnimatedMoneyText.kt",
+          "line": 35,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 87,
+          "preview": "val cityClock = rememberCityWorldClock(MotionQuality.reducedMotion(context))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 332,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 565,
+          "preview": "val motionEnabled = !MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup01Art.kt",
+          "line": 35,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup01Art.kt",
+          "line": 36,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup01Evolution.kt",
+          "line": 38,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup02Art.kt",
+          "line": 35,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup02Art.kt",
+          "line": 36,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup02Evolution.kt",
+          "line": 37,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup02Evolution.kt",
+          "line": 38,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup03Art.kt",
+          "line": 35,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup03Art.kt",
+          "line": 36,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup03Evolution.kt",
+          "line": 37,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup04Art.kt",
+          "line": 34,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup04Art.kt",
+          "line": 35,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup04Evolution.kt",
+          "line": 37,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CinematicRuntimeTransition.kt",
+          "line": 41,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/DroneThruster.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ElectricArc.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
+          "line": 41,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
+          "line": 42,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
+          "line": 153,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
+          "line": 154,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArtCompat.kt",
+          "line": 62,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArtCompat.kt",
+          "line": 63,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireCoreArt.kt",
+          "line": 48,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireCoreArt.kt",
+          "line": 49,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireSkyMotion.kt",
+          "line": 26,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireSkyMotion.kt",
+          "line": 27,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireStageGrade.kt",
+          "line": 19,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireStageGrade.kt",
+          "line": 20,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireTapBurst.kt",
+          "line": 29,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EndgameAtmosphere.kt",
+          "line": 27,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EndgameAtmosphere.kt",
+          "line": 28,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EndgameAtmosphere.kt",
+          "line": 70,
+          "preview": "val particleCount = MotionQuality.particleBudget(context, 18)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EndgameAtmosphere.kt",
+          "line": 79,
+          "preview": "8 -> repeat(MotionQuality.particleBudget(context, 22)) { i ->",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EndgameManagerPortrait.kt",
+          "line": 26,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EraVistaAAA.kt",
+          "line": 27,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EraVistaAAA.kt",
+          "line": 28,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EraVistaCinematicOverlay.kt",
+          "line": 22,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt",
+          "line": 41,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 33,
+          "preview": "MotionQuality.setUserReducedMotion(_state.value.reduceMotion)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 48,
+          "preview": "MotionQuality.setUserReducedMotion(loaded.reduceMotion)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 84,
+          "preview": "MotionQuality.setUserReducedMotion(next.reduceMotion)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/HologramScanSweep.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/IncomePickupSparkle.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/IndustrialBusinessFx.kt",
+          "line": 36,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/IndustrialBusinessFx.kt",
+          "line": 37,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MainActivity.kt",
+          "line": 36,
+          "preview": "MotionQuality.refresh(this@MainActivity)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MainActivity.kt",
+          "line": 43,
+          "preview": "MotionQuality.refresh(this)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MainActivity.kt",
+          "line": 62,
+          "preview": "MotionQuality.refresh(this)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ManagerGroup01Art.kt",
+          "line": 27,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ManagerGroup02Art.kt",
+          "line": 20,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ManagerGroup03Art.kt",
+          "line": 27,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MasteryCrownShimmer.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MetaSpriteArt.kt",
+          "line": 32,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MetaSpriteArt.kt",
+          "line": 33,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+          "line": 9,
+          "preview": "object MotionQuality {",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/OnboardingArt.kt",
+          "line": 40,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/OnboardingArt.kt",
+          "line": 41,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/OrbitalIonTrail.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PhaseDistortion.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PowerCoreTapImpact.kt",
+          "line": 31,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PowerCoreTapImpact.kt",
+          "line": 32,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameFeel.kt",
+          "line": 34,
+          "preview": "animationSpec = tween(durationMillis = MotionQuality.animationDuration(context, 620)),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 114,
+          "preview": "val fadeMs = MotionQuality.animationDuration(context, 180)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 115,
+          "preview": "val slideMs = MotionQuality.animationDuration(context, 240)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 221,
+          "preview": "animationSpec = tween(durationMillis = MotionQuality.animationDuration(context, 420)),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PurchaseDeltaBurst.kt",
+          "line": 33,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PurchaseImpactVfx.kt",
+          "line": 40,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PurchaseImpactVfx.kt",
+          "line": 41,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SingularityLensPulse.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/StellarFlare.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/UpgradeConstructionFlash.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
+          "line": 218,
+          "preview": "animationSpec = tween(durationMillis = MotionQuality.animationDuration(context, 420)),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/WorldBusinessVisual.kt",
+          "line": 40,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/WorldBusinessVisual.kt",
+          "line": 65,
+          "preview": "durationMillis = MotionQuality.animationDuration(context, 420),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/RuntimePerformanceInvariantTest.kt",
+          "line": 32,
+          "preview": "val source = source(\"MotionQuality.kt\")",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 83
+    },
+    "setUserReducedMotion": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+        "line": 17,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 33,
+          "preview": "MotionQuality.setUserReducedMotion(_state.value.reduceMotion)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 48,
+          "preview": "MotionQuality.setUserReducedMotion(loaded.reduceMotion)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
+          "line": 84,
+          "preview": "MotionQuality.setUserReducedMotion(next.reduceMotion)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+          "line": 18,
+          "preview": "fun setUserReducedMotion(enabled: Boolean) {",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 4
+    },
+    "refresh": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+        "line": 21,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MainActivity.kt",
+          "line": 36,
+          "preview": "MotionQuality.refresh(this@MainActivity)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MainActivity.kt",
+          "line": 43,
+          "preview": "MotionQuality.refresh(this)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MainActivity.kt",
+          "line": 62,
+          "preview": "MotionQuality.refresh(this)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+          "line": 22,
+          "preview": "fun refresh(context: Context) {",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 4
+    },
+    "animationsEnabled": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
         "line": 26,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
-          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
-          "line": 26,
-          "preview": "fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {",
-          "definition_candidate": true
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-          "line": 146,
-          "preview": "item { ChallengeDock(vm, Modifier.fillMaxWidth()) }",
-          "definition_candidate": false
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "ChallengeDialog": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
-        "line": 110,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
-          "line": 101,
-          "preview": "ChallengeDialog(",
+          "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+          "line": 27,
+          "preview": "fun animationsEnabled(context: Context): Boolean =",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
-          "line": 110,
-          "preview": "private fun ChallengeDialog(",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "upgradeName": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 8,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 8,
-          "preview": "internal fun upgradeName(upgrade: Upgrade): String {",
-          "definition_candidate": true
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
-          "line": 109,
-          "preview": "upgradeName = upgradeName(upgrade),",
+          "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+          "line": 43,
+          "preview": "fun reducedMotion(context: Context): Boolean = !animationsEnabled(context) || lowPowerMode(context)",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
-          "line": 142,
-          "preview": "upgradeName: String,",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
-          "line": 197,
-          "preview": "upgradeName,",
-          "definition_candidate": false
-        }
-      ],
-      "occurrence_count": 4
-    },
-    "upgradeDescription": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 20,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 20,
-          "preview": "internal fun upgradeDescription(upgrade: Upgrade): String {",
-          "definition_candidate": true
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
-          "line": 110,
-          "preview": "description = upgradeDescription(upgrade),",
-          "definition_candidate": false
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "eraName": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 32,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 129,
-          "preview": "EraChip(era.index + 1, eraName(era))",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 32,
-          "preview": "internal fun eraName(era: EmpireEra): String {",
-          "definition_candidate": true
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 72,
-          "preview": "EmpireEras.catalog.getOrNull(item.eraIndex)?.let { return eraName(it) }",
+          "file": "app/src/test/java/com/zerotoempire/game/RuntimePerformanceInvariantTest.kt",
+          "line": 33,
+          "preview": "assertTrue(source.contains(\"fun reducedMotion(context: Context): Boolean = !animationsEnabled(context) || lowPowerMode(context)\"))",
           "definition_candidate": false
         }
       ],
       "occurrence_count": 3
     },
-    "eraSubtitle": {
+    "lowPowerMode": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 51,
+        "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+        "line": 30,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 51,
-          "preview": "internal fun eraSubtitle(era: EmpireEra): String {",
-          "definition_candidate": true
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 96,
-          "preview": "EmpireEras.catalog.getOrNull(item.eraIndex)?.let { return eraSubtitle(it) }",
-          "definition_candidate": false
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "celebrationTitle": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 70,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 70,
-          "preview": "internal fun celebrationTitle(item: MajorCelebration): String {",
-          "definition_candidate": true
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/IdentityUi.kt",
-          "line": 197,
-          "preview": "val title = celebrationTitle(item)",
+          "file": "app/src/main/java/com/zerotoempire/game/AmbientLifeLayer.kt",
+          "line": 23,
+          "preview": "* le lambda Canvas et respecte reducedMotion / lowPowerMode.",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/SfxRuntime.kt",
+          "file": "app/src/main/java/com/zerotoempire/game/AmbientLifeLayer.kt",
+          "line": 34,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AnimatedMoneyText.kt",
+          "line": 35,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup01Art.kt",
+          "line": 36,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup02Art.kt",
+          "line": 36,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup02Evolution.kt",
           "line": 38,
-          "preview": "if (celebration != null && celebration.title != tracker.celebrationTitle) {",
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/SfxRuntime.kt",
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup03Art.kt",
+          "line": 36,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup04Art.kt",
+          "line": 35,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
+          "line": 42,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
+          "line": 154,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArtCompat.kt",
+          "line": 63,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireCoreArt.kt",
+          "line": 49,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireSkyMotion.kt",
+          "line": 27,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireStageGrade.kt",
+          "line": 20,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EndgameAtmosphere.kt",
+          "line": 28,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EndgameManagerPortrait.kt",
+          "line": 26,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EraVistaAAA.kt",
+          "line": 28,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EraVistaCinematicOverlay.kt",
+          "line": 22,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/IndustrialBusinessFx.kt",
+          "line": 37,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ManagerGroup01Art.kt",
+          "line": 27,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ManagerGroup02Art.kt",
+          "line": 20,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ManagerGroup03Art.kt",
+          "line": 27,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MetaSpriteArt.kt",
+          "line": 33,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+          "line": 31,
+          "preview": "fun lowPowerMode(context: Context): Boolean =",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+          "line": 43,
+          "preview": "fun reducedMotion(context: Context): Boolean = !animationsEnabled(context) || lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/OnboardingArt.kt",
+          "line": 41,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PowerCoreTapImpact.kt",
+          "line": 32,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PurchaseImpactVfx.kt",
+          "line": 41,
+          "preview": "val lowPower = MotionQuality.lowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/RuntimePerformanceInvariantTest.kt",
+          "line": 33,
+          "preview": "assertTrue(source.contains(\"fun reducedMotion(context: Context): Boolean = !animationsEnabled(context) || lowPowerMode(context)\"))",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 29
+    },
+    "queryLowPowerMode": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+        "line": 33,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+          "line": 24,
+          "preview": "lowPowerModeState.value = queryLowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+          "line": 32,
+          "preview": "lowPowerModeState.value ?: queryLowPowerMode(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+          "line": 34,
+          "preview": "private fun queryLowPowerMode(context: Context): Boolean {",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 3
+    },
+    "reducedMotion": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+        "line": 43,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AmbientBuildingMotion.kt",
+          "line": 22,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AmbientLifeLayer.kt",
+          "line": 23,
+          "preview": "* le lambda Canvas et respecte reducedMotion / lowPowerMode.",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AmbientLifeLayer.kt",
+          "line": 33,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AnimatedMoneyText.kt",
+          "line": 34,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 87,
+          "preview": "val cityClock = rememberCityWorldClock(MotionQuality.reducedMotion(context))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 332,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 333,
+          "preview": "val displayedReducedMotion = if (reviewWorldFrame == null) reducedMotion else false",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 354,
+          "preview": "reducedMotion = displayedReducedMotion,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 363,
+          "preview": "reducedMotion = displayedReducedMotion,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 565,
+          "preview": "val motionEnabled = !MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup01Art.kt",
+          "line": 35,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup01Evolution.kt",
+          "line": 38,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup01Evolution.kt",
+          "line": 42,
+          "preview": "LaunchedEffect(stage, reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup01Evolution.kt",
+          "line": 45,
+          "preview": "if (stage > prior && !reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup01Evolution.kt",
+          "line": 48,
+          "preview": "} else if (reducedMotion && reveal.value != 0f) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup02Art.kt",
+          "line": 35,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup02Evolution.kt",
+          "line": 37,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup02Evolution.kt",
+          "line": 42,
+          "preview": "LaunchedEffect(stage, reducedMotion, lowPower) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup02Evolution.kt",
+          "line": 45,
+          "preview": "if (stage > prior && !reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup02Evolution.kt",
+          "line": 48,
+          "preview": "} else if (reducedMotion && reveal.value != 0f) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup03Art.kt",
+          "line": 35,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup03Evolution.kt",
+          "line": 37,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup03Evolution.kt",
+          "line": 41,
+          "preview": "LaunchedEffect(stage, reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup03Evolution.kt",
           "line": 44,
-          "preview": "tracker.celebrationTitle = celebration.title",
+          "preview": "if (stage > prior && !reducedMotion) {",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/SfxRuntime.kt",
-          "line": 58,
-          "preview": "var celebrationTitle: String? = null",
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup03Evolution.kt",
+          "line": 47,
+          "preview": "} else if (reducedMotion && reveal.value != 0f) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup04Art.kt",
+          "line": 34,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup04Evolution.kt",
+          "line": 37,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup04Evolution.kt",
+          "line": 41,
+          "preview": "LaunchedEffect(stage, reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup04Evolution.kt",
+          "line": 44,
+          "preview": "if (stage > prior && !reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup04Evolution.kt",
+          "line": 47,
+          "preview": "} else if (reducedMotion && reveal.value != 0f) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CinematicRuntimeTransition.kt",
+          "line": 26,
+          "preview": "internal fun shouldRenderCinematicTransition(reducedMotion: Boolean, phase: Float): Boolean =",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CinematicRuntimeTransition.kt",
+          "line": 27,
+          "preview": "!reducedMotion && phase < CINEMATIC_TRANSITION_END",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CinematicRuntimeTransition.kt",
+          "line": 41,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CinematicRuntimeTransition.kt",
+          "line": 48,
+          "preview": "LaunchedEffect(eraIndex, reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CinematicRuntimeTransition.kt",
+          "line": 51,
+          "preview": "if (!advanced || reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CinematicRuntimeTransition.kt",
+          "line": 64,
+          "preview": "if (shouldRenderCinematicTransition(reducedMotion, phase.value)) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CityWorldClock.kt",
+          "line": 18,
+          "preview": "val reducedMotion: Boolean,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CityWorldClock.kt",
+          "line": 25,
+          "preview": "reducedMotion: Boolean,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CityWorldClock.kt",
+          "line": 30,
+          "preview": "LaunchedEffect(reducedMotion, fixedFrame) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CityWorldClock.kt",
+          "line": 36,
+          "preview": "if (reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CityWorldClock.kt",
+          "line": 52,
+          "preview": "CityWorldClock(world, smooth, reducedMotion)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/DroneThruster.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/DroneThruster.kt",
+          "line": 32,
+          "preview": "LaunchedEffect(reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/DroneThruster.kt",
+          "line": 34,
+          "preview": "if (!reducedMotion) while (true) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ElectricArc.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ElectricArc.kt",
+          "line": 32,
+          "preview": "LaunchedEffect(reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ElectricArc.kt",
+          "line": 34,
+          "preview": "if (!reducedMotion) while (true) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
+          "line": 41,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
+          "line": 43,
+          "preview": "val pulse: Float = if (reducedMotion || lowPower) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
+          "line": 153,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
+          "line": 155,
+          "preview": "val phase: Float = if (reducedMotion || lowPower) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArtCompat.kt",
+          "line": 62,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArtCompat.kt",
+          "line": 78,
+          "preview": "LaunchedEffect(level, reducedMotion, lowPower) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArtCompat.kt",
+          "line": 81,
+          "preview": "if (delta > 0 && !reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArtCompat.kt",
+          "line": 84,
+          "preview": "} else if (reducedMotion && burst.value != 0f) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireCoreArt.kt",
+          "line": 48,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireCoreArt.kt",
+          "line": 55,
+          "preview": "if (reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireSkyMotion.kt",
+          "line": 26,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireStageGrade.kt",
+          "line": 19,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireTapBurst.kt",
+          "line": 29,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EndgameAtmosphere.kt",
+          "line": 27,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EraVistaAAA.kt",
+          "line": 27,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt",
+          "line": 41,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt",
+          "line": 45,
+          "preview": "val workerStep by remember(phase, reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt",
+          "line": 46,
+          "preview": "derivedStateOf { if (reducedMotion) 0 else (phase.value * 72f).toInt() }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt",
+          "line": 48,
+          "preview": "val forkliftLoading by remember(phase, reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt",
+          "line": 51,
+          "preview": "!reducedMotion && route >= .32f && route <= .70f",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt",
+          "line": 55,
+          "preview": "LaunchedEffect(reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt",
+          "line": 56,
+          "preview": "if (reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt",
+          "line": 86,
+          "preview": "alpha = if (reducedMotion) .76f else (.18f + edgeFade * .74f)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt",
+          "line": 103,
+          "preview": "alpha = if (reducedMotion) .62f else (.16f + edgeFade * .66f)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt",
+          "line": 120,
+          "preview": "alpha = if (reducedMotion) .74f else .94f",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt",
+          "line": 140,
+          "preview": "val route = if (reducedMotion) .38f else (phase.value + .63f) % 1f",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt",
+          "line": 143,
+          "preview": "alpha = if (reducedMotion) .76f else .96f",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt",
+          "line": 159,
+          "preview": "val cycle = if (reducedMotion) .35f else (p * 3f) % 1f",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt",
+          "line": 163,
+          "preview": "alpha = if (reducedMotion) .34f else (.28f + pulse * .64f)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt",
+          "line": 164,
+          "preview": "val activityScale = if (reducedMotion) .70f else (.66f + pulse * .18f)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/FoundryWorldMotion.kt",
+          "line": 167,
+          "preview": "rotationZ = if (reducedMotion) 0f else (cycle - .5f) * 5f",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/HologramScanSweep.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/HologramScanSweep.kt",
+          "line": 32,
+          "preview": "LaunchedEffect(reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/HologramScanSweep.kt",
+          "line": 34,
+          "preview": "if (!reducedMotion) while (true) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/IncomePickupSparkle.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/IncomePickupSparkle.kt",
+          "line": 32,
+          "preview": "LaunchedEffect(reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/IncomePickupSparkle.kt",
+          "line": 34,
+          "preview": "if (!reducedMotion) while (true) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/IndustrialBusinessFx.kt",
+          "line": 36,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/IndustrialBusinessFx.kt",
+          "line": 48,
+          "preview": "LaunchedEffect(kind, reducedMotion, lowPower) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/IndustrialBusinessFx.kt",
+          "line": 54,
+          "preview": "if (!reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MasteryCrownShimmer.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MasteryCrownShimmer.kt",
+          "line": 33,
+          "preview": "LaunchedEffect(reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MasteryCrownShimmer.kt",
+          "line": 35,
+          "preview": "if (!reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MetaSpriteArt.kt",
+          "line": 32,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+          "line": 43,
+          "preview": "fun reducedMotion(context: Context): Boolean = !animationsEnabled(context) || lowPowerMode(context)",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+          "line": 46,
+          "preview": "reducedMotion(context) -> 0",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+          "line": 51,
+          "preview": "reducedMotion(context) -> 1",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/OnboardingArt.kt",
+          "line": 40,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/OrbitalIonTrail.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/OrbitalIonTrail.kt",
+          "line": 33,
+          "preview": "LaunchedEffect(reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/OrbitalIonTrail.kt",
+          "line": 35,
+          "preview": "if (!reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PhaseDistortion.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PhaseDistortion.kt",
+          "line": 32,
+          "preview": "LaunchedEffect(reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PhaseDistortion.kt",
+          "line": 34,
+          "preview": "if (!reducedMotion) while (true) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PowerCoreTapImpact.kt",
+          "line": 31,
+          "preview": "val reducedMotion = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PowerCoreTapImpact.kt",
+          "line": 35,
+          "preview": "LaunchedEffect(serial, reducedMotion, lowPower) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PowerCoreTapImpact.kt",
+          "line": 36,
+          "preview": "if (serial <= 0 || reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PowerCoreTapImpact.kt",
+          "line": 50,
+          "preview": "if (serial <= 0 || reducedMotion || progress.value >= .999f) return",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PurchaseDeltaBurst.kt",
+          "line": 33,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PurchaseImpactVfx.kt",
+          "line": 40,
+          "preview": "val reduced = MotionQuality.reducedMotion(context)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt",
+          "line": 70,
+          "preview": "reducedMotion: Boolean,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt",
+          "line": 73,
+          "preview": "if (reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt",
+          "line": 108,
+          "preview": "reducedMotion: Boolean,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt",
+          "line": 175,
+          "preview": "reducedMotion = reducedMotion,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt",
+          "line": 189,
+          "preview": "if (smooth != null && placement.action == ReviewedCharacterAction.WALK && !reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt",
+          "line": 195,
+          "preview": "reducedMotion = false,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SingularityLensPulse.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SingularityLensPulse.kt",
+          "line": 33,
+          "preview": "LaunchedEffect(reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SingularityLensPulse.kt",
+          "line": 35,
+          "preview": "if (!reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/StellarFlare.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/StellarFlare.kt",
+          "line": 33,
+          "preview": "LaunchedEffect(reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/StellarFlare.kt",
+          "line": 35,
+          "preview": "if (!reducedMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/UpgradeConstructionFlash.kt",
+          "line": 27,
+          "preview": "val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }",
           "definition_candidate": false
         }
       ],
-      "occurrence_count": 5
+      "occurrence_count": 120
     },
-    "celebrationSubtitle": {
+    "particleBudget": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 94,
+        "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+        "line": 44,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 94,
-          "preview": "internal fun celebrationSubtitle(item: MajorCelebration): String {",
-          "definition_candidate": true
+          "file": "app/src/main/java/com/zerotoempire/game/EndgameAtmosphere.kt",
+          "line": 70,
+          "preview": "val particleCount = MotionQuality.particleBudget(context, 18)",
+          "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/IdentityUi.kt",
-          "line": 198,
-          "preview": "val subtitle = celebrationSubtitle(item)",
+          "file": "app/src/main/java/com/zerotoempire/game/EndgameAtmosphere.kt",
+          "line": 79,
+          "preview": "8 -> repeat(MotionQuality.particleBudget(context, 22)) { i ->",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+          "line": 45,
+          "preview": "fun particleBudget(context: Context, requested: Int): Int = when {",
           "definition_candidate": false
         }
       ],
-      "occurrence_count": 2
+      "occurrence_count": 3
     },
-    "businessName": {
+    "animationDuration": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 145,
+        "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+        "line": 49,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 201,
-          "preview": "businessName(business),",
+          "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+          "line": 50,
+          "preview": "fun animationDuration(context: Context, millis: Int): Int = when {",
           "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 435,
-          "preview": "businessName(business),",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 511,
-          "preview": "businessName(business),",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 100,
-          "preview": "?.let { businessName(it) }",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 145,
-          "preview": "internal fun businessName(business: Business): String {",
-          "definition_candidate": true
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/PremiumGameFeel.kt",
-          "line": 46,
-          "preview": "Text(if (next == null) stringResource(R.string.strip_all_revealed) else stringResource(R.string.strip_next, next.let { businessName(it) }), color = EmpireColors.TextPrimary, fontSi",
+          "line": 34,
+          "preview": "animationSpec = tween(durationMillis = MotionQuality.animationDuration(context, 620)),",
           "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 114,
+          "preview": "val fadeMs = MotionQuality.animationDuration(context, 180)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 115,
+          "preview": "val slideMs = MotionQuality.animationDuration(context, 240)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 221,
+          "preview": "animationSpec = tween(durationMillis = MotionQuality.animationDuration(context, 420)),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
+          "line": 218,
+          "preview": "animationSpec = tween(durationMillis = MotionQuality.animationDuration(context, 420)),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/WorldBusinessVisual.kt",
+          "line": 65,
+          "preview": "durationMillis = MotionQuality.animationDuration(context, 420),",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 7
+    },
+    "SettingsDialog": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+        "line": 50,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 255,
+          "preview": "if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 50,
+          "preview": "fun SettingsDialog(",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "SettingsSection": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+        "line": 198,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 89,
+          "preview": "SettingsSection(stringResource(R.string.settings_audio))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 113,
+          "preview": "SettingsSection(stringResource(R.string.settings_visuals))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 118,
+          "preview": "SettingsSection(stringResource(R.string.settings_language))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 134,
+          "preview": "SettingsSection(stringResource(R.string.settings_save))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 146,
+          "preview": "SettingsSection(stringResource(R.string.settings_stats))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 198,
+          "preview": "private fun SettingsSection(title: String) {",
+          "definition_candidate": true
         }
       ],
       "occurrence_count": 6
     },
-    "managerTitle": {
+    "SettingsToggleRow": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 167,
+        "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+        "line": 203,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 167,
-          "preview": "internal fun managerTitle(manager: Manager): String {",
-          "definition_candidate": true
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 228,
-          "preview": "managerTitle(manager),",
-          "definition_candidate": false
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "missionTitle": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 189,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 189,
-          "preview": "internal fun missionTitle(mission: Mission): String {",
-          "definition_candidate": true
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-          "line": 153,
-          "preview": "title = missionTitle(mission),",
-          "definition_candidate": false
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "achievementTitle": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 217,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 217,
-          "preview": "internal fun achievementTitle(achievement: Achievement): String {",
-          "definition_candidate": true
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-          "line": 175,
-          "preview": "title = achievementTitle(achievement),",
-          "definition_candidate": false
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "achievementDescription": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 254,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 254,
-          "preview": "internal fun achievementDescription(achievement: Achievement): String {",
-          "definition_candidate": true
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-          "line": 176,
-          "preview": "subtitle = achievementDescription(achievement),",
-          "definition_candidate": false
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "challengeTitle": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 291,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
-          "line": 143,
-          "preview": "Text(challengeTitle(challenge), color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black)",
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 90,
+          "preview": "SettingsToggleRow(stringResource(R.string.settings_music), if (settings.musicEnabled) onLabel else offLabel, settings.musicEnabled) {",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 291,
-          "preview": "internal fun challengeTitle(challenge: TimedChallenge): String {",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "challengeDescription": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-        "line": 303,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
-          "line": 144,
-          "preview": "Text(challengeDescription(challenge), color = EmpireColors.TextSecondary, fontSize = 11.sp)",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GoalCopy.kt",
-          "line": 303,
-          "preview": "internal fun challengeDescription(challenge: TimedChallenge): String {",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "PremiumGoalsCenter": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-        "line": 41,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 133,
-          "preview": "PremiumTab.GOALS -> PremiumGoalsCenter(vm)",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-          "line": 41,
-          "preview": "fun PremiumGoalsCenter(",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "GoalStat": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-        "line": 192,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-          "line": 107,
-          "preview": "GoalStat(stringResource(R.string.goals_missions_stat), \"$missionDone/${missions.size}\", missionReady)",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-          "line": 108,
-          "preview": "GoalStat(stringResource(R.string.goals_achievements_stat), \"$achievementDone/${achievements.size}\", achievementReady)",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-          "line": 109,
-          "preview": "GoalStat(stringResource(R.string.goals_streak_stat), \"${meta.streakDays}D\", 0)",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-          "line": 192,
-          "preview": "private fun GoalStat(label: String, value: String, ready: Int) {",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 4
-    },
-    "GoalSectionHeader": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-        "line": 201,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-          "line": 144,
-          "preview": "GoalSectionHeader(stringResource(R.string.goals_weekly_operation), stringResource(R.string.goals_weekly_subtitle))",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-          "line": 149,
-          "preview": "GoalSectionHeader(stringResource(R.string.goals_missions), if (missionReady > 0) stringResource(if (missionReady == 1) R.string.goals_missions_ready else R.string.goals_missions_re",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-          "line": 168,
-          "preview": "GoalSectionHeader(",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-          "line": 201,
-          "preview": "private fun GoalSectionHeader(title: String, subtitle: String) {",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 4
-    },
-    "PremiumGoalCard": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-        "line": 209,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-          "line": 152,
-          "preview": "PremiumGoalCard(",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-          "line": 174,
-          "preview": "PremiumGoalCard(",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-          "line": 209,
-          "preview": "private fun PremiumGoalCard(",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 3
-    },
-    "PremiumUpgradeTree": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
-        "line": 38,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeScreen.kt",
-          "line": 26,
-          "preview": "item { PremiumUpgradeTree(vm, state, Modifier.fillMaxWidth()) }",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
-          "line": 38,
-          "preview": "fun PremiumUpgradeTree(",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "UpgradeConnector": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
-        "line": 121,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
           "line": 106,
-          "preview": "if (index > 0) UpgradeConnector(active = node.state != UpgradeNodeState.LOCKED)",
+          "preview": "SettingsToggleRow(stringResource(R.string.settings_sfx), if (settings.sfxEnabled) onLabel else offLabel, settings.sfxEnabled) {",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
-          "line": 121,
-          "preview": "private fun UpgradeConnector(active: Boolean) {",
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 109,
+          "preview": "SettingsToggleRow(stringResource(R.string.settings_vibrations), if (settings.hapticsEnabled) onLabel else offLabel, settings.hapticsEnabled) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 114,
+          "preview": "SettingsToggleRow(stringResource(R.string.settings_reduce_motion), if (settings.reduceMotion) onLabel else offLabel, settings.reduceMotion) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 203,
+          "preview": "private fun SettingsToggleRow(label: String, value: String, active: Boolean, onClick: () -> Unit) {",
           "definition_candidate": true
         }
       ],
-      "occurrence_count": 2
+      "occurrence_count": 5
     },
-    "UpgradeTreeNode": {
+    "LanguageButton": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
-        "line": 141,
+        "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+        "line": 235,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
-          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
-          "line": 108,
-          "preview": "UpgradeTreeNode(",
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 120,
+          "preview": "LanguageButton(stringResource(R.string.settings_english), settings.language == GameSettings.LANGUAGE_EN, Modifier.weight(1f)) {",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
-          "line": 141,
-          "preview": "private fun UpgradeTreeNode(",
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 124,
+          "preview": "LanguageButton(stringResource(R.string.settings_french), settings.language == GameSettings.LANGUAGE_FR, Modifier.weight(1f)) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 128,
+          "preview": "LanguageButton(stringResource(R.string.settings_auto), settings.language == GameSettings.LANGUAGE_SYSTEM, Modifier.weight(1f)) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 235,
+          "preview": "private fun LanguageButton(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {",
           "definition_candidate": true
         }
       ],
-      "occurrence_count": 2
+      "occurrence_count": 4
+    },
+    "SettingsActionRow": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+        "line": 260,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 135,
+          "preview": "SettingsActionRow(stringResource(R.string.settings_export)) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 140,
+          "preview": "SettingsActionRow(stringResource(R.string.settings_import)) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 144,
+          "preview": "SettingsActionRow(stringResource(R.string.settings_reset), accent = EmpireColors.Gold) { confirmReset = true }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 260,
+          "preview": "private fun SettingsActionRow(label: String, accent: androidx.compose.ui.graphics.Color = EmpireColors.Cyan, onClick: () -> Unit) {",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 4
+    },
+    "SettingsStatRow": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+        "line": 279,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 147,
+          "preview": "SettingsStatRow(stringResource(R.string.settings_all_time), EmpireNumberFormat.money(state.eraLifetimeCash))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 148,
+          "preview": "SettingsStatRow(stringResource(R.string.settings_era), eraName(EmpireEras.current(state.eraLifetimeCash)))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 149,
+          "preview": "SettingsStatRow(stringResource(R.string.settings_ascensions), meta.prestigeCount.toString())",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 150,
+          "preview": "SettingsStatRow(stringResource(R.string.settings_taps), meta.totalTaps.toString())",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 151,
+          "preview": "SettingsStatRow(stringResource(R.string.settings_purchases), meta.totalPurchases.toString())",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 152,
+          "preview": "SettingsStatRow(stringResource(R.string.settings_dynasty), stringResource(R.string.settings_dynasty_rank, DynastyProgression.status(state, meta).rank.level))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+          "line": 279,
+          "preview": "private fun SettingsStatRow(label: String, value: String) {",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 7
     }
   }
 }

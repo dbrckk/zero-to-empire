@@ -8685,6 +8685,7 @@ data class GameSettingsState(
     val musicEnabled: Boolean = true,
     val sfxEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
+    val reduceMotion: Boolean = false,
     val musicVolume: Float = 0.55f,
     val language: String = "system"
 )
@@ -8704,6 +8705,7 @@ object GameSettings {
         val appContext = context.applicationContext
         if (prefs != null) {
             applyAudio(_state.value)
+            MotionQuality.setUserReducedMotion(_state.value.reduceMotion)
             return
         }
         val p = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -8712,16 +8714,19 @@ object GameSettings {
             musicEnabled = p.getBoolean("music_enabled", true),
             sfxEnabled = p.getBoolean("sfx_enabled", true),
             hapticsEnabled = p.getBoolean("haptics_enabled", true),
+            reduceMotion = p.getBoolean("reduce_motion", false),
             musicVolume = p.getFloat("music_volume", 0.55f).coerceIn(0f, 1f),
             language = p.getString("language", LANGUAGE_SYSTEM) ?: LANGUAGE_SYSTEM
         )
         _state.value = loaded
         applyAudio(loaded)
+        MotionQuality.setUserReducedMotion(loaded.reduceMotion)
     }
 
     fun setMusicEnabled(enabled: Boolean) = update { it.copy(musicEnabled = enabled) }
     fun setSfxEnabled(enabled: Boolean) = update { it.copy(sfxEnabled = enabled) }
     fun setHapticsEnabled(enabled: Boolean) = update { it.copy(hapticsEnabled = enabled) }
+    fun setReduceMotion(enabled: Boolean) = update { it.copy(reduceMotion = enabled) }
     fun setMusicVolume(volume: Float) = update { it.copy(musicVolume = volume.coerceIn(0f, 1f)) }
 
     fun setLanguage(language: String) {
@@ -8746,10 +8751,12 @@ object GameSettings {
             ?.putBoolean("music_enabled", next.musicEnabled)
             ?.putBoolean("sfx_enabled", next.sfxEnabled)
             ?.putBoolean("haptics_enabled", next.hapticsEnabled)
+            ?.putBoolean("reduce_motion", next.reduceMotion)
             ?.putFloat("music_volume", next.musicVolume)
             ?.putString("language", next.language)
             ?.apply()
         applyAudio(next)
+        MotionQuality.setUserReducedMotion(next.reduceMotion)
     }
 
     private fun applyAudio(settings: GameSettingsState) {
@@ -11431,6 +11438,11 @@ object MotionQuality {
      */
     private val animationsEnabledState = mutableStateOf<Boolean?>(null)
     private val lowPowerModeState = mutableStateOf<Boolean?>(null)
+    private val userReducedMotionState = mutableStateOf(false)
+
+    fun setUserReducedMotion(enabled: Boolean) {
+        userReducedMotionState.value = enabled
+    }
 
     fun refresh(context: Context) {
         animationsEnabledState.value = ValueAnimator.areAnimatorsEnabled()
@@ -11438,7 +11450,8 @@ object MotionQuality {
     }
 
     fun animationsEnabled(context: Context): Boolean =
-        animationsEnabledState.value ?: ValueAnimator.areAnimatorsEnabled()
+        if (userReducedMotionState.value) false
+        else animationsEnabledState.value ?: ValueAnimator.areAnimatorsEnabled()
 
     fun lowPowerMode(context: Context): Boolean =
         lowPowerModeState.value ?: queryLowPowerMode(context)
@@ -14890,6 +14903,11 @@ fun SettingsDialog(
                     GameSettings.setHapticsEnabled(!settings.hapticsEnabled)
                 }
 
+                SettingsSection(stringResource(R.string.settings_visuals))
+                SettingsToggleRow(stringResource(R.string.settings_reduce_motion), if (settings.reduceMotion) onLabel else offLabel, settings.reduceMotion) {
+                    GameSettings.setReduceMotion(!settings.reduceMotion)
+                }
+
                 SettingsSection(stringResource(R.string.settings_language))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     LanguageButton(stringResource(R.string.settings_english), settings.language == GameSettings.LANGUAGE_EN, Modifier.weight(1f)) {
@@ -14920,7 +14938,7 @@ fun SettingsDialog(
 
                 SettingsSection(stringResource(R.string.settings_stats))
                 SettingsStatRow(stringResource(R.string.settings_all_time), EmpireNumberFormat.money(state.eraLifetimeCash))
-                SettingsStatRow(stringResource(R.string.settings_era), EmpireEras.current(state.eraLifetimeCash).name)
+                SettingsStatRow(stringResource(R.string.settings_era), eraName(EmpireEras.current(state.eraLifetimeCash)))
                 SettingsStatRow(stringResource(R.string.settings_ascensions), meta.prestigeCount.toString())
                 SettingsStatRow(stringResource(R.string.settings_taps), meta.totalTaps.toString())
                 SettingsStatRow(stringResource(R.string.settings_purchases), meta.totalPurchases.toString())

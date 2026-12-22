@@ -1,13 +1,12 @@
 # Change impact
 
-Base: 32702cbbd57145345017c64eb57d1a262e03acab
-Head: 8028dd53ca5701673af77d6abf9db88eee8aa01a
+Base: b7024d6ef86818b9ddb8c39c53bedbf1f7e56f8a
+Head: 8fed394c957839b66ef984599d3fb0ab16f4a129
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/ChallengeUi.kt
-- M app/src/main/java/com/zerotoempire/game/GoalCopy.kt
-- M app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt
-- M app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt
+- M app/src/main/java/com/zerotoempire/game/GameSettings.kt
+- M app/src/main/java/com/zerotoempire/game/MotionQuality.kt
+- M app/src/main/java/com/zerotoempire/game/SettingsUi.kt
 - M app/src/main/res/values-fr/strings.xml
 - M app/src/main/res/values/strings.xml
 

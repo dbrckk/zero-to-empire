@@ -58,25 +58,23 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T21:43:21Z
+Generated: 2026-12-22T21:50:37Z
 
 ### Git
 - Branch: `main`
-- Head: `8028dd53ca57`
-- Commit date: 2026-12-22T21:42:57Z
-- Commit: chore(ai): record secondary screens polish pass
+- Head: `8fed394c9578`
+- Commit date: 2026-12-22T21:50:18Z
+- Commit: chore(ai): record accessibility settings pass
 - Tracked files: 1887
 
 ### Recently changed files
+- `app/src/main/java/com/zerotoempire/game/MotionQuality.kt`
+- `app/src/main/java/com/zerotoempire/game/GameSettings.kt`
+- `app/src/main/java/com/zerotoempire/game/SettingsUi.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
 - `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`
 - `app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt`
-- `app/src/main/java/com/zerotoempire/game/GoalCopy.kt`
-- `app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt`
-- `app/src/main/res/drawable/ic_empire_foreground.xml`
-- `marketing/play-store-assets/store-artwork-manifest.json`
-- `marketing/play-store-assets/zero-to-empire-icon-512.png`
 
 ### Project signals
 - `build.gradle.kts`
