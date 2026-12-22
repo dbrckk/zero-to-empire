@@ -1,5 +1,6 @@
 package com.zerotoempire.game
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -58,19 +59,27 @@ internal fun WorldBusinessVisual(
                 tier = tier,
                 modifier = Modifier.fillMaxSize()
             )
-            Image(
-                painter = painterResource(drawable),
-                contentDescription = null,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .ambientBuildingMotion(businessId, tier)
-                    .graphicsLayer {
-                        scaleX = reveal.value
-                        scaleY = reveal.value
-                        alpha = .72f + reveal.value * .28f
-                    },
-                contentScale = ContentScale.Fit
-            )
+            Crossfade(
+                targetState = drawable,
+                animationSpec = tween(
+                    durationMillis = MotionQuality.animationDuration(context, 420),
+                ),
+                label = "businessArt-$businessId",
+            ) { raster ->
+                Image(
+                    painter = painterResource(raster),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .ambientBuildingMotion(businessId, tier)
+                        .graphicsLayer {
+                            scaleX = reveal.value
+                            scaleY = reveal.value
+                            alpha = .72f + reveal.value * .28f
+                        },
+                    contentScale = ContentScale.Fit
+                )
+            }
             BusinessTierVfxAfterPrimary(
                 businessId = businessId,
                 tier = tier,
