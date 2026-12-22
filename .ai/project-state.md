@@ -3,6 +3,7 @@
 Status: active — Android pipelines functional; original character art still requires premium visual-semantic and production approval.
 
 ## Working
+- **2026-12-22 (claim-all QoL pass)**: added `claimAllMissions()`/`claimAllAchievements()` and localized `CLAIM ALL (N)` gold buttons in Goals when more than one reward is ready, with haptic feedback. Uses existing claim paths, no save-schema changes, no new tests; local `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug` PASS; device smoke pending.
 - **2026-12-22 (CTA shimmer pass)**: added an optional gold shimmer sweep to `EmpirePanel`, used on the affordable "next investment" card to draw the eye to the primary purchase; respects reduced motion. No logic/save changes, no new tests; local `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug` PASS; device visual smoke pending.
 - **2026-12-22 (onboarding motion pass)**: first onboarding key art now breathes with a slow scale/float/opacity pulse (static fallback in reduced motion), matching the animated later onboarding steps. No logic/save changes, no new tests; local `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug` PASS; device visual smoke pending.
 - **2026-12-22 (offline reward animation pass)**: offline return reward now counts up from zero with gold styling via `AnimatedMoneyText`; reduced-motion/low-power modes snap immediately (no zero flash). No logic/save changes, no new tests; local `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:assembleDebug` PASS; device visual smoke pending.
