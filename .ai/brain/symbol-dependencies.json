@@ -5,6 +5,40 @@
   "semantic": false,
   "note": "Dependencies are known symbol names lexically present inside the symbol's AST/source range.",
   "symbols": {
+    "AnimatedMoneyText": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/AnimatedMoneyText.kt",
+        "start": 25,
+        "end": 68
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "EmpireColors",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
+              "line": 5,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "MotionQuality",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+              "line": 9,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        }
+      ],
+      "dependency_count": 2
+    },
     "AscendantCityEmpireWorld": {
       "source": {
         "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
@@ -17,7 +51,7 @@
           "definitions": [
             {
               "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-              "line": 321,
+              "line": 318,
               "kind": "symbol",
               "language": "kotlin"
             }
@@ -41,7 +75,7 @@
           "definitions": [
             {
               "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-              "line": 549,
+              "line": 554,
               "kind": "symbol",
               "language": "kotlin"
             }
@@ -53,7 +87,7 @@
           "definitions": [
             {
               "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-              "line": 395,
+              "line": 392,
               "kind": "symbol",
               "language": "kotlin"
             }
@@ -65,7 +99,7 @@
           "definitions": [
             {
               "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-              "line": 480,
+              "line": 481,
               "kind": "symbol",
               "language": "kotlin"
             }
@@ -257,7 +291,7 @@
           "definitions": [
             {
               "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-              "line": 651,
+              "line": 656,
               "kind": "symbol",
               "language": "kotlin"
             }
@@ -281,7 +315,7 @@
           "definitions": [
             {
               "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-              "line": 380,
+              "line": 377,
               "kind": "symbol",
               "language": "kotlin"
             }
@@ -295,9 +329,21 @@
       "source": {
         "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
         "start": 258,
-        "end": 316
+        "end": 313
       },
       "symbol_dependencies": [
+        {
+          "symbol": "AnimatedMoneyText",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/AnimatedMoneyText.kt",
+              "line": 26,
+              "kind": "symbol",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
         {
           "symbol": "EmpireColors",
           "definitions": [
@@ -389,13 +435,13 @@
           "relation": "class_like"
         }
       ],
-      "dependency_count": 7
+      "dependency_count": 8
     },
     "AscendantCityStage": {
       "source": {
         "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "start": 320,
-        "end": 379
+        "start": 317,
+        "end": 376
       },
       "symbol_dependencies": [
         {
@@ -572,8 +618,8 @@
     "heroLotOffset": {
       "source": {
         "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "start": 381,
-        "end": 392
+        "start": 378,
+        "end": 389
       },
       "symbol_dependencies": [
         {
@@ -594,8 +640,8 @@
     "AscendantHeroLot": {
       "source": {
         "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "start": 394,
-        "end": 477
+        "start": 391,
+        "end": 478
       },
       "symbol_dependencies": [
         {
@@ -683,6 +729,18 @@
           "relation": "class_like"
         },
         {
+          "symbol": "PurchaseDeltaBurst",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/PurchaseDeltaBurst.kt",
+              "line": 25,
+              "kind": "symbol",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
           "symbol": "WorldBusinessVisual",
           "definitions": [
             {
@@ -695,13 +753,13 @@
           "relation": "class_like"
         }
       ],
-      "dependency_count": 8
+      "dependency_count": 9
     },
     "AscendantWorldLot": {
       "source": {
         "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "start": 479,
-        "end": 546
+        "start": 480,
+        "end": 551
       },
       "symbol_dependencies": [
         {
@@ -789,6 +847,18 @@
           "relation": "class_like"
         },
         {
+          "symbol": "PurchaseDeltaBurst",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/PurchaseDeltaBurst.kt",
+              "line": 25,
+              "kind": "symbol",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
           "symbol": "WorldBusinessVisual",
           "definitions": [
             {
@@ -801,13 +871,13 @@
           "relation": "class_like"
         }
       ],
-      "dependency_count": 8
+      "dependency_count": 9
     },
     "AscendantCorePlaza": {
       "source": {
         "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "start": 548,
-        "end": 648
+        "start": 553,
+        "end": 653
       },
       "symbol_dependencies": [
         {
@@ -888,8 +958,8 @@
     "PurchaseModeRailWorld": {
       "source": {
         "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-        "start": 650,
-        "end": 695
+        "start": 655,
+        "end": 700
       },
       "symbol_dependencies": [
         {
@@ -943,11 +1013,93 @@
       ],
       "dependency_count": 4
     },
+    "PremiumProgressionStrip": {
+      "source": {
+        "file": "app/src/main/java/com/zerotoempire/game/PremiumGameFeel.kt",
+        "start": 26,
+        "end": 54
+      },
+      "symbol_dependencies": [
+        {
+          "symbol": "ContentUnlocks",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/ContentUnlocks.kt",
+              "line": 7,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "EmpireColors",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
+              "line": 5,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "EmpireEras",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
+              "line": 10,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "EmpirePanel",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt",
+              "line": 57,
+              "kind": "symbol",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "GameState",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
+              "line": 17,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
+          "symbol": "MotionQuality",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+              "line": 9,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        }
+      ],
+      "dependency_count": 6
+    },
     "PremiumTab": {
       "source": {
         "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-        "start": 79,
-        "end": 84
+        "start": 86,
+        "end": 91
       },
       "symbol_dependencies": [],
       "dependency_count": 0
@@ -955,8 +1107,8 @@
     "PremiumZeroToEmpireApp": {
       "source": {
         "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-        "start": 86,
-        "end": 115
+        "start": 93,
+        "end": 139
       },
       "symbol_dependencies": [
         {
@@ -1020,6 +1172,18 @@
           "relation": "class_like"
         },
         {
+          "symbol": "MotionQuality",
+          "definitions": [
+            {
+              "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+              "line": 9,
+              "kind": "class",
+              "language": "kotlin"
+            }
+          ],
+          "relation": "class_like"
+        },
+        {
           "symbol": "PremiumGoalsCenter",
           "definitions": [
             {
@@ -1036,7 +1200,7 @@
           "definitions": [
             {
               "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-              "line": 152,
+              "line": 176,
               "kind": "symbol",
               "language": "kotlin"
             }
@@ -1048,7 +1212,7 @@
           "definitions": [
             {
               "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-              "line": 276,
+              "line": 300,
               "kind": "symbol",
               "language": "kotlin"
             }
@@ -1060,7 +1224,7 @@
           "definitions": [
             {
               "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-              "line": 78,
+              "line": 85,
               "kind": "class",
               "language": "kotlin"
             }
@@ -1080,13 +1244,13 @@
           "relation": "class_like"
         }
       ],
-      "dependency_count": 10
+      "dependency_count": 11
     },
     "PremiumManagersTab": {
       "source": {
         "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-        "start": 151,
-        "end": 244
+        "start": 175,
+        "end": 268
       },
       "symbol_dependencies": [
         {
@@ -1166,7 +1330,7 @@
           "definitions": [
             {
               "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-              "line": 247,
+              "line": 271,
               "kind": "symbol",
               "language": "kotlin"
             }
@@ -1178,7 +1342,7 @@
           "definitions": [
             {
               "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-              "line": 342,
+              "line": 366,
               "kind": "symbol",
               "language": "kotlin"
             }
@@ -1191,8 +1355,8 @@
     "PremiumListShell": {
       "source": {
         "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-        "start": 246,
-        "end": 274
+        "start": 270,
+        "end": 298
       },
       "symbol_dependencies": [
         {
@@ -1225,8 +1389,8 @@
     "PremiumNav": {
       "source": {
         "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-        "start": 275,
-        "end": 341
+        "start": 299,
+        "end": 365
       },
       "symbol_dependencies": [
         {
@@ -1258,7 +1422,7 @@
           "definitions": [
             {
               "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-              "line": 78,
+              "line": 85,
               "kind": "class",
               "language": "kotlin"
             }
@@ -1271,8 +1435,8 @@
     "moneyV2": {
       "source": {
         "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-        "start": 343,
-        "end": 343
+        "start": 367,
+        "end": 367
       },
       "symbol_dependencies": [
         {
@@ -1290,141 +1454,11 @@
       ],
       "dependency_count": 1
     },
-    "PremiumGoalsCenter": {
+    "PurchaseDeltaBurst": {
       "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-        "start": 34,
-        "end": 182
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "ChallengeDock",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
-              "line": 24,
-              "kind": "symbol",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        },
-        {
-          "symbol": "DynastyProgression",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/DynastyProgression.kt",
-              "line": 25,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        },
-        {
-          "symbol": "EmpireColors",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
-              "line": 5,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        },
-        {
-          "symbol": "GameViewModel",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-              "line": 18,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        },
-        {
-          "symbol": "GoalSectionHeader",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-              "line": 194,
-              "kind": "symbol",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "same_file"
-        },
-        {
-          "symbol": "GoalStat",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-              "line": 185,
-              "kind": "symbol",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "same_file"
-        },
-        {
-          "symbol": "PremiumGoalCard",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-              "line": 202,
-              "kind": "symbol",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "same_file"
-        },
-        {
-          "symbol": "PremiumProgressionStrip",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/PremiumGameFeel.kt",
-              "line": 23,
-              "kind": "symbol",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        },
-        {
-          "symbol": "ViralMilestones",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/ViralSystems.kt",
-              "line": 10,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        },
-        {
-          "symbol": "ViralShareChip",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/ViralUi.kt",
-              "line": 23,
-              "kind": "symbol",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        }
-      ],
-      "dependency_count": 10
-    },
-    "GoalStat": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-        "start": 184,
-        "end": 191
+        "file": "app/src/main/java/com/zerotoempire/game/PurchaseDeltaBurst.kt",
+        "start": 24,
+        "end": 63
       },
       "symbol_dependencies": [
         {
@@ -1438,99 +1472,21 @@
             }
           ],
           "relation": "class_like"
-        }
-      ],
-      "dependency_count": 1
-    },
-    "GoalSectionHeader": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-        "start": 193,
-        "end": 199
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "EmpireColors",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
-              "line": 5,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        }
-      ],
-      "dependency_count": 1
-    },
-    "PremiumGoalCard": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-        "start": 201,
-        "end": 243
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "EmpireColors",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
-              "line": 5,
-              "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        }
-      ],
-      "dependency_count": 1
-    },
-    "PremiumUpgradeTreeScreen": {
-      "source": {
-        "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeScreen.kt",
-        "start": 18,
-        "end": 35
-      },
-      "symbol_dependencies": [
-        {
-          "symbol": "EmpireGoldButton",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt",
-              "line": 80,
-              "kind": "symbol",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
         },
         {
-          "symbol": "GameViewModel",
+          "symbol": "MotionQuality",
           "definitions": [
             {
-              "file": "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
-              "line": 18,
+              "file": "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+              "line": 9,
               "kind": "class",
-              "language": "kotlin"
-            }
-          ],
-          "relation": "class_like"
-        },
-        {
-          "symbol": "PremiumUpgradeTree",
-          "definitions": [
-            {
-              "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
-              "line": 34,
-              "kind": "symbol",
               "language": "kotlin"
             }
           ],
           "relation": "class_like"
         }
       ],
-      "dependency_count": 3
+      "dependency_count": 2
     }
   }
 }

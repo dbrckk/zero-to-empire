@@ -56,6 +56,7 @@ src/
             AdMobRewardedGateway.kt
             AmbientBuildingMotion.kt
             AmbientLifeLayer.kt
+            AnimatedMoneyText.kt
             AscendantCityWorld.kt
             AscensionAdvisor.kt
             BillingDiagnostics.kt
@@ -152,6 +153,7 @@ src/
             PrivacyPolicy.kt
             ProgressionSystems.kt
             PurchaseCreditLedger.kt
+            PurchaseDeltaBurst.kt
             PurchaseImpactVfx.kt
             PurchaseRecovery.kt
             Retention.kt
@@ -1260,6 +1262,78 @@ private fun DrawScope.drawAmbientFrame(
 }
 ```
 
+## File: src/main/java/com/zerotoempire/game/AnimatedMoneyText.kt
+```kotlin
+package com.zerotoempire.game
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
+
+/**
+ * Compteur de capital lissé : le cash continue d'arriver par paliers de 250 ms,
+ * mais l'affichage glisse vers la nouvelle valeur au lieu de sauter.
+ * Désactivé en mouvement réduit et en économie d'énergie.
+ */
+@Composable
+internal fun AnimatedMoneyText(
+    value: Double,
+    modifier: Modifier = Modifier,
+    color: Color = EmpireColors.TextPrimary,
+    fontSize: TextUnit = 31.sp,
+    fontWeight: FontWeight = FontWeight.Black,
+) {
+    val context = LocalContext.current
+    val reduced = MotionQuality.reducedMotion(context)
+    val lowPower = MotionQuality.lowPowerMode(context)
+    val from = remember { mutableDoubleStateOf(value) }
+    val to = remember { mutableDoubleStateOf(value) }
+    val progress = remember { Animatable(1f) }
+
+    LaunchedEffect(value, reduced, lowPower) {
+        if (reduced || lowPower) {
+            from.doubleValue = value
+            to.doubleValue = value
+            progress.snapTo(1f)
+            return@LaunchedEffect
+        }
+        if (value == to.doubleValue) return@LaunchedEffect
+        val current = from.doubleValue + (to.doubleValue - from.doubleValue) * progress.value
+        from.doubleValue = current
+        to.doubleValue = value
+        progress.snapTo(0f)
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 220, easing = LinearEasing),
+        )
+    }
+
+    val displayed = from.doubleValue + (to.doubleValue - from.doubleValue) * progress.value
+    Row(modifier = modifier) {
+        Text(
+            text = moneyV2(displayed),
+            color = color,
+            fontSize = fontSize,
+            fontWeight = fontWeight,
+            maxLines = 1,
+        )
+    }
+}
+```
+
 ## File: src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
 ```kotlin
 package com.zerotoempire.game
@@ -1542,12 +1616,9 @@ private fun AscendantCompactHud(state: GameState, onOpenSettings: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         MetaSprite(MetaSpriteKind.CASH, 34.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text(
-                            moneyV2(state.cash),
-                            color = EmpireColors.TextPrimary,
-                            fontSize = 31.sp,
-                            fontWeight = FontWeight.Black,
-                            maxLines = 1,
+                        AnimatedMoneyText(
+                            value = state.cash,
+                            modifier = Modifier,
                         )
                     }
                 }
@@ -1737,6 +1808,10 @@ private fun AscendantHeroLot(
                 }
             }
         }
+        PurchaseDeltaBurst(
+            level = business.level,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp),
+        )
     }
 }
 
@@ -1805,6 +1880,10 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
                     }
                 }
             }
+            PurchaseDeltaBurst(
+                level = business.level,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 2.dp),
+            )
         }
     }
 }
@@ -12230,8 +12309,12 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -12241,6 +12324,12 @@ fun PremiumProgressionStrip(state: GameState) {
     val next = ContentUnlocks.nextHiddenBusiness(state)
     val era = EmpireEras.current(state.eraLifetimeCash)
     val unlockProgress = if (next == null) 1f else ContentUnlocks.progressToNextUnlock(state)
+    val context = LocalContext.current
+    val animatedProgress by animateFloatAsState(
+        targetValue = unlockProgress.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = MotionQuality.animationDuration(context, 620)),
+        label = "unlock-progress",
+    )
     EmpirePanel(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -12250,12 +12339,12 @@ fun PremiumProgressionStrip(state: GameState) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.strip_momentum), color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
-                    Text(if (next == null) stringResource(R.string.strip_all_revealed) else stringResource(R.string.strip_next, next.name), color = EmpireColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                    Text(if (next == null) stringResource(R.string.strip_all_revealed) else stringResource(R.string.strip_next, next.let { businessName(it) }), color = EmpireColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Black)
                 }
                 Text(stringResource(R.string.strip_era, era.index + 1), color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             }
             Spacer(Modifier.height(8.dp))
-            LinearProgressIndicator(progress = { unlockProgress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp), color = EmpireColors.Cyan, trackColor = EmpireColors.SurfaceHigh)
+            LinearProgressIndicator(progress = { animatedProgress }, modifier = Modifier.fillMaxWidth().height(4.dp), color = EmpireColors.Cyan, trackColor = EmpireColors.SurfaceHigh)
         }
     }
 }
@@ -12267,7 +12356,13 @@ package com.zerotoempire.game
 
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -12324,7 +12419,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -12368,11 +12464,28 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel) {
         Scaffold(containerColor = EmpireColors.Void, bottomBar = { PremiumNav(tab, dailyReady) { tab = it } }) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 EmpireAmbientBackdrop(eraIndex, Modifier.fillMaxSize())
-                when (tab) {
-                    PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, buyMode)
-                    PremiumTab.MANAGERS -> PremiumManagersTab(vm)
-                    PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm)
-                    PremiumTab.GOALS -> PremiumGoalsCenter(vm)
+                val context = LocalContext.current
+                val fadeMs = MotionQuality.animationDuration(context, 180)
+                val slideMs = MotionQuality.animationDuration(context, 240)
+                AnimatedContent(
+                    targetState = tab,
+                    transitionSpec = {
+                        val forward = targetState.ordinal > initialState.ordinal
+                        val dir = if (forward) 1 else -1
+                        (fadeIn(tween(fadeMs)) + slideInHorizontally(tween(slideMs)) { dir * it / 8 })
+                            .togetherWith(
+                                fadeOut(tween(fadeMs)) + slideOutHorizontally(tween(slideMs)) { -dir * it / 10 }
+                            )
+                            .using(SizeTransform(clip = false))
+                    },
+                    label = "premium-tab",
+                ) { target ->
+                    when (target) {
+                        PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, buyMode)
+                        PremiumTab.MANAGERS -> PremiumManagersTab(vm)
+                        PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm)
+                        PremiumTab.GOALS -> PremiumGoalsCenter(vm)
+                    }
                 }
             }
         }
@@ -13675,6 +13788,73 @@ class PurchaseCreditLedger(initial: Collection<String> = emptyList()) {
         transactionId.isNotBlank() && credited.add(transactionId)
 
     fun snapshot(): Set<String> = credited.toSet()
+}
+```
+
+## File: src/main/java/com/zerotoempire/game/PurchaseDeltaBurst.kt
+```kotlin
+package com.zerotoempire.game
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+
+/**
+ * Petit « +N » doré qui s'élève quand un lot vient d'être amélioré.
+ * Le niveau est la source de vérité : aucun callback n'est nécessaire.
+ */
+@Composable
+internal fun PurchaseDeltaBurst(
+    level: Int,
+    modifier: Modifier = Modifier,
+    color: Color = EmpireColors.GoldBright,
+) {
+    val context = LocalContext.current
+    val reduced = MotionQuality.reducedMotion(context)
+    var previous by remember { mutableIntStateOf(level) }
+    var delta by remember { mutableIntStateOf(0) }
+    var serial by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(level) {
+        if (level > previous) {
+            delta = level - previous
+            serial += 1
+        }
+        previous = level
+    }
+
+    if (delta <= 0 || reduced) return
+    val progress = remember(serial) { Animatable(0f) }
+    LaunchedEffect(serial) {
+        progress.animateTo(1f, tween(durationMillis = 760, easing = FastOutSlowInEasing))
+        delta = 0
+    }
+    val p = progress.value
+    val fade = (1f - p).coerceIn(0f, 1f)
+    Text(
+        text = "+$delta",
+        color = color.copy(alpha = fade),
+        fontSize = 17.sp,
+        fontWeight = FontWeight.Black,
+        modifier = modifier.graphicsLayer {
+            translationY = -p * 30f
+            scaleX = 0.82f + 0.32f * (1f - p * 0.6f)
+            scaleY = 0.82f + 0.32f * (1f - p * 0.6f)
+        },
+    )
 }
 ```
 

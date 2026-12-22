@@ -1,13 +1,14 @@
 # Change impact
 
-Base: d700bb4ccb483065011e5139bdec13ff01391b58
-Head: 0362da4ccfe5d558bc0467bbc8cf8e50f05daabe
+Base: 26726b6e9bd02ac4e41a35eb5356107c3a588d54
+Head: 7b07f2e8f900cde1767275e2a35471497688259e
 
 ## Changed files
+- A app/src/main/java/com/zerotoempire/game/AnimatedMoneyText.kt
 - M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
+- M app/src/main/java/com/zerotoempire/game/PremiumGameFeel.kt
 - M app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt
-- M app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt
-- M app/src/main/java/com/zerotoempire/game/UpgradeTreeScreen.kt
+- A app/src/main/java/com/zerotoempire/game/PurchaseDeltaBurst.kt
 
 ## Affected areas
 - app

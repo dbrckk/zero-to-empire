@@ -54,23 +54,21 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T20:50:59Z
+Generated: 2026-12-22T21:09:42Z
 
 ### Git
 - Branch: `main`
-- Head: `0362da4ccfe5`
-- Commit date: 2026-12-22T20:50:36Z
-- Commit: chore(ai): record root recomposition isolation
-- Tracked files: 1885
+- Head: `7b07f2e8f900`
+- Commit date: 2026-12-22T21:09:13Z
+- Commit: chore(ai): record premium motion pass
+- Tracked files: 1887
 
 ### Recently changed files
 - `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
-- `app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt`
-- `app/src/main/java/com/zerotoempire/game/UpgradeTreeScreen.kt`
-- `app/src/main/java/com/zerotoempire/game/GameViewModel.kt`
-- `app/src/main/res/values-fr/strings.xml`
-- `app/src/main/res/values/strings.xml`
+- `app/src/main/java/com/zerotoempire/game/PurchaseDeltaBurst.kt`
+- `app/src/main/java/com/zerotoempire/game/PremiumGameFeel.kt`
+- `app/src/main/java/com/zerotoempire/game/AnimatedMoneyText.kt`
 
 ### Project signals
 - `build.gradle.kts`
