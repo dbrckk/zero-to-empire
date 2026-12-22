@@ -1,10 +1,11 @@
 # Change impact
 
-Base: aaeaf0e3820d90f4b35d07691c1296cbfbe17ab6
-Head: 56acd9eed737535d63ba7344722857f7327c89ef
+Base: a6885f7717d89e22bdd68ecae39f40caf6b9d5a3
+Head: 4e2c623ad6a6063b5b6474c0eaa545bbfedd6762
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/OnboardingArt.kt
+- M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
+- M app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt
 
 ## Affected areas
 - app

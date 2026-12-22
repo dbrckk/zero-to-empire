@@ -1542,6 +1542,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                     shape = RoundedCornerShape(18.dp),
                     accent = if (canBuy) EmpireColors.Gold else EmpireColors.Cyan,
                     strong = canBuy,
+                    shimmer = canBuy,
                 ) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
@@ -7173,7 +7174,12 @@ internal fun EmpireTapBurst(
 ```kotlin
 package com.zerotoempire.game
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -7210,6 +7216,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -7232,8 +7239,23 @@ internal fun EmpirePanel(
     shape: Shape = RoundedCornerShape(22.dp),
     accent: Color = EmpireColors.Gold,
     strong: Boolean = false,
+    shimmer: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val context = LocalContext.current
+    val reduced = MotionQuality.reducedMotion(context)
+    val shimmerProgress = if (shimmer && !reduced) {
+        val transition = rememberInfiniteTransition(label = "panel-shimmer")
+        val value by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(durationMillis = 2400, easing = LinearEasing)),
+            label = "shimmer",
+        )
+        value
+    } else {
+        0f
+    }
     Box(
         modifier = modifier
             .clip(shape)
@@ -7245,8 +7267,22 @@ internal fun EmpirePanel(
                 ),
                 shape,
             ),
-        content = content,
-    )
+    ) {
+        if (shimmer && !reduced) {
+            Canvas(Modifier.matchParentSize()) {
+                val band = size.width * .28f
+                val cx = -band + (size.width + band * 2f) * shimmerProgress
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(Color.Transparent, Color(0x33FFE4A4), Color.Transparent),
+                        start = Offset(cx - band, 0f),
+                        end = Offset(cx + band, size.height * .65f),
+                    ),
+                )
+            }
+        }
+        content()
+    }
 }
 
 @Composable
