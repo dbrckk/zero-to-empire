@@ -341,6 +341,12 @@ internal fun AscendantCityStage(
     Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFF07101C), Color(0xFF101B24), Color(0xFF080D13))))) {
         EraVistaAAA(eraIndex, Modifier.fillMaxSize())
         EmpireSkyMotion(eraIndex, activeClock, Modifier.fillMaxSize())
+        AmbientLifeLayer(
+            eraIndex = eraIndex,
+            clock = activeClock,
+            front = false,
+            modifier = Modifier.fillMaxSize(),
+        )
         CityGroundLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize(), visibleLotCount = heroLotCount)
         ReviewedMachineLayer(eraIndex, Modifier.fillMaxSize())
@@ -360,6 +366,12 @@ internal fun AscendantCityStage(
             modifier = Modifier.fillMaxSize(),
             smoothFrame = activeClock.smoothFrame,
             eraIndex = eraIndex,
+        )
+        AmbientLifeLayer(
+            eraIndex = eraIndex,
+            clock = activeClock,
+            front = true,
+            modifier = Modifier.fillMaxSize(),
         )
         EmpireStageGrade(eraIndex, Modifier.fillMaxSize())
     }
