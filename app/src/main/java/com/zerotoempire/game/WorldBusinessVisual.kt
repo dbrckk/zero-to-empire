@@ -63,6 +63,7 @@ internal fun WorldBusinessVisual(
                 contentDescription = null,
                 modifier = Modifier
                     .fillMaxSize()
+                    .ambientBuildingMotion(businessId, tier)
                     .graphicsLayer {
                         scaleX = reveal.value
                         scaleY = reveal.value
