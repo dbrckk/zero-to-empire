@@ -270,6 +270,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return ids.count { claimAchievement(it) }
     }
 
+    fun claimAllChallenges(): Int {
+        val ids = challenges().filter { it.completed && !it.claimed }.map { it.id }
+        return ids.count { claimChallenge(it) }
+    }
+
     fun claimChallenge(id: String): Boolean { val c=challenges().firstOrNull{it.id==id}?:return false; if(!c.completed||c.claimed)return false; val g=safeGemAdd(_state.value.gems,c.rewardGems);_state.value=_state.value.copy(gems=g); _meta.value=_meta.value.copy(gems=g,claimedChallengeIds=_meta.value.claimedChallengeIds+id); _celebration.value=MajorCelebration("CHALLENGE COMPLETE","+${c.rewardGems} gems earned","★","WEEKLY", copyId = "challenge_complete", copyParams = listOf(c.rewardGems.toString())); scheduleSave(); return true }
 
     fun applyEntitlements(

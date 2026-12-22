@@ -101,6 +101,7 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
         ChallengeDialog(
             challenges = challenges,
             onClaim = { vm.claimChallenge(it) },
+            onClaimAll = { vm.claimAllChallenges() },
             onDismiss = { open = false }
         )
     }
@@ -110,10 +111,12 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
 private fun ChallengeDialog(
     challenges: List<TimedChallenge>,
     onClaim: (String) -> Boolean,
+    onClaimAll: () -> Int,
     onDismiss: () -> Unit
 ) {
     val haptic = rememberHapticPlayer()
     val orderedChallenges = remember(challenges) { ChallengeOrdering.forCommandCenter(challenges) }
+    val claimable = orderedChallenges.count { it.completed && !it.claimed }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -130,6 +133,16 @@ private fun ChallengeDialog(
                 modifier = Modifier.heightIn(max = 440.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
+                if (claimable > 1) {
+                    item {
+                        EmpireGoldButton(
+                            text = stringResource(R.string.goals_claim_all_count, claimable),
+                            onClick = { if (onClaimAll() > 0) haptic(HapticFeedbackType.LongPress) },
+                            modifier = Modifier.fillMaxWidth(),
+                            textSize = 11,
+                        )
+                    }
+                }
                 items(orderedChallenges, key = { it.id }) { challenge ->
                     EmpirePanel(
                         modifier = Modifier.fillMaxWidth(),
