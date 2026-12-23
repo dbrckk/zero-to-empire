@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -210,8 +211,18 @@ private fun UpgradeTreeNode(
                         description,
                         color = EmpireColors.TextSecondary,
                         fontSize = 11.sp,
-                        maxLines = 2,
+                        maxLines = if (locked) 1 else 2,
                         overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (locked) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.upgrades_invest_tier, (node.tier - 1).coerceAtLeast(1)),
+                        color = EmpireColors.LockedInk,
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
                     )
                 }
             }
@@ -259,21 +270,13 @@ private fun UpgradeTreeNode(
                 EmpireGoldButton(
                     text = when {
                         mastered -> stringResource(R.string.upgrades_mastered)
+                        shortfall > 0 -> stringResource(R.string.upgrades_need_gems, shortfall)
                         else -> stringResource(R.string.upgrades_invest, gemCost)
                     },
                     onClick = onUpgrade,
                     enabled = canBuy,
                     modifier = Modifier.fillMaxWidth(),
                     textSize = 11,
-                )
-            } else {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.upgrades_invest_previous),
-                    color = EmpireColors.LockedInk,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Black,
-                    modifier = Modifier.padding(start = 49.dp),
                 )
             }
         }

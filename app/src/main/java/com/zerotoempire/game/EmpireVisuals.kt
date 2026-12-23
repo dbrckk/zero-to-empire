@@ -195,7 +195,7 @@ internal fun EmpireGoldButton(
     ) {
         Text(
             text = text,
-            color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .84f),
+            color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextSecondary.copy(alpha = .86f),
             fontWeight = FontWeight.Black,
             fontSize = textSize.sp,
             maxLines = 1,

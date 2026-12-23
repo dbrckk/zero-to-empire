@@ -193,6 +193,7 @@ fun PremiumGoalsCenter(
         }
         item { ChallengeDock(vm, Modifier.fillMaxWidth()) }
 
+        item { Spacer(Modifier.height(24.dp)) }
         item {
             GoalSectionHeader(stringResource(R.string.goals_missions), if (missionReady > 0) stringResource(if (missionReady == 1) R.string.goals_missions_ready else R.string.goals_missions_ready_plural, missionReady) else stringResource(R.string.goals_missions_short))
         }

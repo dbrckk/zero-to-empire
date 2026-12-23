@@ -229,6 +229,24 @@ private fun StoreDialog(
                         fontSize = 10.sp,
                     )
                 }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(
+                        onClick = onRestore,
+                        enabled = purchaseInFlight == null,
+                        modifier = Modifier.heightIn(min = 36.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = EmpireColors.Gold,
+                            disabledContentColor = EmpireColors.LockedInk,
+                        ),
+                    ) {
+                        Text(
+                            stringResource(R.string.restore_purchases),
+                            fontWeight = FontWeight.Black,
+                            fontSize = 9.sp,
+                        )
+                    }
+                }
                 if (pendingPurchases.isNotEmpty()) {
                     Text(
                         stringResource(R.string.store_pending_notice),
@@ -241,21 +259,6 @@ private fun StoreDialog(
                 StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purchaseInFlight, pendingPurchases, StoreProduct.STARTER_PACK, MetaSpriteKind.BOOST, badge = stringResource(R.string.store_best_value)) { onPurchase(StoreProduct.STARTER_PACK) }
                 StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
                 StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
-                TextButton(
-                    onClick = onRestore,
-                    enabled = purchaseInFlight == null,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = EmpireColors.Gold,
-                        disabledContentColor = EmpireColors.LockedInk,
-                    ),
-                ) {
-                    Text(
-                        stringResource(R.string.restore_purchases),
-                        fontWeight = FontWeight.Black,
-                        fontSize = 11.sp,
-                    )
-                }
                 TextButton(onClick = onPrivacyPolicy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.privacy_policy)) }
                 if (onPrivacyOptions != null) {
                     TextButton(onClick = onPrivacyOptions, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.privacy)) }
