@@ -77,16 +77,24 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-23T02:48:34Z
+Generated: 2026-12-23T03:03:47Z
 
 ### Git
 - Branch: `main`
-- Head: `9627df468ea2`
-- Commit date: 2026-12-23T02:48:13Z
-- Commit: fix(managers): keep HIRE label only on affordable manager button
+- Head: `205a8218bfad`
+- Commit date: 2026-12-23T03:03:28Z
+- Commit: chore(ai): record post-audit polish pass and audit remediations
 - Tracked files: 1889
 
 ### Recently changed files
+- `docs/audits/2026-12-23-full-game-audit/README.md`
+- `marketing/play-store-assets/screenshots/01-empire.png`
+- `marketing/play-store-assets/screenshots/02-managers.png`
+- `marketing/play-store-assets/screenshots/03-upgrades.png`
+- `marketing/play-store-assets/screenshots/04-goals.png`
+- `marketing/play-store-assets/screenshots/05-store.png`
+- `marketing/play-store-assets/screenshots/screenshots-manifest.json`
+- `.github/workflows/play-phone-screenshots.yml`
 - `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
 - `app/src/main/res/drawable-nodpi/zte_business_00_t0_runtime.xml`
 - `app/src/main/res/drawable-nodpi/zte_business_01_t0_runtime.xml`
@@ -99,14 +107,6 @@ Generated: 2026-12-23T02:48:34Z
 - `app/src/main/res/drawable-nodpi/zte_foundry_worker_idle_v1_runtime.xml`
 - `app/src/main/res/drawable-nodpi/zte_foundry_worker_walk_v1_runtime.xml`
 - `app/src/main/res/drawable-nodpi/zte_machine_04_0_final.webp`
-- `app/src/main/res/drawable-nodpi/zte_worker_foundry_t0_runtime.xml`
-- `app/src/main/java/com/zerotoempire/game/EndgameBusinessSprites.kt`
-- `app/src/main/java/com/zerotoempire/game/PremiumSprites.kt`
-- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
-- `app/src/main/java/com/zerotoempire/game/EmpireStageGrade.kt`
-- `app/src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt`
-- `app/src/main/res/values-fr/strings.xml`
-- `app/src/main/res/values/strings.xml`
 
 ### Project signals
 - `build.gradle.kts`

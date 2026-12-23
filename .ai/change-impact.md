@@ -1,13 +1,13 @@
 # Change impact
 
-Base: 7eecc8f1b5c6905eb7376a7752e01a7df7d2c064
-Head: 9627df468ea2f95d767d8498dba47b532e7c9404
+Base: d6ff1fa89520d17810dd7190e7bb92083820fe63
+Head: 205a8218bfadc464357cb492fdbc44e7292ba453
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt
+- M docs/audits/2026-12-23-full-game-audit/README.md
 
 ## Affected areas
-- app
+- docs
 
 ## Related test candidates
 - No direct filename-based test match detected.
