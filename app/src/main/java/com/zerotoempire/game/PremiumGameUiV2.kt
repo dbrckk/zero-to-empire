@@ -525,13 +525,13 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                     modifier = Modifier
                         .weight(1f)
                         .height(56.dp)
-                        .clip(shape)
                         .background(
-                            if (active) {
+                            brush = if (active) {
                                 Brush.verticalGradient(listOf(Color(0xFF2B2415), Color(0xFF181C24)))
                             } else {
                                 Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
-                            }
+                            },
+                            shape = shape,
                         )
                         .border(
                             1.dp,
@@ -558,8 +558,8 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                                 Box(
                                     Modifier
                                         .align(Alignment.TopEnd)
-                                        .offset(x = 4.dp, y = (-4).dp)
-                                        .size(11.dp)
+                                        .offset(x = 3.dp, y = 0.dp)
+                                        .size(10.dp)
                                         .background(EmpireColors.Void, CircleShape)
                                         .border(1.dp, EmpireColors.GoldBright, CircleShape),
                                     contentAlignment = Alignment.Center,

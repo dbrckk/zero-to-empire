@@ -179,7 +179,7 @@ internal fun EmpireGoldButton(
             .background(if (enabled) EmpireGradients.Gold else EmpireGradients.GoldDisabled)
             .border(
                 1.dp,
-                if (enabled) Color(0xFFFFF4D2).copy(alpha = .75f) else Color.White.copy(alpha = .08f),
+                if (enabled) Color(0xFFFFF4D2).copy(alpha = .75f) else Color.White.copy(alpha = .18f),
                 RoundedCornerShape(15.dp),
             )
             .clickable(
@@ -195,7 +195,7 @@ internal fun EmpireGoldButton(
     ) {
         Text(
             text = text,
-            color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextSecondary,
+            color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .84f),
             fontWeight = FontWeight.Black,
             fontSize = textSize.sp,
             maxLines = 1,

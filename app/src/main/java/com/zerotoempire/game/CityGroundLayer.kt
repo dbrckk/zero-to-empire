@@ -59,8 +59,8 @@ internal fun CityGroundLayer(
         drawPath(
             path = road,
             brush = Brush.verticalGradient(
-                colors = listOf(Color.Transparent, Color(0xFFFFD68A).copy(alpha = .14f)),
-                startY = h * .56f,
+                colors = listOf(Color.Transparent, Color(0xFFFFD68A).copy(alpha = .22f)),
+                startY = h * .50f,
                 endY = h * .86f,
             ),
         )
@@ -82,10 +82,10 @@ internal fun CityGroundLayer(
             val edges = CitySceneLayout.roadEdges(y)
             val cx = (edges.start + edges.endInclusive) / 2f
             drawLine(
-                color = Color(0xFFFFE2A6).copy(alpha = .68f),
+                color = Color(0xFFFFE2A6).copy(alpha = .80f),
                 start = Offset(w * cx, h * y),
                 end = Offset(w * (cx - .018f), h * y + h * .024f),
-                strokeWidth = 4.5f,
+                strokeWidth = 5.5f,
                 cap = StrokeCap.Round,
             )
         }
@@ -103,6 +103,15 @@ internal fun CityGroundLayer(
             drawPath(pad, Color(0xE628353D))
             drawPath(pad, accent.copy(alpha = .30f), style = Stroke(width = 2f))
         }
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xFFFFC46B).copy(alpha = .15f), Color.Transparent),
+                center = Offset(w * .5f, h * .74f),
+                radius = w * .62f,
+            ),
+            topLeft = Offset(0f, h * .52f),
+            size = Size(w, h * .36f),
+        )
         // Power Core plaza: dark halo to make the reactor the focal landmark.
         val core = CitySceneLayout.corePlaza
         val coreCenter = Offset(w * core.x, h * core.y)

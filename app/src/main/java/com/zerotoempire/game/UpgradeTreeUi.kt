@@ -246,7 +246,11 @@ private fun UpgradeTreeNode(
                         shortfall > 0 -> stringResource(R.string.upgrades_need_gems, shortfall)
                         else -> stringResource(R.string.upgrades_cost_gems, gemCost)
                     },
-                    color = if (canBuy) EmpireColors.GoldBright else EmpireColors.TextSecondary,
+                    color = when {
+                        canBuy -> EmpireColors.GoldBright
+                        locked || mastered -> EmpireColors.TextSecondary
+                        else -> EmpireColors.TextPrimary.copy(alpha = .82f)
+                    },
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Black
                 )
