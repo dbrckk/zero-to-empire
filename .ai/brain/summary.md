@@ -2,10 +2,10 @@
 
 - Index mode: incremental
 - Files indexed: 322
-- Files reparsed this run: 17
+- Files reparsed this run: 6
 - Symbols: 1723
 - Internal import edges: 100
-- Impacted files: 17
+- Impacted files: 6
 - Selected tests: 0
 
 ## Languages
@@ -43,7 +43,7 @@
 ## ast-grep enrichment
 - ast-grep outline: available
 - AST index mode: incremental
-- AST files reparsed this run: 17
+- AST files reparsed this run: 6
 - outline files retained: 342
 - top-level items retained: 4584
 - direct members retained: 1194

@@ -1867,6 +1867,13 @@ private fun AscendantHeroLot(
                 Box(Modifier.alpha(if (active) 1f else .48f)) {
                     WorldBusinessVisual(business.id, business.level, if (active) 70.dp else 62.dp)
                 }
+                if (business.id in state.hiredManagerIds) {
+                    ManagerPortrait(
+                        businessId = business.id,
+                        size = 22.dp,
+                        modifier = Modifier.align(Alignment.TopStart).padding(top = 1.dp, start = 1.dp),
+                    )
+                }
                 if (!active && quote.count > 0) {
                     Box(
                         Modifier
@@ -4879,7 +4886,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun ManagerPortrait(businessId: Int, size: Dp = 58.dp) {
+fun ManagerPortrait(businessId: Int, size: Dp = 58.dp, modifier: Modifier = Modifier) {
     val accent = when (businessId.coerceAtLeast(0)) {
         0 -> Color(0xFF69E08A)
         1 -> Color(0xFF56BFFF)
@@ -4919,7 +4926,7 @@ fun ManagerPortrait(businessId: Int, size: Dp = 58.dp) {
         else -> 1
     }
 
-    Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
+    Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
         when {
             businessId in 0..3 -> ManagerGroup01Portrait(businessId = businessId, portraitSize = size)
             businessId in 4..7 -> ManagerGroup02Portrait(businessId = businessId, portraitSize = size)
@@ -5642,6 +5649,18 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
         EmpireRoot(vm)
         if (activity != null) {
             val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(bottom = 56.dp + navBottom)
+                    .height(96.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, EmpireColors.Void.copy(alpha = .92f))
+                        )
+                    )
+            )
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -7498,6 +7517,13 @@ internal fun EmpireProgressBar(
                 color = Color.White.copy(alpha = .22f),
                 size = Size(width, size.height * .42f),
                 cornerRadius = CornerRadius(width.coerceAtMost(size.height) / 2f, size.height * .21f),
+            )
+            val tipRadius = (size.height * .28f).coerceAtLeast(1.4f)
+            val tipX = (width - tipRadius).coerceAtLeast(tipRadius)
+            drawCircle(
+                color = Color.White.copy(alpha = .88f),
+                radius = tipRadius,
+                center = Offset(tipX, size.height * .5f),
             )
         }
     }
@@ -13154,7 +13180,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
     val upcoming = remember(state.eraLifetimeCash) {
         Managers.catalog
             .filter { !ContentUnlocks.isBusinessVisible(it.businessId, state.eraLifetimeCash) }
-            .take(2)
+            .take(1)
     }
     PremiumListShell(
         title = stringResource(R.string.managers_title),
@@ -13693,8 +13719,9 @@ fun PremiumGoalsCenter(
                         Text(stringResource(R.string.goals_day_streak, meta.streakDays), color = EmpireColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Black)
                         Text(
                             if (claimable) stringResource(R.string.goals_daily_ready) else stringResource(R.string.goals_daily_done),
-                            color = EmpireColors.TextSecondary,
+                            color = if (claimable) EmpireColors.GoldBright else EmpireColors.TextSecondary,
                             fontSize = 10.sp,
+                            fontWeight = if (claimable) FontWeight.Bold else FontWeight.Normal,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )

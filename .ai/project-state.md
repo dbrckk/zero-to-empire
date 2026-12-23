@@ -78,27 +78,29 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-23T18:12:05Z
+Generated: 2026-12-23T18:28:01Z
 
 ### Git
 - Branch: `main`
-- Head: `70ffa85d7e07`
-- Commit date: 2026-12-23T18:11:41Z
-- Commit: chore(store): capture two businesses and manager in hero shot
+- Head: `896ef39afb43`
+- Commit date: 2026-12-23T18:27:40Z
+- Commit: feat(ui): polish manager badge, progress tip, goals emphasis and dock scrim
 - Tracked files: 1891
 
 ### Recently changed files
+- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
+- `app/src/main/java/com/zerotoempire/game/CinematicArt.kt`
+- `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
+- `app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt`
+- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
+- `app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt`
 - `tools/android/emulator_functional_smoke.sh`
 - `tools/marketing/prepare_phone_screenshots.py`
-- `app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt`
 - `app/src/main/java/com/zerotoempire/game/ViralUi.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
 - `app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt`
-- `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
-- `app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt`
 - `app/src/main/java/com/zerotoempire/game/GameSettings.kt`
-- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
 - `app/src/main/java/com/zerotoempire/game/PremiumSfx.kt`
 - `app/src/main/java/com/zerotoempire/game/SettingsUi.kt`
 - `app/src/main/java/com/zerotoempire/game/GameTheme.kt`
