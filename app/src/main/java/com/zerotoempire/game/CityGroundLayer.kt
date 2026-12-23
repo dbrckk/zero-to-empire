@@ -50,12 +50,20 @@ internal fun CityGroundLayer(
         drawPath(
             path = road,
             brush = Brush.verticalGradient(
-                colors = listOf(Color(0xFF2A3740), Color(0xFF1F2A31)),
+                colors = listOf(Color(0xFF33444E), Color(0xFF24323A)),
                 startY = h * CitySceneLayout.HORIZON_Y,
                 endY = h * .86f,
             ),
         )
-        drawPath(road, accent.copy(alpha = .28f), style = Stroke(width = 2.5f))
+        drawPath(road, accent.copy(alpha = .36f), style = Stroke(width = 2.5f))
+        drawPath(
+            path = road,
+            brush = Brush.verticalGradient(
+                colors = listOf(Color.Transparent, Color(0xFFFFD68A).copy(alpha = .14f)),
+                startY = h * .56f,
+                endY = h * .86f,
+            ),
+        )
         drawLine(
             color = accent.copy(alpha = .20f),
             start = Offset(w * CitySceneLayout.ROAD_TOP_LEFT, h * CitySceneLayout.HORIZON_Y),
@@ -74,10 +82,10 @@ internal fun CityGroundLayer(
             val edges = CitySceneLayout.roadEdges(y)
             val cx = (edges.start + edges.endInclusive) / 2f
             drawLine(
-                color = accent.copy(alpha = .42f),
+                color = Color(0xFFFFE2A6).copy(alpha = .68f),
                 start = Offset(w * cx, h * y),
                 end = Offset(w * (cx - .018f), h * y + h * .024f),
-                strokeWidth = 4f,
+                strokeWidth = 4.5f,
                 cap = StrokeCap.Round,
             )
         }

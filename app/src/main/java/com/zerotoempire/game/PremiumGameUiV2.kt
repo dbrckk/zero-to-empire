@@ -558,11 +558,18 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                                 Box(
                                     Modifier
                                         .align(Alignment.TopEnd)
-                                        .offset(x = 3.dp, y = (-2).dp)
-                                        .size(8.dp)
-                                        .background(EmpireColors.GoldBright, CircleShape)
-                                        .border(1.5.dp, EmpireColors.Void, CircleShape)
-                                )
+                                        .offset(x = 4.dp, y = (-4).dp)
+                                        .size(11.dp)
+                                        .background(EmpireColors.Void, CircleShape)
+                                        .border(1.dp, EmpireColors.GoldBright, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Box(
+                                        Modifier
+                                            .size(5.dp)
+                                            .background(EmpireColors.GoldBright, CircleShape)
+                                    )
+                                }
                             }
                         }
                         Text(

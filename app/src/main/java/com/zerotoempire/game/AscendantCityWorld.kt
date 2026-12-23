@@ -514,12 +514,12 @@ private fun AscendantHeroLot(
                             .padding(start = 1.dp, end = 5.dp, top = 1.dp, bottom = 1.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        ManagerPortrait(business.id, 18.dp)
-                        Spacer(Modifier.width(3.dp))
+                        ManagerPortrait(business.id, 22.dp)
+                        Spacer(Modifier.width(4.dp))
                         Text(
                             managerName,
                             color = EmpireColors.GoldBright,
-                            fontSize = 7.sp,
+                            fontSize = 8.sp,
                             fontWeight = FontWeight.Black,
                             maxLines = 1,
                         )
@@ -634,21 +634,21 @@ private fun AscendantLockedLot(
     EmpirePanel(
         modifier = modifier.width(122.dp),
         shape = RoundedCornerShape(16.dp),
-        accent = EmpireColors.TextSecondary.copy(alpha = .38f),
+        accent = EmpireColors.TextSecondary.copy(alpha = .55f),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.size(78.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.alpha(.24f)) {
+                Box(Modifier.alpha(.40f)) {
                     WorldBusinessVisual(business.id, 0, 58.dp)
                 }
                 HeroLotLockBadge(Modifier.align(Alignment.TopEnd))
             }
             Text(
                 businessName(business),
-                color = EmpireColors.TextPrimary.copy(alpha = .78f),
+                color = EmpireColors.TextPrimary.copy(alpha = .92f),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,

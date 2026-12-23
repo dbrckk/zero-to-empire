@@ -256,7 +256,6 @@ private fun UpgradeTreeNode(
                 text = when {
                     mastered -> stringResource(R.string.upgrades_mastered)
                     locked -> stringResource(R.string.upgrades_locked)
-                    shortfall > 0 -> stringResource(R.string.upgrades_need_gems, shortfall)
                     else -> stringResource(R.string.upgrades_invest, gemCost)
                 },
                 onClick = onUpgrade,
