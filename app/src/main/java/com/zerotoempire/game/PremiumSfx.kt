@@ -29,6 +29,7 @@ class PremiumSfxEngine(context: Context) {
         ).build()
     private val sounds = mutableMapOf<PremiumSfxCue, Int>()
     private val loaded = mutableSetOf<Int>()
+    @Volatile private var tapVariant = 0
 
     init {
         pool.setOnLoadCompleteListener { _, sampleId, status -> if (status == 0) synchronized(loaded) { loaded += sampleId } }
@@ -42,7 +43,19 @@ class PremiumSfxEngine(context: Context) {
         val id = sounds[cue] ?: return
         if (synchronized(loaded) { id !in loaded }) return
         val v = volume.coerceIn(0f, 1f)
-        pool.play(id, v, v, 1, 0, 1f)
+        val rate = when (cue) {
+            PremiumSfxCue.TAP -> {
+                tapVariant = (tapVariant + 1) % 3
+                when (tapVariant) {
+                    0 -> 1f
+                    1 -> 1.035f
+                    else -> 1.07f
+                }
+            }
+            PremiumSfxCue.UI -> 1.025f
+            else -> 1f
+        }
+        pool.play(id, v, v, 1, 0, rate)
     }
 
     fun release() = pool.release()
@@ -140,6 +153,7 @@ class PremiumSfxEngine(context: Context) {
 object GameSfxBus {
     @Volatile private var engine: PremiumSfxEngine? = null
     @Volatile private var enabled = true
+    @Volatile private var masterVolume = 1f
 
     @Synchronized
     fun attach(engine: PremiumSfxEngine) {
@@ -149,10 +163,11 @@ object GameSfxBus {
 
     fun play(cue: PremiumSfxCue, volume: Float = 1f) {
         if (!enabled) return
-        engine?.play(cue, volume) ?: Unit
+        engine?.play(cue, (volume * masterVolume).coerceIn(0f, 1f)) ?: Unit
     }
 
     fun setEnabled(value: Boolean) { enabled = value }
+    fun setVolume(value: Float) { masterVolume = value.coerceIn(0f, 1f) }
 
     @Synchronized
     fun detach(expected: PremiumSfxEngine) {

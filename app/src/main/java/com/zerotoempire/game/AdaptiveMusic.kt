@@ -153,13 +153,19 @@ class AdaptiveMusicEngine(context: Context) {
                     sin(2 * PI * root * 1.5 * t) * .18 +
                     sin(2 * PI * root * 2.0 * t) * .10
                 val shimmer = if (tier >= 4) sin(2 * PI * root * 4.0 * t) * .06 else 0.0
+                val arpPhase = ((t * bpm / 60.0) * 2.0) % 1.0
+                val arpEnvelope = exp(-arpPhase * 7.0) * (1.0 - arpPhase).coerceAtLeast(0.0)
+                val arp = if (tier >= 2) {
+                    (sin(2 * PI * root * 3.0 * t) * .022 + sin(2 * PI * root * 4.0 * t) * .018) * arpEnvelope
+                } else 0.0
                 val drive = if (tier >= 7) sin(2 * PI * root * .5 * t) * pulse * .22 else pulse * .08
                 val effectiveVolume = volume.toDouble() * focusVolumeMultiplier
                 val ambience = ambientLayer(t, tier, root)
-                val amp = effectiveVolume * (pad + shimmer + drive + ambience)
-                val left = (amp * 26_000.0).coerceIn(-32767.0, 32767.0).toInt().toShort()
-                val rightPhase = sin(2 * PI * root * 1.0025 * t) * .03 * effectiveVolume
-                val right = ((amp + rightPhase) * 26_000.0).coerceIn(-32767.0, 32767.0).toInt().toShort()
+                val stereoMotion = sin(2 * PI * .08 * t + root * .01) * .045
+                val leftSignal = pad + shimmer + arp + drive + ambience + stereoMotion
+                val rightSignal = pad + shimmer + arp + drive + ambience - stereoMotion
+                val left = (effectiveVolume * leftSignal * 26_000.0).coerceIn(-32767.0, 32767.0).toInt().toShort()
+                val right = (effectiveVolume * rightSignal * 26_000.0).coerceIn(-32767.0, 32767.0).toInt().toShort()
                 pcm[frame * 2] = left
                 pcm[frame * 2 + 1] = right
                 sampleCursor++

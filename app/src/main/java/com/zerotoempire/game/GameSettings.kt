@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 data class GameSettingsState(
     val musicEnabled: Boolean = true,
     val sfxEnabled: Boolean = true,
+    val sfxVolume: Float = 0.85f,
     val hapticsEnabled: Boolean = true,
     val reduceMotion: Boolean = false,
     val autoInvestEnabled: Boolean = true,
@@ -39,6 +40,7 @@ object GameSettings {
         val loaded = GameSettingsState(
             musicEnabled = p.getBoolean("music_enabled", true),
             sfxEnabled = p.getBoolean("sfx_enabled", true),
+            sfxVolume = p.getFloat("sfx_volume", 0.85f).coerceIn(0f, 1f),
             hapticsEnabled = p.getBoolean("haptics_enabled", true),
             reduceMotion = p.getBoolean("reduce_motion", false),
             autoInvestEnabled = p.getBoolean("auto_invest_enabled", true),
@@ -56,6 +58,7 @@ object GameSettings {
     fun setReduceMotion(enabled: Boolean) = update { it.copy(reduceMotion = enabled) }
     fun setAutoInvestEnabled(enabled: Boolean) = update { it.copy(autoInvestEnabled = enabled) }
     fun setMusicVolume(volume: Float) = update { it.copy(musicVolume = volume.coerceIn(0f, 1f)) }
+    fun setSfxVolume(volume: Float) = update { it.copy(sfxVolume = volume.coerceIn(0f, 1f)) }
 
     fun setLanguage(language: String) {
         val normalized = when (language) {
@@ -78,6 +81,7 @@ object GameSettings {
         prefs?.edit()
             ?.putBoolean("music_enabled", next.musicEnabled)
             ?.putBoolean("sfx_enabled", next.sfxEnabled)
+            ?.putFloat("sfx_volume", next.sfxVolume)
             ?.putBoolean("haptics_enabled", next.hapticsEnabled)
             ?.putBoolean("reduce_motion", next.reduceMotion)
             ?.putBoolean("auto_invest_enabled", next.autoInvestEnabled)
@@ -92,5 +96,6 @@ object GameSettings {
         GameMusicBus.setEnabled(settings.musicEnabled)
         GameMusicBus.setVolume(settings.musicVolume * 0.35f)
         GameSfxBus.setEnabled(settings.sfxEnabled)
+        GameSfxBus.setVolume(settings.sfxVolume)
     }
 }

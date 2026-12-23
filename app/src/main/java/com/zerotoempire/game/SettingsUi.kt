@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -76,6 +78,7 @@ fun SettingsDialog(
     val storeUrl = "https://play.google.com/store/apps/details?id=${context.packageName}"
     val shareAppMessage = stringResource(R.string.settings_share_app_message, storeUrl)
     val shareChooserTitle = stringResource(R.string.share_chooser_title)
+    val sfxVolumeLabel = stringResource(R.string.settings_sfx_volume, (settings.sfxVolume * 100).toInt())
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -112,6 +115,19 @@ fun SettingsDialog(
                 SettingsToggleRow(stringResource(R.string.settings_sfx), if (settings.sfxEnabled) onLabel else offLabel, settings.sfxEnabled) {
                     GameSettings.setSfxEnabled(!settings.sfxEnabled)
                 }
+                Text(sfxVolumeLabel, color = EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Slider(
+                    value = settings.sfxVolume,
+                    onValueChange = { GameSettings.setSfxVolume(it) },
+                    valueRange = 0f..1f,
+                    enabled = settings.sfxEnabled,
+                    colors = SliderDefaults.colors(
+                        thumbColor = EmpireColors.Cyan,
+                        activeTrackColor = EmpireColors.Cyan,
+                        inactiveTrackColor = EmpireColors.SurfaceHigh,
+                    ),
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = sfxVolumeLabel },
+                )
                 SettingsToggleRow(stringResource(R.string.settings_vibrations), if (settings.hapticsEnabled) onLabel else offLabel, settings.hapticsEnabled) {
                     GameSettings.setHapticsEnabled(!settings.hapticsEnabled)
                 }

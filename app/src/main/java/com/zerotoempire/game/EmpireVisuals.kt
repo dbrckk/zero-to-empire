@@ -84,7 +84,8 @@ internal fun EmpireProgressBar(
             cornerRadius = radius,
             style = Stroke(width = 1.dp.toPx().coerceAtLeast(1f)),
         )
-        val width = if (clamped > 0f) (size.width * clamped).coerceAtLeast(size.height) else 0f
+        val minFill = size.height.coerceAtLeast(size.width * .018f)
+        val width = if (clamped > 0f) (size.width * clamped).coerceAtLeast(minFill) else 0f
         if (width > 0f) {
             drawRoundRect(
                 color = color,
@@ -292,9 +293,13 @@ internal fun EmpireDockButton(
     accent: Color = EmpireColors.GoldBright,
     icon: @Composable () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed && enabled) .97f else 1f, label = "dockButtonPress")
     val activeAccent = if (highlighted) accent else EmpireColors.TextPrimary
     Row(
         modifier = modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(RoundedCornerShape(14.dp))
             .background(
                 if (highlighted) {
@@ -308,7 +313,13 @@ internal fun EmpireDockButton(
                 if (highlighted) activeAccent.copy(alpha = .55f) else Color.White.copy(alpha = .08f),
                 RoundedCornerShape(14.dp),
             )
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .heightIn(min = 48.dp)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

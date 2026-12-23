@@ -99,14 +99,14 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
             ) {
                 EmpireDockButton(
                     label = stringResource(R.string.store),
-                    onClick = { showStore = true },
+                    onClick = { GameSfxBus.play(PremiumSfxCue.UI, .7f); showStore = true },
                     modifier = Modifier.weight(1f),
                 ) {
                     MetaSprite(MetaSpriteKind.STORE, 22.dp)
                 }
                 EmpireDockButton(
                     label = stringResource(R.string.boost_cta),
-                    onClick = vm::requestProfitBoostAd,
+                    onClick = { GameSfxBus.play(PremiumSfxCue.UI, .7f); vm.requestProfitBoostAd() },
                     enabled = adsAllowed,
                     highlighted = true,
                     accent = EmpireColors.Cyan,

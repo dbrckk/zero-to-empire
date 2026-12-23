@@ -520,6 +520,7 @@ private fun PremiumListShell(
 }
 @Composable
 private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (PremiumTab) -> Unit) {
+    val haptic = rememberHapticPlayer()
     Box(
         Modifier
             .fillMaxWidth()
@@ -553,7 +554,13 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                             if (active) EmpireColors.Gold.copy(alpha = .34f) else Color.Transparent,
                             shape,
                         )
-                        .clickable(role = Role.Tab) { onSelect(tab) }
+                        .clickable(role = Role.Tab) {
+                            if (!active) {
+                                haptic(HapticFeedbackType.TextHandleMove)
+                                GameSfxBus.play(PremiumSfxCue.UI, .65f)
+                            }
+                            onSelect(tab)
+                        }
                         .semantics { this.selected = active },
                     contentAlignment = Alignment.Center,
                 ) {
