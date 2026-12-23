@@ -78,23 +78,24 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-23T19:24:45Z
+Generated: 2026-12-23T19:41:17Z
 
 ### Git
 - Branch: `main`
-- Head: `2f7dae4e17fd`
-- Commit date: 2026-12-23T19:24:24Z
-- Commit: feat(art,ux): brighten street paint, locked lots and upgrade framing
+- Head: `63226c632fb6`
+- Commit date: 2026-12-23T19:40:57Z
+- Commit: fix(ui): unclip goals notification badge and warm lower street
 - Tracked files: 1891
 
 ### Recently changed files
-- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt`
+- `app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt`
+- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
+- `app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt`
+- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
 - `app/src/main/java/com/zerotoempire/game/GameTheme.kt`
-- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
 - `app/src/main/java/com/zerotoempire/game/UpgradeTreeScreen.kt`
-- `app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
 - `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`

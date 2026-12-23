@@ -18129,8 +18129,8 @@ internal fun CityGroundLayer(
         drawPath(
             path = road,
             brush = Brush.verticalGradient(
-                colors = listOf(Color.Transparent, Color(0xFFFFD68A).copy(alpha = .14f)),
-                startY = h * .56f,
+                colors = listOf(Color.Transparent, Color(0xFFFFD68A).copy(alpha = .22f)),
+                startY = h * .50f,
                 endY = h * .86f,
             ),
         )
@@ -18152,10 +18152,10 @@ internal fun CityGroundLayer(
             val edges = CitySceneLayout.roadEdges(y)
             val cx = (edges.start + edges.endInclusive) / 2f
             drawLine(
-                color = Color(0xFFFFE2A6).copy(alpha = .68f),
+                color = Color(0xFFFFE2A6).copy(alpha = .80f),
                 start = Offset(w * cx, h * y),
                 end = Offset(w * (cx - .018f), h * y + h * .024f),
-                strokeWidth = 4.5f,
+                strokeWidth = 5.5f,
                 cap = StrokeCap.Round,
             )
         }
@@ -18173,6 +18173,15 @@ internal fun CityGroundLayer(
             drawPath(pad, Color(0xE628353D))
             drawPath(pad, accent.copy(alpha = .30f), style = Stroke(width = 2f))
         }
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xFFFFC46B).copy(alpha = .15f), Color.Transparent),
+                center = Offset(w * .5f, h * .74f),
+                radius = w * .62f,
+            ),
+            topLeft = Offset(0f, h * .52f),
+            size = Size(w, h * .36f),
+        )
         // Power Core plaza: dark halo to make the reactor the focal landmark.
         val core = CitySceneLayout.corePlaza
         val coreCenter = Offset(w * core.x, h * core.y)
@@ -20427,7 +20436,7 @@ internal fun EmpireGoldButton(
             .background(if (enabled) EmpireGradients.Gold else EmpireGradients.GoldDisabled)
             .border(
                 1.dp,
-                if (enabled) Color(0xFFFFF4D2).copy(alpha = .75f) else Color.White.copy(alpha = .08f),
+                if (enabled) Color(0xFFFFF4D2).copy(alpha = .75f) else Color.White.copy(alpha = .18f),
                 RoundedCornerShape(15.dp),
             )
             .clickable(
@@ -20443,7 +20452,7 @@ internal fun EmpireGoldButton(
     ) {
         Text(
             text = text,
-            color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextSecondary,
+            color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .84f),
             fontWeight = FontWeight.Black,
             fontSize = textSize.sp,
             maxLines = 1,
@@ -26338,13 +26347,13 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                     modifier = Modifier
                         .weight(1f)
                         .height(56.dp)
-                        .clip(shape)
                         .background(
-                            if (active) {
+                            brush = if (active) {
                                 Brush.verticalGradient(listOf(Color(0xFF2B2415), Color(0xFF181C24)))
                             } else {
                                 Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
-                            }
+                            },
+                            shape = shape,
                         )
                         .border(
                             1.dp,
@@ -26371,8 +26380,8 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                                 Box(
                                     Modifier
                                         .align(Alignment.TopEnd)
-                                        .offset(x = 4.dp, y = (-4).dp)
-                                        .size(11.dp)
+                                        .offset(x = 3.dp, y = 0.dp)
+                                        .size(10.dp)
                                         .background(EmpireColors.Void, CircleShape)
                                         .border(1.dp, EmpireColors.GoldBright, CircleShape),
                                     contentAlignment = Alignment.Center,
@@ -29482,7 +29491,11 @@ private fun UpgradeTreeNode(
                         shortfall > 0 -> stringResource(R.string.upgrades_need_gems, shortfall)
                         else -> stringResource(R.string.upgrades_cost_gems, gemCost)
                     },
-                    color = if (canBuy) EmpireColors.GoldBright else EmpireColors.TextSecondary,
+                    color = when {
+                        canBuy -> EmpireColors.GoldBright
+                        locked || mastered -> EmpireColors.TextSecondary
+                        else -> EmpireColors.TextPrimary.copy(alpha = .82f)
+                    },
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Black
                 )
