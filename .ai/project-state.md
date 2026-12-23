@@ -78,16 +78,19 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-23T18:41:43Z
+Generated: 2026-12-23T18:45:18Z
 
 ### Git
 - Branch: `main`
-- Head: `19d7ce03bb27`
-- Commit date: 2026-12-23T18:41:19Z
-- Commit: fix(managers): show active hires above visible roster
+- Head: `bba684da3104`
+- Commit date: 2026-12-23T18:45:00Z
+- Commit: feat(goals): label rank fraction and renown progress separately
 - Tracked files: 1891
 
 ### Recently changed files
+- `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`
+- `app/src/main/res/values-fr/strings.xml`
+- `app/src/main/res/values/strings.xml`
 - `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/java/com/zerotoempire/game/CinematicArt.kt`
@@ -96,13 +99,6 @@ Generated: 2026-12-23T18:41:43Z
 - `app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt`
 - `tools/android/emulator_functional_smoke.sh`
 - `tools/marketing/prepare_phone_screenshots.py`
-- `app/src/main/java/com/zerotoempire/game/ViralUi.kt`
-- `app/src/main/res/values-fr/strings.xml`
-- `app/src/main/res/values/strings.xml`
-- `app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt`
-- `app/src/main/java/com/zerotoempire/game/GameSettings.kt`
-- `app/src/main/java/com/zerotoempire/game/PremiumSfx.kt`
-- `app/src/main/java/com/zerotoempire/game/SettingsUi.kt`
 
 ### Project signals
 - `build.gradle.kts`

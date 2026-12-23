@@ -1,10 +1,13 @@
 # Change impact
 
-Base: b7d8dd2ad40dcb49a6ac9413f1dfbc95d3587cb3
-Head: 19d7ce03bb27a928c90ec7072f3a172eaae076c4
+Base: 5180cdd2a61a759b01f287d0cb07ad1739a6d677
+Head: bba684da3104a9b251aaea702903289963a3dc73
 
 ## Changed files
+- M app/src/main/java/com/zerotoempire/game/ChallengeUi.kt
 - M app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt
+- M app/src/main/res/values-fr/strings.xml
+- M app/src/main/res/values/strings.xml
 
 ## Affected areas
 - app

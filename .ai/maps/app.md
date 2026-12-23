@@ -4716,7 +4716,29 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                             fontSize = 10.sp
                         )
                     }
-                    Text("${dynasty.rank.level}/${DynastyProgression.MAX_RANK}", color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            stringResource(R.string.goals_rank_fraction, dynasty.rank.level, DynastyProgression.MAX_RANK),
+                            color = EmpireColors.Gold,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                        )
+                        val nextRenown = dynasty.next
+                        Text(
+                            if (nextRenown == null) {
+                                stringResource(R.string.goals_renown_apex)
+                            } else {
+                                stringResource(
+                                    R.string.goals_renown_progress,
+                                    EmpireNumberFormat.compact(dynasty.renown),
+                                    EmpireNumberFormat.compact(nextRenown.renownRequired),
+                                )
+                            },
+                            color = EmpireColors.TextSecondary,
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
                 Spacer(Modifier.height(10.dp))
                 EmpireProgressBar(
@@ -13360,55 +13382,36 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                             color = EmpireColors.GoldBright,
                             height = 4.dp,
                         )
-                    }
-                }
-            }
-        }
-        if (upcoming.isNotEmpty()) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        stringResource(R.string.managers_upcoming_crew),
-                        color = EmpireColors.Cyan,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.4.sp,
-                        modifier = Modifier.padding(horizontal = 2.dp),
-                    )
-                    upcoming.forEach { manager ->
-                        val threshold = ContentUnlocks.thresholdForBusiness(manager.businessId)
-                        EmpirePanel(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            accent = EmpireColors.LockedInk,
-                        ) {
+                        upcoming.firstOrNull()?.let { manager ->
+                            val crewThreshold = ContentUnlocks.thresholdForBusiness(manager.businessId)
+                            Spacer(Modifier.height(9.dp))
                             Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                ManagerPortrait(manager.businessId, 40.dp)
-                                Spacer(Modifier.width(10.dp))
+                                ManagerPortrait(manager.businessId, 26.dp)
+                                Spacer(Modifier.width(7.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(
-                                        manager.name,
-                                        color = EmpireColors.TextPrimary,
-                                        fontSize = 13.sp,
+                                        stringResource(R.string.managers_upcoming_crew),
+                                        color = EmpireColors.Cyan,
+                                        fontSize = 8.sp,
                                         fontWeight = FontWeight.Black,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                                        letterSpacing = 1.1.sp,
                                     )
                                     Text(
-                                        managerTitle(manager),
-                                        color = EmpireColors.TextSecondary,
+                                        "${manager.name} · ${managerTitle(manager)}",
+                                        color = EmpireColors.TextPrimary,
                                         fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                                 Text(
-                                    stringResource(R.string.lot_unlock_requirement, moneyV2(threshold)),
+                                    stringResource(R.string.lot_unlock_requirement, moneyV2(crewThreshold)),
                                     color = EmpireColors.LockedInk,
-                                    fontSize = 9.sp,
+                                    fontSize = 8.sp,
                                     fontWeight = FontWeight.Black,
                                     maxLines = 1,
                                 )
@@ -13486,7 +13489,7 @@ private fun PremiumListShell(
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 18.dp, 16.dp, 30.dp),
+        contentPadding = PaddingValues(16.dp, 18.dp, 16.dp, 148.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {

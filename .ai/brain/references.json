@@ -5,6 +5,52 @@
   "semantic": false,
   "note": "Occurrences are lexical word matches; verify source/LSP/compiler data before relying on them.",
   "symbols": {
+    "ChallengeDock": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+        "line": 26,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 26,
+          "preview": "fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 161,
+          "preview": "item { ChallengeDock(vm, Modifier.fillMaxWidth()) }",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "ChallengeDialog": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+        "line": 134,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 124,
+          "preview": "ChallengeDialog(",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 134,
+          "preview": "private fun ChallengeDialog(",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 2
+    },
     "PremiumTab": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
@@ -51,19 +97,19 @@
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 525,
+          "line": 506,
           "preview": "private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (PremiumTab) -> Unit) {",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 540,
+          "line": 521,
           "preview": "PremiumTab.entries.forEachIndexed { index, tab ->",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 576,
+          "line": 557,
           "preview": "if (tab == PremiumTab.GOALS && dailyReady) {",
           "definition_candidate": false
         }
@@ -119,7 +165,7 @@
     "ManagerStat": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-        "line": 468,
+        "line": 449,
         "kind": "symbol",
         "language": "kotlin"
       },
@@ -144,7 +190,7 @@
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 468,
+          "line": 449,
           "preview": "private fun ManagerStat(",
           "definition_candidate": true
         }
@@ -154,7 +200,7 @@
     "PremiumListShell": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-        "line": 496,
+        "line": 477,
         "kind": "symbol",
         "language": "kotlin"
       },
@@ -167,7 +213,7 @@
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 496,
+          "line": 477,
           "preview": "private fun PremiumListShell(",
           "definition_candidate": true
         }
@@ -177,7 +223,7 @@
     "PremiumNav": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-        "line": 525,
+        "line": 506,
         "kind": "symbol",
         "language": "kotlin"
       },
@@ -190,7 +236,7 @@
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 525,
+          "line": 506,
           "preview": "private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (PremiumTab) -> Unit) {",
           "definition_candidate": true
         }
@@ -200,7 +246,7 @@
     "moneyV2": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-        "line": 598,
+        "line": 579,
         "kind": "symbol",
         "language": "kotlin"
       },
@@ -315,13 +361,13 @@
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 423,
-          "preview": "stringResource(R.string.lot_unlock_requirement, moneyV2(threshold)),",
+          "line": 404,
+          "preview": "stringResource(R.string.lot_unlock_requirement, moneyV2(crewThreshold)),",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 599,
+          "line": 580,
           "preview": "private fun moneyV2(value: Double): String = EmpireNumberFormat.compact(value)",
           "definition_candidate": false
         },
