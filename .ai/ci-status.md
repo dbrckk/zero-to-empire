@@ -1,12 +1,14 @@
 # CI status
 
-Summary: 4 success / 0 failure / 0 active
+Summary: 5 success / 0 failure / 3 active
 
-- Export Authentic Google Play Phone Screenshots: completed / success (657902cc)
-- Reconcile reviewed run 25: completed / skipped (4006abd1)
-- Android Emulator Smoke: completed / success (0ffc4636)
-- Android CI: completed / success (0ffc4636)
-- Export Authentic Google Play Phone Screenshots: completed / success (09ec7f2b)
-- Reconcile reviewed run 25: completed / skipped (2a3930ee)
+- Assemble Character Candidate Bank: in_progress / pending (e430448a)
+- Android Emulator Smoke: in_progress / pending (e430448a)
+- Android CI: in_progress / pending (e430448a)
+- Archive Character Candidates: completed / success (371212a1)
+- Kaggle Async Character Collector: completed / success (371212a1)
+- Assemble Character Candidate Bank: completed / success (371212a1)
+- Archive Character Candidates: completed / success (371212a1)
+- Kaggle Async Character Collector: completed / success (371212a1)
 
 > Generated summary only; inspect GitHub Actions for full logs when needed.
