@@ -154,17 +154,18 @@ private fun DrawScope.drawIndustrialEra(w: Float, h: Float, d: Float) {
     val orange = Color(0xFFFF9B55)
     val gold = Color(0xFFFFD68A)
     val base = h * .84f
-    val sun = Offset(w * .70f, h * .31f)
+    val sun = Offset(w * .50f, h * .235f)
     drawCircle(
         Brush.radialGradient(
-            listOf(gold.copy(alpha = .26f), orange.copy(alpha = .13f), Color.Transparent),
-            sun, h * .27f,
+            listOf(gold.copy(alpha = .34f), orange.copy(alpha = .18f), Color.Transparent),
+            sun, h * .32f,
         ),
-        h * .27f, sun,
+        h * .32f, sun,
     )
-    drawCircle(Color(0xFFFFD08A).copy(alpha = .82f), h * .092f, sun)
-    drawCircle(gold.copy(alpha = .24f), h * .072f, sun)
-    drawCircle(gold.copy(alpha = .16f), h * .15f, sun, style = Stroke(1.4f))
+    drawCircle(Color(0xFFFFD08A).copy(alpha = .90f), h * .078f, sun)
+    drawCircle(gold.copy(alpha = .28f), h * .062f, sun)
+    drawCircle(gold.copy(alpha = .20f), h * .13f, sun, style = Stroke(1.4f))
+    drawCircle(gold.copy(alpha = .10f), h * .20f, sun, style = Stroke(1f))
     // Far factory skyline.
     repeat(9) { i ->
         val bw = w * (.07f + (i % 3) * .018f)

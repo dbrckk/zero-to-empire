@@ -489,7 +489,7 @@ private fun AscendantHeroLot(
                     val glow = when {
                         affordable -> EmpireColors.GoldBright.copy(alpha = .30f)
                         unlocked -> EmpireColors.Cyan.copy(alpha = .18f)
-                        else -> EmpireColors.TextSecondary.copy(alpha = .08f)
+                        else -> EmpireColors.TextSecondary.copy(alpha = .14f)
                     }.let { it.copy(alpha = it.alpha * pulse) }
                     drawOval(
                         brush = Brush.radialGradient(
@@ -501,7 +501,7 @@ private fun AscendantHeroLot(
                         size = Size(size.width * .96f, size.height * .76f),
                     )
                 }
-                Box(Modifier.alpha(if (active) 1f else .48f)) {
+                Box(Modifier.alpha(if (active) 1f else .66f)) {
                     WorldBusinessVisual(business.id, business.level, if (active) 70.dp else 62.dp)
                 }
                 if (business.id in state.hiredManagerIds) {
@@ -542,7 +542,7 @@ private fun AscendantHeroLot(
             }
             Text(
                 businessName(business),
-                color = if (active) EmpireColors.TextPrimary else EmpireColors.TextPrimary.copy(alpha = .82f),
+                color = if (active) EmpireColors.TextPrimary else EmpireColors.TextPrimary.copy(alpha = .92f),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,

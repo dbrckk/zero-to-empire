@@ -114,7 +114,7 @@ internal fun StreetLampGlow(
         levels.forEachIndexed { row, fraction ->
             val y = h * fraction
             val edges = CitySceneLayout.roadEdges(fraction)
-            val xs = listOf(edges.start + .012f to 1f, edges.endInclusive - .012f to -1f)
+            val xs = listOf(edges.start + .070f to 1f, edges.endInclusive - .070f to -1f)
             xs.forEachIndexed { side, (xFrac, inwardSign) ->
                 val x = w * xFrac
                 val pulse = if (reduced) 1f else .86f + .14f * sin(frame * .024f + row * .9f + side * 1.3f)
@@ -124,7 +124,7 @@ internal fun StreetLampGlow(
                     color = Color(0xFF0A131B).copy(alpha = .88f),
                     start = Offset(x, y),
                     end = Offset(x, topY),
-                    strokeWidth = 2.2f,
+                    strokeWidth = 2.8f,
                     cap = StrokeCap.Round,
                 )
                 drawLine(
@@ -138,7 +138,7 @@ internal fun StreetLampGlow(
                 val pool = Offset(armX, y + h * .008f)
                 drawOval(
                     brush = Brush.radialGradient(
-                        colors = listOf(lamp.copy(alpha = .24f * pulse), Color.Transparent),
+                        colors = listOf(lamp.copy(alpha = .34f * pulse), Color.Transparent),
                         center = pool,
                         radius = w * .078f,
                     ),
@@ -154,13 +154,13 @@ internal fun StreetLampGlow(
                 drawPath(
                     path = cone,
                     brush = Brush.verticalGradient(
-                        colors = listOf(lamp.copy(alpha = .18f * pulse), Color.Transparent),
+                        colors = listOf(lamp.copy(alpha = .25f * pulse), Color.Transparent),
                         startY = lampCenter.y,
                         endY = y + h * .016f,
                     ),
                 )
                 drawCircle(
-                    color = lamp.copy(alpha = .22f * pulse),
+                    color = lamp.copy(alpha = .30f * pulse),
                     radius = w * .012f,
                     center = lampCenter,
                 )
