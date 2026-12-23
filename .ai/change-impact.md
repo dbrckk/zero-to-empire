@@ -1,13 +1,13 @@
 # Change impact
 
-Base: 37ac42e084aa84173b5811c46dcd0f1f9b162fb9
-Head: f5dba787c0633d1f81f50f64b28b2c451e6b9a48
+Base: e307aca2f8bd9b47a5632cb9e72360342375d33a
+Head: 864b5a127b249bf606f5cfd355327528f9e7f03b
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
+- M .github/workflows/play-phone-screenshots.yml
 
 ## Affected areas
-- app
+- .github
 
 ## Related test candidates
 - No direct filename-based test match detected.

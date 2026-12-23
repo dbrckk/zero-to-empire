@@ -77,22 +77,21 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-23T15:51:17Z
+Generated: 2026-12-23T16:06:02Z
 
 ### Git
 - Branch: `main`
-- Head: `f5dba787c063`
-- Commit date: 2026-12-23T15:50:59Z
-- Commit: fix(world): use next upgrade cost for locked visible hero lots
+- Head: `864b5a127b24`
+- Commit date: 2026-12-23T16:05:41Z
+- Commit: chore(store): refresh gallery from final polish run
 - Tracked files: 1889
 
 ### Recently changed files
+- `.github/workflows/play-phone-screenshots.yml`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
 - `tools/android/emulator_functional_smoke.sh`
-- `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`
-- `app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt`
 
 ### Project signals
 - `build.gradle.kts`
