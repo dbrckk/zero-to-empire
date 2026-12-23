@@ -15,6 +15,11 @@ object EmpireColors {
     val Success = Color(0xFF69E7A5)
     val TextPrimary = Color(0xFFF7FAFF)
     val TextSecondary = Color(0xFF9EB0C9)
+    val TrackEmpty = Color(0xFF223A55)
+    val Warning = Color(0xFFFF9F5A)
+    val LockedInk = Color(0xFF8FA4BD)
+    val WindowWarm = Color(0xFFFFD68A)
+    val Scrim = Color(0xCC050914)
 }
 
 val EmpireColorScheme = darkColorScheme(
