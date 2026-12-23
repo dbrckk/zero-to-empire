@@ -15,7 +15,7 @@ from pathlib import Path
 from PIL import Image
 
 SCREENSHOTS = {
-    "01-empire": ("Empire city and first business", "Empire et première entreprise"),
+    "01-empire": ("Empire city with two businesses and a manager", "Empire avec deux commerces et un gérant"),
     "02-managers": ("Hire managers to automate production", "Recrutement de responsables"),
     "03-upgrades": ("Permanent technology upgrades", "Améliorations technologiques permanentes"),
     "04-goals": ("Daily challenges and goals", "Défis et objectifs quotidiens"),
