@@ -191,6 +191,11 @@ private fun PremiumManagersTab(vm: GameViewModel) {
         ContentUnlocks.visibleManagers(state)
     }
     val nextUnlock = ContentUnlocks.nextHiddenBusiness(state)
+    val upcoming = remember(state.eraLifetimeCash) {
+        Managers.catalog
+            .filter { !ContentUnlocks.isBusinessVisible(it.businessId, state.eraLifetimeCash) }
+            .take(2)
+    }
     PremiumListShell(
         title = stringResource(R.string.managers_title),
         subtitle = stringResource(R.string.managers_subtitle),
@@ -244,7 +249,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
             val accent = when {
                 hired -> EmpireColors.Cyan
                 canHire -> EmpireColors.Gold
-                else -> EmpireColors.TextSecondary
+                else -> EmpireColors.LockedInk
             }
             val status = when {
                 autoOff -> stringResource(R.string.manager_auto_off)
@@ -258,7 +263,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 hired && autoPaused -> EmpireColors.GoldBright
                 hired -> EmpireColors.Cyan
                 canHire -> EmpireColors.GoldBright
-                else -> EmpireColors.TextSecondary
+                else -> EmpireColors.Warning
             }
             EmpirePanel(
                 modifier = Modifier.fillMaxWidth(),
@@ -366,6 +371,60 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                             color = EmpireColors.GoldBright,
                             height = 4.dp,
                         )
+                    }
+                }
+            }
+        }
+        if (upcoming.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        stringResource(R.string.managers_upcoming_crew),
+                        color = EmpireColors.Cyan,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.4.sp,
+                        modifier = Modifier.padding(horizontal = 2.dp),
+                    )
+                    upcoming.forEach { manager ->
+                        val threshold = ContentUnlocks.thresholdForBusiness(manager.businessId)
+                        EmpirePanel(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            accent = EmpireColors.LockedInk,
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                ManagerPortrait(manager.businessId, 40.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        manager.name,
+                                        color = EmpireColors.TextPrimary,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Black,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        managerTitle(manager),
+                                        color = EmpireColors.TextSecondary,
+                                        fontSize = 10.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Text(
+                                    stringResource(R.string.lot_unlock_requirement, moneyV2(threshold)),
+                                    color = EmpireColors.LockedInk,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
                     }
                 }
             }
