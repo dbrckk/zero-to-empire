@@ -76,23 +76,22 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-22T23:56:22Z
+Generated: 2026-12-23T00:09:28Z
 
 ### Git
 - Branch: `main`
-- Head: `0f911125a247`
-- Commit date: 2026-12-22T23:55:58Z
-- Commit: fix(store): keep restore purchases visible above product cards
+- Head: `042ccfa5fe13`
+- Commit date: 2026-12-23T00:09:03Z
+- Commit: fix(ui): respect status bar inset and reserve space for store dock
 - Tracked files: 1890
 
 ### Recently changed files
+- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
+- `tools/android/emulator_functional_smoke.sh`
 - `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
 - `app/src/main/java/com/zerotoempire/game/SettingsUi.kt`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/java/com/zerotoempire/game/GoldenOrb.kt`
-- `app/src/main/res/drawable-nodpi/zte_ambient_steam_final.webp`
-- `art/generated/premium_ambient/zte_ambient_steam_final.png`
-- `tools/art/generate_ambient_pack.py`
 
 ### Project signals
 - `build.gradle.kts`

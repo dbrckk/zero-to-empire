@@ -5,110 +5,281 @@
   "semantic": false,
   "note": "Occurrences are lexical word matches; verify source/LSP/compiler data before relying on them.",
   "symbols": {
-    "CommerceRoot": {
+    "PremiumTab": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-        "line": 32,
-        "kind": "symbol",
+        "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+        "line": 87,
+        "kind": "class",
         "language": "kotlin"
       },
       "occurrences": [
         {
-          "file": "app/src/main/java/com/zerotoempire/game/AdMobRewardedGateway.kt",
-          "line": 33,
-          "preview": "* CommerceRoot only enables this gateway after the privacy gate allows ad requests.",
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 88,
+          "preview": "private enum class PremiumTab(@param:StringRes val labelRes: Int) {",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-          "line": 32,
-          "preview": "fun CommerceRoot(vm: GameViewModel = viewModel()) {",
-          "definition_candidate": true
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/GrowthRuntime.kt",
-          "line": 75,
-          "preview": "// Draw ambience first. CommerceRoot contains every interactive surface.",
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 98,
+          "preview": "var tab by remember { mutableStateOf(PremiumTab.EMPIRE) }",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GrowthRuntime.kt",
-          "line": 77,
-          "preview": "CommerceRoot(vm)",
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 142,
+          "preview": "PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, buyMode)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 143,
+          "preview": "PremiumTab.MANAGERS -> PremiumManagersTab(vm)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 144,
+          "preview": "PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 145,
+          "preview": "PremiumTab.GOALS -> PremiumGoalsCenter(vm)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 316,
+          "preview": "private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (PremiumTab) -> Unit) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 330,
+          "preview": "PremiumTab.entries.forEachIndexed { index, tab ->",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 360,
+          "preview": "if (tab == PremiumTab.GOALS && dailyReady) {",
           "definition_candidate": false
         }
       ],
-      "occurrence_count": 4
+      "occurrence_count": 9
     },
-    "StoreDialog": {
+    "PremiumZeroToEmpireApp": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-        "line": 180,
+        "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+        "line": 96,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
-          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-          "line": 120,
-          "preview": "if (showStore && activity != null) StoreDialog(",
+          "file": "app/src/main/java/com/zerotoempire/game/IdentityUi.kt",
+          "line": 35,
+          "preview": "PremiumZeroToEmpireApp(vm)",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-          "line": 146,
-          "preview": "if (purchaseInFlight != null) return@StoreDialog",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-          "line": 180,
-          "preview": "private fun StoreDialog(",
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 96,
+          "preview": "fun PremiumZeroToEmpireApp(vm: GameViewModel) {",
           "definition_candidate": true
         }
       ],
-      "occurrence_count": 3
+      "occurrence_count": 2
     },
-    "StoreRow": {
+    "PremiumManagersTab": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-        "line": 248,
+        "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+        "line": 188,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
-          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-          "line": 228,
-          "preview": "StoreRow(stringResource(R.string.store_remove_ads), stringResource(R.string.store_remove_ads_desc), StoreProduct.REMOVE_ADS in owned, prices[StoreProduct.REMOVE_ADS], purchaseInFli",
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 143,
+          "preview": "PremiumTab.MANAGERS -> PremiumManagersTab(vm)",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-          "line": 229,
-          "preview": "StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purch",
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 188,
+          "preview": "private fun PremiumManagersTab(vm: GameViewModel) {",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "PremiumListShell": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+        "line": 287,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 194,
+          "preview": "PremiumListShell(",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-          "line": 230,
-          "preview": "StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StorePro",
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 287,
+          "preview": "private fun PremiumListShell(",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "PremiumNav": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+        "line": 316,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 115,
+          "preview": "bottomBar = { PremiumNav(tab, dailyReady) { tab = it } },",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 316,
+          "preview": "private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (PremiumTab) -> Unit) {",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "moneyV2": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+        "line": 382,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AnimatedMoneyText.kt",
+          "line": 79,
+          "preview": "text = \"$prefix${moneyV2(displayed)}\",",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
           "line": 231,
-          "preview": "StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StorePr",
+          "preview": "moneyV2(quote.cost),",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-          "line": 248,
-          "preview": "private fun StoreRow(",
-          "definition_candidate": true
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 299,
+          "preview": "label = \"+${moneyV2(state.incomePerSecond)}/s\",",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 471,
+          "preview": "text = \"+${quote.count} \u00b7 ${moneyV2(quote.cost)}\",",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 477,
+          "preview": "if (costQuote.cost > 0.0) moneyV2(costQuote.cost) else stringResource(R.string.goals_locked),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 533,
+          "preview": "\"LV ${business.level} \u2022 ${moneyV2(income)}/s\",",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 544,
+          "preview": "moneyV2(quote.cost),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 573,
+          "preview": "val coreLabel = stringResource(R.string.power_core_desc, moneyV2(state.tapValue))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 650,
+          "preview": "text = \"+${moneyV2(state.tapValue)}\",",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 660,
+          "preview": "stringResource(R.string.power_core_label, moneyV2(state.tapValue)),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
+          "line": 162,
+          "preview": "GoldenOrbKind.CASH_SURGE -> stringResource(R.string.golden_orb_cash, moneyV2(reward.amount))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 216,
+          "preview": "else -> stringResource(R.string.manager_need_status, moneyV2(shortfall))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 271,
+          "preview": "canHire -> stringResource(R.string.hire) + \" \u2022 \" + moneyV2(manager.cost)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 272,
+          "preview": "else -> moneyV2(manager.cost)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 383,
+          "preview": "private fun moneyV2(value: Double): String = EmpireNumberFormat.compact(value)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/WorldMoneyFormat.kt",
+          "line": 8,
+          "preview": "internal val moneyV2: (Double) -> String = { value -> EmpireNumberFormat.compact(value) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/integrate_fx06_runtime.py",
+          "line": 37,
+          "preview": "\"POWER CORE  +${moneyV2(state.tapValue)}\",",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/integrate_fx06_runtime.py",
+          "line": 112,
+          "preview": "\"POWER CORE  +${moneyV2(state.tapValue)}\",",
+          "definition_candidate": false
         }
       ],
-      "occurrence_count": 5
+      "occurrence_count": 18
     }
   }
 }

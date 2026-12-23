@@ -12622,6 +12622,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -12698,8 +12700,18 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel) {
         initialValue = remember(vm) { vm.canClaimDaily() }
     )
     MaterialTheme(colorScheme = EmpireColorScheme) {
-        Scaffold(containerColor = EmpireColors.Void, bottomBar = { PremiumNav(tab, dailyReady) { tab = it } }) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding)) {
+        Scaffold(
+            containerColor = EmpireColors.Void,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            bottomBar = { PremiumNav(tab, dailyReady) { tab = it } },
+        ) { padding ->
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .statusBarsPadding()
+                    .padding(bottom = 72.dp)
+            ) {
                 EmpireAmbientBackdrop(eraIndex, Modifier.fillMaxSize())
                 val context = LocalContext.current
                 val fadeMs = MotionQuality.animationDuration(context, 180)

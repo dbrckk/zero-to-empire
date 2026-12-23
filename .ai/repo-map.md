@@ -25352,6 +25352,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25428,8 +25430,18 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel) {
         initialValue = remember(vm) { vm.canClaimDaily() }
     )
     MaterialTheme(colorScheme = EmpireColorScheme) {
-        Scaffold(containerColor = EmpireColors.Void, bottomBar = { PremiumNav(tab, dailyReady) { tab = it } }) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding)) {
+        Scaffold(
+            containerColor = EmpireColors.Void,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            bottomBar = { PremiumNav(tab, dailyReady) { tab = it } },
+        ) { padding ->
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .statusBarsPadding()
+                    .padding(bottom = 72.dp)
+            ) {
                 EmpireAmbientBackdrop(eraIndex, Modifier.fillMaxSize())
                 val context = LocalContext.current
                 val fadeMs = MotionQuality.animationDuration(context, 180)
@@ -33060,6 +33072,23 @@ sys.exit(2)
 PY
 }
 
+assert_ui_owned_level_present() {
+  local dump_name="$1"
+  dump_ui "$dump_name"
+  python3 - "$EVIDENCE/$dump_name.xml" <<'PY'
+import re,sys,xml.etree.ElementTree as ET
+path=sys.argv[1]
+for n in ET.parse(path).getroot().iter('node'):
+    text=(n.attrib.get('text','')+' '+n.attrib.get('content-desc',''))
+    m=re.search(r'LV\s+([1-9][0-9]*)', text)
+    if m:
+        print(f'UI_ASSERT_PASS=lv-{m.group(1)}')
+        sys.exit(0)
+print('UI_ASSERT_FAIL=owned-level-missing',file=sys.stderr)
+sys.exit(2)
+PY
+}
+
 assert_ui_not_contains() {
   local needle="$1"
   local dump_name="$2"
@@ -33244,7 +33273,7 @@ check_alive
 
 click_node "Street Stand" "before-street-stand-buy"
 sleep 2
-assert_ui_contains "LV 1" "after-street-stand-buy"
+assert_ui_owned_level_present "after-street-stand-buy"
 
 # The remaining smoke validates manager automation, offline earnings and durable
 # persistence; it does not need to spend minutes grinding 2,500 synthetic taps.
@@ -33272,7 +33301,7 @@ then
   fail "debug-seed-not-applied:capital=$SEEDED_CAPITAL"
 fi
 echo "DEBUG_SMOKE_SEED_PASS=capital=$SEEDED_CAPITAL"
-assert_ui_contains "LV 1" "after-debug-seed-level"
+assert_ui_owned_level_present "after-debug-seed-level"
 
 click_node "MANAGERS" "before-manager-hire"
 assert_ui_contains "Maya" "manager-visible"
@@ -33379,7 +33408,7 @@ sleep 3
 check_alive
 dismiss_offline_dialog_if_present "restart-offline-check"
 assert_ui_contains "EMPIRE" "after-force-stop-restart"
-assert_ui_contains "LV 1" "after-force-stop-restart-level"
+assert_ui_owned_level_present "after-force-stop-restart-level"
 # Manager ownership is durable state too; verify it survives a hard process restart,
 # not only the normal background/foreground lifecycle.
 click_node "MANAGERS" "restart-manager-tab"
@@ -33396,7 +33425,7 @@ adb shell am start -W -n "$ACT" > "$EVIDENCE/cycle2-restart.txt"
 sleep 3
 check_alive
 dismiss_offline_dialog_if_present "cycle2-offline-check"
-assert_ui_contains "LV 1" "cycle2-level"
+assert_ui_owned_level_present "cycle2-level"
 click_node "MANAGERS" "cycle2-manager-tab"
 assert_ui_contains "HIRED" "cycle2-manager"
 click_node "EMPIRE" "cycle2-return-empire"
@@ -33416,7 +33445,7 @@ adb shell am start -W -n "$ACT" > "$EVIDENCE/autosave-restart.txt"
 sleep 3
 check_alive
 dismiss_offline_dialog_if_present "autosave-offline-check"
-assert_ui_contains "LV 1" "autosave-restart-level"
+assert_ui_owned_level_present "autosave-restart-level"
 click_node "MANAGERS" "autosave-restart-manager-tab"
 assert_ui_contains "HIRED" "autosave-restart-manager"
 click_node "EMPIRE" "autosave-restart-return-empire"

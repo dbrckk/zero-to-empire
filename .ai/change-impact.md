@@ -1,13 +1,15 @@
 # Change impact
 
-Base: 3144b92962c7a90fdbe06145a50d1c71147524ae
-Head: 0f911125a24721f13102d5ed44c284b948b24bc6
+Base: 6931a0d790c0d287403d9c6076ddc98d4b3ee1ed
+Head: 042ccfa5fe132d513e1ecc271c759bdd4a666149
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/CommerceUi.kt
+- M app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt
+- M tools/android/emulator_functional_smoke.sh
 
 ## Affected areas
 - app
+- tools
 
 ## Related test candidates
 - No direct filename-based test match detected.
