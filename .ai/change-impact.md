@@ -1,13 +1,24 @@
 # Change impact
 
-Base: e75426725b07cfb55ebb9af8d74ec0b33b27935c
-Head: 5cdca5e4b540cd2feea77c57d5e4a9fbb0931728
+Base: effa6e169b2086c8dadc974fb72bd1330bd958d4
+Head: c25ac752fed3d0486576ab987e806d15d9b99da7
 
 ## Changed files
-- M docs/audits/2026-12-23-full-game-audit/README.md
+- M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
+- M app/src/main/java/com/zerotoempire/game/ChallengeUi.kt
+- M app/src/main/java/com/zerotoempire/game/CommerceUi.kt
+- M app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt
+- M app/src/main/java/com/zerotoempire/game/GameTheme.kt
+- M app/src/main/java/com/zerotoempire/game/IdentityUi.kt
+- A app/src/main/java/com/zerotoempire/game/LivingCityAtmosphere.kt
+- M app/src/main/java/com/zerotoempire/game/PremiumGameFeel.kt
+- M app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt
+- M app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt
+- M app/src/main/res/values-fr/strings.xml
+- M app/src/main/res/values/strings.xml
 
 ## Affected areas
-- docs
+- app
 
 ## Related test candidates
 - No direct filename-based test match detected.

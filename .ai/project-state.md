@@ -77,27 +77,22 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-23T16:07:28Z
+Generated: 2026-12-23T16:51:15Z
 
 ### Git
 - Branch: `main`
-- Head: `5cdca5e4b540`
-- Commit date: 2026-12-23T16:07:07Z
-- Commit: chore(ai): record hero lot affordance pass and final gallery run
-- Tracked files: 1889
+- Head: `c25ac752fed3`
+- Commit date: 2026-12-23T16:47:57Z
+- Commit: fix(copy): make power core reward explicitly per tap
+- Tracked files: 1890
 
 ### Recently changed files
-- `docs/audits/2026-12-23-full-game-audit/README.md`
-- `marketing/play-store-assets/screenshots/01-empire.png`
-- `marketing/play-store-assets/screenshots/02-managers.png`
-- `marketing/play-store-assets/screenshots/03-upgrades.png`
-- `marketing/play-store-assets/screenshots/04-goals.png`
-- `marketing/play-store-assets/screenshots/05-store.png`
-- `marketing/play-store-assets/screenshots/screenshots-manifest.json`
-- `.github/workflows/play-phone-screenshots.yml`
-- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
+- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
+- `app/src/main/java/com/zerotoempire/game/LivingCityAtmosphere.kt`
+- `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
+- `app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt`
 
 ### Project signals
 - `build.gradle.kts`

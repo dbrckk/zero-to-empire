@@ -241,6 +241,7 @@ app/
               InterstitialPolicy.kt
               LateGame.kt
               LiveOps.kt
+              LivingCityAtmosphere.kt
               MainActivity.kt
               ManagerGroup01Art.kt
               ManagerGroup02Art.kt
@@ -14148,6 +14149,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.sin
 
 private val CORE_ERA_SPRITES = intArrayOf(
  R.drawable.zte_power_core_t0_final,
@@ -14453,6 +14455,11 @@ internal fun AscendantCityStage(
     Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFF07101C), Color(0xFF101B24), Color(0xFF080D13))))) {
         EraVistaAAA(eraIndex, Modifier.fillMaxSize())
         EmpireSkyMotion(eraIndex, activeClock, Modifier.fillMaxSize())
+        TwilightWindowLights(
+            eraIndex = eraIndex,
+            clock = activeClock,
+            modifier = Modifier.fillMaxSize(),
+        )
         AmbientLifeLayer(
             eraIndex = eraIndex,
             clock = activeClock,
@@ -14483,6 +14490,11 @@ internal fun AscendantCityStage(
             eraIndex = eraIndex,
             clock = activeClock,
             front = true,
+            modifier = Modifier.fillMaxSize(),
+        )
+        StreetEmberDrift(
+            eraIndex = eraIndex,
+            clock = activeClock,
             modifier = Modifier.fillMaxSize(),
         )
         EmpireStageGrade(eraIndex, Modifier.fillMaxSize())
@@ -14516,6 +14528,8 @@ private fun AscendantHeroLot(
     val active = unlocked || affordable
     val costQuote = if (quote.count > 0) quote else vm.bulkQuote(business.id, BuyMode.X1)
     val accent = if (affordable) EmpireColors.Gold else if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary
+    val clock = LocalCityClock.current
+    val motionReduced = MotionQuality.reducedMotion(LocalContext.current)
     val haptic = rememberHapticPlayer()
     EmpirePanel(
         modifier = modifier
@@ -14540,11 +14554,16 @@ private fun AscendantHeroLot(
                         topLeft = Offset(size.width * .12f, baseY),
                         size = Size(size.width * .76f, size.height * .15f),
                     )
+                    val pulse = if (motionReduced || clock == null) {
+                        1f
+                    } else {
+                        .78f + .22f * (0.5f + 0.5f * sin(clock.smoothFrame.value * .035f))
+                    }
                     val glow = when {
                         affordable -> EmpireColors.GoldBright.copy(alpha = .30f)
                         unlocked -> EmpireColors.Cyan.copy(alpha = .18f)
                         else -> EmpireColors.TextSecondary.copy(alpha = .08f)
-                    }
+                    }.let { it.copy(alpha = it.alpha * pulse) }
                     drawOval(
                         brush = Brush.radialGradient(
                             colors = listOf(glow, Color.Transparent),
@@ -14608,7 +14627,7 @@ private fun AscendantHeroLot(
                             shortfall > 0.0 -> stringResource(R.string.manager_need_status, moneyV2(shortfall))
                             else -> moneyV2(nextCost)
                         },
-                        color = EmpireColors.TextSecondary.copy(alpha = .92f),
+                        color = EmpireColors.Warning,
                         fontSize = 8.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
@@ -14691,7 +14710,7 @@ private fun AscendantLockedLot(
             Spacer(Modifier.height(3.dp))
             Text(
                 stringResource(R.string.lot_unlock_requirement, moneyV2(threshold)),
-                color = EmpireColors.TextSecondary,
+                color = EmpireColors.LockedInk,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,
@@ -17407,7 +17426,7 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                     progress = dynasty.progress,
                     modifier = Modifier.fillMaxWidth(),
                     color = EmpireColors.Violet,
-                    trackColor = EmpireColors.SurfaceHigh,
+                    trackColor = EmpireColors.TrackEmpty,
                     height = 5.dp
                 )
                 Spacer(Modifier.height(6.dp))
@@ -17512,7 +17531,7 @@ private fun ChallengeDialog(
                                 progress = challenge.fraction,
                                 modifier = Modifier.fillMaxWidth(),
                                 color = if (challenge.completed) EmpireColors.Success else EmpireColors.Cyan,
-                                trackColor = EmpireColors.SurfaceHigh,
+                                trackColor = EmpireColors.TrackEmpty,
                                 height = 4.dp
                             )
                             Spacer(Modifier.height(6.dp))
@@ -18330,6 +18349,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                     onClick = vm::requestProfitBoostAd,
                     enabled = adsAllowed,
                     highlighted = true,
+                    accent = EmpireColors.Cyan,
                     modifier = Modifier.weight(1f),
                 ) {
                     MetaSprite(MetaSpriteKind.BOOST, 22.dp, active = adsAllowed)
@@ -20130,7 +20150,7 @@ internal fun EmpireProgressBar(
     progress: Float,
     modifier: Modifier = Modifier,
     color: Color = EmpireColors.Cyan,
-    trackColor: Color = EmpireColors.SurfaceHigh,
+    trackColor: Color = EmpireColors.TrackEmpty,
     height: androidx.compose.ui.unit.Dp = 6.dp,
 ) {
     val clamped = progress.coerceIn(0f, 1f)
@@ -20352,22 +20372,23 @@ internal fun EmpireDockButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     highlighted: Boolean = false,
+    accent: Color = EmpireColors.GoldBright,
     icon: @Composable () -> Unit,
 ) {
-    val accent = if (highlighted) EmpireColors.GoldBright else EmpireColors.TextPrimary
+    val activeAccent = if (highlighted) accent else EmpireColors.TextPrimary
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .background(
                 if (highlighted) {
-                    Brush.verticalGradient(listOf(Color(0xFF332914), Color(0xFF161B25)))
+                    Brush.verticalGradient(listOf(activeAccent.copy(alpha = .16f), Color(0xFF101A28)))
                 } else {
                     EmpireGradients.Dock
                 }
             )
             .border(
                 1.dp,
-                if (highlighted) EmpireColors.Gold.copy(alpha = .40f) else Color.White.copy(alpha = .08f),
+                if (highlighted) activeAccent.copy(alpha = .55f) else Color.White.copy(alpha = .08f),
                 RoundedCornerShape(14.dp),
             )
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
@@ -20380,7 +20401,7 @@ internal fun EmpireDockButton(
         Spacer(Modifier.width(6.dp))
         Text(
             text = label,
-            color = if (enabled) accent else EmpireColors.TextSecondary.copy(alpha = .55f),
+            color = if (enabled) activeAccent else EmpireColors.TextSecondary.copy(alpha = .55f),
             fontSize = 11.sp,
             fontWeight = FontWeight.Black,
             maxLines = 1,
@@ -21786,6 +21807,11 @@ object EmpireColors {
     val Success = Color(0xFF69E7A5)
     val TextPrimary = Color(0xFFF7FAFF)
     val TextSecondary = Color(0xFF9EB0C9)
+    val TrackEmpty = Color(0xFF223A55)
+    val Warning = Color(0xFFFF9F5A)
+    val LockedInk = Color(0xFF8FA4BD)
+    val WindowWarm = Color(0xFFFFD68A)
+    val Scrim = Color(0xCC050914)
 }
 
 val EmpireColorScheme = darkColorScheme(
@@ -23337,7 +23363,7 @@ private fun OnboardingOverlay(onTapSound: () -> Unit, onComplete: () -> Unit) {
                 )
             }
             Spacer(Modifier.height(22.dp))
-            EmpireProgressBar(progress = (step + 1) / steps.size.toFloat(), modifier = Modifier.fillMaxWidth(), color = EmpireColors.Gold, trackColor = EmpireColors.SurfaceHigh, height = 5.dp)
+            EmpireProgressBar(progress = (step + 1) / steps.size.toFloat(), modifier = Modifier.fillMaxWidth(), color = EmpireColors.Gold, trackColor = EmpireColors.TrackEmpty, height = 5.dp)
             Spacer(Modifier.height(16.dp))
             EmpireGoldButton(
                 text = stringResource(if (step == steps.lastIndex) R.string.onboarding_build_empire else R.string.onboarding_continue),
@@ -23774,6 +23800,90 @@ object LiveOps {
         DayOfWeek.SATURDAY -> LiveEvent("golden_saturday", "Golden Saturday", "Build your empire with +50% production.", 1.5, "✨")
         DayOfWeek.SUNDAY -> LiveEvent("legacy_sunday", "Legacy Sunday", "Prestige runs generate faster progress.", 1.35, "👑")
         else -> null
+    }
+}
+```
+
+## File: app/src/main/java/com/zerotoempire/game/LivingCityAtmosphere.kt
+```kotlin
+package com.zerotoempire.game
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import kotlin.math.sin
+
+/** Petites lumières chaudes/froides sur la skyline ; statiques en mouvement réduit. */
+@Composable
+internal fun TwilightWindowLights(
+    eraIndex: Int,
+    clock: CityWorldClock?,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val reduced = MotionQuality.reducedMotion(context)
+    val lowPower = MotionQuality.lowPowerMode(context)
+    val accent = eraSceneAccent(eraIndex)
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val frame = if (reduced || clock == null) 0f else clock.smoothFrame.value
+        val horizon = h * CitySceneLayout.HORIZON_Y
+        val count = if (lowPower) 10 else 22
+        repeat(count) { i ->
+            val seed = i * 37 + 11
+            val x = w * (((seed * 73) % 1000) / 1000f)
+            val y = horizon * (.42f + ((seed * 19) % 100) / 100f * .42f)
+            val twinkle = if (reduced) {
+                .28f
+            } else {
+                .18f + .22f * (0.5f + 0.5f * sin(frame * (.018f + (i % 5) * .004f) + i * 1.7f))
+            }
+            val dotColor = if (i % 4 == 0) accent else EmpireColors.WindowWarm
+            drawCircle(
+                color = dotColor.copy(alpha = twinkle),
+                radius = (1.8f + (i % 3) * .55f).dp.toPx(),
+                center = Offset(x, y),
+            )
+        }
+    }
+}
+
+/** Poussières/braises lentes dans la rue ; jamais de mouvement en mode réduit. */
+@Composable
+internal fun StreetEmberDrift(
+    eraIndex: Int,
+    clock: CityWorldClock?,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val reduced = MotionQuality.reducedMotion(context)
+    val lowPower = MotionQuality.lowPowerMode(context)
+    val accent = eraSceneAccent(eraIndex)
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val frame = if (reduced || clock == null) 0f else clock.smoothFrame.value
+        val count = if (lowPower) 4 else 10
+        repeat(count) { i ->
+            val seed = i * 53 + 7
+            val phase = if (reduced) {
+                ((i * .13f) % 1f)
+            } else {
+                ((frame * (.012f + (i % 3) * .004f) + i * .19f) % 1f)
+            }
+            val x = w * (((seed * 41) % 1000) / 1000f) + sin(frame * .008f + i) * w * .012f
+            val y = h * (.58f + .27f * phase)
+            val alpha = if (reduced) .10f else (.18f * (1f - phase))
+            drawCircle(
+                color = (if (i % 3 == 0) accent else EmpireColors.WindowWarm).copy(alpha = alpha),
+                radius = (1.2f + (i % 2) * .5f).dp.toPx(),
+                center = Offset(x, y),
+            )
+        }
     }
 }
 ```
@@ -25483,7 +25593,7 @@ fun PremiumProgressionStrip(state: GameState) {
                 Text(stringResource(R.string.strip_era, era.index + 1), color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             }
             Spacer(Modifier.height(8.dp))
-            EmpireProgressBar(progress = animatedProgress, modifier = Modifier.fillMaxWidth(), color = EmpireColors.Cyan, trackColor = EmpireColors.SurfaceHigh, height = 4.dp)
+            EmpireProgressBar(progress = animatedProgress, modifier = Modifier.fillMaxWidth(), color = EmpireColors.Cyan, trackColor = EmpireColors.TrackEmpty, height = 4.dp)
         }
     }
 }
@@ -26128,7 +26238,7 @@ fun PremiumGoalsCenter(
                         progress = dynasty.progress,
                         modifier = Modifier.fillMaxWidth(),
                         color = EmpireColors.Cyan,
-                        trackColor = EmpireColors.SurfaceHigh,
+                        trackColor = EmpireColors.TrackEmpty,
                         height = 5.dp
                     )
                     Spacer(Modifier.height(6.dp))
@@ -26319,7 +26429,7 @@ private fun PremiumGoalCard(
                 progress = animatedProgress,
                 modifier = Modifier.fillMaxWidth(),
                 color = accent,
-                trackColor = EmpireColors.SurfaceHigh,
+                trackColor = EmpireColors.TrackEmpty,
                 height = 5.dp
             )
         }
@@ -28902,7 +29012,7 @@ fun PremiumUpgradeTree(
                     progress = overall,
                     modifier = Modifier.fillMaxWidth(),
                     color = EmpireColors.Violet,
-                    trackColor = EmpireColors.SurfaceHigh,
+                    trackColor = EmpireColors.TrackEmpty,
                     height = 6.dp
                 )
                 Spacer(Modifier.height(7.dp))
@@ -29047,7 +29157,7 @@ private fun UpgradeTreeNode(
                 progress = animatedProgress,
                 modifier = Modifier.fillMaxWidth(),
                 color = accent,
-                trackColor = EmpireColors.SurfaceHigh,
+                trackColor = EmpireColors.TrackEmpty,
                 height = 5.dp
             )
             Spacer(Modifier.height(6.dp))

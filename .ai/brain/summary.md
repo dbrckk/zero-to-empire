@@ -1,15 +1,15 @@
 # Repo Brain
 
 - Index mode: incremental
-- Files indexed: 320
-- Files reparsed this run: 0
-- Symbols: 1717
+- Files indexed: 321
+- Files reparsed this run: 10
+- Symbols: 1719
 - Internal import edges: 100
-- Impacted files: 0
+- Impacted files: 10
 - Selected tests: 0
 
 ## Languages
-- kotlin: 175 files
+- kotlin: 176 files
 - python: 145 files
 
 ## Highest-density symbol files
@@ -43,10 +43,10 @@
 ## ast-grep enrichment
 - ast-grep outline: available
 - AST index mode: incremental
-- AST files reparsed this run: 0
-- outline files retained: 341
-- top-level items retained: 4579
-- direct members retained: 1185
+- AST files reparsed this run: 10
+- outline files retained: 342
+- top-level items retained: 4589
+- direct members retained: 1190
 - symbol shards: 26
 - route named symbols via ast-routing.json, then fetch one ast-symbols/<initial>.json shard
 
