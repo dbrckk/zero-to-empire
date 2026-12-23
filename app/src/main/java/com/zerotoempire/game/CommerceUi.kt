@@ -262,12 +262,30 @@ private fun StoreDialog(
                 StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purchaseInFlight, pendingPurchases, StoreProduct.STARTER_PACK, MetaSpriteKind.BOOST, badge = stringResource(R.string.store_best_value)) { onPurchase(StoreProduct.STARTER_PACK) }
                 StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_120_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
                 StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_650_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
-                TextButton(onClick = onPrivacyPolicy, modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp)) { Text(stringResource(R.string.privacy_policy)) }
-                if (onPrivacyOptions != null) {
-                    TextButton(onClick = onPrivacyOptions, modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp)) { Text(stringResource(R.string.privacy)) }
+                val linkColors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFBCCBFF))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    TextButton(
+                        onClick = onPrivacyPolicy,
+                        modifier = Modifier.heightIn(min = 34.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        colors = linkColors,
+                    ) { Text(stringResource(R.string.privacy_policy), fontSize = 9.5.sp, fontWeight = FontWeight.Bold) }
+                    if (onPrivacyOptions != null) {
+                        TextButton(
+                            onClick = onPrivacyOptions,
+                            modifier = Modifier.heightIn(min = 34.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            colors = linkColors,
+                        ) { Text(stringResource(R.string.privacy), fontSize = 9.5.sp, fontWeight = FontWeight.Bold) }
+                    }
                 }
                 if (onDiagnostics != null) {
-                    TextButton(onClick = onDiagnostics, modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp)) { Text(stringResource(R.string.billing_diagnostics)) }
+                    TextButton(
+                        onClick = onDiagnostics,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 30.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        colors = linkColors,
+                    ) { Text(stringResource(R.string.billing_diagnostics), fontSize = 9.sp, fontWeight = FontWeight.Bold) }
                 }
             }
             Box(

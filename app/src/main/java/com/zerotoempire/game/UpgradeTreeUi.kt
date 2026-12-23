@@ -201,7 +201,7 @@ private fun UpgradeTreeNode(
                     )
                     Text(
                         upgradeName,
-                        color = if (locked) EmpireColors.TextSecondary else EmpireColors.TextPrimary,
+                        color = if (locked) EmpireColors.TextPrimary.copy(alpha = .84f) else EmpireColors.TextPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
@@ -209,7 +209,7 @@ private fun UpgradeTreeNode(
                     )
                     Text(
                         description,
-                        color = EmpireColors.TextSecondary,
+                        color = if (locked) EmpireColors.TextSecondary.copy(alpha = .96f) else EmpireColors.TextSecondary,
                         fontSize = 11.sp,
                         maxLines = if (locked) 1 else 2,
                         overflow = TextOverflow.Ellipsis
@@ -219,7 +219,7 @@ private fun UpgradeTreeNode(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         stringResource(R.string.upgrades_invest_tier, (node.tier - 1).coerceAtLeast(1)),
-                        color = EmpireColors.LockedInk,
+                        color = EmpireColors.TextPrimary.copy(alpha = .68f),
                         fontSize = 8.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
@@ -270,7 +270,6 @@ private fun UpgradeTreeNode(
                 EmpireGoldButton(
                     text = when {
                         mastered -> stringResource(R.string.upgrades_mastered)
-                        shortfall > 0 -> stringResource(R.string.upgrades_need_gems, shortfall)
                         else -> stringResource(R.string.upgrades_invest, gemCost)
                     },
                     onClick = onUpgrade,

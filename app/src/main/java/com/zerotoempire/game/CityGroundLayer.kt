@@ -142,8 +142,8 @@ internal fun CityGroundLayer(
         }
         listOf(true, false).forEach { left ->
             val walk = edgePath(left)
-            drawPath(walk, Color(0xFF465B6B))
-            drawPath(walk, Color(0xFFFFD68A).copy(alpha = .46f), style = Stroke(2.2f))
+            drawPath(walk, Color(0xFF526B7C))
+            drawPath(walk, Color(0xFFFFE1AA).copy(alpha = .58f), style = Stroke(2.6f))
         }
         // Perspective crosswalk near the plaza.
         for (k in 0..3) {

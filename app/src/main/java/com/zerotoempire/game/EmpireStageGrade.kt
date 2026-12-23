@@ -52,7 +52,7 @@ internal fun EmpireStageGrade(
         // Soft key light over the avenue so workers and vehicles stay readable.
         drawRect(
             brush = Brush.radialGradient(
-                listOf(Color(0xFFFFD68A).copy(alpha = .12f), Color(0xFFFFD68A).copy(alpha = .04f), Color.Transparent),
+                listOf(Color(0xFFFFD68A).copy(alpha = .16f), Color(0xFFFFD68A).copy(alpha = .05f), Color.Transparent),
                 center = Offset(w * .50f, h * .68f),
                 radius = w * .46f,
             ),
@@ -77,7 +77,7 @@ internal fun EmpireStageGrade(
         }
 
         drawRect(
-            brush = Brush.verticalGradient(listOf(Color.Transparent, EmpireColors.Void.copy(alpha = .55f))),
+            brush = Brush.verticalGradient(listOf(Color.Transparent, EmpireColors.Void.copy(alpha = .40f))),
             topLeft = Offset(0f, h * .84f),
             size = Size(w, h * .16f),
         )

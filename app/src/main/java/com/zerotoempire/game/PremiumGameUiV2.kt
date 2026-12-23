@@ -209,7 +209,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 shape = RoundedCornerShape(20.dp),
                 accent = if (settings.autoInvestEnabled) EmpireColors.Cyan else EmpireColors.Gold,
             ) {
-                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp)) {
                     Text(
                         stringResource(R.string.managers_network_kicker),
                         color = EmpireColors.Cyan,
@@ -239,7 +239,11 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                                 settings.autoInvestEnabled -> stringResource(R.string.managers_auto_on_value)
                                 else -> stringResource(R.string.managers_auto_off_value)
                             },
-                            valueColor = if (hasHired && settings.autoInvestEnabled) EmpireColors.Cyan else EmpireColors.TextSecondary,
+                            valueColor = when {
+                                !hasHired -> EmpireColors.Gold.copy(alpha = .88f)
+                                settings.autoInvestEnabled -> EmpireColors.Cyan
+                                else -> EmpireColors.TextSecondary
+                            },
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -279,8 +283,8 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 accent = accent,
                 strong = canHire,
             ) {
-                Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ManagerPortrait(manager.businessId, 62.dp)
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ManagerPortrait(manager.businessId, 58.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -346,7 +350,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                     shape = RoundedCornerShape(20.dp),
                     accent = EmpireColors.Gold,
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(
@@ -440,7 +444,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 shape = RoundedCornerShape(22.dp),
                 accent = if (settings.autoInvestEnabled) EmpireColors.Cyan else EmpireColors.Gold,
             ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         stringResource(R.string.managers_briefing_kicker),
                         color = EmpireColors.Cyan,
@@ -462,9 +466,9 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                         ).forEach { rule ->
                             Text(
                                 stringResource(rule),
-                                color = EmpireColors.TextPrimary.copy(alpha = .92f),
+                                color = EmpireColors.TextPrimary.copy(alpha = .96f),
                                 fontSize = 11.5.sp,
-                                lineHeight = 15.5.sp,
+                                lineHeight = 15.sp,
                             )
                         }
                     } else {
@@ -517,15 +521,15 @@ private fun PremiumListShell(
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 18.dp, 16.dp, 148.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(16.dp, 14.dp, 16.dp, 148.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
                         .width(3.dp)
-                        .height(42.dp)
+                        .height(36.dp)
                         .background(EmpireGradients.Gold, RoundedCornerShape(2.dp))
                 )
                 Spacer(Modifier.width(12.dp))
