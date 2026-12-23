@@ -43,8 +43,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +59,40 @@ internal object EmpireGradients {
     val Gold = Brush.verticalGradient(listOf(Color(0xFFFFEDB5), Color(0xFFF5C255), Color(0xFFCB8A24)))
     val GoldDisabled = Brush.verticalGradient(listOf(Color(0xFF27384C), Color(0xFF162437)))
     val Dock = Brush.verticalGradient(listOf(Color(0xF2142942), Color(0xF20A1525)))
+}
+
+/** Shared rounded progress bar with no end marker, so an empty bar never reads as filled. */
+@Composable
+internal fun EmpireProgressBar(
+    progress: Float,
+    modifier: Modifier = Modifier,
+    color: Color = EmpireColors.Cyan,
+    trackColor: Color = EmpireColors.SurfaceHigh,
+    height: androidx.compose.ui.unit.Dp = 6.dp,
+) {
+    val clamped = progress.coerceIn(0f, 1f)
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(clamped, 0f..1f) }
+    ) {
+        val radius = CornerRadius(size.height / 2f, size.height / 2f)
+        drawRoundRect(color = trackColor, cornerRadius = radius)
+        val width = size.width * clamped
+        if (width > 0f) {
+            drawRoundRect(
+                color = color,
+                size = Size(width, size.height),
+                cornerRadius = CornerRadius(width.coerceAtMost(size.height) / 2f, size.height / 2f),
+            )
+            drawRoundRect(
+                color = Color.White.copy(alpha = .22f),
+                size = Size(width, size.height * .42f),
+                cornerRadius = CornerRadius(width.coerceAtMost(size.height) / 2f, size.height * .21f),
+            )
+        }
+    }
 }
 
 @Composable

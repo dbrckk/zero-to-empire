@@ -59,11 +59,12 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                     Text("${dynasty.rank.level}/${DynastyProgression.MAX_RANK}", color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
                 }
                 Spacer(Modifier.height(10.dp))
-                LinearProgressIndicator(
-                    progress = { dynasty.progress },
-                    modifier = Modifier.fillMaxWidth().height(5.dp),
+                EmpireProgressBar(
+                    progress = dynasty.progress,
+                    modifier = Modifier.fillMaxWidth(),
                     color = EmpireColors.Violet,
-                    trackColor = EmpireColors.SurfaceHigh
+                    trackColor = EmpireColors.SurfaceHigh,
+                    height = 5.dp
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -163,11 +164,12 @@ private fun ChallengeDialog(
                                 }
                             }
                             Spacer(Modifier.height(8.dp))
-                            LinearProgressIndicator(
-                                progress = { challenge.fraction },
-                                modifier = Modifier.fillMaxWidth().height(4.dp),
+                            EmpireProgressBar(
+                                progress = challenge.fraction,
+                                modifier = Modifier.fillMaxWidth(),
                                 color = if (challenge.completed) EmpireColors.Success else EmpireColors.Cyan,
-                                trackColor = EmpireColors.SurfaceHigh
+                                trackColor = EmpireColors.SurfaceHigh,
+                                height = 4.dp
                             )
                             Spacer(Modifier.height(6.dp))
                             val progressText = when (challenge.metric) {

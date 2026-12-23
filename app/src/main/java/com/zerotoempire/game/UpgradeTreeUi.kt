@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -79,11 +78,12 @@ fun PremiumUpgradeTree(
                     )
                 }
                 Spacer(Modifier.height(11.dp))
-                LinearProgressIndicator(
-                    progress = { overall },
-                    modifier = Modifier.fillMaxWidth().height(6.dp),
+                EmpireProgressBar(
+                    progress = overall,
+                    modifier = Modifier.fillMaxWidth(),
                     color = EmpireColors.Violet,
-                    trackColor = EmpireColors.SurfaceHigh
+                    trackColor = EmpireColors.SurfaceHigh,
+                    height = 6.dp
                 )
                 Spacer(Modifier.height(7.dp))
                 Row(Modifier.fillMaxWidth()) {
@@ -223,11 +223,12 @@ private fun UpgradeTreeNode(
                 animationSpec = tween(durationMillis = MotionQuality.animationDuration(context, 420)),
                 label = "upgrade-progress",
             )
-            LinearProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier.fillMaxWidth().height(5.dp),
+            EmpireProgressBar(
+                progress = animatedProgress,
+                modifier = Modifier.fillMaxWidth(),
                 color = accent,
-                trackColor = EmpireColors.SurfaceHigh
+                trackColor = EmpireColors.SurfaceHigh,
+                height = 5.dp
             )
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -98,11 +97,12 @@ fun PremiumGoalsCenter(
                     Text(stringResource(R.string.goals_dynasty_rank, dynasty.rank.level), color = EmpireColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Black)
                     Text(dynasty.rank.title, color = EmpireColors.GoldBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(12.dp))
-                    LinearProgressIndicator(
-                        progress = { dynasty.progress.coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth().height(6.dp),
+                    EmpireProgressBar(
+                        progress = dynasty.progress,
+                        modifier = Modifier.fillMaxWidth(),
                         color = EmpireColors.Cyan,
-                        trackColor = EmpireColors.SurfaceHigh
+                        trackColor = EmpireColors.SurfaceHigh,
+                        height = 6.dp
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -280,11 +280,12 @@ private fun PremiumGoalCard(
                 }
             }
             Spacer(Modifier.height(6.dp))
-            LinearProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier.fillMaxWidth().height(5.dp),
+            EmpireProgressBar(
+                progress = animatedProgress,
+                modifier = Modifier.fillMaxWidth(),
                 color = accent,
-                trackColor = EmpireColors.SurfaceHigh
+                trackColor = EmpireColors.SurfaceHigh,
+                height = 5.dp
             )
         }
     }

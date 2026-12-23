@@ -176,7 +176,7 @@ private fun OnboardingOverlay(onTapSound: () -> Unit, onComplete: () -> Unit) {
                 )
             }
             Spacer(Modifier.height(22.dp))
-            LinearProgressIndicator(progress = { (step + 1) / steps.size.toFloat() }, modifier = Modifier.fillMaxWidth().height(5.dp), color = EmpireColors.Gold, trackColor = EmpireColors.SurfaceHigh)
+            EmpireProgressBar(progress = (step + 1) / steps.size.toFloat(), modifier = Modifier.fillMaxWidth(), color = EmpireColors.Gold, trackColor = EmpireColors.SurfaceHigh, height = 5.dp)
             Spacer(Modifier.height(16.dp))
             EmpireGoldButton(
                 text = stringResource(if (step == steps.lastIndex) R.string.onboarding_build_empire else R.string.onboarding_continue),
