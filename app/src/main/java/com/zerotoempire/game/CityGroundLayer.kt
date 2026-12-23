@@ -28,7 +28,7 @@ internal fun CityGroundLayer(
         val w = size.width
         val h = size.height
         repeat(9) { i ->
-            if (i == 4) return@repeat
+            if (i in 3..5) return@repeat
             val bw = w * (.055f + (i % 3) * .014f)
             val bh = h * (.06f + (i % 4) * .022f + if (eraIndex >= 4) .05f else 0f)
             val x = w * (.02f + i * .112f)
@@ -38,11 +38,20 @@ internal fun CityGroundLayer(
         }
         val ground = Path().apply {
             moveTo(0f, h * CitySceneLayout.HORIZON_Y)
-            lineTo(w, h * CitySceneLayout.HORIZON_Y - h * .03f)
+            lineTo(w, h * CitySceneLayout.HORIZON_Y)
             lineTo(w, h); lineTo(0f, h); close()
         }
         drawPath(ground, Color(0xE5233040))
         if (eraIndex <= 1) {
+            drawRect(
+                Brush.verticalGradient(
+                    listOf(Color.Transparent, Color(0xFFFFB870).copy(alpha = .20f), Color.Transparent),
+                    startY = h * (CitySceneLayout.HORIZON_Y - .11f),
+                    endY = h * (CitySceneLayout.HORIZON_Y + .02f),
+                ),
+                topLeft = Offset(0f, h * (CitySceneLayout.HORIZON_Y - .11f)),
+                size = Size(w, h * .13f),
+            )
             val hy = h * CitySceneLayout.HORIZON_Y
             val factories = listOf(
                 .04f to .095f, .16f to .082f, .275f to .105f,
@@ -71,28 +80,33 @@ internal fun CityGroundLayer(
                     )
                 }
             }
-            listOf(.388f to .155f, .612f to .170f).forEachIndexed { idx, (xf, stackF) ->
+            listOf(.358f to .150f, .642f to .165f).forEachIndexed { idx, (xf, stackF) ->
                 val x = w * xf
                 val stackH = h * stackF
-                drawRect(Color(0xFF354556), Offset(x, hy - stackH), Size(w * .022f, stackH))
-                drawLine(Color(0xFFFFD68A).copy(alpha = .38f), Offset(x, hy - stackH), Offset(x + w * .022f, hy - stackH), 1.2f)
+                drawRect(Color(0xFF3A4A5B), Offset(x, hy - stackH), Size(w * .022f, stackH))
+                drawLine(Color(0xFFFFD68A).copy(alpha = .48f), Offset(x, hy - stackH), Offset(x + w * .022f, hy - stackH), 1.4f)
                 drawRect(
-                    Color(0xFFFF9B55).copy(alpha = .80f),
+                    Color(0xFFFF9B55).copy(alpha = .88f),
                     Offset(x - w * .003f, hy - stackH + h * .026f),
                     Size(w * .028f, h * .014f),
                 )
-                repeat(3) { j ->
-                    drawCircle(
-                        Color(0xFFE7EEF5).copy(alpha = .20f - j * .048f),
-                        h * (.024f + j * .015f),
-                        Offset(x + w * .011f + j * w * .017f, hy - stackH - h * (.018f + j * .040f)),
+                repeat(5) { j ->
+                    val puffW = w * (.036f + j * .014f)
+                    val puffH = h * (.020f + j * .012f)
+                    drawOval(
+                        Color(0xFFFFE3C0).copy(alpha = (.26f - j * .045f).coerceAtLeast(.04f)),
+                        Offset(
+                            x + w * .011f + j * w * .022f - puffW * .5f,
+                            hy - stackH - h * (.018f + j * .032f) - puffH * .5f,
+                        ),
+                        Size(puffW, puffH),
                     )
                 }
             }
         }
         val road = Path().apply {
             moveTo(w * CitySceneLayout.ROAD_TOP_LEFT, h * CitySceneLayout.HORIZON_Y)
-            lineTo(w * CitySceneLayout.ROAD_TOP_RIGHT, h * CitySceneLayout.HORIZON_Y - h * .01f)
+            lineTo(w * CitySceneLayout.ROAD_TOP_RIGHT, h * CitySceneLayout.HORIZON_Y)
             lineTo(w * CitySceneLayout.ROAD_BOTTOM_RIGHT, h * .86f)
             lineTo(w * CitySceneLayout.ROAD_BOTTOM_LEFT, h * .86f); close()
         }
@@ -157,7 +171,7 @@ internal fun CityGroundLayer(
             val s = w * p.size
             drawOval(Color.Black.copy(alpha = .30f), Offset(px - s * .55f, py - s * .06f), Size(s * 1.1f, s * .38f))
             drawRoundRect(
-                if (p.warm) Color(0xFF4A3D33) else Color(0xFF334656),
+                if (p.warm) Color(0xFF6A5440) else Color(0xFF455F74),
                 Offset(px - s * .45f, py - s * .78f),
                 Size(s * .9f, s * .78f),
                 androidx.compose.ui.geometry.CornerRadius(s * .10f),

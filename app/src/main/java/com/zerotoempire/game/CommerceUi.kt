@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -221,20 +222,21 @@ private fun StoreDialog(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 26.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(stringResource(R.string.store_legal), color = EmpireColors.TextSecondary, fontSize = 12.sp)
-                if (prices.isEmpty()) {
-                    Text(
-                        stringResource(R.string.store_price_notice),
-                        color = EmpireColors.Cyan.copy(alpha = .85f),
-                        fontSize = 10.sp,
-                    )
-                }
+                Text(
+                    stringResource(if (prices.isEmpty()) R.string.store_price_notice else R.string.store_legal),
+                    color = EmpireColors.TextSecondary,
+                    fontSize = 10.5.sp,
+                    lineHeight = 14.sp,
+                )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(
                         onClick = onRestore,
                         enabled = purchaseInFlight == null,
-                        modifier = Modifier.heightIn(min = 36.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        modifier = Modifier
+                            .heightIn(min = 34.dp)
+                            .border(1.dp, EmpireColors.Gold.copy(alpha = .34f), RoundedCornerShape(10.dp)),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                         colors = ButtonDefaults.textButtonColors(
                             contentColor = EmpireColors.Gold,
                             disabledContentColor = EmpireColors.LockedInk,
@@ -243,7 +245,7 @@ private fun StoreDialog(
                         Text(
                             stringResource(R.string.restore_purchases),
                             fontWeight = FontWeight.Black,
-                            fontSize = 9.sp,
+                            fontSize = 8.5.sp,
                         )
                     }
                 }
@@ -271,12 +273,19 @@ private fun StoreDialog(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(42.dp)
+                    .height(26.dp)
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Transparent, EmpireColors.Void.copy(alpha = .92f), EmpireColors.Void)
+                            listOf(Color.Transparent, EmpireColors.Void)
                         )
                     )
+            )
+            Text(
+                stringResource(R.string.store_scroll_hint),
+                color = EmpireColors.TextSecondary.copy(alpha = .90f),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp),
             )
             }
         },
@@ -319,27 +328,25 @@ private fun StoreRow(
         strong = enabled,
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(12.dp),
+            Modifier.fillMaxWidth().padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MetaSprite(kind, 38.dp, active = !owned)
-            Spacer(Modifier.width(10.dp))
+            MetaSprite(kind, 34.dp, active = !owned)
+            Spacer(Modifier.width(9.dp))
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 13.sp)
-                    if (badge != null) {
-                        Spacer(Modifier.width(6.dp))
-                        Box(
-                            Modifier
-                                .background(EmpireColors.Gold.copy(alpha = .18f), RoundedCornerShape(6.dp))
-                                .border(1.dp, EmpireColors.Gold.copy(alpha = .45f), RoundedCornerShape(6.dp))
-                                .padding(horizontal = 5.dp, vertical = 2.dp)
-                        ) {
-                            Text(badge, color = EmpireColors.GoldBright, fontSize = 7.sp, fontWeight = FontWeight.Black)
-                        }
+                if (badge != null) {
+                    Box(
+                        Modifier
+                            .background(EmpireColors.Gold.copy(alpha = .18f), RoundedCornerShape(6.dp))
+                            .border(1.dp, EmpireColors.Gold.copy(alpha = .45f), RoundedCornerShape(6.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(badge, color = EmpireColors.GoldBright, fontSize = 7.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
                     }
+                    Spacer(Modifier.height(2.dp))
                 }
-                Text(subtitle, color = Color(0xFFC7D5E6), fontSize = 10.5.sp)
+                Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, color = Color(0xFFC7D5E6), fontSize = 10.sp, lineHeight = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (!owned && !price.isNullOrBlank()) {
                     Spacer(Modifier.height(4.dp))
                     EmpireBuyTag(text = price, enabled = enabled)
@@ -351,6 +358,7 @@ private fun StoreRow(
                     owned -> stringResource(R.string.owned)
                     pending -> stringResource(R.string.pending)
                     processing -> stringResource(R.string.processing)
+                    price.isNullOrBlank() -> stringResource(R.string.store_see_price)
                     else -> stringResource(R.string.buy)
                 },
                 onClick = purchase,
@@ -364,6 +372,7 @@ private fun StoreRow(
                             owned -> "$title owned"
                             pending -> "$title payment pending Google Play confirmation"
                             processing -> "$title purchase processing"
+                            price.isNullOrBlank() -> "See price for $title"
                             else -> "Buy $title"
                         }
                     },

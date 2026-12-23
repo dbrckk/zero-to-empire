@@ -331,19 +331,17 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
                         )
                     }
                     Text(
-                        when {
-                            reward.multiplierMinutes > 0 -> "×2"
-                            else -> "+${reward.gems}"
-                        },
+                        if (reward.multiplierMinutes > 0) "+${reward.gems}·×2" else "+${reward.gems}",
                         color = when {
                             active -> EmpireColors.GoldBright
                             claimed -> EmpireColors.Success
                             reward.multiplierMinutes > 0 -> EmpireColors.Cyan
                             else -> EmpireColors.TextSecondary
                         },
-                        fontSize = 8.sp,
+                        fontSize = if (reward.multiplierMinutes > 0) 7.5.sp else 8.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
+                        softWrap = false,
                     )
                 }
             }

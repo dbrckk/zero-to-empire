@@ -154,7 +154,7 @@ private fun DrawScope.drawIndustrialEra(w: Float, h: Float, d: Float) {
     val orange = Color(0xFFFF9B55)
     val gold = Color(0xFFFFD68A)
     val base = h * .84f
-    val sun = Offset(w * .50f, h * .235f)
+    val sun = Offset(w * .50f, h * .210f)
     drawCircle(
         Brush.radialGradient(
             listOf(gold.copy(alpha = .34f), orange.copy(alpha = .18f), Color.Transparent),
@@ -205,12 +205,6 @@ private fun DrawScope.drawIndustrialEra(w: Float, h: Float, d: Float) {
         }
         drawLine(orange.copy(alpha = .32f), Offset(x, base - bh * .78f), Offset(x + w * .14f, base - bh * .78f), 1.4f)
     }
-    // Distant crane gantry.
-    val craneX = w * .48f
-    drawLine(Color(0xFF303B47), Offset(craneX, base - h * .30f), Offset(craneX, base - h * .63f), 3f)
-    drawLine(Color(0xFF303B47), Offset(craneX - w * .012f, base - h * .61f), Offset(craneX + w * .17f, base - h * .58f), 3f)
-    drawLine(Color(0xFF303B47), Offset(craneX + w * .13f, base - h * .585f), Offset(craneX + w * .13f, base - h * .45f), 1.4f)
-    drawCircle(gold.copy(alpha = .5f), 2f, Offset(craneX + w * .17f, base - h * .58f))
     drawLine(orange.copy(alpha = .42f), Offset(0f, base), Offset(w, base), 2.5f)
     // Warm street haze above the ground line.
     drawRect(
