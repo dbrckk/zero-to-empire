@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.sin
 
 private val CORE_ERA_SPRITES = intArrayOf(
  R.drawable.zte_power_core_t0_final,
@@ -365,6 +366,11 @@ internal fun AscendantCityStage(
     Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFF07101C), Color(0xFF101B24), Color(0xFF080D13))))) {
         EraVistaAAA(eraIndex, Modifier.fillMaxSize())
         EmpireSkyMotion(eraIndex, activeClock, Modifier.fillMaxSize())
+        TwilightWindowLights(
+            eraIndex = eraIndex,
+            clock = activeClock,
+            modifier = Modifier.fillMaxSize(),
+        )
         AmbientLifeLayer(
             eraIndex = eraIndex,
             clock = activeClock,
@@ -395,6 +401,11 @@ internal fun AscendantCityStage(
             eraIndex = eraIndex,
             clock = activeClock,
             front = true,
+            modifier = Modifier.fillMaxSize(),
+        )
+        StreetEmberDrift(
+            eraIndex = eraIndex,
+            clock = activeClock,
             modifier = Modifier.fillMaxSize(),
         )
         EmpireStageGrade(eraIndex, Modifier.fillMaxSize())
@@ -428,6 +439,8 @@ private fun AscendantHeroLot(
     val active = unlocked || affordable
     val costQuote = if (quote.count > 0) quote else vm.bulkQuote(business.id, BuyMode.X1)
     val accent = if (affordable) EmpireColors.Gold else if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary
+    val clock = LocalCityClock.current
+    val motionReduced = MotionQuality.reducedMotion(LocalContext.current)
     val haptic = rememberHapticPlayer()
     EmpirePanel(
         modifier = modifier
@@ -452,11 +465,16 @@ private fun AscendantHeroLot(
                         topLeft = Offset(size.width * .12f, baseY),
                         size = Size(size.width * .76f, size.height * .15f),
                     )
+                    val pulse = if (motionReduced || clock == null) {
+                        1f
+                    } else {
+                        .78f + .22f * (0.5f + 0.5f * sin(clock.smoothFrame.value * .035f))
+                    }
                     val glow = when {
                         affordable -> EmpireColors.GoldBright.copy(alpha = .30f)
                         unlocked -> EmpireColors.Cyan.copy(alpha = .18f)
                         else -> EmpireColors.TextSecondary.copy(alpha = .08f)
-                    }
+                    }.let { it.copy(alpha = it.alpha * pulse) }
                     drawOval(
                         brush = Brush.radialGradient(
                             colors = listOf(glow, Color.Transparent),
