@@ -231,10 +231,15 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                             valueColor = EmpireColors.TextPrimary,
                             modifier = Modifier.weight(1f),
                         )
+                        val hasHired = state.hiredManagerIds.isNotEmpty()
                         ManagerStat(
                             label = stringResource(R.string.managers_auto_label),
-                            value = stringResource(if (settings.autoInvestEnabled) R.string.managers_auto_on_value else R.string.managers_auto_off_value),
-                            valueColor = if (settings.autoInvestEnabled) EmpireColors.Cyan else EmpireColors.TextSecondary,
+                            value = when {
+                                !hasHired -> stringResource(R.string.managers_auto_standby)
+                                settings.autoInvestEnabled -> stringResource(R.string.managers_auto_on_value)
+                                else -> stringResource(R.string.managers_auto_off_value)
+                            },
+                            valueColor = if (hasHired && settings.autoInvestEnabled) EmpireColors.Cyan else EmpireColors.TextSecondary,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -311,18 +316,23 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                         )
                     }
                     Spacer(Modifier.width(8.dp))
-                    EmpireGoldButton(
-                        text = when {
-                            hired -> stringResource(R.string.hired)
-                            canHire -> stringResource(R.string.hire) + " • " + moneyV2(manager.cost)
-                            else -> moneyV2(manager.cost)
-                        },
-                        onClick = { vm.hireManager(manager.businessId) },
-                        enabled = canHire,
-                        textSize = 8,
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                        modifier = Modifier.width(122.dp),
-                    )
+                    if (hired || canHire) {
+                        EmpireGoldButton(
+                            text = if (hired) stringResource(R.string.hired) else stringResource(R.string.hire) + " • " + moneyV2(manager.cost),
+                            onClick = { vm.hireManager(manager.businessId) },
+                            enabled = canHire,
+                            textSize = 8,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                            modifier = Modifier.width(122.dp),
+                        )
+                    } else {
+                        Text(
+                            moneyV2(manager.cost),
+                            color = EmpireColors.TextSecondary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Black,
+                        )
+                    }
                 }
             }
         }
@@ -369,14 +379,30 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                             )
                         }
                         Spacer(Modifier.height(8.dp))
+                        val unlockProgress = ContentUnlocks.progressToNextUnlock(state)
                         EmpireProgressBar(
-                            progress = ContentUnlocks.progressToNextUnlock(state),
+                            progress = unlockProgress,
                             color = EmpireColors.GoldBright,
                             height = 4.dp,
                         )
+                        Spacer(Modifier.height(5.dp))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "${moneyV2(state.eraLifetimeCash)} / ${moneyV2(threshold)}",
+                                color = EmpireColors.GoldBright,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Black,
+                            )
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                "${(unlockProgress * 100).toInt().coerceIn(0, 100)}%",
+                                color = EmpireColors.Cyan,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Black,
+                            )
+                        }
                         upcoming.firstOrNull()?.let { manager ->
-                            val crewThreshold = ContentUnlocks.thresholdForBusiness(manager.businessId)
-                            Spacer(Modifier.height(9.dp))
+                            Spacer(Modifier.height(8.dp))
                             Row(
                                 Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -400,13 +426,6 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
-                                Text(
-                                    stringResource(R.string.lot_unlock_requirement, moneyV2(crewThreshold)),
-                                    color = EmpireColors.LockedInk,
-                                    fontSize = 8.sp,
-                                    fontWeight = FontWeight.Black,
-                                    maxLines = 1,
-                                )
                             }
                         }
                     }
@@ -433,12 +452,27 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Black,
                     )
-                    Text(
-                        stringResource(if (settings.autoInvestEnabled) R.string.managers_briefing_body else R.string.managers_briefing_off),
-                        color = EmpireColors.TextSecondary,
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp,
-                    )
+                    if (settings.autoInvestEnabled) {
+                        listOf(
+                            R.string.managers_briefing_rule_1,
+                            R.string.managers_briefing_rule_2,
+                            R.string.managers_briefing_rule_3,
+                        ).forEach { rule ->
+                            Text(
+                                stringResource(rule),
+                                color = EmpireColors.TextPrimary.copy(alpha = .84f),
+                                fontSize = 11.sp,
+                                lineHeight = 15.sp,
+                            )
+                        }
+                    } else {
+                        Text(
+                            stringResource(R.string.managers_briefing_off),
+                            color = EmpireColors.TextSecondary,
+                            fontSize = 11.sp,
+                            lineHeight = 15.sp,
+                        )
+                    }
                 }
             }
         }
@@ -494,7 +528,7 @@ private fun PremiumListShell(
                 )
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(title, color = EmpireColors.TextPrimary, fontSize = 27.sp, fontWeight = FontWeight.Black)
+                    Text(title, color = EmpireColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Black)
                     Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp)
                 }
             }
@@ -552,31 +586,22 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
-                        Box {
-                            EmpireTabIcon(index, active)
-                            if (tab == PremiumTab.GOALS && dailyReady) {
-                                Box(
-                                    Modifier
-                                        .align(Alignment.TopEnd)
-                                        .offset(x = 3.dp, y = 0.dp)
-                                        .size(10.dp)
-                                        .background(EmpireColors.Void, CircleShape)
-                                        .border(1.dp, EmpireColors.GoldBright, CircleShape),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Box(
-                                        Modifier
-                                            .size(5.dp)
-                                            .background(EmpireColors.GoldBright, CircleShape)
-                                    )
-                                }
-                            }
-                        }
+                        EmpireTabIcon(index, active)
                         Text(
                             stringResource(tab.labelRes),
                             color = if (active) EmpireColors.GoldBright else EmpireColors.TextSecondary.copy(alpha = .88f),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Black,
+                        )
+                    }
+                    if (tab == PremiumTab.GOALS && dailyReady) {
+                        Box(
+                            Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 8.dp, end = 8.dp)
+                                .size(9.dp)
+                                .background(EmpireColors.GoldBright, CircleShape)
+                                .border(1.5.dp, EmpireColors.Void, CircleShape)
                         )
                     }
                 }

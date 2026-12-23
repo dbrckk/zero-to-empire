@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,29 +87,33 @@ internal fun launchEmpireShare(context: android.content.Context, payload: Empire
 }
 
 @Composable
-fun ViralShareChip(state: GameState, meta: PlayerMeta) {
+fun ViralShareChip(state: GameState, meta: PlayerMeta, compact: Boolean = false) {
     val payload = rememberEmpireSharePayload(state, meta)
     val context = LocalContext.current
+    val label = stringResource(if (payload.hasMilestone) R.string.share_milestone else R.string.share_empire_card)
     EmpirePanel(
         modifier = Modifier
             .heightIn(min = 48.dp)
+            .semantics { contentDescription = label }
             .clickable(role = Role.Button) { launchEmpireShare(context, payload) },
         shape = RoundedCornerShape(50),
         accent = EmpireColors.Cyan,
         strong = payload.hasMilestone,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            modifier = if (compact) Modifier.padding(11.dp) else Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MetaSprite(MetaSpriteKind.SHARE, size = 24.dp)
-            Spacer(Modifier.width(6.dp))
-            Text(
-                stringResource(if (payload.hasMilestone) R.string.share_milestone else R.string.share_empire_card),
-                color = EmpireColors.Cyan,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Black,
-            )
+            if (!compact) {
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    label,
+                    color = EmpireColors.Cyan,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Black,
+                )
+            }
         }
     }
 }

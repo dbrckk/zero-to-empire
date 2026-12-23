@@ -216,57 +216,66 @@ private fun UpgradeTreeNode(
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
-            val context = LocalContext.current
-            val animatedProgress by animateFloatAsState(
-                targetValue = node.progress.coerceIn(0f, 1f),
-                animationSpec = tween(durationMillis = MotionQuality.animationDuration(context, 420)),
-                label = "upgrade-progress",
-            )
-            EmpireProgressBar(
-                progress = animatedProgress,
-                modifier = Modifier.fillMaxWidth(),
-                color = accent,
-                trackColor = EmpireColors.TrackEmpty,
-                height = 5.dp
-            )
-            Spacer(Modifier.height(5.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.upgrades_rank, node.rank, node.maxRank),
-                    color = EmpireColors.TextSecondary,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
+            if (!locked) {
+                Spacer(Modifier.height(8.dp))
+                val context = LocalContext.current
+                val animatedProgress by animateFloatAsState(
+                    targetValue = node.progress.coerceIn(0f, 1f),
+                    animationSpec = tween(durationMillis = MotionQuality.animationDuration(context, 420)),
+                    label = "upgrade-progress",
                 )
-                Spacer(Modifier.weight(1f))
+                EmpireProgressBar(
+                    progress = animatedProgress,
+                    modifier = Modifier.fillMaxWidth(),
+                    color = accent,
+                    trackColor = EmpireColors.TrackEmpty,
+                    height = 5.dp
+                )
+                Spacer(Modifier.height(5.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.upgrades_rank, node.rank, node.maxRank),
+                        color = EmpireColors.TextSecondary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        when {
+                            mastered -> stringResource(R.string.upgrades_complete)
+                            shortfall > 0 -> stringResource(R.string.upgrades_need_gems, shortfall)
+                            else -> stringResource(R.string.upgrades_cost_gems, gemCost)
+                        },
+                        color = when {
+                            canBuy -> EmpireColors.GoldBright
+                            mastered -> EmpireColors.TextSecondary
+                            else -> EmpireColors.Warning
+                        },
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+                Spacer(Modifier.height(7.dp))
+                EmpireGoldButton(
+                    text = when {
+                        mastered -> stringResource(R.string.upgrades_mastered)
+                        else -> stringResource(R.string.upgrades_invest, gemCost)
+                    },
+                    onClick = onUpgrade,
+                    enabled = canBuy,
+                    modifier = Modifier.fillMaxWidth(),
+                    textSize = 11,
+                )
+            } else {
+                Spacer(Modifier.height(4.dp))
                 Text(
-                    when {
-                        mastered -> stringResource(R.string.upgrades_complete)
-                        locked -> stringResource(R.string.upgrades_invest_previous)
-                        shortfall > 0 -> stringResource(R.string.upgrades_need_gems, shortfall)
-                        else -> stringResource(R.string.upgrades_cost_gems, gemCost)
-                    },
-                    color = when {
-                        canBuy -> EmpireColors.GoldBright
-                        locked || mastered -> EmpireColors.TextSecondary
-                        else -> EmpireColors.Warning
-                    },
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Black
+                    stringResource(R.string.upgrades_invest_previous),
+                    color = EmpireColors.LockedInk,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Black,
+                    modifier = Modifier.padding(start = 49.dp),
                 )
             }
-            Spacer(Modifier.height(7.dp))
-            EmpireGoldButton(
-                text = when {
-                    mastered -> stringResource(R.string.upgrades_mastered)
-                    locked -> stringResource(R.string.upgrades_locked)
-                    else -> stringResource(R.string.upgrades_invest, gemCost)
-                },
-                onClick = onUpgrade,
-                enabled = canBuy,
-                modifier = Modifier.fillMaxWidth(),
-                textSize = 11,
-            )
         }
     }
 }

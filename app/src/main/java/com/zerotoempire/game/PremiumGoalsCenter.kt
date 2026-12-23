@@ -72,18 +72,20 @@ fun PremiumGoalsCenter(
 
     LazyColumn(
         modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 14.dp, 16.dp, 148.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp)
+        contentPadding = PaddingValues(16.dp, 10.dp, 16.dp, 148.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            Column {
-                Text(stringResource(R.string.goals_title), color = EmpireColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                Text(stringResource(R.string.goals_subtitle), color = EmpireColors.TextSecondary, fontSize = 11.sp)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.goals_title), color = EmpireColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                    Text(stringResource(R.string.goals_subtitle), color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                }
+                ViralShareChip(state, meta, compact = true)
             }
         }
 
         item { PremiumProgressionStrip(state) }
-        item { Row(Modifier.fillMaxWidth()) { ViralShareChip(state, meta) } }
 
         item {
             EmpirePanel(
@@ -101,12 +103,6 @@ fun PremiumGoalsCenter(
                             Text(dynasty.rank.title, color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                stringResource(R.string.goals_rank_fraction, dynasty.rank.level, DynastyProgression.MAX_RANK),
-                                color = EmpireColors.Gold,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Black,
-                            )
                             val nextRenown = dynasty.next
                             Text(
                                 if (nextRenown == null) {
@@ -118,9 +114,9 @@ fun PremiumGoalsCenter(
                                         EmpireNumberFormat.compact(nextRenown.renownRequired),
                                     )
                                 },
-                                color = EmpireColors.TextSecondary,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
+                                color = EmpireColors.Gold,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Black,
                             )
                         }
                     }
@@ -151,7 +147,7 @@ fun PremiumGoalsCenter(
                 strong = claimable,
                 shimmer = claimable,
             ) {
-                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp)) {
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -159,7 +155,12 @@ fun PremiumGoalsCenter(
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.goals_daily_drop), color = EmpireColors.Gold, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(stringResource(R.string.goals_day_streak, meta.streakDays), color = EmpireColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                            Text(
+                                if (meta.streakDays <= 0) stringResource(R.string.goals_start_streak) else stringResource(R.string.goals_day_streak, meta.streakDays),
+                                color = EmpireColors.TextPrimary,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Black,
+                            )
                             Text(
                                 if (claimable) stringResource(R.string.goals_daily_ready) else stringResource(R.string.goals_daily_done),
                                 color = if (claimable) EmpireColors.GoldBright else EmpireColors.TextSecondary,
@@ -181,7 +182,7 @@ fun PremiumGoalsCenter(
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                         )
                     }
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(8.dp))
                     DailyStreakStrip(meta = meta, claimable = claimable)
                 }
             }
@@ -277,7 +278,7 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
         val next = if (meta.lastDailyClaimEpochDay == today - 1) meta.streakDays + 1 else 1
         ((next - 1) % 7) + 1
     }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             LoginCalendar.sevenDay.forEach { reward ->
                 val day = reward.day
@@ -296,7 +297,7 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(28.dp)
+                            .height(24.dp)
                             .background(
                                 when {
                                     active -> EmpireColors.Gold.copy(alpha = .20f)
@@ -349,7 +350,7 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
         Text(
             stringResource(R.string.goals_daily_strip_hint, currentDay),
             color = EmpireColors.TextSecondary,
-            fontSize = 9.sp,
+            fontSize = 8.sp,
         )
     }
 }
