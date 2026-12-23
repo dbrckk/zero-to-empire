@@ -76,16 +76,17 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-23T02:41:47Z
+Generated: 2026-12-23T02:48:34Z
 
 ### Git
 - Branch: `main`
-- Head: `08921aa88c90`
-- Commit date: 2026-12-23T02:41:26Z
-- Commit: chore(assets): remove unreferenced runtime drawables and stray machine frame
+- Head: `9627df468ea2`
+- Commit date: 2026-12-23T02:48:13Z
+- Commit: fix(managers): keep HIRE label only on affordable manager button
 - Tracked files: 1889
 
 ### Recently changed files
+- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
 - `app/src/main/res/drawable-nodpi/zte_business_00_t0_runtime.xml`
 - `app/src/main/res/drawable-nodpi/zte_business_01_t0_runtime.xml`
 - `app/src/main/res/drawable-nodpi/zte_business_01_t1_runtime.xml`
@@ -103,7 +104,6 @@ Generated: 2026-12-23T02:41:47Z
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/java/com/zerotoempire/game/EmpireStageGrade.kt`
 - `app/src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt`
-- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
 

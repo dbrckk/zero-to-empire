@@ -12942,7 +12942,8 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                     EmpireGoldButton(
                         text = when {
                             hired -> stringResource(R.string.hired)
-                            else -> stringResource(R.string.hire) + " • " + moneyV2(manager.cost)
+                            canHire -> stringResource(R.string.hire) + " • " + moneyV2(manager.cost)
+                            else -> moneyV2(manager.cost)
                         },
                         onClick = { vm.hireManager(manager.businessId) },
                         enabled = canHire,
