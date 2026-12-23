@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-23",
-  "task": "Post-audit premium polish: shared progress bars, Managers overview/next unlock, brighter stage lots, reduced-motion fallback, store screenshot refresh",
+  "task": "Living city UX/UI polish: semantic colors, living atmosphere layers, affordable lot pulse, per-tap Power Core copy, refreshed Play gallery",
   "branch": "main",
-  "last_observed_head": "e7542672",
+  "last_observed_head": "f1db737f",
   "premium_polish_2026_12_22": {
     "completed": [
       "Nocturne gold HUD panels/dock/nav and modal surfaces",
@@ -355,6 +355,14 @@
       "store": "PurchaseGateway.queryPrices + PlayBillingGateway localized price lookup + StoreRow price line",
       "verification": "local testDebugUnitTest/lintDebug/assembleDebug PASS; emulator smoke updated but not run locally"
     }
+  },
+  "living_city_ux_2026_12_23": {
+    "completed": ["semantic color tokens and readable empty progress tracks", "warning/locked hero states and cyan BOOST accent", "TwilightWindowLights and StreetEmberDrift layers with MotionQuality guards", "pulsing affordable lot glow", "POWER CORE +x/TAP EN/FR copy"],
+    "local_gate": "gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug PASS (2m49s); no new unit tests",
+    "smoke": "51386730497 head c25ac752 success on attempt 5; transient launcher/system flakes on earlier attempts",
+    "vision_qa": "01-empire 8.2/10, 02-managers 8/10, 04-goals 8/10; background lights/embers discreet; no UI truncation; typo unwoned remains in existing automation copy",
+    "gallery": "workflow 51395921046 success; manifest source_run_id 51386730497 / c25ac752; 5 PNG 1080x2160 RGB",
+    "known_limits": "audio, physical-device motion, release signing and real launcher icon not validated"
   },
   "last_completed": "All visual/gameplay passes merged on main: PR #248/#249/#250 stage composition v2 + era-zoned traffic + golden orb, PR #251 goals badge + orb emulator smoke, PR #252 solid dock/nav contrast/gold buy rail, PR #253 20-mission campaign + EN/FR GoalCopy (261 keys/locale) + final contrast tweaks. Local testDebugUnitTest PASS; hosted Android CI and Android Emulator Smoke SUCCESS on #248 through #253 (smoke claims golden orb and asserts reward toast).",
   "next_actions": [
