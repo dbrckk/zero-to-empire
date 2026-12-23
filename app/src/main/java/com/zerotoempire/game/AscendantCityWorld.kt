@@ -441,14 +441,41 @@ private fun AscendantHeroLot(
                         topLeft = Offset(size.width * .12f, baseY),
                         size = Size(size.width * .76f, size.height * .15f),
                     )
+                    val glow = when {
+                        affordable -> EmpireColors.GoldBright.copy(alpha = .30f)
+                        unlocked -> EmpireColors.Cyan.copy(alpha = .18f)
+                        else -> EmpireColors.TextSecondary.copy(alpha = .08f)
+                    }
+                    drawOval(
+                        brush = Brush.radialGradient(
+                            colors = listOf(glow, Color.Transparent),
+                            center = Offset(size.width * .5f, size.height * .62f),
+                            radius = size.width * .56f,
+                        ),
+                        topLeft = Offset(size.width * .02f, size.height * .20f),
+                        size = Size(size.width * .96f, size.height * .76f),
+                    )
                 }
-                Box(Modifier.alpha(if (active) 1f else .36f)) {
+                Box(Modifier.alpha(if (active) 1f else .48f)) {
                     WorldBusinessVisual(business.id, business.level, if (active) 70.dp else 62.dp)
+                }
+                if (!active) {
+                    Box(
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .size(21.dp)
+                            .clip(CircleShape)
+                            .background(EmpireColors.Gold.copy(alpha = .16f))
+                            .border(1.dp, EmpireColors.Gold.copy(alpha = .62f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("+", color = EmpireColors.GoldBright, fontSize = 15.sp, fontWeight = FontWeight.Black)
+                    }
                 }
             }
             Text(
                 businessName(business),
-                color = if (active) EmpireColors.TextPrimary else EmpireColors.TextPrimary.copy(alpha = .72f),
+                color = if (active) EmpireColors.TextPrimary else EmpireColors.TextPrimary.copy(alpha = .82f),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,

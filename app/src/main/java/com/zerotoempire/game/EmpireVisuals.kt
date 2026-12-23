@@ -79,6 +79,11 @@ internal fun EmpireProgressBar(
     ) {
         val radius = CornerRadius(size.height / 2f, size.height / 2f)
         drawRoundRect(color = trackColor, cornerRadius = radius)
+        drawRoundRect(
+            color = Color.White.copy(alpha = .12f),
+            cornerRadius = radius,
+            style = Stroke(width = 1.dp.toPx().coerceAtLeast(1f)),
+        )
         val width = size.width * clamped
         if (width > 0f) {
             drawRoundRect(
