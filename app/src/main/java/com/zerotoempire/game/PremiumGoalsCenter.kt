@@ -81,7 +81,7 @@ fun PremiumGoalsCenter(
 
         item { PremiumProgressionStrip(state) }
         if (ViralMilestones.latestUnlocked(state.eraLifetimeCash) != null) {
-            item { Row(Modifier.fillMaxWidth()) { ViralShareChip(state) } }
+            item { Row(Modifier.fillMaxWidth()) { ViralShareChip(state, meta) } }
         }
 
         item {
