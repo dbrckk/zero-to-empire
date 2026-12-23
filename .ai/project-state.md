@@ -76,19 +76,21 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-23T00:29:12Z
+Generated: 2026-12-23T00:47:07Z
 
 ### Git
 - Branch: `main`
-- Head: `2407958dab74`
-- Commit date: 2026-12-23T00:28:53Z
-- Commit: fix(world): size stage from screen height so power core fits above dock
+- Head: `a1715ca53c30`
+- Commit date: 2026-12-23T00:46:47Z
+- Commit: feat(ui): add manager automation briefing card in EN/FR
 - Tracked files: 1890
 
 ### Recently changed files
+- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
+- `app/src/main/res/values-fr/strings.xml`
+- `app/src/main/res/values/strings.xml`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/java/com/zerotoempire/game/CitySceneLayout.kt`
-- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
 - `tools/android/emulator_functional_smoke.sh`
 - `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
 - `app/src/main/java/com/zerotoempire/game/SettingsUi.kt`
