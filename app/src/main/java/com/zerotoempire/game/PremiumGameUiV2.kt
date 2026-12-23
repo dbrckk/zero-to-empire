@@ -559,8 +559,9 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                                     Modifier
                                         .align(Alignment.TopEnd)
                                         .offset(x = 3.dp, y = (-2).dp)
-                                        .size(7.dp)
+                                        .size(8.dp)
                                         .background(EmpireColors.GoldBright, CircleShape)
+                                        .border(1.5.dp, EmpireColors.Void, CircleShape)
                                 )
                             }
                         }

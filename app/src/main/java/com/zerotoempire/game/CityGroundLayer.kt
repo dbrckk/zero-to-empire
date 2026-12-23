@@ -47,18 +47,37 @@ internal fun CityGroundLayer(
             lineTo(w * CitySceneLayout.ROAD_BOTTOM_RIGHT, h * .86f)
             lineTo(w * CitySceneLayout.ROAD_BOTTOM_LEFT, h * .86f); close()
         }
-        drawPath(road, Color(0xFF1A2227))
-        drawPath(road, accent.copy(alpha = .12f), style = Stroke(width = 2f))
+        drawPath(
+            path = road,
+            brush = Brush.verticalGradient(
+                colors = listOf(Color(0xFF2A3740), Color(0xFF1F2A31)),
+                startY = h * CitySceneLayout.HORIZON_Y,
+                endY = h * .86f,
+            ),
+        )
+        drawPath(road, accent.copy(alpha = .28f), style = Stroke(width = 2.5f))
+        drawLine(
+            color = accent.copy(alpha = .20f),
+            start = Offset(w * CitySceneLayout.ROAD_TOP_LEFT, h * CitySceneLayout.HORIZON_Y),
+            end = Offset(w * CitySceneLayout.ROAD_BOTTOM_LEFT, h * .86f),
+            strokeWidth = 2f,
+        )
+        drawLine(
+            color = accent.copy(alpha = .20f),
+            start = Offset(w * CitySceneLayout.ROAD_TOP_RIGHT, h * CitySceneLayout.HORIZON_Y),
+            end = Offset(w * CitySceneLayout.ROAD_BOTTOM_RIGHT, h * .86f),
+            strokeWidth = 2f,
+        )
         repeat(5) { i ->
             val t = (i + .5f) / 5f
             val y = CitySceneLayout.HORIZON_Y + .12f + .42f * t
             val edges = CitySceneLayout.roadEdges(y)
             val cx = (edges.start + edges.endInclusive) / 2f
             drawLine(
-                color = accent.copy(alpha = .22f),
+                color = accent.copy(alpha = .42f),
                 start = Offset(w * cx, h * y),
                 end = Offset(w * (cx - .018f), h * y + h * .024f),
-                strokeWidth = 3f,
+                strokeWidth = 4f,
                 cap = StrokeCap.Round,
             )
         }
@@ -73,8 +92,8 @@ internal fun CityGroundLayer(
                 lineTo(cx, cy + padH * .55f)
                 lineTo(cx - padW * .5f, cy); close()
             }
-            drawPath(pad, Color(0xE6232D31))
-            drawPath(pad, accent.copy(alpha = .22f), style = Stroke(width = 2f))
+            drawPath(pad, Color(0xE628353D))
+            drawPath(pad, accent.copy(alpha = .30f), style = Stroke(width = 2f))
         }
         // Power Core plaza: dark halo to make the reactor the focal landmark.
         val core = CitySceneLayout.corePlaza

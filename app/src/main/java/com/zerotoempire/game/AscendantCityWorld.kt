@@ -504,11 +504,26 @@ private fun AscendantHeroLot(
                     WorldBusinessVisual(business.id, business.level, if (active) 70.dp else 62.dp)
                 }
                 if (business.id in state.hiredManagerIds) {
-                    ManagerPortrait(
-                        businessId = business.id,
-                        size = 22.dp,
-                        modifier = Modifier.align(Alignment.TopStart).padding(top = 1.dp, start = 1.dp),
-                    )
+                    val managerName = Managers.catalog.firstOrNull { it.businessId == business.id }?.name.orEmpty()
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(top = 1.dp, start = 1.dp)
+                            .background(EmpireColors.Void.copy(alpha = .84f), RoundedCornerShape(50))
+                            .border(1.dp, EmpireColors.Gold.copy(alpha = .48f), RoundedCornerShape(50))
+                            .padding(start = 1.dp, end = 5.dp, top = 1.dp, bottom = 1.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ManagerPortrait(business.id, 18.dp)
+                        Spacer(Modifier.width(3.dp))
+                        Text(
+                            managerName,
+                            color = EmpireColors.GoldBright,
+                            fontSize = 7.sp,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1,
+                        )
+                    }
                 }
                 if (!active && quote.count > 0) {
                     Box(

@@ -214,9 +214,10 @@ private fun StoreDialog(
             }
         },
         text = {
+            Box(Modifier.heightIn(max = 480.dp)) {
             Column(
-                modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 26.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(stringResource(R.string.store_legal), color = EmpireColors.TextSecondary, fontSize = 12.sp)
                 if (pendingPurchases.isNotEmpty()) {
@@ -230,11 +231,18 @@ private fun StoreDialog(
                 TextButton(
                     onClick = onRestore,
                     enabled = purchaseInFlight == null,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .border(1.dp, EmpireColors.Gold.copy(alpha = .40f), RoundedCornerShape(14.dp)),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = EmpireColors.Gold,
+                        disabledContentColor = EmpireColors.LockedInk,
+                    ),
                 ) {
                     Text(
                         stringResource(R.string.restore_purchases),
-                        color = EmpireColors.Gold,
                         fontWeight = FontWeight.Black,
                     )
                 }
@@ -250,9 +258,30 @@ private fun StoreDialog(
                     TextButton(onClick = onDiagnostics, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.billing_diagnostics)) }
                 }
             }
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(28.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, EmpireColors.Void)
+                        )
+                    )
+            )
+            }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.close)) }
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .border(1.dp, EmpireColors.Gold.copy(alpha = .42f), RoundedCornerShape(14.dp)),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.textButtonColors(contentColor = EmpireColors.GoldBright),
+            ) {
+                Text(stringResource(R.string.close), fontWeight = FontWeight.Black)
+            }
         }
     )
 }
