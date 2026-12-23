@@ -512,12 +512,13 @@ private fun AscendantHeroLot(
                         modifier = Modifier.weight(1f),
                     )
                 } else {
-                    val shortfall = (costQuote.cost - state.cash).coerceAtLeast(0.0)
+                    val nextCost = business.nextCost.coerceAtLeast(0.0)
+                    val shortfall = (nextCost - state.cash).coerceAtLeast(0.0)
                     Text(
                         when {
-                            costQuote.cost <= 0.0 -> stringResource(R.string.goals_locked)
+                            nextCost <= 0.0 -> stringResource(R.string.goals_locked)
                             shortfall > 0.0 -> stringResource(R.string.manager_need_status, moneyV2(shortfall))
-                            else -> moneyV2(costQuote.cost)
+                            else -> moneyV2(nextCost)
                         },
                         color = EmpireColors.TextSecondary.copy(alpha = .92f),
                         fontSize = 8.sp,
