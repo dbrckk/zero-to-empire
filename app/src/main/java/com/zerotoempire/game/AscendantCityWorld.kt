@@ -118,7 +118,8 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
             }
         }
         item {
-            val stageHeight = CitySceneLayout.stageHeightDp(LocalConfiguration.current.screenWidthDp)
+            val configuration = LocalConfiguration.current
+            val stageHeight = CitySceneLayout.stageHeightDp(configuration.screenWidthDp, configuration.screenHeightDp)
             BoxWithConstraints(Modifier.fillMaxWidth().height(stageHeight)) {
                 AscendantCityStage(
                     eraIndex = era.index,
