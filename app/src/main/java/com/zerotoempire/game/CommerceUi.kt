@@ -210,10 +210,32 @@ private fun StoreDialog(
         containerColor = EmpireColors.Void,
         shape = RoundedCornerShape(24.dp),
         title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MetaSprite(MetaSpriteKind.STORE, 34.dp)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                MetaSprite(MetaSpriteKind.STORE, 32.dp)
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.store_title), color = EmpireColors.Gold, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                Text(stringResource(R.string.store_title), color = EmpireColors.Gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                Spacer(Modifier.weight(1f))
+                TextButton(
+                    onClick = onRestore,
+                    enabled = purchaseInFlight == null,
+                    modifier = Modifier
+                        .heightIn(min = 32.dp)
+                        .border(1.dp, EmpireColors.Gold.copy(alpha = .30f), RoundedCornerShape(9.dp)),
+                    shape = RoundedCornerShape(9.dp),
+                    contentPadding = PaddingValues(horizontal = 7.dp, vertical = 0.dp),
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = EmpireColors.Gold,
+                        disabledContentColor = EmpireColors.LockedInk,
+                    ),
+                ) {
+                    Text(
+                        stringResource(R.string.restore_purchases),
+                        fontWeight = FontWeight.Black,
+                        fontSize = 7.5.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
             }
         },
         text = {
@@ -228,27 +250,6 @@ private fun StoreDialog(
                     fontSize = 10.5.sp,
                     lineHeight = 14.sp,
                 )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(
-                        onClick = onRestore,
-                        enabled = purchaseInFlight == null,
-                        modifier = Modifier
-                            .heightIn(min = 34.dp)
-                            .border(1.dp, EmpireColors.Gold.copy(alpha = .34f), RoundedCornerShape(10.dp)),
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = EmpireColors.Gold,
-                            disabledContentColor = EmpireColors.LockedInk,
-                        ),
-                    ) {
-                        Text(
-                            stringResource(R.string.restore_purchases),
-                            fontWeight = FontWeight.Black,
-                            fontSize = 8.5.sp,
-                        )
-                    }
-                }
                 if (pendingPurchases.isNotEmpty()) {
                     Text(
                         stringResource(R.string.store_pending_notice),
@@ -279,13 +280,6 @@ private fun StoreDialog(
                             listOf(Color.Transparent, EmpireColors.Void)
                         )
                     )
-            )
-            Text(
-                stringResource(R.string.store_scroll_hint),
-                color = EmpireColors.TextSecondary.copy(alpha = .90f),
-                fontSize = 8.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp),
             )
             }
         },
@@ -325,7 +319,7 @@ private fun StoreRow(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         accent = if (owned) EmpireColors.Cyan else EmpireColors.Gold,
-        strong = enabled,
+        strong = enabled && badge != null,
     ) {
         Row(
             Modifier.fillMaxWidth().padding(10.dp),
@@ -346,7 +340,7 @@ private fun StoreRow(
                     Spacer(Modifier.height(2.dp))
                 }
                 Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, color = Color(0xFFC7D5E6), fontSize = 10.sp, lineHeight = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, color = Color(0xFFC7D5E6), fontSize = 10.sp, lineHeight = 12.5.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 if (!owned && !price.isNullOrBlank()) {
                     Spacer(Modifier.height(4.dp))
                     EmpireBuyTag(text = price, enabled = enabled)

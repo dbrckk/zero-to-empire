@@ -54,7 +54,7 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                 Text(stringResource(R.string.weekly_command), fontSize = 11.sp, fontWeight = FontWeight.Black)
                 Text(stringResource(R.string.weekly_complete_count, completed, challenges.size), color = EmpireColors.TextSecondary, fontSize = 10.sp)
             }
-            Text(if (unclaimed > 0) stringResource(R.string.weekly_claim_count, unclaimed) else stringResource(R.string.open), color = if (unclaimed > 0) EmpireColors.Gold else EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Black)
+            Text((if (unclaimed > 0) stringResource(R.string.weekly_claim_count, unclaimed) else stringResource(R.string.open)) + "  ›", color = if (unclaimed > 0) EmpireColors.Gold else EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Black)
             }
         }
     }

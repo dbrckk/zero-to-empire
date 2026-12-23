@@ -41,7 +41,7 @@ internal fun CityGroundLayer(
             lineTo(w, h * CitySceneLayout.HORIZON_Y)
             lineTo(w, h); lineTo(0f, h); close()
         }
-        drawPath(ground, Color(0xE5233040))
+        drawPath(ground, Color(0xE5263545))
         if (eraIndex <= 1) {
             drawRect(
                 Brush.verticalGradient(
@@ -142,8 +142,8 @@ internal fun CityGroundLayer(
         }
         listOf(true, false).forEach { left ->
             val walk = edgePath(left)
-            drawPath(walk, Color(0xFF2B3A47))
-            drawPath(walk, Color(0xFFFFD68A).copy(alpha = .16f), style = Stroke(1.4f))
+            drawPath(walk, Color(0xFF384B59))
+            drawPath(walk, Color(0xFFFFD68A).copy(alpha = .30f), style = Stroke(1.8f))
         }
         // Perspective crosswalk near the plaza.
         for (k in 0..3) {

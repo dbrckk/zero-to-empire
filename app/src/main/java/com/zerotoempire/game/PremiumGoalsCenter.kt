@@ -322,7 +322,6 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
                             when {
                                 active -> "★"
                                 claimed -> "✓"
-                                day == 7 -> "★"
                                 else -> "$day"
                             },
                             color = if (active || claimed) accent else EmpireColors.TextSecondary,
@@ -348,8 +347,8 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
         }
         Text(
             stringResource(R.string.goals_daily_strip_hint, currentDay),
-            color = EmpireColors.TextSecondary,
-            fontSize = 8.sp,
+            color = EmpireColors.TextSecondary.copy(alpha = .98f),
+            fontSize = 9.sp,
         )
     }
 }

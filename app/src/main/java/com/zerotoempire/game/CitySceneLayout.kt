@@ -23,10 +23,10 @@ internal object CitySceneLayout {
 
     /** Grille 2×2 de lots héros compacts autour d'une route centrale dégagée. */
     val heroLots = listOf(
-        SceneSlot(.20f, .36f),
-        SceneSlot(.80f, .36f),
-        SceneSlot(.20f, .62f),
-        SceneSlot(.80f, .62f),
+        SceneSlot(.15f, .36f),
+        SceneSlot(.85f, .36f),
+        SceneSlot(.15f, .62f),
+        SceneSlot(.85f, .62f),
     )
 
     val corePlaza = SceneSlot(.50f, .93f)
