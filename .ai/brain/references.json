@@ -5,51 +5,446 @@
   "semantic": false,
   "note": "Occurrences are lexical word matches; verify source/LSP/compiler data before relying on them.",
   "symbols": {
-    "ChallengeDock": {
+    "AscendantCityEmpireWorld": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
-        "line": 26,
+        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+        "line": 79,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
-          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
-          "line": 26,
-          "preview": "fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {",
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 79,
+          "preview": "internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {",
           "definition_candidate": true
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
-          "line": 161,
-          "preview": "item { ChallengeDock(vm, Modifier.fillMaxWidth()) }",
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 141,
+          "preview": "PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, buyMode)",
           "definition_candidate": false
         }
       ],
       "occurrence_count": 2
     },
-    "ChallengeDialog": {
+    "AscendantCompactHud": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
-        "line": 134,
+        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+        "line": 275,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
-          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
-          "line": 124,
-          "preview": "ChallengeDialog(",
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 94,
+          "preview": "item { AscendantCompactHud(state, onOpenSettings = { showSettings = true }) }",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
-          "line": 134,
-          "preview": "private fun ChallengeDialog(",
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 275,
+          "preview": "private fun AscendantCompactHud(state: GameState, onOpenSettings: () -> Unit) {",
           "definition_candidate": true
         }
       ],
       "occurrence_count": 2
+    },
+    "AscendantCityStage": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+        "line": 345,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/debug/java/com/zerotoempire/game/CharacterReviewActivity.kt",
+          "line": 283,
+          "preview": "AscendantCityStage(",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 128,
+          "preview": "AscendantCityStage(",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 345,
+          "preview": "internal fun AscendantCityStage(",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 3
+    },
+    "heroLotOffset": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+        "line": 429,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 144,
+          "preview": "val position = heroLotOffset(slot, maxWidth, maxHeight)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 155,
+          "preview": "val position = heroLotOffset(slot, maxWidth, maxHeight)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 430,
+          "preview": "private fun heroLotOffset(",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 3
+    },
+    "AscendantHeroLot": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+        "line": 444,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 145,
+          "preview": "AscendantHeroLot(",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 444,
+          "preview": "private fun AscendantHeroLot(",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "HeroLotLockBadge": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+        "line": 597,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 597,
+          "preview": "private fun HeroLotLockBadge(modifier: Modifier = Modifier) {",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 647,
+          "preview": "HeroLotLockBadge(Modifier.align(Alignment.TopEnd))",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "AscendantLockedLot": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+        "line": 629,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 156,
+          "preview": "AscendantLockedLot(",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 629,
+          "preview": "private fun AscendantLockedLot(",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "AscendantWorldLot": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+        "line": 672,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 265,
+          "preview": "visible.drop(4).forEach { business -> item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) } }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 672,
+          "preview": "private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: GameState, mode: BuyMode, row: Int) {",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "AscendantCorePlaza": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+        "line": 746,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 161,
+          "preview": "AscendantCorePlaza(state = state, tap = vm::tap, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 746,
+          "preview": "private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modifier = Modifier) {",
+          "definition_candidate": true
+        },
+        {
+          "file": "tools/sprites/integrate_fx05_runtime.py",
+          "line": 65,
+          "preview": "raise SystemExit(\"AscendantCorePlaza surface anchor missing; refusing unsafe FX-05 patch\")",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/integrate_fx05_runtime.py",
+          "line": 69,
+          "preview": "print(\"Integrated FX-05 cyan pulse into AscendantCorePlaza\")",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/integrate_fx06_runtime.py",
+          "line": 12,
+          "preview": "private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modifier = Modifier) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/integrate_fx06_runtime.py",
+          "line": 49,
+          "preview": "private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modifier = Modifier) {",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/integrate_fx06_runtime.py",
+          "line": 130,
+          "preview": "raise SystemExit(\"AscendantCorePlaza source changed; refusing unsafe patch\")",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/integrate_fx06_runtime.py",
+          "line": 135,
+          "preview": "print(\"Integrated FX-06 into AscendantCorePlaza\")",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 8
+    },
+    "PurchaseModeRailWorld": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+        "line": 847,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 257,
+          "preview": "item { PurchaseModeRailWorld(vm, buyMode) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 847,
+          "preview": "private fun PurchaseModeRailWorld(vm: GameViewModel, selected: BuyMode) {",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "eraSceneAccent": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt",
+        "line": 13,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt",
+          "line": 14,
+          "preview": "internal fun eraSceneAccent(eraIndex: Int): Color = eraAtmosphere(eraIndex).accent",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt",
+          "line": 26,
+          "preview": "val accent = eraSceneAccent(eraIndex)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireSkyMotion.kt",
+          "line": 28,
+          "preview": "val accent = eraSceneAccent(eraIndex)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireStageGrade.kt",
+          "line": 26,
+          "preview": "val accent = eraSceneAccent(eraIndex)",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 4
+    },
+    "CityGroundLayer": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt",
+        "line": 22,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 391,
+          "preview": "CityGroundLayer(eraIndex, Modifier.fillMaxSize())",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt",
+          "line": 22,
+          "preview": "internal fun CityGroundLayer(",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "CommerceRoot": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+        "line": 32,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AdMobRewardedGateway.kt",
+          "line": 33,
+          "preview": "* CommerceRoot only enables this gateway after the privacy gate allows ad requests.",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 32,
+          "preview": "fun CommerceRoot(vm: GameViewModel = viewModel()) {",
+          "definition_candidate": true
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GrowthRuntime.kt",
+          "line": 75,
+          "preview": "// Draw ambience first. CommerceRoot contains every interactive surface.",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/GrowthRuntime.kt",
+          "line": 77,
+          "preview": "CommerceRoot(vm)",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 4
+    },
+    "StoreDialog": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+        "line": 193,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 133,
+          "preview": "if (showStore && activity != null) StoreDialog(",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 159,
+          "preview": "if (purchaseInFlight != null) return@StoreDialog",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 193,
+          "preview": "private fun StoreDialog(",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 3
+    },
+    "StoreRow": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+        "line": 290,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 249,
+          "preview": "StoreRow(stringResource(R.string.store_remove_ads), stringResource(R.string.store_remove_ads_desc), StoreProduct.REMOVE_ADS in owned, prices[StoreProduct.REMOVE_ADS], purchaseInFli",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 250,
+          "preview": "StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purch",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 251,
+          "preview": "StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StorePro",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 252,
+          "preview": "StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StorePr",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 290,
+          "preview": "private fun StoreRow(",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 5
     },
     "PremiumTab": {
       "definition": {
@@ -246,7 +641,7 @@
     "moneyV2": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-        "line": 579,
+        "line": 580,
         "kind": "symbol",
         "language": "kotlin"
       },
@@ -271,55 +666,55 @@
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 550,
+          "line": 565,
           "preview": "text = \"+${quote.count} \u00b7 ${moneyV2(quote.cost)}\",",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 560,
+          "line": 575,
           "preview": "shortfall > 0.0 -> stringResource(R.string.manager_need_status, moneyV2(shortfall))",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 561,
+          "line": 576,
           "preview": "else -> moneyV2(nextCost)",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 645,
+          "line": 660,
           "preview": "stringResource(R.string.lot_unlock_requirement, moneyV2(threshold)),",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 694,
+          "line": 709,
           "preview": "\"LV ${business.level} \u2022 ${moneyV2(income)}/s\",",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 705,
+          "line": 720,
           "preview": "moneyV2(quote.cost),",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 734,
+          "line": 749,
           "preview": "val coreLabel = stringResource(R.string.power_core_desc, moneyV2(state.tapValue))",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 811,
+          "line": 826,
           "preview": "text = \"+${moneyV2(state.tapValue)}\",",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 821,
+          "line": 836,
           "preview": "stringResource(R.string.power_core_label, moneyV2(state.tapValue)),",
           "definition_candidate": false
         },
@@ -367,7 +762,7 @@
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 580,
+          "line": 581,
           "preview": "private fun moneyV2(value: Double): String = EmpireNumberFormat.compact(value)",
           "definition_candidate": false
         },

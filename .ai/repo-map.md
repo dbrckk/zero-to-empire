@@ -14600,11 +14600,26 @@ private fun AscendantHeroLot(
                     WorldBusinessVisual(business.id, business.level, if (active) 70.dp else 62.dp)
                 }
                 if (business.id in state.hiredManagerIds) {
-                    ManagerPortrait(
-                        businessId = business.id,
-                        size = 22.dp,
-                        modifier = Modifier.align(Alignment.TopStart).padding(top = 1.dp, start = 1.dp),
-                    )
+                    val managerName = Managers.catalog.firstOrNull { it.businessId == business.id }?.name.orEmpty()
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(top = 1.dp, start = 1.dp)
+                            .background(EmpireColors.Void.copy(alpha = .84f), RoundedCornerShape(50))
+                            .border(1.dp, EmpireColors.Gold.copy(alpha = .48f), RoundedCornerShape(50))
+                            .padding(start = 1.dp, end = 5.dp, top = 1.dp, bottom = 1.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ManagerPortrait(business.id, 18.dp)
+                        Spacer(Modifier.width(3.dp))
+                        Text(
+                            managerName,
+                            color = EmpireColors.GoldBright,
+                            fontSize = 7.sp,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1,
+                        )
+                    }
                 }
                 if (!active && quote.count > 0) {
                     Box(
@@ -18102,18 +18117,37 @@ internal fun CityGroundLayer(
             lineTo(w * CitySceneLayout.ROAD_BOTTOM_RIGHT, h * .86f)
             lineTo(w * CitySceneLayout.ROAD_BOTTOM_LEFT, h * .86f); close()
         }
-        drawPath(road, Color(0xFF1A2227))
-        drawPath(road, accent.copy(alpha = .12f), style = Stroke(width = 2f))
+        drawPath(
+            path = road,
+            brush = Brush.verticalGradient(
+                colors = listOf(Color(0xFF2A3740), Color(0xFF1F2A31)),
+                startY = h * CitySceneLayout.HORIZON_Y,
+                endY = h * .86f,
+            ),
+        )
+        drawPath(road, accent.copy(alpha = .28f), style = Stroke(width = 2.5f))
+        drawLine(
+            color = accent.copy(alpha = .20f),
+            start = Offset(w * CitySceneLayout.ROAD_TOP_LEFT, h * CitySceneLayout.HORIZON_Y),
+            end = Offset(w * CitySceneLayout.ROAD_BOTTOM_LEFT, h * .86f),
+            strokeWidth = 2f,
+        )
+        drawLine(
+            color = accent.copy(alpha = .20f),
+            start = Offset(w * CitySceneLayout.ROAD_TOP_RIGHT, h * CitySceneLayout.HORIZON_Y),
+            end = Offset(w * CitySceneLayout.ROAD_BOTTOM_RIGHT, h * .86f),
+            strokeWidth = 2f,
+        )
         repeat(5) { i ->
             val t = (i + .5f) / 5f
             val y = CitySceneLayout.HORIZON_Y + .12f + .42f * t
             val edges = CitySceneLayout.roadEdges(y)
             val cx = (edges.start + edges.endInclusive) / 2f
             drawLine(
-                color = accent.copy(alpha = .22f),
+                color = accent.copy(alpha = .42f),
                 start = Offset(w * cx, h * y),
                 end = Offset(w * (cx - .018f), h * y + h * .024f),
-                strokeWidth = 3f,
+                strokeWidth = 4f,
                 cap = StrokeCap.Round,
             )
         }
@@ -18128,8 +18162,8 @@ internal fun CityGroundLayer(
                 lineTo(cx, cy + padH * .55f)
                 lineTo(cx - padW * .5f, cy); close()
             }
-            drawPath(pad, Color(0xE6232D31))
-            drawPath(pad, accent.copy(alpha = .22f), style = Stroke(width = 2f))
+            drawPath(pad, Color(0xE628353D))
+            drawPath(pad, accent.copy(alpha = .30f), style = Stroke(width = 2f))
         }
         // Power Core plaza: dark halo to make the reactor the focal landmark.
         val core = CitySceneLayout.corePlaza
@@ -18528,9 +18562,10 @@ private fun StoreDialog(
             }
         },
         text = {
+            Box(Modifier.heightIn(max = 480.dp)) {
             Column(
-                modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 26.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(stringResource(R.string.store_legal), color = EmpireColors.TextSecondary, fontSize = 12.sp)
                 if (pendingPurchases.isNotEmpty()) {
@@ -18544,11 +18579,18 @@ private fun StoreDialog(
                 TextButton(
                     onClick = onRestore,
                     enabled = purchaseInFlight == null,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .border(1.dp, EmpireColors.Gold.copy(alpha = .40f), RoundedCornerShape(14.dp)),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = EmpireColors.Gold,
+                        disabledContentColor = EmpireColors.LockedInk,
+                    ),
                 ) {
                     Text(
                         stringResource(R.string.restore_purchases),
-                        color = EmpireColors.Gold,
                         fontWeight = FontWeight.Black,
                     )
                 }
@@ -18564,9 +18606,30 @@ private fun StoreDialog(
                     TextButton(onClick = onDiagnostics, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.billing_diagnostics)) }
                 }
             }
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(28.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, EmpireColors.Void)
+                        )
+                    )
+            )
+            }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.close)) }
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .border(1.dp, EmpireColors.Gold.copy(alpha = .42f), RoundedCornerShape(14.dp)),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.textButtonColors(contentColor = EmpireColors.GoldBright),
+            ) {
+                Text(stringResource(R.string.close), fontWeight = FontWeight.Black)
+            }
         }
     )
 }
@@ -26299,8 +26362,9 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                                     Modifier
                                         .align(Alignment.TopEnd)
                                         .offset(x = 3.dp, y = (-2).dp)
-                                        .size(7.dp)
+                                        .size(8.dp)
                                         .background(EmpireColors.GoldBright, CircleShape)
+                                        .border(1.5.dp, EmpireColors.Void, CircleShape)
                                 )
                             }
                         }

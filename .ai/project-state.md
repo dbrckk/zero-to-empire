@@ -78,27 +78,26 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-23T18:45:18Z
+Generated: 2026-12-23T19:07:20Z
 
 ### Git
 - Branch: `main`
-- Head: `bba684da3104`
-- Commit date: 2026-12-23T18:45:00Z
-- Commit: feat(goals): label rank fraction and renown progress separately
+- Head: `38fe60ad045e`
+- Commit date: 2026-12-23T19:07:01Z
+- Commit: feat(art,store): clarify manager badge and road, polish store dialog and nav badge
 - Tracked files: 1891
 
 ### Recently changed files
-- `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`
+- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
+- `app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt`
+- `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
+- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
-- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
-- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
+- `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`
 - `app/src/main/java/com/zerotoempire/game/CinematicArt.kt`
-- `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
 - `app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt`
 - `app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt`
-- `tools/android/emulator_functional_smoke.sh`
-- `tools/marketing/prepare_phone_screenshots.py`
 
 ### Project signals
 - `build.gradle.kts`
