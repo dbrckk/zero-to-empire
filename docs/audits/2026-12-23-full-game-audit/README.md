@@ -61,7 +61,9 @@ Gameplay/économie/progression, sauvegarde/offline/boutique/consentement, UI/UX 
 
 ## Remédiations post-audit (2026-12-23)
 
-- **AUD-STORE-01 résolu** : captures Store régénérées depuis le run vert `51231549014` (SHA `9627df46...`) ; manifeste vérifié (`source_run_id=51231549014`, 5 PNG 1080×2160 RGB) ; workflow `play-phone-screenshots.yml` mis à jour.
+- **AUD-STORE-01 résolu** : captures Store régénérées depuis le run vert `51235383036` (SHA `0ffc4636...`) ; manifeste vérifié (`source_run_id=51235383036`, 5 PNG 1080×2160 RGB) ; workflow `play-phone-screenshots.yml` mis à jour.
+- **AUD-UI-03 résolu** : Command Center compacté (carte Daily horizontale, paddings réduits, réserve dock 128 dp) ; `04-goals.png` montre la carte Weekly Operation complète au-dessus du dock (8/10).
+- **AUD-STORE-02 amélioré** : `01-empire.png` est désormais capturé après achat + embauche (ère 2, Street Stand LV 9, manager actif) au lieu de l'état initial à 10.0.
 - **AUD-STORE-05 résolu** : actions du workflow de captures épinglées par SHA.
 - **AUD-UI-04 résolu** : `EmpireProgressBar` partagé remplace `LinearProgressIndicator` (aucun point terminal à 0 %) ; vérifié sur capture `04-goals.png`.
 - **AUD-UI-08 amélioré** : Managers doté d'une vue réseau (trésorerie, gérants, auto-invest) et d'une carte prochain déblocage ; capture `02-managers.png` passée de 7.5/10 à 8.5/10 ; espace résiduel réduit (~10–12 %).
