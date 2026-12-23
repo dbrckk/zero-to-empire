@@ -61,18 +61,18 @@ internal fun EmpireStageGrade(eraIndex: Int, modifier: Modifier = Modifier) {
         }
 
         drawRect(
-            brush = Brush.verticalGradient(listOf(Color.Transparent, EmpireColors.Void)),
-            topLeft = Offset(0f, h * .80f),
-            size = Size(w, h * .20f),
+            brush = Brush.verticalGradient(listOf(Color.Transparent, EmpireColors.Void.copy(alpha = .80f))),
+            topLeft = Offset(0f, h * .84f),
+            size = Size(w, h * .16f),
         )
         drawRect(
-            brush = Brush.verticalGradient(listOf(EmpireColors.Void.copy(alpha = .60f), Color.Transparent)),
+            brush = Brush.verticalGradient(listOf(EmpireColors.Void.copy(alpha = .55f), Color.Transparent)),
             topLeft = Offset(0f, 0f),
             size = Size(w, h * .16f),
         )
         drawRect(
             brush = Brush.horizontalGradient(
-                listOf(EmpireColors.Void.copy(alpha = .42f), Color.Transparent, EmpireColors.Void.copy(alpha = .42f))
+                listOf(EmpireColors.Void.copy(alpha = .30f), Color.Transparent, EmpireColors.Void.copy(alpha = .30f))
             ),
             size = Size(w, h),
         )

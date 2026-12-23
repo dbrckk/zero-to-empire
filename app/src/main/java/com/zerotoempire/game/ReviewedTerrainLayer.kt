@@ -33,7 +33,7 @@ internal fun ReviewedTerrainLayer(eraIndex: Int, modifier: Modifier = Modifier, 
                 painter = painterResource(resId),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
-                alpha = .78f,
+                alpha = .90f,
                 modifier = Modifier.offset(x = x, y = y).size(side),
             )
         }

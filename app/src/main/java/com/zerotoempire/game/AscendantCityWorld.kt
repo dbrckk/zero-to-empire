@@ -437,12 +437,12 @@ private fun AscendantHeroLot(
                 Canvas(Modifier.fillMaxSize()) {
                     val baseY = size.height * .82f
                     drawOval(
-                        color = Color.Black.copy(alpha = if (active) .40f else .18f),
+                        color = Color.Black.copy(alpha = if (active) .40f else .26f),
                         topLeft = Offset(size.width * .12f, baseY),
                         size = Size(size.width * .76f, size.height * .15f),
                     )
                 }
-                Box(Modifier.alpha(if (active) 1f else .22f)) {
+                Box(Modifier.alpha(if (active) 1f else .36f)) {
                     WorldBusinessVisual(business.id, business.level, if (active) 70.dp else 62.dp)
                 }
             }
