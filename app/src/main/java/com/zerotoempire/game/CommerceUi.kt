@@ -109,6 +109,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                     onClick = vm::requestProfitBoostAd,
                     enabled = adsAllowed,
                     highlighted = true,
+                    accent = EmpireColors.Cyan,
                     modifier = Modifier.weight(1f),
                 ) {
                     MetaSprite(MetaSpriteKind.BOOST, 22.dp, active = adsAllowed)

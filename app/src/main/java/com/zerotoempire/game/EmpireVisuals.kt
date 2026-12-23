@@ -289,22 +289,23 @@ internal fun EmpireDockButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     highlighted: Boolean = false,
+    accent: Color = EmpireColors.GoldBright,
     icon: @Composable () -> Unit,
 ) {
-    val accent = if (highlighted) EmpireColors.GoldBright else EmpireColors.TextPrimary
+    val activeAccent = if (highlighted) accent else EmpireColors.TextPrimary
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .background(
                 if (highlighted) {
-                    Brush.verticalGradient(listOf(Color(0xFF332914), Color(0xFF161B25)))
+                    Brush.verticalGradient(listOf(activeAccent.copy(alpha = .16f), Color(0xFF101A28)))
                 } else {
                     EmpireGradients.Dock
                 }
             )
             .border(
                 1.dp,
-                if (highlighted) EmpireColors.Gold.copy(alpha = .40f) else Color.White.copy(alpha = .08f),
+                if (highlighted) activeAccent.copy(alpha = .55f) else Color.White.copy(alpha = .08f),
                 RoundedCornerShape(14.dp),
             )
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
@@ -317,7 +318,7 @@ internal fun EmpireDockButton(
         Spacer(Modifier.width(6.dp))
         Text(
             text = label,
-            color = if (enabled) accent else EmpireColors.TextSecondary.copy(alpha = .55f),
+            color = if (enabled) activeAccent else EmpireColors.TextSecondary.copy(alpha = .55f),
             fontSize = 11.sp,
             fontWeight = FontWeight.Black,
             maxLines = 1,
