@@ -13,28 +13,32 @@ import kotlin.math.sin
 internal fun TwilightWindowLights(
     eraIndex: Int,
     clock: CityWorldClock?,
+    prosperity: Float = 0f,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val reduced = MotionQuality.reducedMotion(context)
     val lowPower = MotionQuality.lowPowerMode(context)
-    val accent = eraSceneAccent(eraIndex)
+    val atmosphere = eraAtmosphere(eraIndex)
+    val accent = atmosphere.accent
     Canvas(modifier) {
         val w = size.width
         val h = size.height
         val frame = if (reduced || clock == null) 0f else clock.smoothFrame.value
         val horizon = h * CitySceneLayout.HORIZON_Y
-        val count = if (lowPower) 10 else 22
+        val prosperityValue = prosperity.coerceIn(0f, 1f)
+        val lit = .72f + .28f * prosperityValue
+        val count = if (lowPower) 6 else (atmosphere.lightDensity + 8).coerceAtMost(24)
         repeat(count) { i ->
             val seed = i * 37 + 11
             val x = w * (((seed * 73) % 1000) / 1000f)
             val y = horizon * (.42f + ((seed * 19) % 100) / 100f * .42f)
             val twinkle = if (reduced) {
-                .28f
+                .24f * lit
             } else {
-                .18f + .22f * (0.5f + 0.5f * sin(frame * (.018f + (i % 5) * .004f) + i * 1.7f))
+                (.16f + .22f * (0.5f + 0.5f * sin(frame * (.018f + (i % 5) * .004f) + i * 1.7f))) * lit
             }
-            val dotColor = if (i % 4 == 0) accent else EmpireColors.WindowWarm
+            val dotColor = if (i % 4 == 0) accent else atmosphere.warmLight
             drawCircle(
                 color = dotColor.copy(alpha = twinkle),
                 radius = (1.8f + (i % 3) * .55f).dp.toPx(),
@@ -54,7 +58,8 @@ internal fun StreetEmberDrift(
     val context = LocalContext.current
     val reduced = MotionQuality.reducedMotion(context)
     val lowPower = MotionQuality.lowPowerMode(context)
-    val accent = eraSceneAccent(eraIndex)
+    val atmosphere = eraAtmosphere(eraIndex)
+    val accent = atmosphere.accent
     Canvas(modifier) {
         val w = size.width
         val h = size.height
@@ -71,7 +76,7 @@ internal fun StreetEmberDrift(
             val y = h * (.58f + .27f * phase)
             val alpha = if (reduced) .10f else (.18f * (1f - phase))
             drawCircle(
-                color = (if (i % 3 == 0) accent else EmpireColors.WindowWarm).copy(alpha = alpha),
+                color = (if (i % 3 == 0) accent else atmosphere.warmLight).copy(alpha = alpha),
                 radius = (1.2f + (i % 2) * .5f).dp.toPx(),
                 center = Offset(x, y),
             )

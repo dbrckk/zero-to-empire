@@ -11,12 +11,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 
-internal fun eraSceneAccent(eraIndex: Int): Color = when (eraIndex) {
-    in 0..1 -> EmpireColors.Gold
-    in 2..5 -> EmpireColors.Cyan
-    in 6..8 -> EmpireColors.Violet
-    else -> EmpireColors.GoldBright
-}
+internal fun eraSceneAccent(eraIndex: Int): Color = eraAtmosphere(eraIndex).accent
 
 /**
  * Sol, skyline lointaine, route, pads de lots et place du Power Core.

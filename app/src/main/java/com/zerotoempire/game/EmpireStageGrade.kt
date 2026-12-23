@@ -14,7 +14,11 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 @Composable
-internal fun EmpireStageGrade(eraIndex: Int, modifier: Modifier = Modifier) {
+internal fun EmpireStageGrade(
+    eraIndex: Int,
+    modifier: Modifier = Modifier,
+    prosperity: Float = 0f,
+) {
     val context = LocalContext.current
     val reduced = MotionQuality.reducedMotion(context)
     val lowPower = MotionQuality.lowPowerMode(context)
@@ -46,12 +50,14 @@ internal fun EmpireStageGrade(eraIndex: Int, modifier: Modifier = Modifier) {
             center = core,
         )
 
-        val moteCount = if (lowPower) 8 else 14
+        val boost = prosperity.coerceIn(0f, 1f)
+        val moteCount = if (lowPower) 6 else (14 + (boost * 6f).toInt()).coerceAtMost(20)
         repeat(moteCount) { i ->
             val phase = (t + i * .618f) % 1f
             val x = w * ((i * 41 % 97) / 100f) + sin((phase + i) * 2f * PI.toFloat()) * 10f
             val y = h * (.18f + ((i * 29 % 60) / 100f)) - phase * h * .06f
-            val alpha = (0.10f + 0.22f * ((i % 3) / 2f)) * (if (reduced) .55f else 1f)
+            val alpha = (0.10f + 0.22f * ((i % 3) / 2f)) *
+                (if (reduced) .55f else 1f) * (.70f + .30f * boost)
             drawCircle(
                 color = if (i % 3 == 0) EmpireColors.GoldBright else EmpireColors.Cyan,
                 radius = if (i % 4 == 0) 2.2f else 1.2f,

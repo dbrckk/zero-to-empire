@@ -1,13 +1,7 @@
 package com.zerotoempire.game
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -26,22 +20,25 @@ fun EraVistaAAA(eraIndex: Int, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val reduced = MotionQuality.reducedMotion(context)
     val lowPower = MotionQuality.lowPowerMode(context)
-    val drift = if (!reduced) {
-        val transition = rememberInfiniteTransition(label = "eraVistaAAA")
-        val driftAnim by transition.animateFloat(
-            0f,
-            1f,
-            infiniteRepeatable(tween(if (lowPower) 26000 else 16000, easing = LinearEasing)),
-            label = "drift"
-        )
-        driftAnim
-    } else .22f
+    val clock = LocalCityClock.current
 
     Canvas(modifier) {
+        val drift = when {
+            reduced || clock == null -> .22f
+            else -> {
+                val period = if (lowPower) 2600f else 1600f
+                (clock.smoothFrame.value % period) / period
+            }
+        }
         val w = size.width
         val h = size.height
         val era = eraIndex.coerceIn(0, 10)
-        drawRect(Brush.verticalGradient(listOf(EmpireColors.DeepSpace, EmpireColors.Void)))
+        val atmosphere = eraAtmosphere(era)
+        drawRect(
+            Brush.verticalGradient(
+                listOf(atmosphere.skyTop, atmosphere.skyMid, atmosphere.skyBottom)
+            )
+        )
         drawStarfield(w, h, if (lowPower) 18 else 32, drift)
         drawAtmosphericDepth(w, h, era, drift, lowPower)
         when (era) {
@@ -61,18 +58,7 @@ fun EraVistaAAA(eraIndex: Int, modifier: Modifier = Modifier) {
 }
 
 private fun DrawScope.drawAtmosphericDepth(w: Float, h: Float, era: Int, drift: Float, lowPower: Boolean) {
-    val accent = when (era) {
-        0 -> EmpireArtPalette.Gold
-        1 -> Color(0xFFFF9B55)
-        2, 4 -> EmpireArtPalette.Cyan
-        3 -> EmpireArtPalette.Violet
-        5 -> EmpireArtPalette.Red
-        6 -> EmpireArtPalette.GoldHot
-        7 -> EmpireArtPalette.Violet
-        8 -> EmpireArtPalette.Cyan
-        9 -> Color(0xFFFF68D8)
-        else -> Color(0xFFFFE36E)
-    }
+    val accent = eraAtmosphere(era).accent
     val secondary = when {
         era <= 1 -> Color(0xFF6EEBFF)
         era <= 5 -> EmpireArtPalette.Violet

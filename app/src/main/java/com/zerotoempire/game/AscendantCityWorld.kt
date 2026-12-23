@@ -362,13 +362,24 @@ internal fun AscendantCityStage(
     val activeClock = clock ?: providedClock ?: rememberCityWorldClock(displayedReducedMotion, reviewWorldFrame)
     val displayedFrame = reviewWorldFrame ?: activeClock.worldFrame.value
     val mood = rememberCityMood(state)
+    val prosperity = state?.let { current ->
+        (current.businesses.count { it.level > 0 }.toFloat() / 14f).coerceIn(0f, 1f)
+    } ?: 0f
 
-    Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFF07101C), Color(0xFF101B24), Color(0xFF080D13))))) {
+    val atmosphere = eraAtmosphere(eraIndex)
+    Box(
+        modifier.background(
+            Brush.verticalGradient(
+                listOf(atmosphere.skyTop, atmosphere.skyMid, atmosphere.skyBottom)
+            )
+        )
+    ) {
         EraVistaAAA(eraIndex, Modifier.fillMaxSize())
         EmpireSkyMotion(eraIndex, activeClock, Modifier.fillMaxSize())
         TwilightWindowLights(
             eraIndex = eraIndex,
             clock = activeClock,
+            prosperity = prosperity,
             modifier = Modifier.fillMaxSize(),
         )
         AmbientLifeLayer(
@@ -408,7 +419,11 @@ internal fun AscendantCityStage(
             clock = activeClock,
             modifier = Modifier.fillMaxSize(),
         )
-        EmpireStageGrade(eraIndex, Modifier.fillMaxSize())
+        EmpireStageGrade(
+            eraIndex = eraIndex,
+            modifier = Modifier.fillMaxSize(),
+            prosperity = prosperity,
+        )
     }
 }
 
