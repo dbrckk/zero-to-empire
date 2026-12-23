@@ -379,26 +379,26 @@
     "StoreDialog": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-        "line": 193,
+        "line": 195,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
           "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-          "line": 133,
+          "line": 135,
           "preview": "if (showStore && activity != null) StoreDialog(",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-          "line": 159,
+          "line": 161,
           "preview": "if (purchaseInFlight != null) return@StoreDialog",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-          "line": 193,
+          "line": 195,
           "preview": "private fun StoreDialog(",
           "definition_candidate": true
         }
@@ -408,43 +408,774 @@
     "StoreRow": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-        "line": 290,
+        "line": 292,
         "kind": "symbol",
         "language": "kotlin"
       },
       "occurrences": [
         {
           "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-          "line": 249,
+          "line": 251,
           "preview": "StoreRow(stringResource(R.string.store_remove_ads), stringResource(R.string.store_remove_ads_desc), StoreProduct.REMOVE_ADS in owned, prices[StoreProduct.REMOVE_ADS], purchaseInFli",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-          "line": 250,
+          "line": 252,
           "preview": "StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purch",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-          "line": 251,
+          "line": 253,
           "preview": "StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StorePro",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-          "line": 252,
+          "line": 254,
           "preview": "StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StorePr",
           "definition_candidate": false
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
-          "line": 290,
+          "line": 292,
           "preview": "private fun StoreRow(",
           "definition_candidate": true
         }
       ],
       "occurrence_count": 5
+    },
+    "EmpireColors": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
+        "line": 5,
+        "kind": "class",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AnimatedMoneyText.kt",
+          "line": 32,
+          "preview": "color: Color = EmpireColors.TextPrimary,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 108,
+          "preview": "accent = EmpireColors.Gold,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 116,
+          "preview": "Text(stringResource(R.string.ascension_ready), color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 117,
+          "preview": "Text(stringResource(R.string.ascension_ready_hint), color = EmpireColors.TextSecondary, fontSize = 10.sp)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 119,
+          "preview": "Text(stringResource(R.string.view_arrow), color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 139,
+          "preview": "accent = EmpireColors.Cyan,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 200,
+          "preview": "accent = if (canBuy) EmpireColors.Gold else EmpireColors.Cyan,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 211,
+          "preview": "color = EmpireColors.Gold,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 218,
+          "preview": "color = EmpireColors.TextPrimary,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 226,
+          "preview": "color = EmpireColors.Cyan,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 238,
+          "preview": "color = EmpireColors.TextSecondary,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 245,
+          "preview": "color = EmpireColors.TextPrimary,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 250,
+          "preview": "Text(it, color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 289,
+          "preview": "color = EmpireColors.TextSecondary,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 307,
+          "preview": "Text(\"\u2699\", color = EmpireColors.GoldBright, fontSize = 21.sp)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 313,
+          "preview": "accent = EmpireColors.Success,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 318,
+          "preview": "accent = EmpireColors.Violet,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 323,
+          "preview": "accent = EmpireColors.GoldBright,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 335,
+          "preview": "accent = EmpireColors.Gold,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 338,
+          "preview": "Text(stringResource(R.string.era_short, number), color = EmpireColors.Gold, fontSize = 8.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 339,
+          "preview": "Text(name.uppercase(), color = EmpireColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Black)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 456,
+          "preview": "val accent = if (affordable) EmpireColors.Gold else if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 489,
+          "preview": "affordable -> EmpireColors.GoldBright.copy(alpha = .30f)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 490,
+          "preview": "unlocked -> EmpireColors.Cyan.copy(alpha = .18f)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 491,
+          "preview": "else -> EmpireColors.TextSecondary.copy(alpha = .08f)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 512,
+          "preview": ".background(EmpireColors.Void.copy(alpha = .84f), RoundedCornerShape(50))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 513,
+          "preview": ".border(1.dp, EmpireColors.Gold.copy(alpha = .48f), RoundedCornerShape(50))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 521,
+          "preview": "color = EmpireColors.GoldBright,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 534,
+          "preview": ".background(EmpireColors.Gold.copy(alpha = .16f))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 535,
+          "preview": ".border(1.dp, EmpireColors.Gold.copy(alpha = .62f), CircleShape),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 538,
+          "preview": "Text(\"+\", color = EmpireColors.GoldBright, fontSize = 15.sp, fontWeight = FontWeight.Black)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 544,
+          "preview": "color = if (active) EmpireColors.TextPrimary else EmpireColors.TextPrimary.copy(alpha = .82f),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 559,
+          "preview": "color = if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 578,
+          "preview": "color = EmpireColors.Warning,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 602,
+          "preview": ".background(EmpireColors.Void.copy(alpha = .82f))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 603,
+          "preview": ".border(1.dp, EmpireColors.TextSecondary.copy(alpha = .46f), CircleShape),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 607,
+          "preview": "val lockColor = EmpireColors.TextSecondary.copy(alpha = .88f)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 637,
+          "preview": "accent = EmpireColors.TextSecondary.copy(alpha = .55f),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 651,
+          "preview": "color = EmpireColors.TextPrimary.copy(alpha = .92f),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 661,
+          "preview": "color = EmpireColors.LockedInk,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 691,
+          "preview": "accent = if (affordable) EmpireColors.Gold else Color.White,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 702,
+          "preview": "color = EmpireColors.TextPrimary,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 710,
+          "preview": "color = EmpireColors.Cyan,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 721,
+          "preview": "color = EmpireColors.TextSecondary,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 726,
+          "preview": "Text(\"\u2014\", color = EmpireColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Black)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 729,
+          "preview": "color = EmpireColors.TextSecondary,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 778,
+          "preview": "listOf(EmpireColors.Gold.copy(alpha = .22f), EmpireColors.Cyan.copy(alpha = .08f), Color.Transparent)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 809,
+          "preview": "accent = EmpireColors.Gold,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 827,
+          "preview": "accent = EmpireColors.GoldBright,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 833,
+          "preview": "accent = EmpireColors.Gold,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 838,
+          "preview": "color = EmpireColors.GoldBright,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 859,
+          "preview": "accent = EmpireColors.Cyan,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 882,
+          "preview": "if (active) EmpireColors.Gold.copy(alpha = .58f) else Color.Transparent,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+          "line": 893,
+          "preview": "color = if (active) EmpireColors.GoldBright else EmpireColors.TextSecondary,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscensionAdvisor.kt",
+          "line": 36,
+          "preview": "accent = if (recommended) EmpireColors.Gold else EmpireColors.Violet,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscensionAdvisor.kt",
+          "line": 47,
+          "preview": "color = if (recommended) EmpireColors.Gold else EmpireColors.TextSecondary,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscensionAdvisor.kt",
+          "line": 53,
+          "preview": "color = EmpireColors.TextPrimary,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/AscensionAdvisor.kt",
+          "line": 61,
+          "preview": "color = EmpireColors.Cyan,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup01Art.kt",
+          "line": 56,
+          "preview": ".45f to EmpireColors.SurfaceHigh,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup01Art.kt",
+          "line": 57,
+          "preview": "1f to EmpireColors.Void",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup02Art.kt",
+          "line": 46,
+          "preview": "Box(modifier.size(iconSize).background(Brush.radialGradient(0f to accent.copy(alpha=.23f+stage*.02f), .46f to EmpireColors.SurfaceHigh, 1f to EmpireColors.Void), RoundedCornerShape",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup03Art.kt",
+          "line": 56,
+          "preview": ".48f to EmpireColors.SurfaceHigh,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup03Art.kt",
+          "line": 57,
+          "preview": "1f to EmpireColors.Void",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/BusinessGroup04Art.kt",
+          "line": 48,
+          "preview": "Box(modifier.size(iconSize).background(Brush.radialGradient(listOf(accent.copy(alpha=.24f),EmpireColors.SurfaceHigh,EmpireColors.Void)),RoundedCornerShape(iconSize*.28f))){",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 43,
+          "preview": "accent = EmpireColors.Violet,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 51,
+          "preview": "Text(stringResource(R.string.dynasty_rank_label, dynasty.rank.level), color = EmpireColors.Violet, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.3.sp)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 52,
+          "preview": "Text(dynasty.rank.title.uppercase(), color = EmpireColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Black)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 55,
+          "preview": "color = EmpireColors.TextSecondary,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 62,
+          "preview": "color = EmpireColors.Gold,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 77,
+          "preview": "color = EmpireColors.TextSecondary,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 87,
+          "preview": "color = EmpireColors.Violet,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 88,
+          "preview": "trackColor = EmpireColors.TrackEmpty,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 94,
+          "preview": "color = EmpireColors.TextSecondary,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 105,
+          "preview": "accent = if (unclaimed > 0) EmpireColors.Gold else EmpireColors.Cyan,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 116,
+          "preview": "Text(stringResource(R.string.weekly_complete_count, completed, challenges.size), color = EmpireColors.TextSecondary, fontSize = 10.sp)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 118,
+          "preview": "Text(if (unclaimed > 0) stringResource(R.string.weekly_claim_count, unclaimed) else stringResource(R.string.open), color = if (unclaimed > 0) EmpireColors.Gold else EmpireColors.Cy",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 146,
+          "preview": "containerColor = EmpireColors.Void,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 150,
+          "preview": "Text(stringResource(R.string.weekly_command), color = EmpireColors.Gold, fontWeight = FontWeight.Black)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 151,
+          "preview": "Text(ChallengeRotation.weeklyKey(LocalDate.now()), color = EmpireColors.TextSecondary, fontSize = 11.sp)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 173,
+          "preview": "accent = if (challenge.completed) EmpireColors.Success else EmpireColors.Cyan,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 179,
+          "preview": "Text(challengeTitle(challenge), color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 180,
+          "preview": "Text(challengeDescription(challenge), color = EmpireColors.TextSecondary, fontSize = 11.sp)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 185,
+          "preview": "Text(\"${challenge.rewardGems}\", color = EmpireColors.Violet, fontWeight = FontWeight.Black, fontSize = 11.sp)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 192,
+          "preview": "color = if (challenge.completed) EmpireColors.Success else EmpireColors.Cyan,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 193,
+          "preview": "trackColor = EmpireColors.TrackEmpty,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
+          "line": 202,
+          "preview": "Text(progressText, color = EmpireColors.TextSecondary, fontSize = 10.sp, modifier = Modifier.weight(1f))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 101,
+          "preview": ".58f to EmpireColors.Void.copy(alpha = .82f),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 102,
+          "preview": "1f to EmpireColors.Void.copy(alpha = .98f),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 126,
+          "preview": "accent = EmpireColors.Cyan,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 209,
+          "preview": "containerColor = EmpireColors.Void,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 215,
+          "preview": "Text(stringResource(R.string.store_title), color = EmpireColors.Gold, fontWeight = FontWeight.Black, fontSize = 18.sp)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 224,
+          "preview": "Text(stringResource(R.string.store_legal), color = EmpireColors.TextSecondary, fontSize = 12.sp)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 228,
+          "preview": "color = EmpireColors.Gold,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 239,
+          "preview": ".border(1.dp, EmpireColors.Gold.copy(alpha = .40f), RoundedCornerShape(14.dp)),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 242,
+          "preview": "contentColor = EmpireColors.Gold,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 243,
+          "preview": "disabledContentColor = EmpireColors.LockedInk,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 270,
+          "preview": "listOf(Color.Transparent, EmpireColors.Void)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 281,
+          "preview": ".border(1.dp, EmpireColors.Gold.copy(alpha = .42f), RoundedCornerShape(14.dp)),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 283,
+          "preview": "colors = ButtonDefaults.textButtonColors(contentColor = EmpireColors.GoldBright),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 310,
+          "preview": "accent = if (owned) EmpireColors.Cyan else EmpireColors.Gold,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 320,
+          "preview": "Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 13.sp)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
+          "line": 321,
+          "preview": "Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 10.sp)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
+          "line": 58,
+          "preview": "Brush.radialGradient(listOf(EmpireColors.SurfaceHigh, EmpireColors.Surface, EmpireColors.Void)),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
+          "line": 112,
+          "preview": "drawCircle(EmpireColors.Cyan.copy(alpha = .24f * pulse), s * .49f, style = Stroke(s * .009f))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
+          "line": 113,
+          "preview": "drawCircle(EmpireColors.GoldBright.copy(alpha = .18f), s * .455f, style = Stroke(s * .006f))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
+          "line": 116,
+          "preview": "drawArc(EmpireColors.Violet.copy(alpha = .52f), 145f, 165f, false, Offset(s*.055f,s*.055f), Size(s*.89f,s*.89f), style = Stroke(s*.012f))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
+          "line": 117,
+          "preview": "drawArc(EmpireColors.GoldBright.copy(alpha = .60f), -32f, 118f, false, Offset(s*.045f,s*.045f), Size(s*.91f,s*.91f), style = Stroke(s*.014f))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
+          "line": 126,
+          "preview": "if (i % 2 == 0) EmpireColors.GoldBright.copy(alpha=.72f) else EmpireColors.Cyan.copy(alpha=.58f),",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
+          "line": 171,
+          "preview": "drawRect(Brush.verticalGradient(listOf(EmpireColors.Void, EmpireColors.DeepSpace, EmpireColors.Void)))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArtCompat.kt",
+          "line": 103,
+          "preview": "0 -> EmpireColors.GoldBright",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArtCompat.kt",
+          "line": 104,
+          "preview": "1 -> EmpireColors.Cyan",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArtCompat.kt",
+          "line": 109,
+          "preview": "0 -> EmpireColors.Cyan",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArtCompat.kt",
+          "line": 340,
+          "preview": "color = if (ui.affordable) EmpireColors.GoldBright else EmpireColors.TextSecondary,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpireArtCompat.kt",
+          "line": 351,
+          "preview": "color = if (ui.affordable) EmpireColors.Success else EmpireColors.TextSecondary,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt",
+          "line": 56,
+          "preview": "accent = EmpireColors.Gold,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt",
+          "line": 59,
+          "preview": "Text(\"${event.icon} ${eventName.uppercase()}  \u00d7${event.incomeMultiplier}\", color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = .8.sp)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt",
+          "line": 60,
+          "preview": "Text(eventDescription, color = EmpireColors.TextSecondary, fontSize = 10.sp)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt",
+          "line": 72,
+          "preview": "accent = EmpireColors.Cyan,",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt",
+          "line": 75,
+          "preview": "Text(stringResource(R.string.pulse_boost), color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = .8.sp)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt",
+          "line": 76,
+          "preview": "Text(formatBoostRemaining(boostRemaining), color = EmpireColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Black)",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 120
     },
     "PremiumTab": {
       "definition": {
@@ -641,7 +1372,7 @@
     "moneyV2": {
       "definition": {
         "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-        "line": 580,
+        "line": 587,
         "kind": "symbol",
         "language": "kotlin"
       },
@@ -762,7 +1493,7 @@
         },
         {
           "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 581,
+          "line": 588,
           "preview": "private fun moneyV2(value: Double): String = EmpireNumberFormat.compact(value)",
           "definition_candidate": false
         },
@@ -786,6 +1517,98 @@
         }
       ],
       "occurrence_count": 23
+    },
+    "PremiumUpgradeTreeScreen": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeScreen.kt",
+        "line": 19,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 143,
+          "preview": "PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeScreen.kt",
+          "line": 19,
+          "preview": "fun PremiumUpgradeTreeScreen(vm: GameViewModel) {",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "PremiumUpgradeTree": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
+        "line": 38,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeScreen.kt",
+          "line": 26,
+          "preview": "item { PremiumUpgradeTree(vm, state, Modifier.fillMaxWidth()) }",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
+          "line": 38,
+          "preview": "fun PremiumUpgradeTree(",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "UpgradeConnector": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
+        "line": 126,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
+          "line": 108,
+          "preview": "if (index > 0) UpgradeConnector(active = node.state != UpgradeNodeState.LOCKED)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
+          "line": 126,
+          "preview": "private fun UpgradeConnector(active: Boolean) {",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "UpgradeTreeNode": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
+        "line": 146,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
+          "line": 110,
+          "preview": "UpgradeTreeNode(",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
+          "line": 146,
+          "preview": "private fun UpgradeTreeNode(",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 2
     }
   }
 }

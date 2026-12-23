@@ -14610,12 +14610,12 @@ private fun AscendantHeroLot(
                             .padding(start = 1.dp, end = 5.dp, top = 1.dp, bottom = 1.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        ManagerPortrait(business.id, 18.dp)
-                        Spacer(Modifier.width(3.dp))
+                        ManagerPortrait(business.id, 22.dp)
+                        Spacer(Modifier.width(4.dp))
                         Text(
                             managerName,
                             color = EmpireColors.GoldBright,
-                            fontSize = 7.sp,
+                            fontSize = 8.sp,
                             fontWeight = FontWeight.Black,
                             maxLines = 1,
                         )
@@ -14730,21 +14730,21 @@ private fun AscendantLockedLot(
     EmpirePanel(
         modifier = modifier.width(122.dp),
         shape = RoundedCornerShape(16.dp),
-        accent = EmpireColors.TextSecondary.copy(alpha = .38f),
+        accent = EmpireColors.TextSecondary.copy(alpha = .55f),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.size(78.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.alpha(.24f)) {
+                Box(Modifier.alpha(.40f)) {
                     WorldBusinessVisual(business.id, 0, 58.dp)
                 }
                 HeroLotLockBadge(Modifier.align(Alignment.TopEnd))
             }
             Text(
                 businessName(business),
-                color = EmpireColors.TextPrimary.copy(alpha = .78f),
+                color = EmpireColors.TextPrimary.copy(alpha = .92f),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,
@@ -18120,12 +18120,20 @@ internal fun CityGroundLayer(
         drawPath(
             path = road,
             brush = Brush.verticalGradient(
-                colors = listOf(Color(0xFF2A3740), Color(0xFF1F2A31)),
+                colors = listOf(Color(0xFF33444E), Color(0xFF24323A)),
                 startY = h * CitySceneLayout.HORIZON_Y,
                 endY = h * .86f,
             ),
         )
-        drawPath(road, accent.copy(alpha = .28f), style = Stroke(width = 2.5f))
+        drawPath(road, accent.copy(alpha = .36f), style = Stroke(width = 2.5f))
+        drawPath(
+            path = road,
+            brush = Brush.verticalGradient(
+                colors = listOf(Color.Transparent, Color(0xFFFFD68A).copy(alpha = .14f)),
+                startY = h * .56f,
+                endY = h * .86f,
+            ),
+        )
         drawLine(
             color = accent.copy(alpha = .20f),
             start = Offset(w * CitySceneLayout.ROAD_TOP_LEFT, h * CitySceneLayout.HORIZON_Y),
@@ -18144,10 +18152,10 @@ internal fun CityGroundLayer(
             val edges = CitySceneLayout.roadEdges(y)
             val cx = (edges.start + edges.endInclusive) / 2f
             drawLine(
-                color = accent.copy(alpha = .42f),
+                color = Color(0xFFFFE2A6).copy(alpha = .68f),
                 start = Offset(w * cx, h * y),
                 end = Offset(w * (cx - .018f), h * y + h * .024f),
-                strokeWidth = 4f,
+                strokeWidth = 4.5f,
                 cap = StrokeCap.Round,
             )
         }
@@ -18442,10 +18450,12 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .padding(bottom = 56.dp + navBottom)
-                    .height(96.dp)
+                    .height(160.dp)
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Transparent, EmpireColors.Void.copy(alpha = .92f))
+                            0f to Color.Transparent,
+                            .58f to EmpireColors.Void.copy(alpha = .82f),
+                            1f to EmpireColors.Void.copy(alpha = .98f),
                         )
                     )
             )
@@ -22002,7 +22012,7 @@ object EmpireColors {
     val Success = Color(0xFF69E7A5)
     val TextPrimary = Color(0xFFF7FAFF)
     val TextSecondary = Color(0xFF9EB0C9)
-    val TrackEmpty = Color(0xFF2D4A68)
+    val TrackEmpty = Color(0xFF345476)
     val Warning = Color(0xFFFF9F5A)
     val LockedInk = Color(0xFF8FA4BD)
     val WindowWarm = Color(0xFFFFD68A)
@@ -26361,11 +26371,18 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                                 Box(
                                     Modifier
                                         .align(Alignment.TopEnd)
-                                        .offset(x = 3.dp, y = (-2).dp)
-                                        .size(8.dp)
-                                        .background(EmpireColors.GoldBright, CircleShape)
-                                        .border(1.5.dp, EmpireColors.Void, CircleShape)
-                                )
+                                        .offset(x = 4.dp, y = (-4).dp)
+                                        .size(11.dp)
+                                        .background(EmpireColors.Void, CircleShape)
+                                        .border(1.dp, EmpireColors.GoldBright, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Box(
+                                        Modifier
+                                            .size(5.dp)
+                                            .background(EmpireColors.GoldBright, CircleShape)
+                                    )
+                                }
                             }
                         }
                         Text(
@@ -29200,7 +29217,7 @@ fun PremiumUpgradeTreeScreen(vm: GameViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 18.dp, 16.dp, 30.dp),
+        contentPadding = PaddingValues(16.dp, 18.dp, 16.dp, 148.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item { PremiumUpgradeTree(vm, state, Modifier.fillMaxWidth()) }
@@ -29475,7 +29492,6 @@ private fun UpgradeTreeNode(
                 text = when {
                     mastered -> stringResource(R.string.upgrades_mastered)
                     locked -> stringResource(R.string.upgrades_locked)
-                    shortfall > 0 -> stringResource(R.string.upgrades_need_gems, shortfall)
                     else -> stringResource(R.string.upgrades_invest, gemCost)
                 },
                 onClick = onUpgrade,

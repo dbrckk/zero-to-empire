@@ -78,26 +78,26 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-23T19:07:20Z
+Generated: 2026-12-23T19:24:45Z
 
 ### Git
 - Branch: `main`
-- Head: `38fe60ad045e`
-- Commit date: 2026-12-23T19:07:01Z
-- Commit: feat(art,store): clarify manager badge and road, polish store dialog and nav badge
+- Head: `2f7dae4e17fd`
+- Commit date: 2026-12-23T19:24:24Z
+- Commit: feat(art,ux): brighten street paint, locked lots and upgrade framing
 - Tracked files: 1891
 
 ### Recently changed files
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt`
 - `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
+- `app/src/main/java/com/zerotoempire/game/GameTheme.kt`
 - `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
+- `app/src/main/java/com/zerotoempire/game/UpgradeTreeScreen.kt`
+- `app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
 - `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`
-- `app/src/main/java/com/zerotoempire/game/CinematicArt.kt`
-- `app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt`
-- `app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt`
 
 ### Project signals
 - `build.gradle.kts`
