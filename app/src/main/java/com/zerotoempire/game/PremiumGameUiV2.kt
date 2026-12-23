@@ -44,7 +44,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -191,10 +190,49 @@ private fun PremiumManagersTab(vm: GameViewModel) {
     val visible = remember(state.hiredManagerIds, state.eraLifetimeCash, state.cash) {
         ContentUnlocks.visibleManagers(state)
     }
+    val nextUnlock = ContentUnlocks.nextHiddenBusiness(state)
     PremiumListShell(
         title = stringResource(R.string.managers_title),
         subtitle = stringResource(R.string.managers_subtitle),
     ) {
+        item {
+            EmpirePanel(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                accent = if (settings.autoInvestEnabled) EmpireColors.Cyan else EmpireColors.Gold,
+            ) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text(
+                        stringResource(R.string.managers_network_kicker),
+                        color = EmpireColors.Cyan,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.3.sp,
+                    )
+                    Spacer(Modifier.height(7.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ManagerStat(
+                            label = stringResource(R.string.managers_cash_label),
+                            value = moneyV2(state.cash),
+                            valueColor = EmpireColors.GoldBright,
+                            modifier = Modifier.weight(1f),
+                        )
+                        ManagerStat(
+                            label = stringResource(R.string.managers_hired_label),
+                            value = "${state.hiredManagerIds.size}/${Managers.catalog.size}",
+                            valueColor = EmpireColors.TextPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        ManagerStat(
+                            label = stringResource(R.string.managers_auto_label),
+                            value = stringResource(if (settings.autoInvestEnabled) R.string.managers_auto_on_value else R.string.managers_auto_off_value),
+                            valueColor = if (settings.autoInvestEnabled) EmpireColors.Cyan else EmpireColors.TextSecondary,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
         items(visible, key = { it.businessId }) { manager ->
             val hired = manager.businessId in state.hiredManagerIds
             val business = state.businesses.firstOrNull { it.id == manager.businessId }
@@ -268,15 +306,66 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                     EmpireGoldButton(
                         text = when {
                             hired -> stringResource(R.string.hired)
-                            canHire -> stringResource(R.string.hire) + " • " + moneyV2(manager.cost)
-                            else -> moneyV2(manager.cost)
+                            else -> stringResource(R.string.hire) + " • " + moneyV2(manager.cost)
                         },
                         onClick = { vm.hireManager(manager.businessId) },
                         enabled = canHire,
-                        textSize = 9,
+                        textSize = 8,
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                        modifier = Modifier.width(112.dp),
+                        modifier = Modifier.width(122.dp),
                     )
+                }
+            }
+        }
+        if (nextUnlock != null) {
+            item {
+                val threshold = ContentUnlocks.thresholdForBusiness(nextUnlock.id)
+                EmpirePanel(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    accent = EmpireColors.Gold,
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    stringResource(R.string.managers_next_unlock),
+                                    color = EmpireColors.Gold,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 1.2.sp,
+                                )
+                                Text(
+                                    businessName(nextUnlock),
+                                    color = EmpireColors.TextPrimary,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    stringResource(R.string.managers_next_unlock_hint, moneyV2(threshold)),
+                                    color = EmpireColors.TextSecondary,
+                                    fontSize = 10.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text(
+                                stringResource(R.string.goals_locked),
+                                color = EmpireColors.TextSecondary,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = .8.sp,
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        EmpireProgressBar(
+                            progress = ContentUnlocks.progressToNextUnlock(state),
+                            color = EmpireColors.GoldBright,
+                            height = 4.dp,
+                        )
+                    }
                 }
             }
         }
@@ -309,6 +398,34 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ManagerStat(
+    label: String,
+    value: String,
+    valueColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
+        Text(
+            label,
+            color = EmpireColors.TextSecondary,
+            fontSize = 8.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = .7.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            value,
+            color = valueColor,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Black,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
