@@ -59,6 +59,17 @@ Gameplay/économie/progression, sauvegarde/offline/boutique/consentement, UI/UX 
 9. **Ajouter les garde-fous mouvement réduit** aux composants d'art de repli (`PremiumSprites.kt`, `EndgameBusinessSprites.kt`) — `AUD-MOTION-01`.
 10. **Étoffer la boucle virale** : carte de partage visuelle, preuve sociale et captures Store montrant une progression plus riche — `AUD-STORE-02` et `05-virality-play-store-release.md`.
 
+## Remédiations post-audit (2026-12-23)
+
+- **AUD-STORE-01 résolu** : captures Store régénérées depuis le run vert `51231549014` (SHA `9627df46...`) ; manifeste vérifié (`source_run_id=51231549014`, 5 PNG 1080×2160 RGB) ; workflow `play-phone-screenshots.yml` mis à jour.
+- **AUD-STORE-05 résolu** : actions du workflow de captures épinglées par SHA.
+- **AUD-UI-04 résolu** : `EmpireProgressBar` partagé remplace `LinearProgressIndicator` (aucun point terminal à 0 %) ; vérifié sur capture `04-goals.png`.
+- **AUD-UI-08 amélioré** : Managers doté d'une vue réseau (trésorerie, gérants, auto-invest) et d'une carte prochain déblocage ; capture `02-managers.png` passée de 7.5/10 à 8.5/10 ; espace résiduel réduit (~10–12 %).
+- **AUD-UI-02 partiellement résolu** : parcelles vides plus visibles (alpha 0.22→0.36), terrain 0.78→0.90, vignette basse adoucie ; `01-empire.png` 7/10, lisibilité des lots 7/10.
+- **AUD-GFX-01 résolu** : 12 assets non référencés supprimés (`zte_machine_04_0_final.webp` + 11 XML runtime).
+- **AUD-MOTION-01 résolu** : `PremiumSprites.kt` et `EndgameBusinessSprites.kt` respectent `MotionQuality.reducedMotion`.
+- Validation : `:app:testDebugUnitTest :app:lintDebug :app:assembleDebug` → `BUILD SUCCESSFUL` ; smoke `51231549014` `success` ; workflow captures `51233777567` `success`.
+
 ## Limites de l'audit
 
 - Aucun appareil physique ni KVM local : les preuves visuelles viennent d'un émulateur API 35 GitHub Actions, build **debug**, avec `-noaudio`.
