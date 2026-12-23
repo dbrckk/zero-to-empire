@@ -520,7 +520,7 @@ private fun AscendantHeroLot(
                             shortfall > 0.0 -> stringResource(R.string.manager_need_status, moneyV2(shortfall))
                             else -> moneyV2(nextCost)
                         },
-                        color = EmpireColors.TextSecondary.copy(alpha = .92f),
+                        color = EmpireColors.Warning,
                         fontSize = 8.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
@@ -603,7 +603,7 @@ private fun AscendantLockedLot(
             Spacer(Modifier.height(3.dp))
             Text(
                 stringResource(R.string.lot_unlock_requirement, moneyV2(threshold)),
-                color = EmpireColors.TextSecondary,
+                color = EmpireColors.LockedInk,
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,
