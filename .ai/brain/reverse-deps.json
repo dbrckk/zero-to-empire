@@ -74,6 +74,7 @@
         "app/src/main/java/com/zerotoempire/game/CitySceneLayout.kt",
         "app/src/main/java/com/zerotoempire/game/CityWorldClock.kt",
         "app/src/main/java/com/zerotoempire/game/ContentUnlocks.kt",
+        "app/src/main/java/com/zerotoempire/game/EraAtmosphere.kt",
         "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
         "app/src/main/java/com/zerotoempire/game/GameRepository.kt",
         "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
@@ -86,7 +87,7 @@
       ],
       "dependents": [],
       "in_degree": 0,
-      "out_degree": 14
+      "out_degree": 15
     },
     "app/src/main/java/com/zerotoempire/game/AscensionAdvisor.kt": {
       "dependencies": [
@@ -340,7 +341,7 @@
     "app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt": {
       "dependencies": [
         "app/src/main/java/com/zerotoempire/game/CitySceneLayout.kt",
-        "app/src/main/java/com/zerotoempire/game/GameTheme.kt"
+        "app/src/main/java/com/zerotoempire/game/EraAtmosphere.kt"
       ],
       "dependents": [],
       "in_degree": 0,
@@ -381,11 +382,12 @@
         "app/src/main/java/com/zerotoempire/game/MetaSpriteArt.kt",
         "app/src/main/java/com/zerotoempire/game/Monetization.kt",
         "app/src/main/java/com/zerotoempire/game/PlayBillingGateway.kt",
+        "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
         "app/src/main/java/com/zerotoempire/game/PrivacyConsentManager.kt"
       ],
       "dependents": [],
       "in_degree": 0,
-      "out_degree": 8
+      "out_degree": 9
     },
     "app/src/main/java/com/zerotoempire/game/ContentUnlocks.kt": {
       "dependencies": [
@@ -421,9 +423,10 @@
         "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
         "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt",
         "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+        "app/src/main/java/com/zerotoempire/game/ViralUi.kt",
         "app/src/test/java/com/zerotoempire/game/DynastyProgressionTest.kt"
       ],
-      "in_degree": 5,
+      "in_degree": 6,
       "out_degree": 3
     },
     "app/src/main/java/com/zerotoempire/game/EconomyMath.kt": {
@@ -507,9 +510,10 @@
         "app/src/main/java/com/zerotoempire/game/GameViewModel.kt",
         "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
         "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+        "app/src/main/java/com/zerotoempire/game/ViralUi.kt",
         "app/src/test/java/com/zerotoempire/game/EmpireNumberFormatTest.kt"
       ],
-      "in_degree": 5,
+      "in_degree": 6,
       "out_degree": 0
     },
     "app/src/main/java/com/zerotoempire/game/EmpirePulseBar.kt": {
@@ -600,10 +604,23 @@
       "in_degree": 2,
       "out_degree": 1
     },
+    "app/src/main/java/com/zerotoempire/game/EraAtmosphere.kt": {
+      "dependencies": [
+        "app/src/main/java/com/zerotoempire/game/GameTheme.kt"
+      ],
+      "dependents": [
+        "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
+        "app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt",
+        "app/src/main/java/com/zerotoempire/game/EraVistaAAA.kt",
+        "app/src/main/java/com/zerotoempire/game/LivingCityAtmosphere.kt"
+      ],
+      "in_degree": 4,
+      "out_degree": 1
+    },
     "app/src/main/java/com/zerotoempire/game/EraVistaAAA.kt": {
       "dependencies": [
         "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
-        "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
+        "app/src/main/java/com/zerotoempire/game/EraAtmosphere.kt",
         "app/src/main/java/com/zerotoempire/game/MotionQuality.kt"
       ],
       "dependents": [],
@@ -830,7 +847,6 @@
         "app/src/main/java/com/zerotoempire/game/BusinessGroup03Art.kt",
         "app/src/main/java/com/zerotoempire/game/BusinessGroup04Art.kt",
         "app/src/main/java/com/zerotoempire/game/ChallengeUi.kt",
-        "app/src/main/java/com/zerotoempire/game/CityGroundLayer.kt",
         "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
         "app/src/main/java/com/zerotoempire/game/EmpireArt.kt",
         "app/src/main/java/com/zerotoempire/game/EmpireArtCompat.kt",
@@ -839,10 +855,9 @@
         "app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt",
         "app/src/main/java/com/zerotoempire/game/EndgameBusinessSprites.kt",
         "app/src/main/java/com/zerotoempire/game/EndgameManagerPortrait.kt",
-        "app/src/main/java/com/zerotoempire/game/EraVistaAAA.kt",
+        "app/src/main/java/com/zerotoempire/game/EraAtmosphere.kt",
         "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
         "app/src/main/java/com/zerotoempire/game/IdentityUi.kt",
-        "app/src/main/java/com/zerotoempire/game/LivingCityAtmosphere.kt",
         "app/src/main/java/com/zerotoempire/game/ManagerGroup01Art.kt",
         "app/src/main/java/com/zerotoempire/game/ManagerGroup02Art.kt",
         "app/src/main/java/com/zerotoempire/game/ManagerGroup03Art.kt",
@@ -858,7 +873,7 @@
         "app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt",
         "app/src/main/java/com/zerotoempire/game/ViralUi.kt"
       ],
-      "in_degree": 35,
+      "in_degree": 33,
       "out_degree": 0
     },
     "app/src/main/java/com/zerotoempire/game/GameViewModel.kt": {
@@ -992,10 +1007,11 @@
         "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt",
         "app/src/main/java/com/zerotoempire/game/SaveTransfer.kt",
         "app/src/main/java/com/zerotoempire/game/SettingsUi.kt",
+        "app/src/main/java/com/zerotoempire/game/ViralUi.kt",
         "app/src/test/java/com/zerotoempire/game/EndgameProgressionTest.kt",
         "app/src/test/java/com/zerotoempire/game/IdentitySystemsTest.kt"
       ],
-      "in_degree": 14,
+      "in_degree": 15,
       "out_degree": 3
     },
     "app/src/main/java/com/zerotoempire/game/IdentityUi.kt": {
@@ -1083,7 +1099,7 @@
       "dependencies": [
         "app/src/main/java/com/zerotoempire/game/CitySceneLayout.kt",
         "app/src/main/java/com/zerotoempire/game/CityWorldClock.kt",
-        "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
+        "app/src/main/java/com/zerotoempire/game/EraAtmosphere.kt",
         "app/src/main/java/com/zerotoempire/game/MotionQuality.kt"
       ],
       "dependents": [],
@@ -1378,11 +1394,12 @@
         "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
         "app/src/main/java/com/zerotoempire/game/Managers.kt",
         "app/src/main/java/com/zerotoempire/game/MotionQuality.kt",
+        "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
         "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt"
       ],
       "dependents": [],
       "in_degree": 0,
-      "out_degree": 12
+      "out_degree": 13
     },
     "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt": {
       "dependencies": [
@@ -1400,14 +1417,16 @@
     "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt": {
       "dependencies": [],
       "dependents": [
+        "app/src/main/java/com/zerotoempire/game/CommerceUi.kt",
         "app/src/main/java/com/zerotoempire/game/GameSettings.kt",
         "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
         "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
         "app/src/main/java/com/zerotoempire/game/IdentityUi.kt",
         "app/src/main/java/com/zerotoempire/game/MainActivity.kt",
+        "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
         "app/src/main/java/com/zerotoempire/game/SfxRuntime.kt"
       ],
-      "in_degree": 6,
+      "in_degree": 8,
       "out_degree": 0
     },
     "app/src/main/java/com/zerotoempire/game/PremiumSprites.kt": {
@@ -1483,6 +1502,7 @@
         "app/src/main/java/com/zerotoempire/game/PrivacyPolicy.kt",
         "app/src/main/java/com/zerotoempire/game/SaveTransfer.kt",
         "app/src/main/java/com/zerotoempire/game/UpgradeProgression.kt",
+        "app/src/main/java/com/zerotoempire/game/ViralUi.kt",
         "app/src/main/java/com/zerotoempire/game/WorldSpriteRegistry.kt",
         "app/src/test/java/com/zerotoempire/game/ChallengeRotationTest.kt",
         "app/src/test/java/com/zerotoempire/game/DynastyProgressionTest.kt",
@@ -1498,7 +1518,7 @@
         "tools/sprites/kaggle_building_family_factory_v17.py",
         "tools/sprites/pollinations_building_factory.py"
       ],
-      "in_degree": 34,
+      "in_degree": 35,
       "out_degree": 7
     },
     "app/src/main/java/com/zerotoempire/game/PurchaseCreditLedger.kt": {
@@ -1728,14 +1748,18 @@
     },
     "app/src/main/java/com/zerotoempire/game/ViralUi.kt": {
       "dependencies": [
+        "app/src/main/java/com/zerotoempire/game/DynastyProgression.kt",
+        "app/src/main/java/com/zerotoempire/game/EmpireNumberFormat.kt",
         "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
         "app/src/main/java/com/zerotoempire/game/GameTheme.kt",
+        "app/src/main/java/com/zerotoempire/game/IdentitySystems.kt",
         "app/src/main/java/com/zerotoempire/game/MetaSpriteArt.kt",
+        "app/src/main/java/com/zerotoempire/game/ProgressionSystems.kt",
         "app/src/main/java/com/zerotoempire/game/ViralSystems.kt"
       ],
       "dependents": [],
       "in_degree": 0,
-      "out_degree": 4
+      "out_degree": 8
     },
     "app/src/main/java/com/zerotoempire/game/WorldBusinessVisual.kt": {
       "dependencies": [

@@ -4,15 +4,15 @@
     "expand_to": 12,
     "max_files": 3,
     "requested_max_files": 12,
-    "score_margin": 6,
+    "score_margin": 3,
     "tier": "narrow",
-    "top_score": 49
+    "top_score": 52
   },
   "cache": {
-    "fingerprint": "7004222e00340674bc8956de328b3d150558b98babe1a68f615ce2238506490d",
+    "fingerprint": "1ecb96df5fe0f6459cee588be6a1321d58d9814907a3ada7cecbad05cd9394a1",
     "hit": false
   },
-  "candidate_count": 193,
+  "candidate_count": 203,
   "fallback": "If bounded context is insufficient, expand only to budget.expand_to, then use architecture/segmented maps and targeted source search.",
   "files": [
     {
@@ -21,29 +21,13 @@
         "engine",
         "game"
       ],
-      "path": "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
-      "reasons": [
-        "search-index"
-      ],
-      "score": 49,
-      "symbols": [
-        "Business",
-        "GameState",
-        "businessIncome",
-        "defaultBusinesses"
-      ]
-    },
-    {
-      "learning_score": 0,
-      "matched_terms": [
-        "engine",
-        "game"
-      ],
       "path": "app/src/main/java/com/zerotoempire/game/AdaptiveMusic.kt",
       "reasons": [
+        "impact",
+        "recently-changed",
         "search-index"
       ],
-      "score": 43,
+      "score": 52,
       "symbols": [
         "AdaptiveMusicEngine",
         "GameMusicBus",
@@ -73,13 +57,46 @@
         "engine",
         "game"
       ],
-      "path": "app/src/main/java/com/zerotoempire/game/EndgameBusinessSprites.kt",
+      "path": "app/src/main/java/com/zerotoempire/game/GameEngine.kt",
       "reasons": [
         "search-index"
       ],
-      "score": 39,
+      "score": 49,
       "symbols": [
-        "EndgameBusinessSprite"
+        "Business",
+        "GameState",
+        "businessIncome",
+        "defaultBusinesses"
+      ]
+    },
+    {
+      "learning_score": 0,
+      "matched_terms": [
+        "engine",
+        "game"
+      ],
+      "path": "app/src/main/java/com/zerotoempire/game/PremiumSfx.kt",
+      "reasons": [
+        "impact",
+        "recently-changed",
+        "search-index"
+      ],
+      "score": 40,
+      "symbols": [
+        "GameSfxBus",
+        "PremiumSfxCue",
+        "PremiumSfxEngine",
+        "attach",
+        "bell",
+        "chord",
+        "detach",
+        "ensureWave",
+        "play",
+        "release",
+        "setEnabled",
+        "setVolume",
+        "synthesize",
+        "writeWave"
       ]
     }
   ],

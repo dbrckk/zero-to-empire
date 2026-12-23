@@ -217,6 +217,7 @@ app/
               EndgameBusinessSprites.kt
               EndgameManagerPortrait.kt
               EndgameProgression.kt
+              EraAtmosphere.kt
               EraVistaAAA.kt
               EraVistaCinematicOverlay.kt
               FoundryWorldMotion.kt
@@ -7034,8 +7035,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      SOURCE_RUN_ID: '51373881518'
-      SOURCE_SHA: 'f5dba787c0633d1f81f50f64b28b2c451e6b9a48'
+      SOURCE_RUN_ID: '51386730497'
+      SOURCE_SHA: 'c25ac752fed3d0486576ab987e806d15d9b99da7'
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -13521,13 +13522,19 @@ class AdaptiveMusicEngine(context: Context) {
                     sin(2 * PI * root * 1.5 * t) * .18 +
                     sin(2 * PI * root * 2.0 * t) * .10
                 val shimmer = if (tier >= 4) sin(2 * PI * root * 4.0 * t) * .06 else 0.0
+                val arpPhase = ((t * bpm / 60.0) * 2.0) % 1.0
+                val arpEnvelope = exp(-arpPhase * 7.0) * (1.0 - arpPhase).coerceAtLeast(0.0)
+                val arp = if (tier >= 2) {
+                    (sin(2 * PI * root * 3.0 * t) * .022 + sin(2 * PI * root * 4.0 * t) * .018) * arpEnvelope
+                } else 0.0
                 val drive = if (tier >= 7) sin(2 * PI * root * .5 * t) * pulse * .22 else pulse * .08
                 val effectiveVolume = volume.toDouble() * focusVolumeMultiplier
                 val ambience = ambientLayer(t, tier, root)
-                val amp = effectiveVolume * (pad + shimmer + drive + ambience)
-                val left = (amp * 26_000.0).coerceIn(-32767.0, 32767.0).toInt().toShort()
-                val rightPhase = sin(2 * PI * root * 1.0025 * t) * .03 * effectiveVolume
-                val right = ((amp + rightPhase) * 26_000.0).coerceIn(-32767.0, 32767.0).toInt().toShort()
+                val stereoMotion = sin(2 * PI * .08 * t + root * .01) * .045
+                val leftSignal = pad + shimmer + arp + drive + ambience + stereoMotion
+                val rightSignal = pad + shimmer + arp + drive + ambience - stereoMotion
+                val left = (effectiveVolume * leftSignal * 26_000.0).coerceIn(-32767.0, 32767.0).toInt().toShort()
+                val right = (effectiveVolume * rightSignal * 26_000.0).coerceIn(-32767.0, 32767.0).toInt().toShort()
                 pcm[frame * 2] = left
                 pcm[frame * 2 + 1] = right
                 sampleCursor++
@@ -14451,13 +14458,24 @@ internal fun AscendantCityStage(
     val activeClock = clock ?: providedClock ?: rememberCityWorldClock(displayedReducedMotion, reviewWorldFrame)
     val displayedFrame = reviewWorldFrame ?: activeClock.worldFrame.value
     val mood = rememberCityMood(state)
+    val prosperity = state?.let { current ->
+        (current.businesses.count { it.level > 0 }.toFloat() / 14f).coerceIn(0f, 1f)
+    } ?: 0f
 
-    Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFF07101C), Color(0xFF101B24), Color(0xFF080D13))))) {
+    val atmosphere = eraAtmosphere(eraIndex)
+    Box(
+        modifier.background(
+            Brush.verticalGradient(
+                listOf(atmosphere.skyTop, atmosphere.skyMid, atmosphere.skyBottom)
+            )
+        )
+    ) {
         EraVistaAAA(eraIndex, Modifier.fillMaxSize())
         EmpireSkyMotion(eraIndex, activeClock, Modifier.fillMaxSize())
         TwilightWindowLights(
             eraIndex = eraIndex,
             clock = activeClock,
+            prosperity = prosperity,
             modifier = Modifier.fillMaxSize(),
         )
         AmbientLifeLayer(
@@ -14497,7 +14515,11 @@ internal fun AscendantCityStage(
             clock = activeClock,
             modifier = Modifier.fillMaxSize(),
         )
-        EmpireStageGrade(eraIndex, Modifier.fillMaxSize())
+        EmpireStageGrade(
+            eraIndex = eraIndex,
+            modifier = Modifier.fillMaxSize(),
+            prosperity = prosperity,
+        )
     }
 }
 
@@ -18015,12 +18037,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 
-internal fun eraSceneAccent(eraIndex: Int): Color = when (eraIndex) {
-    in 0..1 -> EmpireColors.Gold
-    in 2..5 -> EmpireColors.Cyan
-    in 6..8 -> EmpireColors.Violet
-    else -> EmpireColors.GoldBright
-}
+internal fun eraSceneAccent(eraIndex: Int): Color = eraAtmosphere(eraIndex).accent
 
 /**
  * Sol, skyline lointaine, route, pads de lots et place du Power Core.
@@ -18183,13 +18200,21 @@ internal object CitySceneLayout {
 package com.zerotoempire.game
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
 
 /** Horloge unique de la ville. `smoothFrame` ne doit être lu que dans un lambda de dessin/graphicsLayer. */
@@ -18209,7 +18234,21 @@ internal fun rememberCityWorldClock(
 ): CityWorldClock {
     val world = remember { mutableIntStateOf(fixedFrame ?: 0) }
     val smooth = remember { mutableFloatStateOf(fixedFrame?.toFloat() ?: 0f) }
-    LaunchedEffect(reducedMotion, fixedFrame) {
+    val elapsedBase = remember { mutableLongStateOf(0L) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var resumed by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME || event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
+                resumed = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(reducedMotion, fixedFrame, resumed) {
         if (fixedFrame != null) {
             world.intValue = fixedFrame
             smooth.floatValue = fixedFrame.toFloat()
@@ -18220,14 +18259,20 @@ internal fun rememberCityWorldClock(
             smooth.floatValue = 0f
             return@LaunchedEffect
         }
+        if (!resumed) return@LaunchedEffect
+        val base = elapsedBase.longValue
         val startedAt = android.os.SystemClock.uptimeMillis()
-        while (true) {
-            val elapsed = android.os.SystemClock.uptimeMillis() - startedAt
-            // 10_080 = PPCM des boucles 168/180 frames et des atlas 6/8/10 frames.
-            smooth.floatValue = ((elapsed / 100f) % 10_080f)
-            val stepped = ((elapsed / 100L) % 10_080L).toInt()
-            if (stepped != world.intValue) world.intValue = stepped
-            delay(16L)
+        try {
+            while (true) {
+                val elapsed = base + (android.os.SystemClock.uptimeMillis() - startedAt)
+                // 10_080 = PPCM des boucles 168/180 frames et des atlas 6/8/10 frames.
+                smooth.floatValue = ((elapsed / 100f) % 10_080f)
+                val stepped = ((elapsed / 100L) % 10_080L).toInt()
+                if (stepped != world.intValue) world.intValue = stepped
+                delay(16L)
+            }
+        } finally {
+            elapsedBase.longValue = base + (android.os.SystemClock.uptimeMillis() - startedAt)
         }
     }
     return remember(world, smooth) {
@@ -18339,14 +18384,14 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
             ) {
                 EmpireDockButton(
                     label = stringResource(R.string.store),
-                    onClick = { showStore = true },
+                    onClick = { GameSfxBus.play(PremiumSfxCue.UI, .7f); showStore = true },
                     modifier = Modifier.weight(1f),
                 ) {
                     MetaSprite(MetaSpriteKind.STORE, 22.dp)
                 }
                 EmpireDockButton(
                     label = stringResource(R.string.boost_cta),
-                    onClick = vm::requestProfitBoostAd,
+                    onClick = { GameSfxBus.play(PremiumSfxCue.UI, .7f); vm.requestProfitBoostAd() },
                     enabled = adsAllowed,
                     highlighted = true,
                     accent = EmpireColors.Cyan,
@@ -19942,7 +19987,11 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 @Composable
-internal fun EmpireStageGrade(eraIndex: Int, modifier: Modifier = Modifier) {
+internal fun EmpireStageGrade(
+    eraIndex: Int,
+    modifier: Modifier = Modifier,
+    prosperity: Float = 0f,
+) {
     val context = LocalContext.current
     val reduced = MotionQuality.reducedMotion(context)
     val lowPower = MotionQuality.lowPowerMode(context)
@@ -19974,12 +20023,14 @@ internal fun EmpireStageGrade(eraIndex: Int, modifier: Modifier = Modifier) {
             center = core,
         )
 
-        val moteCount = if (lowPower) 8 else 14
+        val boost = prosperity.coerceIn(0f, 1f)
+        val moteCount = if (lowPower) 6 else (14 + (boost * 6f).toInt()).coerceAtMost(20)
         repeat(moteCount) { i ->
             val phase = (t + i * .618f) % 1f
             val x = w * ((i * 41 % 97) / 100f) + sin((phase + i) * 2f * PI.toFloat()) * 10f
             val y = h * (.18f + ((i * 29 % 60) / 100f)) - phase * h * .06f
-            val alpha = (0.10f + 0.22f * ((i % 3) / 2f)) * (if (reduced) .55f else 1f)
+            val alpha = (0.10f + 0.22f * ((i % 3) / 2f)) *
+                (if (reduced) .55f else 1f) * (.70f + .30f * boost)
             drawCircle(
                 color = if (i % 3 == 0) EmpireColors.GoldBright else EmpireColors.Cyan,
                 radius = if (i % 4 == 0) 2.2f else 1.2f,
@@ -20167,7 +20218,8 @@ internal fun EmpireProgressBar(
             cornerRadius = radius,
             style = Stroke(width = 1.dp.toPx().coerceAtLeast(1f)),
         )
-        val width = if (clamped > 0f) (size.width * clamped).coerceAtLeast(size.height) else 0f
+        val minFill = size.height.coerceAtLeast(size.width * .018f)
+        val width = if (clamped > 0f) (size.width * clamped).coerceAtLeast(minFill) else 0f
         if (width > 0f) {
             drawRoundRect(
                 color = color,
@@ -20375,9 +20427,13 @@ internal fun EmpireDockButton(
     accent: Color = EmpireColors.GoldBright,
     icon: @Composable () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed && enabled) .97f else 1f, label = "dockButtonPress")
     val activeAccent = if (highlighted) accent else EmpireColors.TextPrimary
     Row(
         modifier = modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(RoundedCornerShape(14.dp))
             .background(
                 if (highlighted) {
@@ -20391,7 +20447,13 @@ internal fun EmpireDockButton(
                 if (highlighted) activeAccent.copy(alpha = .55f) else Color.White.copy(alpha = .08f),
                 RoundedCornerShape(14.dp),
             )
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .heightIn(min = 48.dp)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -20899,18 +20961,43 @@ object EndgameProgression {
 }
 ```
 
+## File: app/src/main/java/com/zerotoempire/game/EraAtmosphere.kt
+```kotlin
+package com.zerotoempire.game
+
+import androidx.compose.ui.graphics.Color
+
+internal data class EraAtmosphere(
+    val skyTop: Color,
+    val skyMid: Color,
+    val skyBottom: Color,
+    val accent: Color,
+    val warmLight: Color,
+    val hazeAlpha: Float,
+    val lightDensity: Int,
+)
+
+internal fun eraAtmosphere(eraIndex: Int): EraAtmosphere = when (eraIndex.coerceIn(0, 10)) {
+    0 -> EraAtmosphere(Color(0xFF07101C), Color(0xFF101B24), Color(0xFF080D13), EmpireColors.Gold, EmpireColors.WindowWarm, .055f, 10)
+    1 -> EraAtmosphere(Color(0xFF100F1C), Color(0xFF192029), Color(0xFF090D13), EmpireColors.Gold, Color(0xFFFFB46B), .065f, 12)
+    2 -> EraAtmosphere(Color(0xFF07141E), Color(0xFF102734), Color(0xFF071017), EmpireColors.Cyan, Color(0xFFFFC27A), .075f, 14)
+    3 -> EraAtmosphere(Color(0xFF0B0B20), Color(0xFF171A3A), Color(0xFF080812), EmpireColors.Violet, Color(0xFFFFD68A), .080f, 16)
+    4 -> EraAtmosphere(Color(0xFF080F1F), Color(0xFF15233D), Color(0xFF070C16), EmpireColors.Cyan, Color(0xFFDCEBFF), .070f, 12)
+    5 -> EraAtmosphere(Color(0xFF1A0D0D), Color(0xFF2B1714), Color(0xFF0D0808), Color(0xFFFF9B55), Color(0xFFFFD0A0), .085f, 10)
+    6 -> EraAtmosphere(Color(0xFF0D0B02), Color(0xFF2A220B), Color(0xFF0A0804), EmpireColors.GoldBright, EmpireColors.GoldBright, .090f, 14)
+    7 -> EraAtmosphere(Color(0xFF0A0B18), Color(0xFF1D1636), Color(0xFF070812), EmpireColors.Violet, EmpireColors.Cyan, .075f, 16)
+    8 -> EraAtmosphere(Color(0xFF061018), Color(0xFF0E2930), Color(0xFF050A0F), EmpireColors.Cyan, Color(0xFFB6F6FF), .080f, 14)
+    9 -> EraAtmosphere(Color(0xFF160A17), Color(0xFF2A1231), Color(0xFF0C0610), Color(0xFFFF68D8), Color(0xFFFFC7F0), .070f, 12)
+    else -> EraAtmosphere(Color(0xFF141006), Color(0xFF2E2510), Color(0xFF0C0904), EmpireColors.GoldBright, Color(0xFFFFF3C4), .085f, 15)
+}
+```
+
 ## File: app/src/main/java/com/zerotoempire/game/EraVistaAAA.kt
 ```kotlin
 package com.zerotoempire.game
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -20929,22 +21016,25 @@ fun EraVistaAAA(eraIndex: Int, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val reduced = MotionQuality.reducedMotion(context)
     val lowPower = MotionQuality.lowPowerMode(context)
-    val drift = if (!reduced) {
-        val transition = rememberInfiniteTransition(label = "eraVistaAAA")
-        val driftAnim by transition.animateFloat(
-            0f,
-            1f,
-            infiniteRepeatable(tween(if (lowPower) 26000 else 16000, easing = LinearEasing)),
-            label = "drift"
-        )
-        driftAnim
-    } else .22f
+    val clock = LocalCityClock.current
 
     Canvas(modifier) {
+        val drift = when {
+            reduced || clock == null -> .22f
+            else -> {
+                val period = if (lowPower) 2600f else 1600f
+                (clock.smoothFrame.value % period) / period
+            }
+        }
         val w = size.width
         val h = size.height
         val era = eraIndex.coerceIn(0, 10)
-        drawRect(Brush.verticalGradient(listOf(EmpireColors.DeepSpace, EmpireColors.Void)))
+        val atmosphere = eraAtmosphere(era)
+        drawRect(
+            Brush.verticalGradient(
+                listOf(atmosphere.skyTop, atmosphere.skyMid, atmosphere.skyBottom)
+            )
+        )
         drawStarfield(w, h, if (lowPower) 18 else 32, drift)
         drawAtmosphericDepth(w, h, era, drift, lowPower)
         when (era) {
@@ -20964,18 +21054,7 @@ fun EraVistaAAA(eraIndex: Int, modifier: Modifier = Modifier) {
 }
 
 private fun DrawScope.drawAtmosphericDepth(w: Float, h: Float, era: Int, drift: Float, lowPower: Boolean) {
-    val accent = when (era) {
-        0 -> EmpireArtPalette.Gold
-        1 -> Color(0xFFFF9B55)
-        2, 4 -> EmpireArtPalette.Cyan
-        3 -> EmpireArtPalette.Violet
-        5 -> EmpireArtPalette.Red
-        6 -> EmpireArtPalette.GoldHot
-        7 -> EmpireArtPalette.Violet
-        8 -> EmpireArtPalette.Cyan
-        9 -> Color(0xFFFF68D8)
-        else -> Color(0xFFFFE36E)
-    }
+    val accent = eraAtmosphere(era).accent
     val secondary = when {
         era <= 1 -> Color(0xFF6EEBFF)
         era <= 5 -> EmpireArtPalette.Violet
@@ -21701,6 +21780,7 @@ import kotlinx.coroutines.flow.asStateFlow
 data class GameSettingsState(
     val musicEnabled: Boolean = true,
     val sfxEnabled: Boolean = true,
+    val sfxVolume: Float = 0.85f,
     val hapticsEnabled: Boolean = true,
     val reduceMotion: Boolean = false,
     val autoInvestEnabled: Boolean = true,
@@ -21731,6 +21811,7 @@ object GameSettings {
         val loaded = GameSettingsState(
             musicEnabled = p.getBoolean("music_enabled", true),
             sfxEnabled = p.getBoolean("sfx_enabled", true),
+            sfxVolume = p.getFloat("sfx_volume", 0.85f).coerceIn(0f, 1f),
             hapticsEnabled = p.getBoolean("haptics_enabled", true),
             reduceMotion = p.getBoolean("reduce_motion", false),
             autoInvestEnabled = p.getBoolean("auto_invest_enabled", true),
@@ -21748,6 +21829,7 @@ object GameSettings {
     fun setReduceMotion(enabled: Boolean) = update { it.copy(reduceMotion = enabled) }
     fun setAutoInvestEnabled(enabled: Boolean) = update { it.copy(autoInvestEnabled = enabled) }
     fun setMusicVolume(volume: Float) = update { it.copy(musicVolume = volume.coerceIn(0f, 1f)) }
+    fun setSfxVolume(volume: Float) = update { it.copy(sfxVolume = volume.coerceIn(0f, 1f)) }
 
     fun setLanguage(language: String) {
         val normalized = when (language) {
@@ -21770,6 +21852,7 @@ object GameSettings {
         prefs?.edit()
             ?.putBoolean("music_enabled", next.musicEnabled)
             ?.putBoolean("sfx_enabled", next.sfxEnabled)
+            ?.putFloat("sfx_volume", next.sfxVolume)
             ?.putBoolean("haptics_enabled", next.hapticsEnabled)
             ?.putBoolean("reduce_motion", next.reduceMotion)
             ?.putBoolean("auto_invest_enabled", next.autoInvestEnabled)
@@ -21784,6 +21867,7 @@ object GameSettings {
         GameMusicBus.setEnabled(settings.musicEnabled)
         GameMusicBus.setVolume(settings.musicVolume * 0.35f)
         GameSfxBus.setEnabled(settings.sfxEnabled)
+        GameSfxBus.setVolume(settings.sfxVolume)
     }
 }
 ```
@@ -21807,7 +21891,7 @@ object EmpireColors {
     val Success = Color(0xFF69E7A5)
     val TextPrimary = Color(0xFFF7FAFF)
     val TextSecondary = Color(0xFF9EB0C9)
-    val TrackEmpty = Color(0xFF223A55)
+    val TrackEmpty = Color(0xFF2D4A68)
     val Warning = Color(0xFFFF9F5A)
     val LockedInk = Color(0xFF8FA4BD)
     val WindowWarm = Color(0xFFFFD68A)
@@ -23821,28 +23905,32 @@ import kotlin.math.sin
 internal fun TwilightWindowLights(
     eraIndex: Int,
     clock: CityWorldClock?,
+    prosperity: Float = 0f,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val reduced = MotionQuality.reducedMotion(context)
     val lowPower = MotionQuality.lowPowerMode(context)
-    val accent = eraSceneAccent(eraIndex)
+    val atmosphere = eraAtmosphere(eraIndex)
+    val accent = atmosphere.accent
     Canvas(modifier) {
         val w = size.width
         val h = size.height
         val frame = if (reduced || clock == null) 0f else clock.smoothFrame.value
         val horizon = h * CitySceneLayout.HORIZON_Y
-        val count = if (lowPower) 10 else 22
+        val prosperityValue = prosperity.coerceIn(0f, 1f)
+        val lit = .72f + .28f * prosperityValue
+        val count = if (lowPower) 6 else (atmosphere.lightDensity + 8).coerceAtMost(24)
         repeat(count) { i ->
             val seed = i * 37 + 11
             val x = w * (((seed * 73) % 1000) / 1000f)
             val y = horizon * (.42f + ((seed * 19) % 100) / 100f * .42f)
             val twinkle = if (reduced) {
-                .28f
+                .24f * lit
             } else {
-                .18f + .22f * (0.5f + 0.5f * sin(frame * (.018f + (i % 5) * .004f) + i * 1.7f))
+                (.16f + .22f * (0.5f + 0.5f * sin(frame * (.018f + (i % 5) * .004f) + i * 1.7f))) * lit
             }
-            val dotColor = if (i % 4 == 0) accent else EmpireColors.WindowWarm
+            val dotColor = if (i % 4 == 0) accent else atmosphere.warmLight
             drawCircle(
                 color = dotColor.copy(alpha = twinkle),
                 radius = (1.8f + (i % 3) * .55f).dp.toPx(),
@@ -23862,7 +23950,8 @@ internal fun StreetEmberDrift(
     val context = LocalContext.current
     val reduced = MotionQuality.reducedMotion(context)
     val lowPower = MotionQuality.lowPowerMode(context)
-    val accent = eraSceneAccent(eraIndex)
+    val atmosphere = eraAtmosphere(eraIndex)
+    val accent = atmosphere.accent
     Canvas(modifier) {
         val w = size.width
         val h = size.height
@@ -23879,7 +23968,7 @@ internal fun StreetEmberDrift(
             val y = h * (.58f + .27f * phase)
             val alpha = if (reduced) .10f else (.18f * (1f - phase))
             drawCircle(
-                color = (if (i % 3 == 0) accent else EmpireColors.WindowWarm).copy(alpha = alpha),
+                color = (if (i % 3 == 0) accent else atmosphere.warmLight).copy(alpha = alpha),
                 radius = (1.2f + (i % 2) * .5f).dp.toPx(),
                 center = Offset(x, y),
             )
@@ -25794,6 +25883,11 @@ private fun PremiumManagersTab(vm: GameViewModel) {
         ContentUnlocks.visibleManagers(state)
     }
     val nextUnlock = ContentUnlocks.nextHiddenBusiness(state)
+    val upcoming = remember(state.eraLifetimeCash) {
+        Managers.catalog
+            .filter { !ContentUnlocks.isBusinessVisible(it.businessId, state.eraLifetimeCash) }
+            .take(2)
+    }
     PremiumListShell(
         title = stringResource(R.string.managers_title),
         subtitle = stringResource(R.string.managers_subtitle),
@@ -25847,7 +25941,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
             val accent = when {
                 hired -> EmpireColors.Cyan
                 canHire -> EmpireColors.Gold
-                else -> EmpireColors.TextSecondary
+                else -> EmpireColors.LockedInk
             }
             val status = when {
                 autoOff -> stringResource(R.string.manager_auto_off)
@@ -25861,7 +25955,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 hired && autoPaused -> EmpireColors.GoldBright
                 hired -> EmpireColors.Cyan
                 canHire -> EmpireColors.GoldBright
-                else -> EmpireColors.TextSecondary
+                else -> EmpireColors.Warning
             }
             EmpirePanel(
                 modifier = Modifier.fillMaxWidth(),
@@ -25973,6 +26067,60 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 }
             }
         }
+        if (upcoming.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        stringResource(R.string.managers_upcoming_crew),
+                        color = EmpireColors.Cyan,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.4.sp,
+                        modifier = Modifier.padding(horizontal = 2.dp),
+                    )
+                    upcoming.forEach { manager ->
+                        val threshold = ContentUnlocks.thresholdForBusiness(manager.businessId)
+                        EmpirePanel(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            accent = EmpireColors.LockedInk,
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                ManagerPortrait(manager.businessId, 40.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        manager.name,
+                                        color = EmpireColors.TextPrimary,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Black,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        managerTitle(manager),
+                                        color = EmpireColors.TextSecondary,
+                                        fontSize = 10.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Text(
+                                    stringResource(R.string.lot_unlock_requirement, moneyV2(threshold)),
+                                    color = EmpireColors.LockedInk,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
         item {
             EmpirePanel(
                 modifier = Modifier.fillMaxWidth(),
@@ -26064,6 +26212,7 @@ private fun PremiumListShell(
 }
 @Composable
 private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (PremiumTab) -> Unit) {
+    val haptic = rememberHapticPlayer()
     Box(
         Modifier
             .fillMaxWidth()
@@ -26097,7 +26246,13 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                             if (active) EmpireColors.Gold.copy(alpha = .34f) else Color.Transparent,
                             shape,
                         )
-                        .clickable(role = Role.Tab) { onSelect(tab) }
+                        .clickable(role = Role.Tab) {
+                            if (!active) {
+                                haptic(HapticFeedbackType.TextHandleMove)
+                                GameSfxBus.play(PremiumSfxCue.UI, .65f)
+                            }
+                            onSelect(tab)
+                        }
                         .semantics { this.selected = active },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -26218,7 +26373,7 @@ fun PremiumGoalsCenter(
 
         item { PremiumProgressionStrip(state) }
         if (ViralMilestones.latestUnlocked(state.eraLifetimeCash) != null) {
-            item { Row(Modifier.fillMaxWidth()) { ViralShareChip(state) } }
+            item { Row(Modifier.fillMaxWidth()) { ViralShareChip(state, meta) } }
         }
 
         item {
@@ -26258,6 +26413,7 @@ fun PremiumGoalsCenter(
                 shape = RoundedCornerShape(20.dp),
                 accent = EmpireColors.Gold,
                 strong = claimable,
+                shimmer = claimable,
             ) {
                 Row(
                     Modifier.fillMaxWidth().padding(14.dp),
@@ -26373,7 +26529,12 @@ fun PremiumGoalsCenter(
 @Composable
 private fun GoalStat(label: String, value: String, ready: Int) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = EmpireColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Black)
+        Text(
+            value,
+            color = if (ready > 0) EmpireColors.GoldBright else EmpireColors.TextPrimary,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Black,
+        )
         Text(label, color = EmpireColors.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         if (ready > 0) Text(stringResource(R.string.goals_ready, ready), color = EmpireColors.GoldBright, fontSize = 9.sp, fontWeight = FontWeight.Black)
     }
@@ -26470,6 +26631,7 @@ class PremiumSfxEngine(context: Context) {
         ).build()
     private val sounds = mutableMapOf<PremiumSfxCue, Int>()
     private val loaded = mutableSetOf<Int>()
+    @Volatile private var tapVariant = 0
 
     init {
         pool.setOnLoadCompleteListener { _, sampleId, status -> if (status == 0) synchronized(loaded) { loaded += sampleId } }
@@ -26483,7 +26645,19 @@ class PremiumSfxEngine(context: Context) {
         val id = sounds[cue] ?: return
         if (synchronized(loaded) { id !in loaded }) return
         val v = volume.coerceIn(0f, 1f)
-        pool.play(id, v, v, 1, 0, 1f)
+        val rate = when (cue) {
+            PremiumSfxCue.TAP -> {
+                tapVariant = (tapVariant + 1) % 3
+                when (tapVariant) {
+                    0 -> 1f
+                    1 -> 1.035f
+                    else -> 1.07f
+                }
+            }
+            PremiumSfxCue.UI -> 1.025f
+            else -> 1f
+        }
+        pool.play(id, v, v, 1, 0, rate)
     }
 
     fun release() = pool.release()
@@ -26581,6 +26755,7 @@ class PremiumSfxEngine(context: Context) {
 object GameSfxBus {
     @Volatile private var engine: PremiumSfxEngine? = null
     @Volatile private var enabled = true
+    @Volatile private var masterVolume = 1f
 
     @Synchronized
     fun attach(engine: PremiumSfxEngine) {
@@ -26590,10 +26765,11 @@ object GameSfxBus {
 
     fun play(cue: PremiumSfxCue, volume: Float = 1f) {
         if (!enabled) return
-        engine?.play(cue, volume) ?: Unit
+        engine?.play(cue, (volume * masterVolume).coerceIn(0f, 1f)) ?: Unit
     }
 
     fun setEnabled(value: Boolean) { enabled = value }
+    fun setVolume(value: Float) { masterVolume = value.coerceIn(0f, 1f) }
 
     @Synchronized
     fun detach(expected: PremiumSfxEngine) {
@@ -28255,6 +28431,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28292,6 +28470,7 @@ fun SettingsDialog(
     val storeUrl = "https://play.google.com/store/apps/details?id=${context.packageName}"
     val shareAppMessage = stringResource(R.string.settings_share_app_message, storeUrl)
     val shareChooserTitle = stringResource(R.string.share_chooser_title)
+    val sfxVolumeLabel = stringResource(R.string.settings_sfx_volume, (settings.sfxVolume * 100).toInt())
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -28328,6 +28507,19 @@ fun SettingsDialog(
                 SettingsToggleRow(stringResource(R.string.settings_sfx), if (settings.sfxEnabled) onLabel else offLabel, settings.sfxEnabled) {
                     GameSettings.setSfxEnabled(!settings.sfxEnabled)
                 }
+                Text(sfxVolumeLabel, color = EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Slider(
+                    value = settings.sfxVolume,
+                    onValueChange = { GameSettings.setSfxVolume(it) },
+                    valueRange = 0f..1f,
+                    enabled = settings.sfxEnabled,
+                    colors = SliderDefaults.colors(
+                        thumbColor = EmpireColors.Cyan,
+                        activeTrackColor = EmpireColors.Cyan,
+                        inactiveTrackColor = EmpireColors.SurfaceHigh,
+                    ),
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = sfxVolumeLabel },
+                )
                 SettingsToggleRow(stringResource(R.string.settings_vibrations), if (settings.hapticsEnabled) onLabel else offLabel, settings.hapticsEnabled) {
                     GameSettings.setHapticsEnabled(!settings.hapticsEnabled)
                 }
@@ -29251,12 +29443,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun ViralShareChip(state: GameState) {
+fun ViralShareChip(state: GameState, meta: PlayerMeta) {
     val milestone = ViralMilestones.latestUnlocked(state.eraLifetimeCash) ?: return
     val context = LocalContext.current
     val headline = shareMilestoneHeadline(milestone)
     val body = shareMilestoneBody(milestone)
     val chooserTitle = stringResource(R.string.share_chooser_title)
+    val era = EmpireEras.current(state.eraLifetimeCash)
+    val dynastyRank = DynastyProgression.status(state, meta).rank.level
+    val signature = stringResource(
+        R.string.share_empire_signature,
+        eraName(era),
+        dynastyRank,
+        EmpireNumberFormat.money(state.eraLifetimeCash),
+    )
     EmpirePanel(
         modifier = Modifier
             .heightIn(min = 48.dp)
@@ -29265,6 +29465,8 @@ fun ViralShareChip(state: GameState) {
                     append(headline)
                     append("\n")
                     append(body)
+                    append("\n")
+                    append(signature)
                     append("\n\nZERO → EMPIRE")
                 }
                 val intent = Intent(Intent.ACTION_SEND).apply {
@@ -33769,6 +33971,9 @@ click_node "HIRE" "before-manager-hire-action"
 sleep 2
 assert_ui_contains "HIRED" "after-manager-hire"
 click_node "EMPIRE" "return-empire-after-manager"
+click_node "Corner Shop" "before-corner-shop-buy"
+sleep 2
+assert_ui_owned_level_present "after-corner-shop-buy"
 
 # Settings sheet: audio, haptics, language, save export/import and reset.
 click_node "SETTINGS" "before-settings"

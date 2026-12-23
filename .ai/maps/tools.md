@@ -1074,6 +1074,9 @@ click_node "HIRE" "before-manager-hire-action"
 sleep 2
 assert_ui_contains "HIRED" "after-manager-hire"
 click_node "EMPIRE" "return-empire-after-manager"
+click_node "Corner Shop" "before-corner-shop-buy"
+sleep 2
+assert_ui_owned_level_present "after-corner-shop-buy"
 
 # Settings sheet: audio, haptics, language, save export/import and reset.
 click_node "SETTINGS" "before-settings"

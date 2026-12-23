@@ -1,15 +1,15 @@
 # Repo Brain
 
 - Index mode: incremental
-- Files indexed: 321
-- Files reparsed this run: 10
-- Symbols: 1719
+- Files indexed: 322
+- Files reparsed this run: 17
+- Symbols: 1723
 - Internal import edges: 100
-- Impacted files: 10
+- Impacted files: 17
 - Selected tests: 0
 
 ## Languages
-- kotlin: 176 files
+- kotlin: 177 files
 - python: 145 files
 
 ## Highest-density symbol files
@@ -32,7 +32,7 @@
 - tools/sprites/kaggle_building_family_factory_v14.py: 17 symbols
 - tools/sprites/test_rigged_tech_actions_v3.py: 17 symbols
 - app/src/main/java/com/zerotoempire/game/BillingDiagnostics.kt: 16 symbols
-- tools/sprites/test_package_tech_actions_runtime.py: 16 symbols
+- app/src/main/java/com/zerotoempire/game/PremiumSfx.kt: 16 symbols
 
 ## Agent routing
 - Read impact.json first after project/change context.
@@ -43,10 +43,10 @@
 ## ast-grep enrichment
 - ast-grep outline: available
 - AST index mode: incremental
-- AST files reparsed this run: 10
+- AST files reparsed this run: 17
 - outline files retained: 342
-- top-level items retained: 4589
-- direct members retained: 1190
+- top-level items retained: 4584
+- direct members retained: 1194
 - symbol shards: 26
 - route named symbols via ast-routing.json, then fetch one ast-symbols/<initial>.json shard
 
