@@ -129,6 +129,7 @@ internal fun celebrationTitle(item: MajorCelebration): String {
         "overdrive" -> R.string.celebration_overdrive_title
         "ascension_complete" -> R.string.celebration_ascension_title
         "save_restored" -> R.string.celebration_save_title
+        "daily_drop" -> R.string.celebration_daily_title
         else -> null
     }
     return when {
@@ -185,6 +186,15 @@ internal fun celebrationSubtitle(item: MajorCelebration): String {
         "overdrive" -> stringResource(R.string.celebration_overdrive_subtitle)
         "ascension_complete" -> stringResource(R.string.celebration_ascension_subtitle)
         "save_restored" -> stringResource(R.string.celebration_save_subtitle)
+        "daily_drop" -> if (item.copyParams.getOrNull(1)?.toIntOrNull()?.let { it > 0 } == true) {
+            stringResource(
+                R.string.celebration_daily_subtitle_boost,
+                item.copyParams.getOrElse(0) { "" },
+                item.copyParams.getOrElse(1) { "" },
+            )
+        } else {
+            stringResource(R.string.celebration_daily_subtitle, item.copyParams.getOrElse(0) { "" })
+        }
         else -> item.subtitle
     }
 }

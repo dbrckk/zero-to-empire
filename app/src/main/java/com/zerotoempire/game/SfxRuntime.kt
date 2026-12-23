@@ -27,7 +27,7 @@ fun SfxRuntime(vm: GameViewModel) {
         tracker.managers = state.hiredManagerIds.size
     }
     LaunchedEffect(meta.streakDays, meta.claimedMissionIds.size, meta.claimedAchievementIds.size, meta.claimedChallengeIds.size) {
-        val rewardScore = meta.streakDays + meta.claimedMissionIds.size + meta.claimedAchievementIds.size + meta.claimedChallengeIds.size
+        val rewardScore = meta.claimedMissionIds.size + meta.claimedAchievementIds.size + meta.claimedChallengeIds.size
         if (tracker.initialized && rewardScore > tracker.rewardScore) GameSfxBus.play(PremiumSfxCue.REWARD, .90f)
         tracker.rewardScore = rewardScore
     }

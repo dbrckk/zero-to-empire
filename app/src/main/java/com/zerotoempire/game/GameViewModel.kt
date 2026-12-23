@@ -251,6 +251,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val newGems = safeGemAdd(s.gems, reward.gems)
         _state.value = s.copy(gems = newGems, boostEndsAtMillis = boostEnd)
         _meta.value = meta.copy(gems = newGems, streakDays = nextStreak, lastDailyClaimEpochDay = today, boostEndsAtMillis = boostEnd)
+        _celebration.value = MajorCelebration(
+            title = "DAILY DROP",
+            subtitle = "+${reward.gems} gems",
+            icon = "★",
+            accent = "DAILY",
+            copyId = "daily_drop",
+            copyParams = listOf(reward.gems.toString(), reward.multiplierMinutes.toString()),
+        )
         scheduleSave(); return reward
     }
 

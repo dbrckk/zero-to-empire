@@ -3,9 +3,11 @@ package com.zerotoempire.game
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.LocalDate
 
 @Composable
 fun PremiumGoalsCenter(
@@ -148,34 +151,38 @@ fun PremiumGoalsCenter(
                 strong = claimable,
                 shimmer = claimable,
             ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.goals_daily_drop), color = EmpireColors.Gold, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(stringResource(R.string.goals_day_streak, meta.streakDays), color = EmpireColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Black)
-                        Text(
-                            if (claimable) stringResource(R.string.goals_daily_ready) else stringResource(R.string.goals_daily_done),
-                            color = if (claimable) EmpireColors.GoldBright else EmpireColors.TextSecondary,
-                            fontSize = 10.sp,
-                            fontWeight = if (claimable) FontWeight.Bold else FontWeight.Normal,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.goals_daily_drop), color = EmpireColors.Gold, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(R.string.goals_day_streak, meta.streakDays), color = EmpireColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                            Text(
+                                if (claimable) stringResource(R.string.goals_daily_ready) else stringResource(R.string.goals_daily_done),
+                                color = if (claimable) EmpireColors.GoldBright else EmpireColors.TextSecondary,
+                                fontSize = 10.sp,
+                                fontWeight = if (claimable) FontWeight.Bold else FontWeight.Normal,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        EmpireGoldButton(
+                            text = if (claimable) stringResource(R.string.goals_claim) else stringResource(R.string.goals_claimed_short),
+                            onClick = {
+                                haptic(HapticFeedbackType.LongPress)
+                                vm.claimDaily()
+                            },
+                            enabled = claimable,
+                            modifier = Modifier.width(118.dp),
+                            textSize = 9,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                         )
                     }
-                    EmpireGoldButton(
-                        text = if (claimable) stringResource(R.string.goals_claim) else stringResource(R.string.goals_claimed_short),
-                        onClick = {
-                            haptic(HapticFeedbackType.LongPress)
-                            vm.claimDaily()
-                        },
-                        enabled = claimable,
-                        modifier = Modifier.width(118.dp),
-                        textSize = 9,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                    )
+                    Spacer(Modifier.height(10.dp))
+                    DailyStreakStrip(meta = meta, claimable = claimable)
                 }
             }
         }
@@ -257,6 +264,93 @@ fun PremiumGoalsCenter(
                 }
             )
         }
+    }
+}
+
+@Composable
+private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
+    val today = LocalDate.now().toEpochDay()
+    val claimedToday = meta.lastDailyClaimEpochDay == today
+    val currentDay = if (claimedToday) {
+        ((meta.streakDays.coerceAtLeast(1) - 1) % 7) + 1
+    } else {
+        val next = if (meta.lastDailyClaimEpochDay == today - 1) meta.streakDays + 1 else 1
+        ((next - 1) % 7) + 1
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            LoginCalendar.sevenDay.forEach { reward ->
+                val day = reward.day
+                val claimed = day < currentDay || (claimedToday && day == currentDay)
+                val active = claimable && day == currentDay
+                val accent = when {
+                    active -> EmpireColors.GoldBright
+                    claimed -> EmpireColors.Success
+                    else -> EmpireColors.LockedInk
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(28.dp)
+                            .background(
+                                when {
+                                    active -> EmpireColors.Gold.copy(alpha = .20f)
+                                    claimed -> EmpireColors.Success.copy(alpha = .12f)
+                                    else -> EmpireColors.SurfaceHigh.copy(alpha = .55f)
+                                },
+                                RoundedCornerShape(9.dp),
+                            )
+                            .border(
+                                1.dp,
+                                when {
+                                    active -> EmpireColors.GoldBright.copy(alpha = .75f)
+                                    claimed -> EmpireColors.Success.copy(alpha = .40f)
+                                    else -> Color.White.copy(alpha = .08f)
+                                },
+                                RoundedCornerShape(9.dp),
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            when {
+                                active -> "★"
+                                claimed -> "✓"
+                                day == 7 -> "★"
+                                else -> "$day"
+                            },
+                            color = if (active || claimed) accent else EmpireColors.TextSecondary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Black,
+                        )
+                    }
+                    Text(
+                        when {
+                            reward.multiplierMinutes > 0 -> "×2"
+                            else -> "+${reward.gems}"
+                        },
+                        color = when {
+                            active -> EmpireColors.GoldBright
+                            claimed -> EmpireColors.Success
+                            reward.multiplierMinutes > 0 -> EmpireColors.Cyan
+                            else -> EmpireColors.TextSecondary
+                        },
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        Text(
+            stringResource(R.string.goals_daily_strip_hint, currentDay),
+            color = EmpireColors.TextSecondary,
+            fontSize = 9.sp,
+        )
     }
 }
 
