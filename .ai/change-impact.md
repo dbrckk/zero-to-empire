@@ -1,17 +1,15 @@
 # Change impact
 
-Base: e43cdd00b33a77095b91c040de071956f64b0e3d
-Head: cc8b132a577d36a25d58bbe2aea9db91a3a9bb97
+Base: e8b8467bb8dbc0ac6ec4d280179f8158115a6f34
+Head: 2bb4487ca2da61f79b552d1cb280d9b9f279ec10
 
 ## Changed files
 - M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
 - M app/src/main/res/values-fr/strings.xml
 - M app/src/main/res/values/strings.xml
-- M tools/android/emulator_functional_smoke.sh
 
 ## Affected areas
 - app
-- tools
 
 ## Related test candidates
 - No direct filename-based test match detected.

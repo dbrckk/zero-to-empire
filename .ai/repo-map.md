@@ -14571,9 +14571,6 @@ private fun AscendantHeroLot(
                         Text("+", color = EmpireColors.GoldBright, fontSize = 15.sp, fontWeight = FontWeight.Black)
                     }
                 }
-                if (!active && quote.count == 0) {
-                    HeroLotLockBadge(Modifier.align(Alignment.TopEnd))
-                }
             }
             Text(
                 businessName(business),
@@ -14602,23 +14599,19 @@ private fun AscendantHeroLot(
                         enabled = affordable,
                         modifier = Modifier.weight(1f),
                     )
-                } else if (quote.count == 0) {
+                } else {
+                    val shortfall = (costQuote.cost - state.cash).coerceAtLeast(0.0)
                     Text(
-                        stringResource(R.string.lot_unlock_requirement, moneyV2(ContentUnlocks.thresholdForBusiness(business.id))),
+                        when {
+                            costQuote.cost <= 0.0 -> stringResource(R.string.goals_locked)
+                            shortfall > 0.0 -> stringResource(R.string.manager_need_status, moneyV2(shortfall))
+                            else -> moneyV2(costQuote.cost)
+                        },
                         color = EmpireColors.TextSecondary.copy(alpha = .92f),
                         fontSize = 8.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                } else {
-                    Text(
-                        if (costQuote.cost > 0.0) moneyV2(costQuote.cost) else stringResource(R.string.goals_locked),
-                        color = EmpireColors.TextSecondary,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
                         modifier = Modifier.weight(1f),
                     )
                 }

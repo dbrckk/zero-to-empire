@@ -77,20 +77,20 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-23T15:16:41Z
+Generated: 2026-12-23T15:34:53Z
 
 ### Git
 - Branch: `main`
-- Head: `cc8b132a577d`
-- Commit date: 2026-12-23T15:16:17Z
-- Commit: test(smoke): retry transient Quickstep ANR dialog dismissal
+- Head: `2bb4487ca2da`
+- Commit date: 2026-12-23T15:34:33Z
+- Commit: fix(world): show cash shortfall for visible unaffordable lots
 - Tracked files: 1889
 
 ### Recently changed files
-- `tools/android/emulator_functional_smoke.sh`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
+- `tools/android/emulator_functional_smoke.sh`
 - `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`
 - `app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt`
 
