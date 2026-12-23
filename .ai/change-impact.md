@@ -1,12 +1,10 @@
 # Change impact
 
-Base: e8b8467bb8dbc0ac6ec4d280179f8158115a6f34
-Head: 2bb4487ca2da61f79b552d1cb280d9b9f279ec10
+Base: 37ac42e084aa84173b5811c46dcd0f1f9b162fb9
+Head: f5dba787c0633d1f81f50f64b28b2c451e6b9a48
 
 ## Changed files
 - M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
-- M app/src/main/res/values-fr/strings.xml
-- M app/src/main/res/values/strings.xml
 
 ## Affected areas
 - app

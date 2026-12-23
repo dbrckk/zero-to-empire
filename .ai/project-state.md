@@ -77,13 +77,13 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-23T15:34:53Z
+Generated: 2026-12-23T15:51:17Z
 
 ### Git
 - Branch: `main`
-- Head: `2bb4487ca2da`
-- Commit date: 2026-12-23T15:34:33Z
-- Commit: fix(world): show cash shortfall for visible unaffordable lots
+- Head: `f5dba787c063`
+- Commit date: 2026-12-23T15:50:59Z
+- Commit: fix(world): use next upgrade cost for locked visible hero lots
 - Tracked files: 1889
 
 ### Recently changed files
