@@ -21,7 +21,7 @@ fun PremiumUpgradeTreeScreen(vm: GameViewModel) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp, 18.dp, 16.dp, 148.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item { PremiumUpgradeTree(vm, state, Modifier.fillMaxWidth()) }
         item {

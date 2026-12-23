@@ -53,7 +53,7 @@ fun PremiumUpgradeTree(
             accent = EmpireColors.Violet,
             strong = true,
         ) {
-            Column(Modifier.padding(16.dp)) {
+            Column(Modifier.padding(13.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -77,15 +77,15 @@ fun PremiumUpgradeTree(
                         fontWeight = FontWeight.Black
                     )
                 }
-                Spacer(Modifier.height(11.dp))
+                Spacer(Modifier.height(8.dp))
                 EmpireProgressBar(
                     progress = overall,
                     modifier = Modifier.fillMaxWidth(),
                     color = EmpireColors.Violet,
                     trackColor = EmpireColors.TrackEmpty,
-                    height = 6.dp
+                    height = 5.dp
                 )
-                Spacer(Modifier.height(7.dp))
+                Spacer(Modifier.height(5.dp))
                 Row(Modifier.fillMaxWidth()) {
                     Text(
                         stringResource(R.string.upgrades_tier, unlockedTier, UpgradeProgression.TIER_COUNT),
@@ -174,10 +174,10 @@ private fun UpgradeTreeNode(
         accent = if (locked) accent.copy(alpha = .25f) else accent,
         strong = canBuy,
     ) {
-        Column(Modifier.padding(15.dp)) {
+        Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(42.dp)
+                    Modifier.size(38.dp)
                         .background(accent.copy(alpha = .14f), CircleShape)
                         .border(1.dp, accent.copy(alpha = .45f), CircleShape),
                     contentAlignment = Alignment.Center
@@ -216,7 +216,7 @@ private fun UpgradeTreeNode(
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
             val context = LocalContext.current
             val animatedProgress by animateFloatAsState(
                 targetValue = node.progress.coerceIn(0f, 1f),
@@ -230,7 +230,7 @@ private fun UpgradeTreeNode(
                 trackColor = EmpireColors.TrackEmpty,
                 height = 5.dp
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(5.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.upgrades_rank, node.rank, node.maxRank),
@@ -249,13 +249,13 @@ private fun UpgradeTreeNode(
                     color = when {
                         canBuy -> EmpireColors.GoldBright
                         locked || mastered -> EmpireColors.TextSecondary
-                        else -> EmpireColors.TextPrimary.copy(alpha = .82f)
+                        else -> EmpireColors.Warning
                     },
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Black
                 )
             }
-            Spacer(Modifier.height(9.dp))
+            Spacer(Modifier.height(7.dp))
             EmpireGoldButton(
                 text = when {
                     mastered -> stringResource(R.string.upgrades_mastered)
