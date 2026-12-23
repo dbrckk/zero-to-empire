@@ -47,7 +47,7 @@ fun PremiumProgressionStrip(state: GameState) {
                 Text(stringResource(R.string.strip_era, era.index + 1), color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             }
             Spacer(Modifier.height(8.dp))
-            EmpireProgressBar(progress = animatedProgress, modifier = Modifier.fillMaxWidth(), color = EmpireColors.Cyan, trackColor = EmpireColors.SurfaceHigh, height = 4.dp)
+            EmpireProgressBar(progress = animatedProgress, modifier = Modifier.fillMaxWidth(), color = EmpireColors.Cyan, trackColor = EmpireColors.TrackEmpty, height = 4.dp)
         }
     }
 }

@@ -101,7 +101,7 @@ fun PremiumGoalsCenter(
                         progress = dynasty.progress,
                         modifier = Modifier.fillMaxWidth(),
                         color = EmpireColors.Cyan,
-                        trackColor = EmpireColors.SurfaceHigh,
+                        trackColor = EmpireColors.TrackEmpty,
                         height = 5.dp
                     )
                     Spacer(Modifier.height(6.dp))
@@ -292,7 +292,7 @@ private fun PremiumGoalCard(
                 progress = animatedProgress,
                 modifier = Modifier.fillMaxWidth(),
                 color = accent,
-                trackColor = EmpireColors.SurfaceHigh,
+                trackColor = EmpireColors.TrackEmpty,
                 height = 5.dp
             )
         }

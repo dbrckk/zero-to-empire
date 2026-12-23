@@ -82,7 +82,7 @@ fun PremiumUpgradeTree(
                     progress = overall,
                     modifier = Modifier.fillMaxWidth(),
                     color = EmpireColors.Violet,
-                    trackColor = EmpireColors.SurfaceHigh,
+                    trackColor = EmpireColors.TrackEmpty,
                     height = 6.dp
                 )
                 Spacer(Modifier.height(7.dp))
@@ -227,7 +227,7 @@ private fun UpgradeTreeNode(
                 progress = animatedProgress,
                 modifier = Modifier.fillMaxWidth(),
                 color = accent,
-                trackColor = EmpireColors.SurfaceHigh,
+                trackColor = EmpireColors.TrackEmpty,
                 height = 5.dp
             )
             Spacer(Modifier.height(6.dp))

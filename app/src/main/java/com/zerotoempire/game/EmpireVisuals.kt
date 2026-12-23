@@ -67,7 +67,7 @@ internal fun EmpireProgressBar(
     progress: Float,
     modifier: Modifier = Modifier,
     color: Color = EmpireColors.Cyan,
-    trackColor: Color = EmpireColors.SurfaceHigh,
+    trackColor: Color = EmpireColors.TrackEmpty,
     height: androidx.compose.ui.unit.Dp = 6.dp,
 ) {
     val clamped = progress.coerceIn(0f, 1f)

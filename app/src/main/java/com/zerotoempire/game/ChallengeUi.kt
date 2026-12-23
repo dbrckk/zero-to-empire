@@ -63,7 +63,7 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                     progress = dynasty.progress,
                     modifier = Modifier.fillMaxWidth(),
                     color = EmpireColors.Violet,
-                    trackColor = EmpireColors.SurfaceHigh,
+                    trackColor = EmpireColors.TrackEmpty,
                     height = 5.dp
                 )
                 Spacer(Modifier.height(6.dp))
@@ -168,7 +168,7 @@ private fun ChallengeDialog(
                                 progress = challenge.fraction,
                                 modifier = Modifier.fillMaxWidth(),
                                 color = if (challenge.completed) EmpireColors.Success else EmpireColors.Cyan,
-                                trackColor = EmpireColors.SurfaceHigh,
+                                trackColor = EmpireColors.TrackEmpty,
                                 height = 4.dp
                             )
                             Spacer(Modifier.height(6.dp))
