@@ -219,8 +219,8 @@ private fun UpgradeTreeNode(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         stringResource(R.string.upgrades_invest_tier, (node.tier - 1).coerceAtLeast(1)),
-                        color = EmpireColors.TextPrimary.copy(alpha = .68f),
-                        fontSize = 8.sp,
+                        color = EmpireColors.TextPrimary.copy(alpha = .82f),
+                        fontSize = 8.5.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
                     )

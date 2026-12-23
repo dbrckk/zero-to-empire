@@ -263,29 +263,47 @@ private fun StoreDialog(
                 StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_120_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
                 StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_650_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
                 val linkColors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFBCCBFF))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    TextButton(
-                        onClick = onPrivacyPolicy,
-                        modifier = Modifier.heightIn(min = 34.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                        colors = linkColors,
-                    ) { Text(stringResource(R.string.privacy_policy), fontSize = 9.5.sp, fontWeight = FontWeight.Bold) }
-                    if (onPrivacyOptions != null) {
-                        TextButton(
-                            onClick = onPrivacyOptions,
-                            modifier = Modifier.heightIn(min = 34.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                            colors = linkColors,
-                        ) { Text(stringResource(R.string.privacy), fontSize = 9.5.sp, fontWeight = FontWeight.Bold) }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Row {
+                            TextButton(
+                                onClick = onPrivacyPolicy,
+                                modifier = Modifier.heightIn(min = 28.dp),
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                                colors = linkColors,
+                            ) { Text(stringResource(R.string.privacy_policy), fontSize = 9.sp, fontWeight = FontWeight.Bold) }
+                            if (onPrivacyOptions != null) {
+                                TextButton(
+                                    onClick = onPrivacyOptions,
+                                    modifier = Modifier.heightIn(min = 28.dp),
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                                    colors = linkColors,
+                                ) { Text(stringResource(R.string.privacy), fontSize = 9.sp, fontWeight = FontWeight.Bold) }
+                            }
+                        }
+                        if (onDiagnostics != null) {
+                            TextButton(
+                                onClick = onDiagnostics,
+                                modifier = Modifier.heightIn(min = 24.dp),
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                                colors = linkColors,
+                            ) { Text(stringResource(R.string.billing_diagnostics), fontSize = 8.5.sp, fontWeight = FontWeight.Bold) }
+                        }
                     }
-                }
-                if (onDiagnostics != null) {
                     TextButton(
-                        onClick = onDiagnostics,
-                        modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 30.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                        colors = linkColors,
-                    ) { Text(stringResource(R.string.billing_diagnostics), fontSize = 9.sp, fontWeight = FontWeight.Bold) }
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .heightIn(min = 38.dp)
+                            .border(1.dp, EmpireColors.Gold.copy(alpha = .42f), RoundedCornerShape(12.dp)),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = EmpireColors.GoldBright),
+                    ) {
+                        Text(stringResource(R.string.close), fontWeight = FontWeight.Black, fontSize = 11.sp)
+                    }
                 }
             }
             Box(
@@ -301,18 +319,7 @@ private fun StoreDialog(
             )
             }
         },
-        confirmButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .border(1.dp, EmpireColors.Gold.copy(alpha = .42f), RoundedCornerShape(14.dp)),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.textButtonColors(contentColor = EmpireColors.GoldBright),
-            ) {
-                Text(stringResource(R.string.close), fontWeight = FontWeight.Black)
-            }
-        }
+        confirmButton = {}
     )
 }
 
