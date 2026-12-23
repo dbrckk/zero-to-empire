@@ -1793,12 +1793,12 @@ private fun AscendantHeroLot(
                 Canvas(Modifier.fillMaxSize()) {
                     val baseY = size.height * .82f
                     drawOval(
-                        color = Color.Black.copy(alpha = if (active) .40f else .18f),
+                        color = Color.Black.copy(alpha = if (active) .40f else .26f),
                         topLeft = Offset(size.width * .12f, baseY),
                         size = Size(size.width * .76f, size.height * .15f),
                     )
                 }
-                Box(Modifier.alpha(if (active) 1f else .22f)) {
+                Box(Modifier.alpha(if (active) 1f else .36f)) {
                     WorldBusinessVisual(business.id, business.level, if (active) 70.dp else 62.dp)
                 }
             }
@@ -4551,11 +4551,12 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                     Text("${dynasty.rank.level}/${DynastyProgression.MAX_RANK}", color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
                 }
                 Spacer(Modifier.height(10.dp))
-                LinearProgressIndicator(
-                    progress = { dynasty.progress },
-                    modifier = Modifier.fillMaxWidth().height(5.dp),
+                EmpireProgressBar(
+                    progress = dynasty.progress,
+                    modifier = Modifier.fillMaxWidth(),
                     color = EmpireColors.Violet,
-                    trackColor = EmpireColors.SurfaceHigh
+                    trackColor = EmpireColors.SurfaceHigh,
+                    height = 5.dp
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -4655,11 +4656,12 @@ private fun ChallengeDialog(
                                 }
                             }
                             Spacer(Modifier.height(8.dp))
-                            LinearProgressIndicator(
-                                progress = { challenge.fraction },
-                                modifier = Modifier.fillMaxWidth().height(4.dp),
+                            EmpireProgressBar(
+                                progress = challenge.fraction,
+                                modifier = Modifier.fillMaxWidth(),
                                 color = if (challenge.completed) EmpireColors.Success else EmpireColors.Cyan,
-                                trackColor = EmpireColors.SurfaceHigh
+                                trackColor = EmpireColors.SurfaceHigh,
+                                height = 4.dp
                             )
                             Spacer(Modifier.height(6.dp))
                             val progressText = when (challenge.metric) {
@@ -7115,18 +7117,18 @@ internal fun EmpireStageGrade(eraIndex: Int, modifier: Modifier = Modifier) {
         }
 
         drawRect(
-            brush = Brush.verticalGradient(listOf(Color.Transparent, EmpireColors.Void)),
-            topLeft = Offset(0f, h * .80f),
-            size = Size(w, h * .20f),
+            brush = Brush.verticalGradient(listOf(Color.Transparent, EmpireColors.Void.copy(alpha = .80f))),
+            topLeft = Offset(0f, h * .84f),
+            size = Size(w, h * .16f),
         )
         drawRect(
-            brush = Brush.verticalGradient(listOf(EmpireColors.Void.copy(alpha = .60f), Color.Transparent)),
+            brush = Brush.verticalGradient(listOf(EmpireColors.Void.copy(alpha = .55f), Color.Transparent)),
             topLeft = Offset(0f, 0f),
             size = Size(w, h * .16f),
         )
         drawRect(
             brush = Brush.horizontalGradient(
-                listOf(EmpireColors.Void.copy(alpha = .42f), Color.Transparent, EmpireColors.Void.copy(alpha = .42f))
+                listOf(EmpireColors.Void.copy(alpha = .30f), Color.Transparent, EmpireColors.Void.copy(alpha = .30f))
             ),
             size = Size(w, h),
         )
@@ -7252,8 +7254,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -7266,6 +7270,40 @@ internal object EmpireGradients {
     val Gold = Brush.verticalGradient(listOf(Color(0xFFFFEDB5), Color(0xFFF5C255), Color(0xFFCB8A24)))
     val GoldDisabled = Brush.verticalGradient(listOf(Color(0xFF27384C), Color(0xFF162437)))
     val Dock = Brush.verticalGradient(listOf(Color(0xF2142942), Color(0xF20A1525)))
+}
+
+/** Shared rounded progress bar with no end marker, so an empty bar never reads as filled. */
+@Composable
+internal fun EmpireProgressBar(
+    progress: Float,
+    modifier: Modifier = Modifier,
+    color: Color = EmpireColors.Cyan,
+    trackColor: Color = EmpireColors.SurfaceHigh,
+    height: androidx.compose.ui.unit.Dp = 6.dp,
+) {
+    val clamped = progress.coerceIn(0f, 1f)
+    Canvas(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(clamped, 0f..1f) }
+    ) {
+        val radius = CornerRadius(size.height / 2f, size.height / 2f)
+        drawRoundRect(color = trackColor, cornerRadius = radius)
+        val width = size.width * clamped
+        if (width > 0f) {
+            drawRoundRect(
+                color = color,
+                size = Size(width, size.height),
+                cornerRadius = CornerRadius(width.coerceAtMost(size.height) / 2f, size.height / 2f),
+            )
+            drawRoundRect(
+                color = Color.White.copy(alpha = .22f),
+                size = Size(width, size.height * .42f),
+                cornerRadius = CornerRadius(width.coerceAtMost(size.height) / 2f, size.height * .21f),
+            )
+        }
+    }
 }
 
 @Composable
@@ -7724,6 +7762,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import kotlin.math.PI
 import kotlin.math.cos
@@ -7731,8 +7770,14 @@ import kotlin.math.sin
 
 @Composable
 fun EndgameBusinessSprite(id: Int, level: Int, iconSize: Dp, modifier: Modifier = Modifier) {
-    val motion = rememberInfiniteTransition(label = "endgameBusiness$id")
-    val phase by motion.animateFloat(0f, 1f, infiniteRepeatable(tween(7600 + (id-10)*540, easing = LinearEasing)), label = "phase")
+    val reduced = MotionQuality.reducedMotion(LocalContext.current)
+    val phase = if (reduced) {
+        0f
+    } else {
+        val motion = rememberInfiniteTransition(label = "endgameBusiness$id")
+        val value by motion.animateFloat(0f, 1f, infiniteRepeatable(tween(7600 + (id-10)*540, easing = LinearEasing)), label = "phase")
+        value
+    }
     val accent = when (id) {
         10 -> Color(0xFF67E8FF)
         11 -> Color(0xFFC692FF)
@@ -10435,7 +10480,7 @@ private fun OnboardingOverlay(onTapSound: () -> Unit, onComplete: () -> Unit) {
                 )
             }
             Spacer(Modifier.height(22.dp))
-            LinearProgressIndicator(progress = { (step + 1) / steps.size.toFloat() }, modifier = Modifier.fillMaxWidth().height(5.dp), color = EmpireColors.Gold, trackColor = EmpireColors.SurfaceHigh)
+            EmpireProgressBar(progress = (step + 1) / steps.size.toFloat(), modifier = Modifier.fillMaxWidth(), color = EmpireColors.Gold, trackColor = EmpireColors.SurfaceHigh, height = 5.dp)
             Spacer(Modifier.height(16.dp))
             EmpireGoldButton(
                 text = stringResource(if (step == steps.lastIndex) R.string.onboarding_build_empire else R.string.onboarding_continue),
@@ -12543,7 +12588,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12582,7 +12626,7 @@ fun PremiumProgressionStrip(state: GameState) {
                 Text(stringResource(R.string.strip_era, era.index + 1), color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             }
             Spacer(Modifier.height(8.dp))
-            LinearProgressIndicator(progress = { animatedProgress }, modifier = Modifier.fillMaxWidth().height(4.dp), color = EmpireColors.Cyan, trackColor = EmpireColors.SurfaceHigh)
+            EmpireProgressBar(progress = animatedProgress, modifier = Modifier.fillMaxWidth(), color = EmpireColors.Cyan, trackColor = EmpireColors.SurfaceHigh, height = 4.dp)
         }
     }
 }
@@ -12636,7 +12680,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -12783,10 +12826,49 @@ private fun PremiumManagersTab(vm: GameViewModel) {
     val visible = remember(state.hiredManagerIds, state.eraLifetimeCash, state.cash) {
         ContentUnlocks.visibleManagers(state)
     }
+    val nextUnlock = ContentUnlocks.nextHiddenBusiness(state)
     PremiumListShell(
         title = stringResource(R.string.managers_title),
         subtitle = stringResource(R.string.managers_subtitle),
     ) {
+        item {
+            EmpirePanel(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                accent = if (settings.autoInvestEnabled) EmpireColors.Cyan else EmpireColors.Gold,
+            ) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text(
+                        stringResource(R.string.managers_network_kicker),
+                        color = EmpireColors.Cyan,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.3.sp,
+                    )
+                    Spacer(Modifier.height(7.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ManagerStat(
+                            label = stringResource(R.string.managers_cash_label),
+                            value = moneyV2(state.cash),
+                            valueColor = EmpireColors.GoldBright,
+                            modifier = Modifier.weight(1f),
+                        )
+                        ManagerStat(
+                            label = stringResource(R.string.managers_hired_label),
+                            value = "${state.hiredManagerIds.size}/${Managers.catalog.size}",
+                            valueColor = EmpireColors.TextPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        ManagerStat(
+                            label = stringResource(R.string.managers_auto_label),
+                            value = stringResource(if (settings.autoInvestEnabled) R.string.managers_auto_on_value else R.string.managers_auto_off_value),
+                            valueColor = if (settings.autoInvestEnabled) EmpireColors.Cyan else EmpireColors.TextSecondary,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
         items(visible, key = { it.businessId }) { manager ->
             val hired = manager.businessId in state.hiredManagerIds
             val business = state.businesses.firstOrNull { it.id == manager.businessId }
@@ -12860,15 +12942,66 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                     EmpireGoldButton(
                         text = when {
                             hired -> stringResource(R.string.hired)
-                            canHire -> stringResource(R.string.hire) + " • " + moneyV2(manager.cost)
-                            else -> moneyV2(manager.cost)
+                            else -> stringResource(R.string.hire) + " • " + moneyV2(manager.cost)
                         },
                         onClick = { vm.hireManager(manager.businessId) },
                         enabled = canHire,
-                        textSize = 9,
+                        textSize = 8,
                         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                        modifier = Modifier.width(112.dp),
+                        modifier = Modifier.width(122.dp),
                     )
+                }
+            }
+        }
+        if (nextUnlock != null) {
+            item {
+                val threshold = ContentUnlocks.thresholdForBusiness(nextUnlock.id)
+                EmpirePanel(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    accent = EmpireColors.Gold,
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    stringResource(R.string.managers_next_unlock),
+                                    color = EmpireColors.Gold,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 1.2.sp,
+                                )
+                                Text(
+                                    businessName(nextUnlock),
+                                    color = EmpireColors.TextPrimary,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    stringResource(R.string.managers_next_unlock_hint, moneyV2(threshold)),
+                                    color = EmpireColors.TextSecondary,
+                                    fontSize = 10.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text(
+                                stringResource(R.string.goals_locked),
+                                color = EmpireColors.TextSecondary,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = .8.sp,
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        EmpireProgressBar(
+                            progress = ContentUnlocks.progressToNextUnlock(state),
+                            color = EmpireColors.GoldBright,
+                            height = 4.dp,
+                        )
+                    }
                 }
             }
         }
@@ -12901,6 +13034,34 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ManagerStat(
+    label: String,
+    value: String,
+    valueColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
+        Text(
+            label,
+            color = EmpireColors.TextSecondary,
+            fontSize = 8.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = .7.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            value,
+            color = valueColor,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Black,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -13028,7 +13189,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -13106,11 +13266,12 @@ fun PremiumGoalsCenter(
                     Text(stringResource(R.string.goals_dynasty_rank, dynasty.rank.level), color = EmpireColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Black)
                     Text(dynasty.rank.title, color = EmpireColors.GoldBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(12.dp))
-                    LinearProgressIndicator(
-                        progress = { dynasty.progress.coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth().height(6.dp),
+                    EmpireProgressBar(
+                        progress = dynasty.progress,
+                        modifier = Modifier.fillMaxWidth(),
                         color = EmpireColors.Cyan,
-                        trackColor = EmpireColors.SurfaceHigh
+                        trackColor = EmpireColors.SurfaceHigh,
+                        height = 6.dp
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -13288,11 +13449,12 @@ private fun PremiumGoalCard(
                 }
             }
             Spacer(Modifier.height(6.dp))
-            LinearProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier.fillMaxWidth().height(5.dp),
+            EmpireProgressBar(
+                progress = animatedProgress,
+                modifier = Modifier.fillMaxWidth(),
                 color = accent,
-                trackColor = EmpireColors.SurfaceHigh
+                trackColor = EmpireColors.SurfaceHigh,
+                height = 5.dp
             )
         }
     }
@@ -13499,6 +13661,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import kotlin.math.PI
 import kotlin.math.cos
@@ -13510,17 +13673,29 @@ import kotlin.math.sin
  */
 @Composable
 fun PremiumBusinessSprite(id: Int, level: Int, iconSize: Dp, modifier: Modifier = Modifier) {
-    val motion = rememberInfiniteTransition(label = "premiumSprite$id")
-    val phase by motion.animateFloat(
-        0f, 1f,
-        infiniteRepeatable(tween(6200 + id * 170, easing = LinearEasing)),
-        label = "phase"
-    )
-    val breathe by motion.animateFloat(
-        .82f, 1f,
-        infiniteRepeatable(tween(1650 + id * 80), RepeatMode.Reverse),
-        label = "breathe"
-    )
+    val reduced = MotionQuality.reducedMotion(LocalContext.current)
+    val phase = if (reduced) {
+        0f
+    } else {
+        val motion = rememberInfiniteTransition(label = "premiumSprite$id")
+        val value by motion.animateFloat(
+            0f, 1f,
+            infiniteRepeatable(tween(6200 + id * 170, easing = LinearEasing)),
+            label = "phase"
+        )
+        value
+    }
+    val breathe = if (reduced) {
+        1f
+    } else {
+        val motion = rememberInfiniteTransition(label = "premiumSprite$id-breathe")
+        val value by motion.animateFloat(
+            .82f, 1f,
+            infiniteRepeatable(tween(1650 + id * 80), RepeatMode.Reverse),
+            label = "breathe"
+        )
+        value
+    }
 
     val accent = spriteAccent(id)
     val stage = spriteStage(level)
@@ -14828,7 +15003,7 @@ internal fun ReviewedTerrainLayer(eraIndex: Int, modifier: Modifier = Modifier, 
                 painter = painterResource(resId),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
-                alpha = .78f,
+                alpha = .90f,
                 modifier = Modifier.offset(x = x, y = y).size(side),
             )
         }
@@ -15798,7 +15973,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15858,11 +16032,12 @@ fun PremiumUpgradeTree(
                     )
                 }
                 Spacer(Modifier.height(11.dp))
-                LinearProgressIndicator(
-                    progress = { overall },
-                    modifier = Modifier.fillMaxWidth().height(6.dp),
+                EmpireProgressBar(
+                    progress = overall,
+                    modifier = Modifier.fillMaxWidth(),
                     color = EmpireColors.Violet,
-                    trackColor = EmpireColors.SurfaceHigh
+                    trackColor = EmpireColors.SurfaceHigh,
+                    height = 6.dp
                 )
                 Spacer(Modifier.height(7.dp))
                 Row(Modifier.fillMaxWidth()) {
@@ -16002,11 +16177,12 @@ private fun UpgradeTreeNode(
                 animationSpec = tween(durationMillis = MotionQuality.animationDuration(context, 420)),
                 label = "upgrade-progress",
             )
-            LinearProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier.fillMaxWidth().height(5.dp),
+            EmpireProgressBar(
+                progress = animatedProgress,
+                modifier = Modifier.fillMaxWidth(),
                 color = accent,
-                trackColor = EmpireColors.SurfaceHigh
+                trackColor = EmpireColors.SurfaceHigh,
+                height = 5.dp
             )
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

@@ -76,32 +76,36 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-23T01:00:05Z
+Generated: 2026-12-23T02:40:06Z
 
 ### Git
 - Branch: `main`
-- Head: `822588626d68`
-- Commit date: 2026-12-23T00:59:40Z
-- Commit: docs(audit): complete full game, graphics, sprites and animations audit
-- Tracked files: 1900
+- Head: `8134e2df7da6`
+- Commit date: 2026-12-23T02:39:46Z
+- Commit: fix(ui): respect reduced motion in fallback business sprites
+- Tracked files: 1901
 
 ### Recently changed files
+- `app/src/main/java/com/zerotoempire/game/EndgameBusinessSprites.kt`
+- `app/src/main/java/com/zerotoempire/game/PremiumSprites.kt`
+- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
+- `app/src/main/java/com/zerotoempire/game/EmpireStageGrade.kt`
+- `app/src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt`
+- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
+- `app/src/main/res/values-fr/strings.xml`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`
+- `app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt`
+- `app/src/main/java/com/zerotoempire/game/IdentityUi.kt`
+- `app/src/main/java/com/zerotoempire/game/PremiumGameFeel.kt`
+- `app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt`
+- `app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt`
 - `docs/audits/2026-12-23-full-game-audit/01-gameplay-economy-progression.md`
 - `docs/audits/2026-12-23-full-game-audit/02-ui-ux-screens.md`
 - `docs/audits/2026-12-23-full-game-audit/03-graphics-sprites-assets.md`
 - `docs/audits/2026-12-23-full-game-audit/04-animations-fx-audio.md`
 - `docs/audits/2026-12-23-full-game-audit/05-virality-play-store-release.md`
 - `docs/audits/2026-12-23-full-game-audit/06-technical-quality-risks.md`
-- `docs/audits/2026-12-23-full-game-audit/07-prioritized-backlog.md`
-- `docs/audits/2026-12-23-full-game-audit/README.md`
-- `docs/audits/2026-12-23-full-game-audit/asset-inventory.csv`
-- `tools/audit/collect_game_audit_inventory.py`
-- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
-- `app/src/main/res/values-fr/strings.xml`
-- `app/src/main/res/values/strings.xml`
-- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
-- `app/src/main/java/com/zerotoempire/game/CitySceneLayout.kt`
-- `tools/android/emulator_functional_smoke.sh`
 
 ### Project signals
 - `build.gradle.kts`

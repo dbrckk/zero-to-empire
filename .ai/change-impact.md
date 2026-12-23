@@ -1,23 +1,26 @@
 # Change impact
 
-Base: 68682cc201165daeff6a66aef79a4d1062fd5c5e
-Head: 822588626d6881526afe8cb1cac54fe2de97fcc4
+Base: 70ed14bbdd0374e560f0a92bd8db14b0504de2b8
+Head: 8134e2df7da644ec0e0739f9436c4318ffdcd73b
 
 ## Changed files
-- A docs/audits/2026-12-23-full-game-audit/01-gameplay-economy-progression.md
-- A docs/audits/2026-12-23-full-game-audit/02-ui-ux-screens.md
-- A docs/audits/2026-12-23-full-game-audit/03-graphics-sprites-assets.md
-- A docs/audits/2026-12-23-full-game-audit/04-animations-fx-audio.md
-- A docs/audits/2026-12-23-full-game-audit/05-virality-play-store-release.md
-- A docs/audits/2026-12-23-full-game-audit/06-technical-quality-risks.md
-- A docs/audits/2026-12-23-full-game-audit/07-prioritized-backlog.md
-- A docs/audits/2026-12-23-full-game-audit/README.md
-- A docs/audits/2026-12-23-full-game-audit/asset-inventory.csv
-- A tools/audit/collect_game_audit_inventory.py
+- M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
+- M app/src/main/java/com/zerotoempire/game/ChallengeUi.kt
+- M app/src/main/java/com/zerotoempire/game/EmpireStageGrade.kt
+- M app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt
+- M app/src/main/java/com/zerotoempire/game/EndgameBusinessSprites.kt
+- M app/src/main/java/com/zerotoempire/game/IdentityUi.kt
+- M app/src/main/java/com/zerotoempire/game/PremiumGameFeel.kt
+- M app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt
+- M app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt
+- M app/src/main/java/com/zerotoempire/game/PremiumSprites.kt
+- M app/src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt
+- M app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt
+- M app/src/main/res/values-fr/strings.xml
+- M app/src/main/res/values/strings.xml
 
 ## Affected areas
-- docs
-- tools
+- app
 
 ## Related test candidates
 - No direct filename-based test match detected.
