@@ -4670,7 +4670,7 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     stringResource(R.string.dynasty_renown_hint),
-                    color = EmpireColors.TextSecondary.copy(alpha = .92f),
+                    color = EmpireColors.TextSecondary,
                     fontSize = 10.sp
                 )
             }
@@ -7404,7 +7404,7 @@ internal fun EmpireProgressBar(
             cornerRadius = radius,
             style = Stroke(width = 1.dp.toPx().coerceAtLeast(1f)),
         )
-        val width = size.width * clamped
+        val width = if (clamped > 0f) (size.width * clamped).coerceAtLeast(size.height) else 0f
         if (width > 0f) {
             drawRoundRect(
                 color = color,

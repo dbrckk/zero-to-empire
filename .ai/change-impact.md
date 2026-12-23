@@ -1,10 +1,11 @@
 # Change impact
 
-Base: 43fae245a723f6d77e942480d4bbd86778bb2250
-Head: 572898ee96e56245bc885cdfa67a550a0ef65bbe
+Base: 1877161bad335ca11b14a47cdf65ff0a4fcaf5a9
+Head: f2da83b72b527d4b3710fb730ab3ec7c42132780
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
+- M app/src/main/java/com/zerotoempire/game/ChallengeUi.kt
+- M app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt
 - M app/src/main/res/values-fr/strings.xml
 - M app/src/main/res/values/strings.xml
 
