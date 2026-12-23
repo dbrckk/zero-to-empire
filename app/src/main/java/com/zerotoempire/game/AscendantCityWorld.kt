@@ -772,16 +772,16 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
             }
         }
     }
-    Box(modifier.fillMaxWidth().height(118.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxWidth().height(106.dp), contentAlignment = Alignment.Center) {
         Box(
-            Modifier.size(118.dp).background(
+            Modifier.size(106.dp).background(
                 Brush.radialGradient(
                     listOf(EmpireColors.Gold.copy(alpha = .22f), EmpireColors.Cyan.copy(alpha = .08f), Color.Transparent)
                 ),
                 CircleShape,
             )
         )
-        Canvas(Modifier.size(110.dp)) {
+        Canvas(Modifier.size(100.dp)) {
             val frame = cyanFrame.coerceIn(0, 7)
             val side = minOf(size.width, size.height).toInt()
             drawImage(
@@ -795,11 +795,11 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
         PowerCoreTapImpact(
             serial = tapSerial,
             eraIndex = coreIndex,
-            modifier = Modifier.size(146.dp),
+            modifier = Modifier.size(134.dp),
         )
         EmpirePanel(
             modifier = Modifier
-                .size(98.dp)
+                .size(90.dp)
                 .semantics { contentDescription = coreLabel }
                 .clickable(role = Role.Button) {
                     haptic(HapticFeedbackType.TextHandleMove)
@@ -810,7 +810,7 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
             accent = EmpireColors.Gold,
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.size(88.dp)) {
+                Canvas(Modifier.size(80.dp)) {
                     val side = minOf(size.width, size.height).toInt()
                     drawImage(
                         image = coreSprite,

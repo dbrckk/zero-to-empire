@@ -220,11 +220,11 @@ private fun StoreDialog(
                     enabled = purchaseInFlight == null,
                     modifier = Modifier
                         .heightIn(min = 32.dp)
-                        .border(1.dp, EmpireColors.Gold.copy(alpha = .30f), RoundedCornerShape(9.dp)),
+                        .border(1.dp, Color.White.copy(alpha = .20f), RoundedCornerShape(9.dp)),
                     shape = RoundedCornerShape(9.dp),
                     contentPadding = PaddingValues(horizontal = 7.dp, vertical = 0.dp),
                     colors = ButtonDefaults.textButtonColors(
-                        contentColor = EmpireColors.Gold,
+                        contentColor = EmpireColors.TextPrimary.copy(alpha = .84f),
                         disabledContentColor = EmpireColors.LockedInk,
                     ),
                 ) {
@@ -241,7 +241,7 @@ private fun StoreDialog(
         text = {
             Box(Modifier.heightIn(max = 505.dp)) {
             Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 26.dp),
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
@@ -260,14 +260,14 @@ private fun StoreDialog(
                 }
                 StoreRow(stringResource(R.string.store_remove_ads), stringResource(R.string.store_remove_ads_desc), StoreProduct.REMOVE_ADS in owned, prices[StoreProduct.REMOVE_ADS], purchaseInFlight, pendingPurchases, StoreProduct.REMOVE_ADS, MetaSpriteKind.LEGACY) { onPurchase(StoreProduct.REMOVE_ADS) }
                 StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purchaseInFlight, pendingPurchases, StoreProduct.STARTER_PACK, MetaSpriteKind.BOOST, badge = stringResource(R.string.store_best_value)) { onPurchase(StoreProduct.STARTER_PACK) }
-                StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
-                StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
-                TextButton(onClick = onPrivacyPolicy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.privacy_policy)) }
+                StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_120_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
+                StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_650_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
+                TextButton(onClick = onPrivacyPolicy, modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp)) { Text(stringResource(R.string.privacy_policy)) }
                 if (onPrivacyOptions != null) {
-                    TextButton(onClick = onPrivacyOptions, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.privacy)) }
+                    TextButton(onClick = onPrivacyOptions, modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp)) { Text(stringResource(R.string.privacy)) }
                 }
                 if (onDiagnostics != null) {
-                    TextButton(onClick = onDiagnostics, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.billing_diagnostics)) }
+                    TextButton(onClick = onDiagnostics, modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp)) { Text(stringResource(R.string.billing_diagnostics)) }
                 }
             }
             Box(

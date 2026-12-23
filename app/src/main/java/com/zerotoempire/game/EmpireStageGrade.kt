@@ -49,6 +49,16 @@ internal fun EmpireStageGrade(
             radius = w * .34f,
             center = core,
         )
+        // Soft key light over the avenue so workers and vehicles stay readable.
+        drawRect(
+            brush = Brush.radialGradient(
+                listOf(Color(0xFFFFD68A).copy(alpha = .12f), Color(0xFFFFD68A).copy(alpha = .04f), Color.Transparent),
+                center = Offset(w * .50f, h * .68f),
+                radius = w * .46f,
+            ),
+            topLeft = Offset(0f, h * .30f),
+            size = Size(w, h * .56f),
+        )
 
         val boost = prosperity.coerceIn(0f, 1f)
         val moteCount = if (lowPower) 6 else (14 + (boost * 6f).toInt()).coerceAtMost(20)

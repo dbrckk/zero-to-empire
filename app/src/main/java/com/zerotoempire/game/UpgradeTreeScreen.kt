@@ -24,12 +24,5 @@ fun PremiumUpgradeTreeScreen(vm: GameViewModel) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item { PremiumUpgradeTree(vm, state, Modifier.fillMaxWidth()) }
-        item {
-            EmpireGoldButton(
-                text = stringResource(R.string.upgrades_boost),
-                onClick = vm::activateProfitBoost,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
     }
 }

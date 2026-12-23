@@ -326,11 +326,13 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                             modifier = Modifier.width(122.dp),
                         )
                     } else {
-                        Text(
-                            moneyV2(manager.cost),
-                            color = EmpireColors.TextSecondary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Black,
+                        EmpireGoldButton(
+                            text = stringResource(R.string.hire) + " · " + moneyV2(manager.cost),
+                            onClick = { vm.hireManager(manager.businessId) },
+                            enabled = false,
+                            textSize = 8,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                            modifier = Modifier.width(122.dp),
                         )
                     }
                 }
@@ -460,9 +462,9 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                         ).forEach { rule ->
                             Text(
                                 stringResource(rule),
-                                color = EmpireColors.TextPrimary.copy(alpha = .84f),
-                                fontSize = 11.sp,
-                                lineHeight = 15.sp,
+                                color = EmpireColors.TextPrimary.copy(alpha = .92f),
+                                fontSize = 11.5.sp,
+                                lineHeight = 15.5.sp,
                             )
                         }
                     } else {
