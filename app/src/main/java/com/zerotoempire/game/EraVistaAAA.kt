@@ -112,8 +112,112 @@ private fun DrawScope.drawAtmosphericDepth(w: Float, h: Float, era: Int, drift: 
 }
 
 private fun DrawScope.drawStarfield(w:Float,h:Float,count:Int,drift:Float){repeat(count){i->val x=w*((i*37%101)/100f);val y=h*((i*61%97)/100f);val r=if(i%7==0)2.1f else 1f;drawCircle(Color.White.copy(alpha=.24f+(i%4)*.12f),r,Offset((x+w*.03f*drift*(i%3)).mod(w),y))}}
-private fun DrawScope.drawStreetEra(w:Float,h:Float,d:Float){val gold=EmpireArtPalette.Gold;val base=h*.82f;drawCircle(gold.copy(alpha=.12f),h*.30f,Offset(w*.24f,h*.36f));repeat(7){i->val bw=w*.09f;val bh=h*(.18f+(i%4)*.045f);drawRoundRect(Color(0xFF182536),Offset(w*(.04f+i*.135f),base-bh),Size(bw,bh));repeat(2){j->drawCircle(gold.copy(alpha=.75f),1.8f,Offset(w*(.07f+i*.135f),base-bh*.55f+j*12f))}};drawLine(gold.copy(alpha=.45f),Offset(0f,base),Offset(w,base),2.5f)}
-private fun DrawScope.drawIndustrialEra(w:Float,h:Float,d:Float){val orange=Color(0xFFFF9B55);val base=h*.84f;repeat(5){i->val x=w*(.08f+i*.19f);val bh=h*(.26f+(i%3)*.07f);drawRect(Color(0xFF222B35),Offset(x,base-bh),Size(w*.13f,bh));drawRect(orange.copy(alpha=.5f),Offset(x+w*.025f,base-bh*.72f),Size(w*.08f,h*.028f));drawRect(Color(0xFF333B45),Offset(x+w*.045f,base-bh-h*.16f),Size(w*.035f,h*.16f));drawCircle(orange.copy(alpha=.12f),h*.09f,Offset(x+w*.063f,base-bh-h*.18f-d*h*.02f))};drawLine(orange.copy(alpha=.5f),Offset(0f,base),Offset(w,base),3f)}
+private fun DrawScope.drawStreetEra(w: Float, h: Float, d: Float) {
+    val gold = EmpireArtPalette.Gold
+    val ember = Color(0xFFFF9F5A)
+    val base = h * .82f
+    val sun = Offset(w * .28f, h * .34f)
+    drawCircle(
+        Brush.radialGradient(listOf(ember.copy(alpha = .20f), gold.copy(alpha = .08f), Color.Transparent), sun, h * .30f),
+        h * .30f, sun,
+    )
+    drawCircle(gold.copy(alpha = .20f), h * .085f, sun)
+    drawCircle(gold.copy(alpha = .11f), h * .15f, sun, style = Stroke(1.5f))
+    // Distant blocks silhouette.
+    repeat(10) { i ->
+        val bw = w * (.07f + (i % 3) * .014f)
+        val bh = h * (.11f + (i % 5) * .032f)
+        val x = w * (-.02f + i * .105f)
+        drawRect(Color(0xCC142130), Offset(x, base - bh), Size(bw, bh))
+        repeat(2) { j ->
+            drawCircle(gold.copy(alpha = .52f), 1.5f, Offset(x + bw * (.35f + j * .28f), base - bh * .58f + j * h * .02f))
+        }
+    }
+    // Nearer storefronts with warm windows.
+    repeat(7) { i ->
+        val bw = w * .095f
+        val bh = h * (.17f + (i % 4) * .042f)
+        val x = w * (.03f + i * .14f)
+        drawRoundRect(Color(0xFF182536), Offset(x, base - bh), Size(bw, bh))
+        drawRect(gold.copy(alpha = .55f), Offset(x + bw * .14f, base - bh * .62f), Size(bw * .72f, h * .012f))
+        repeat(3) { j ->
+            drawCircle(
+                if (j == 1) Color(0xFFFFE3A6) else gold.copy(alpha = .72f),
+                1.7f, Offset(x + bw * (.22f + j * .27f), base - bh * .42f),
+            )
+        }
+    }
+    drawLine(gold.copy(alpha = .38f), Offset(0f, base), Offset(w, base), 2.5f)
+    drawLine(Color.White.copy(alpha = .05f), Offset(0f, base + 2.5f), Offset(w, base + 2.5f), 1f)
+}
+private fun DrawScope.drawIndustrialEra(w: Float, h: Float, d: Float) {
+    val orange = Color(0xFFFF9B55)
+    val gold = Color(0xFFFFD68A)
+    val base = h * .84f
+    val sun = Offset(w * .70f, h * .31f)
+    drawCircle(
+        Brush.radialGradient(
+            listOf(gold.copy(alpha = .26f), orange.copy(alpha = .13f), Color.Transparent),
+            sun, h * .27f,
+        ),
+        h * .27f, sun,
+    )
+    drawCircle(Color(0xFFFFD08A).copy(alpha = .82f), h * .092f, sun)
+    drawCircle(gold.copy(alpha = .24f), h * .072f, sun)
+    drawCircle(gold.copy(alpha = .16f), h * .15f, sun, style = Stroke(1.4f))
+    // Far factory skyline.
+    repeat(9) { i ->
+        val bw = w * (.07f + (i % 3) * .018f)
+        val bh = h * (.16f + (i % 4) * .038f)
+        val x = w * (-.01f + i * .125f)
+        drawRect(Color(0xC017202B), Offset(x, base - bh), Size(bw, bh))
+        drawRect(orange.copy(alpha = .25f), Offset(x + bw * .15f, base - bh * .72f), Size(bw * .65f, h * .012f))
+    }
+    // Smokestacks with slow drifting plumes.
+    repeat(3) { i ->
+        val x = w * (.20f + i * .28f)
+        val stackH = h * (.20f + (i % 2) * .05f)
+        val top = base - h * .22f - stackH
+        drawRect(Color(0xFF2A333D), Offset(x, top), Size(w * .022f, stackH))
+        drawRect(orange.copy(alpha = .55f), Offset(x - w * .004f, top + stackH * .16f), Size(w * .03f, h * .015f))
+        repeat(3) { j ->
+            val drift = if (j == 0) 0f else ((d * .6f + j * .28f) % 1f) * w * .055f
+            drawCircle(
+                Color(0xFFD9E2EA).copy(alpha = .055f - j * .012f),
+                h * (.032f + j * .018f),
+                Offset(x + w * .011f + drift, top - h * (.02f + j * .038f)),
+            )
+        }
+    }
+    // Foreground industrial blocks with lit bays.
+    repeat(5) { i ->
+        val x = w * (.06f + i * .185f)
+        val bh = h * (.24f + (i % 3) * .065f)
+        drawRect(Color(0xFF222B35), Offset(x, base - bh), Size(w * .14f, bh))
+        drawRect(Color(0xFF333B45), Offset(x + w * .028f, base - bh - h * .06f), Size(w * .075f, h * .06f))
+        repeat(3) { j ->
+            drawRect(
+                if (j == 1) gold.copy(alpha = .62f) else orange.copy(alpha = .40f),
+                Offset(x + w * .022f + j * w * .038f, base - bh * .66f),
+                Size(w * .026f, h * .026f),
+            )
+        }
+        drawLine(orange.copy(alpha = .32f), Offset(x, base - bh * .78f), Offset(x + w * .14f, base - bh * .78f), 1.4f)
+    }
+    // Distant crane gantry.
+    val craneX = w * .48f
+    drawLine(Color(0xFF303B47), Offset(craneX, base - h * .30f), Offset(craneX, base - h * .63f), 3f)
+    drawLine(Color(0xFF303B47), Offset(craneX - w * .012f, base - h * .61f), Offset(craneX + w * .17f, base - h * .58f), 3f)
+    drawLine(Color(0xFF303B47), Offset(craneX + w * .13f, base - h * .585f), Offset(craneX + w * .13f, base - h * .45f), 1.4f)
+    drawCircle(gold.copy(alpha = .5f), 2f, Offset(craneX + w * .17f, base - h * .58f))
+    drawLine(orange.copy(alpha = .42f), Offset(0f, base), Offset(w, base), 2.5f)
+    // Warm street haze above the ground line.
+    drawRect(
+        Brush.verticalGradient(listOf(Color.Transparent, orange.copy(alpha = .08f)), startY = base - h * .12f, endY = base),
+        topLeft = Offset(0f, base - h * .12f),
+        size = Size(w, h * .12f),
+    )
+}
 private fun DrawScope.drawDigitalEra(w:Float,h:Float,d:Float){val cyan=EmpireArtPalette.Cyan;repeat(9){i->val x=w*(.06f+i*.105f);val bh=h*(.20f+(i%5)*.055f);drawRect(Color(0xFF10243A),Offset(x,h*.79f-bh),Size(w*.075f,bh));drawLine(cyan.copy(alpha=.42f),Offset(x+w*.012f,h*.76f-bh),Offset(x+w*.06f,h*.76f-bh),2f)};repeat(5){i->val y=h*(.2f+i*.105f);drawLine(cyan.copy(alpha=.18f),Offset(0f,y),Offset(w,y+w*.01f*d),1f)};drawCircle(cyan.copy(alpha=.12f),h*.24f,Offset(w*(.25f+.45f*d),h*.34f))}
 private fun DrawScope.drawMegacityEra(w:Float,h:Float,d:Float){val violet=EmpireArtPalette.Violet;val base=h*.84f;repeat(12){i->val x=w*(.02f+i*.082f);val bh=h*(.20f+(i*7%6)*.07f);drawRect(Color(0xFF151D31),Offset(x,base-bh),Size(w*.062f,bh));repeat(3){j->drawCircle(if((i+j)%2==0)violet else EmpireArtPalette.Cyan,1.5f,Offset(x+w*.031f,base-bh+h*(.05f+j*.065f)))}};drawArc(violet.copy(alpha=.42f),190f,160f,false,Offset(w*.17f,h*.18f),Size(w*.66f,h*.54f),style=Stroke(3f))}
 private fun DrawScope.drawLunarEra(w:Float,h:Float,d:Float){val cyan=Color(0xFFEAF6FF);drawCircle(Color(0xFFB9C8D7),h*.23f,Offset(w*.73f,h*.36f));drawCircle(Color(0xFF8C99A8),h*.045f,Offset(w*.68f,h*.30f));val base=h*.82f;drawArc(cyan.copy(alpha=.55f),180f,180f,false,Offset(w*.10f,h*.46f),Size(w*.35f,h*.31f),style=Stroke(3f));repeat(5){i->drawLine(Color(0xFF9FB0C0),Offset(w*(.16f+i*.055f),h*.62f),Offset(w*(.16f+i*.055f),base),2f)};drawLine(cyan.copy(alpha=.5f),Offset(0f,base),Offset(w,base),2f)}
