@@ -77,21 +77,27 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-23T16:06:02Z
+Generated: 2026-12-23T16:07:28Z
 
 ### Git
 - Branch: `main`
-- Head: `864b5a127b24`
-- Commit date: 2026-12-23T16:05:41Z
-- Commit: chore(store): refresh gallery from final polish run
+- Head: `5cdca5e4b540`
+- Commit date: 2026-12-23T16:07:07Z
+- Commit: chore(ai): record hero lot affordance pass and final gallery run
 - Tracked files: 1889
 
 ### Recently changed files
+- `docs/audits/2026-12-23-full-game-audit/README.md`
+- `marketing/play-store-assets/screenshots/01-empire.png`
+- `marketing/play-store-assets/screenshots/02-managers.png`
+- `marketing/play-store-assets/screenshots/03-upgrades.png`
+- `marketing/play-store-assets/screenshots/04-goals.png`
+- `marketing/play-store-assets/screenshots/05-store.png`
+- `marketing/play-store-assets/screenshots/screenshots-manifest.json`
 - `.github/workflows/play-phone-screenshots.yml`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
-- `tools/android/emulator_functional_smoke.sh`
 
 ### Project signals
 - `build.gradle.kts`

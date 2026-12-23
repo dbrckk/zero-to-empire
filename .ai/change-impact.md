@@ -1,13 +1,13 @@
 # Change impact
 
-Base: e307aca2f8bd9b47a5632cb9e72360342375d33a
-Head: 864b5a127b249bf606f5cfd355327528f9e7f03b
+Base: e75426725b07cfb55ebb9af8d74ec0b33b27935c
+Head: 5cdca5e4b540cd2feea77c57d5e4a9fbb0931728
 
 ## Changed files
-- M .github/workflows/play-phone-screenshots.yml
+- M docs/audits/2026-12-23-full-game-audit/README.md
 
 ## Affected areas
-- .github
+- docs
 
 ## Related test candidates
 - No direct filename-based test match detected.
