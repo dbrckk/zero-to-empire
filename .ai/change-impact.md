@@ -1,15 +1,10 @@
 # Change impact
 
-Base: b9bc2fef0bd15d9f0b68de7d1def12ed425ab142
-Head: 896ef39afb43f2b1eca964267352678e94d51584
+Base: b7d8dd2ad40dcb49a6ac9413f1dfbc95d3587cb3
+Head: 19d7ce03bb27a928c90ec7072f3a172eaae076c4
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
-- M app/src/main/java/com/zerotoempire/game/CinematicArt.kt
-- M app/src/main/java/com/zerotoempire/game/CommerceUi.kt
-- M app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt
 - M app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt
-- M app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt
 
 ## Affected areas
 - app

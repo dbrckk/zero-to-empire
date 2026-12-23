@@ -1,15 +1,15 @@
 # CI status
 
-Summary: 2 success / 2 failure / 2 active
+Summary: 1 success / 3 failure / 2 active
 
-- Android Emulator Smoke: in_progress / pending (896ef39a)
-- Android CI: in_progress / pending (896ef39a)
+- Android Emulator Smoke: in_progress / pending (19d7ce03)
+- Android CI: in_progress / pending (19d7ce03)
+- Reconcile reviewed run 25: completed / skipped (b7d8dd2a)
+- Android Emulator Smoke: completed / failure (896ef39a)
+- Android CI: completed / success (896ef39a)
 - Reconcile reviewed run 25: completed / skipped (b9bc2fef)
 - Android Emulator Smoke: completed / failure (70ffa85d)
 - Export Authentic Google Play Phone Screenshots: completed / failure (70ffa85d)
-- Android CI: completed / success (70ffa85d)
-- Export Authentic Google Play Phone Screenshots: completed / success (bf5b7ebf)
-- Reconcile reviewed run 25: completed / skipped (4beb9d45)
 
 ## Latest failed run structure
 - Job: smoke

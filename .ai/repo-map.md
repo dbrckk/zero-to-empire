@@ -25906,7 +25906,10 @@ private fun PremiumManagersTab(vm: GameViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by GameSettings.state.collectAsStateWithLifecycle()
     val visible = remember(state.hiredManagerIds, state.eraLifetimeCash, state.cash) {
+        // Keep active hires in view above the remaining roster; the shared unlock
+        // helper keeps its tested ordering for other callers.
         ContentUnlocks.visibleManagers(state)
+            .sortedBy { manager -> if (manager.businessId in state.hiredManagerIds) 0 else 1 }
     }
     val nextUnlock = ContentUnlocks.nextHiddenBusiness(state)
     val upcoming = remember(state.eraLifetimeCash) {
