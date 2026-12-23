@@ -133,8 +133,9 @@ fun PremiumGoalsCenter(
                         Text(stringResource(R.string.goals_day_streak, meta.streakDays), color = EmpireColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Black)
                         Text(
                             if (claimable) stringResource(R.string.goals_daily_ready) else stringResource(R.string.goals_daily_done),
-                            color = EmpireColors.TextSecondary,
+                            color = if (claimable) EmpireColors.GoldBright else EmpireColors.TextSecondary,
                             fontSize = 10.sp,
+                            fontWeight = if (claimable) FontWeight.Bold else FontWeight.Normal,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )

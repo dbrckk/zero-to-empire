@@ -194,7 +194,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
     val upcoming = remember(state.eraLifetimeCash) {
         Managers.catalog
             .filter { !ContentUnlocks.isBusinessVisible(it.businessId, state.eraLifetimeCash) }
-            .take(2)
+            .take(1)
     }
     PremiumListShell(
         title = stringResource(R.string.managers_title),

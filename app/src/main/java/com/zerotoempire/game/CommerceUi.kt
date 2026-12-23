@@ -89,6 +89,18 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
         EmpireRoot(vm)
         if (activity != null) {
             val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(bottom = 56.dp + navBottom)
+                    .height(96.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, EmpireColors.Void.copy(alpha = .92f))
+                        )
+                    )
+            )
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun ManagerPortrait(businessId: Int, size: Dp = 58.dp) {
+fun ManagerPortrait(businessId: Int, size: Dp = 58.dp, modifier: Modifier = Modifier) {
     val accent = when (businessId.coerceAtLeast(0)) {
         0 -> Color(0xFF69E08A)
         1 -> Color(0xFF56BFFF)
@@ -56,7 +56,7 @@ fun ManagerPortrait(businessId: Int, size: Dp = 58.dp) {
         else -> 1
     }
 
-    Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
+    Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
         when {
             businessId in 0..3 -> ManagerGroup01Portrait(businessId = businessId, portraitSize = size)
             businessId in 4..7 -> ManagerGroup02Portrait(businessId = businessId, portraitSize = size)

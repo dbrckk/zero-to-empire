@@ -97,6 +97,13 @@ internal fun EmpireProgressBar(
                 size = Size(width, size.height * .42f),
                 cornerRadius = CornerRadius(width.coerceAtMost(size.height) / 2f, size.height * .21f),
             )
+            val tipRadius = (size.height * .28f).coerceAtLeast(1.4f)
+            val tipX = (width - tipRadius).coerceAtLeast(tipRadius)
+            drawCircle(
+                color = Color.White.copy(alpha = .88f),
+                radius = tipRadius,
+                center = Offset(tipX, size.height * .5f),
+            )
         }
     }
 }

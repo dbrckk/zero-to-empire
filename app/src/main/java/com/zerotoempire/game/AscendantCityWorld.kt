@@ -503,6 +503,13 @@ private fun AscendantHeroLot(
                 Box(Modifier.alpha(if (active) 1f else .48f)) {
                     WorldBusinessVisual(business.id, business.level, if (active) 70.dp else 62.dp)
                 }
+                if (business.id in state.hiredManagerIds) {
+                    ManagerPortrait(
+                        businessId = business.id,
+                        size = 22.dp,
+                        modifier = Modifier.align(Alignment.TopStart).padding(top = 1.dp, start = 1.dp),
+                    )
+                }
                 if (!active && quote.count > 0) {
                     Box(
                         Modifier
