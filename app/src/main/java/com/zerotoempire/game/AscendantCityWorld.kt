@@ -433,7 +433,7 @@ private fun heroLotOffset(
     stageWidth: Dp,
     stageHeight: Dp,
 ): DpOffset {
-    val lotWidth = 122.dp
+    val lotWidth = 104.dp
     val x = (stageWidth * slot.x - lotWidth / 2)
         .coerceIn(6.dp, (stageWidth - lotWidth - 6.dp).coerceAtLeast(6.dp))
     val y = (stageHeight * slot.y - 74.dp)
@@ -460,7 +460,7 @@ private fun AscendantHeroLot(
     val haptic = rememberHapticPlayer()
     EmpirePanel(
         modifier = modifier
-            .width(122.dp)
+            .width(104.dp)
             .clickable(enabled = affordable, role = Role.Button) {
                 haptic(HapticFeedbackType.LongPress)
                 vm.buyBulk(business.id, mode)
@@ -470,10 +470,10 @@ private fun AscendantHeroLot(
         strong = affordable,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.size(78.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
                     val baseY = size.height * .82f
                     drawOval(
@@ -502,20 +502,20 @@ private fun AscendantHeroLot(
                     )
                 }
                 Box(Modifier.alpha(if (active) 1f else .66f)) {
-                    WorldBusinessVisual(business.id, business.level, if (active) 70.dp else 62.dp)
+                    WorldBusinessVisual(business.id, business.level, if (active) 58.dp else 52.dp)
                 }
                 if (business.id in state.hiredManagerIds) {
                     val managerName = Managers.catalog.firstOrNull { it.businessId == business.id }?.name.orEmpty()
                     Row(
                         modifier = Modifier
                             .align(Alignment.TopStart)
-                            .padding(top = 1.dp, start = 1.dp)
-                            .background(EmpireColors.Void.copy(alpha = .84f), RoundedCornerShape(50))
-                            .border(1.dp, EmpireColors.Gold.copy(alpha = .48f), RoundedCornerShape(50))
-                            .padding(start = 1.dp, end = 5.dp, top = 1.dp, bottom = 1.dp),
+                            .padding(top = 0.dp, start = 0.dp)
+                            .background(EmpireColors.Void.copy(alpha = .92f), RoundedCornerShape(50))
+                            .border(1.dp, EmpireColors.Gold.copy(alpha = .68f), RoundedCornerShape(50))
+                            .padding(start = 1.dp, end = 4.dp, top = 1.dp, bottom = 1.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        ManagerPortrait(business.id, 22.dp)
+                        ManagerPortrait(business.id, 20.dp)
                         Spacer(Modifier.width(4.dp))
                         Text(
                             managerName,
@@ -543,7 +543,7 @@ private fun AscendantHeroLot(
             Text(
                 businessName(business),
                 color = if (active) EmpireColors.TextPrimary else EmpireColors.TextPrimary.copy(alpha = .92f),
-                fontSize = 10.sp,
+                fontSize = 9.5.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -558,7 +558,7 @@ private fun AscendantHeroLot(
                 Text(
                     "LV ${business.level}",
                     color = if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary,
-                    fontSize = 9.sp,
+                    fontSize = 8.5.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 if (quote.count > 0) {
@@ -633,24 +633,24 @@ private fun AscendantLockedLot(
 ) {
     val threshold = ContentUnlocks.thresholdForBusiness(business.id)
     EmpirePanel(
-        modifier = modifier.width(122.dp),
+        modifier = modifier.width(104.dp),
         shape = RoundedCornerShape(16.dp),
         accent = EmpireColors.TextSecondary.copy(alpha = .55f),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.size(78.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.alpha(.40f)) {
-                    WorldBusinessVisual(business.id, 0, 58.dp)
+                    WorldBusinessVisual(business.id, 0, 52.dp)
                 }
                 HeroLotLockBadge(Modifier.align(Alignment.TopEnd))
             }
             Text(
                 businessName(business),
                 color = EmpireColors.TextPrimary.copy(alpha = .92f),
-                fontSize = 10.sp,
+                fontSize = 9.5.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

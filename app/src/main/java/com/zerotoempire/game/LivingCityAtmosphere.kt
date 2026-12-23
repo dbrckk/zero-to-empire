@@ -110,7 +110,7 @@ internal fun StreetLampGlow(
         val w = size.width
         val h = size.height
         val frame = if (reduced || clock == null) 0f else clock.smoothFrame.value
-        val levels = if (lowPower) listOf(.54f, .71f) else listOf(.44f, .54f, .64f, .75f)
+        val levels = if (lowPower) listOf(.54f, .76f) else listOf(.42f, .54f, .66f, .78f, .85f)
         levels.forEachIndexed { row, fraction ->
             val y = h * fraction
             val edges = CitySceneLayout.roadEdges(fraction)
@@ -138,7 +138,7 @@ internal fun StreetLampGlow(
                 val pool = Offset(armX, y + h * .008f)
                 drawOval(
                     brush = Brush.radialGradient(
-                        colors = listOf(lamp.copy(alpha = .34f * pulse), Color.Transparent),
+                        colors = listOf(lamp.copy(alpha = .40f * pulse), Color.Transparent),
                         center = pool,
                         radius = w * .078f,
                     ),

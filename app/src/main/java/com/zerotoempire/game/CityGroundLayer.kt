@@ -28,6 +28,7 @@ internal fun CityGroundLayer(
         val w = size.width
         val h = size.height
         repeat(9) { i ->
+            if (i == 4) return@repeat
             val bw = w * (.055f + (i % 3) * .014f)
             val bh = h * (.06f + (i % 4) * .022f + if (eraIndex >= 4) .05f else 0f)
             val x = w * (.02f + i * .112f)
@@ -40,7 +41,7 @@ internal fun CityGroundLayer(
             lineTo(w, h * CitySceneLayout.HORIZON_Y - h * .03f)
             lineTo(w, h); lineTo(0f, h); close()
         }
-        drawPath(ground, Color(0xE51A2530))
+        drawPath(ground, Color(0xE5233040))
         if (eraIndex <= 1) {
             val hy = h * CitySceneLayout.HORIZON_Y
             val factories = listOf(
@@ -51,7 +52,7 @@ internal fun CityGroundLayer(
                 val fw = w * .095f
                 val fx = w * xf
                 val fy = hy - h * bhF
-                drawRect(Color(0xFF1C2630), Offset(fx, fy), Size(fw, h * bhF))
+                drawRect(Color(0xFF273545), Offset(fx, fy), Size(fw, h * bhF))
                 repeat(3) { j ->
                     val rx = fx + fw * (.04f + j * .31f)
                     val saw = Path().apply {
@@ -60,11 +61,11 @@ internal fun CityGroundLayer(
                         lineTo(rx + fw * .34f, fy)
                         close()
                     }
-                    drawPath(saw, Color(0xFF1C2630))
+                    drawPath(saw, Color(0xFF2D3C4C))
                 }
                 repeat(3) { j ->
                     drawRect(
-                        if ((idx + j) % 3 == 0) Color(0xFFFFD68A).copy(alpha = .52f) else Color(0xFFFF9B55).copy(alpha = .34f),
+                        if ((idx + j) % 3 == 0) Color(0xFFFFD68A).copy(alpha = .72f) else Color(0xFFFF9B55).copy(alpha = .52f),
                         Offset(fx + fw * (.15f + j * .26f), fy + h * bhF * .40f),
                         Size(fw * .14f, h * .022f),
                     )
@@ -73,17 +74,17 @@ internal fun CityGroundLayer(
             listOf(.388f to .155f, .612f to .170f).forEachIndexed { idx, (xf, stackF) ->
                 val x = w * xf
                 val stackH = h * stackF
-                drawRect(Color(0xFF232E39), Offset(x, hy - stackH), Size(w * .022f, stackH))
+                drawRect(Color(0xFF354556), Offset(x, hy - stackH), Size(w * .022f, stackH))
                 drawLine(Color(0xFFFFD68A).copy(alpha = .38f), Offset(x, hy - stackH), Offset(x + w * .022f, hy - stackH), 1.2f)
                 drawRect(
-                    Color(0xFFFF9B55).copy(alpha = .62f),
+                    Color(0xFFFF9B55).copy(alpha = .80f),
                     Offset(x - w * .003f, hy - stackH + h * .026f),
                     Size(w * .028f, h * .014f),
                 )
                 repeat(3) { j ->
                     drawCircle(
-                        Color(0xFFD9E2EA).copy(alpha = .11f - j * .028f),
-                        h * (.020f + j * .012f),
+                        Color(0xFFE7EEF5).copy(alpha = .20f - j * .048f),
+                        h * (.024f + j * .015f),
                         Offset(x + w * .011f + j * w * .017f, hy - stackH - h * (.018f + j * .040f)),
                     )
                 }
@@ -98,7 +99,7 @@ internal fun CityGroundLayer(
         drawPath(
             path = road,
             brush = Brush.verticalGradient(
-                colors = listOf(Color(0xFF3B4E59), Color(0xFF2B3B44)),
+                colors = listOf(Color(0xFF4C626F), Color(0xFF354751)),
                 startY = h * CitySceneLayout.HORIZON_Y,
                 endY = h * .86f,
             ),
@@ -112,6 +113,67 @@ internal fun CityGroundLayer(
                 endY = h * .86f,
             ),
         )
+        // Sidewalk bands framing the avenue with warm lantern spill.
+        fun edgePath(sideLeft: Boolean): Path = Path().apply {
+            val top = CitySceneLayout.roadEdges(CitySceneLayout.HORIZON_Y)
+            val bottom = CitySceneLayout.roadEdges(.86f)
+            val topX = if (sideLeft) top.start else top.endInclusive
+            val bottomX = if (sideLeft) bottom.start else bottom.endInclusive
+            val outward = if (sideLeft) -.075f else .075f
+            moveTo(w * topX, h * CitySceneLayout.HORIZON_Y)
+            lineTo(w * bottomX, h * .86f)
+            lineTo(w * (bottomX + outward), h * .90f)
+            lineTo(w * (topX + outward * .30f), h * CitySceneLayout.HORIZON_Y)
+            close()
+        }
+        listOf(true, false).forEach { left ->
+            val walk = edgePath(left)
+            drawPath(walk, Color(0xFF2B3A47))
+            drawPath(walk, Color(0xFFFFD68A).copy(alpha = .16f), style = Stroke(1.4f))
+        }
+        // Perspective crosswalk near the plaza.
+        for (k in 0..3) {
+            val frac = .74f + k * .028f
+            val edges = CitySceneLayout.roadEdges(frac)
+            drawRect(
+                Color(0xFFFFF1CE).copy(alpha = .16f - k * .02f),
+                Offset(w * edges.start + w * .035f, h * frac),
+                Size(w * (edges.endInclusive - edges.start - .07f), h * .010f),
+            )
+        }
+        // Street props along the sidewalks (crates, barrels, planters).
+        data class StreetProp(val x: Float, val y: Float, val size: Float, val warm: Boolean)
+        val props = listOf(
+            StreetProp(.085f, .70f, .036f, true),
+            StreetProp(.145f, .76f, .030f, false),
+            StreetProp(.225f, .80f, .040f, true),
+            StreetProp(.835f, .71f, .038f, false),
+            StreetProp(.895f, .77f, .032f, true),
+            StreetProp(.775f, .81f, .036f, true),
+        )
+        props.forEach { p ->
+            val px = w * p.x
+            val py = h * p.y
+            val s = w * p.size
+            drawOval(Color.Black.copy(alpha = .30f), Offset(px - s * .55f, py - s * .06f), Size(s * 1.1f, s * .38f))
+            drawRoundRect(
+                if (p.warm) Color(0xFF4A3D33) else Color(0xFF334656),
+                Offset(px - s * .45f, py - s * .78f),
+                Size(s * .9f, s * .78f),
+                androidx.compose.ui.geometry.CornerRadius(s * .10f),
+            )
+            drawLine(
+                if (p.warm) Color(0xFFFFC47A).copy(alpha = .55f) else Color(0xFF8BB4D0).copy(alpha = .40f),
+                Offset(px - s * .40f, py - s * .76f),
+                Offset(px + s * .40f, py - s * .76f),
+                1.2f,
+            )
+        }
+        // Manhole cover on the avenue.
+        val midEdges = CitySceneLayout.roadEdges(.69f)
+        val midX = w * (midEdges.start + midEdges.endInclusive) / 2f
+        drawOval(Color(0xFF223038), Offset(midX - w * .028f, h * .687f), Size(w * .056f, h * .012f))
+        drawOval(Color(0xFFFFD68A).copy(alpha = .20f), Offset(midX - w * .028f, h * .687f), Size(w * .056f, h * .012f), style = Stroke(1.2f))
         drawLine(
             color = accent.copy(alpha = .20f),
             start = Offset(w * CitySceneLayout.ROAD_TOP_LEFT, h * CitySceneLayout.HORIZON_Y),
@@ -119,7 +181,7 @@ internal fun CityGroundLayer(
             strokeWidth = 2f,
         )
         drawLine(
-            color = accent.copy(alpha = .20f),
+            color = accent.copy(alpha = .30f),
             start = Offset(w * CitySceneLayout.ROAD_TOP_RIGHT, h * CitySceneLayout.HORIZON_Y),
             end = Offset(w * CitySceneLayout.ROAD_BOTTOM_RIGHT, h * .86f),
             strokeWidth = 2f,
