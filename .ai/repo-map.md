@@ -14166,6 +14166,9 @@ private val CORE_ERA_SPRITES = intArrayOf(
 internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
     val state by vm.state.collectAsStateWithLifecycle()
     val visible = remember(state.businesses, state.eraLifetimeCash) { ContentUnlocks.visibleBusinesses(state) }
+    val nextLocked = remember(visible, state.businesses, state.eraLifetimeCash) {
+        if (visible.size < 4) ContentUnlocks.nextHiddenBusiness(state) else null
+    }
     val era = EmpireEras.current(state.eraLifetimeCash)
     var showSettings by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
@@ -14214,7 +14217,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                     modifier = Modifier.fillMaxSize(),
                     state = state,
                     clock = cityClock,
-                    heroLotCount = visible.take(4).size,
+                    heroLotCount = if (nextLocked != null) 4 else visible.take(4).size,
                 )
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     EraChip(era.index + 1, eraName(era))
@@ -14231,6 +14234,14 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                         business = business,
                         state = state,
                         mode = buyMode,
+                        modifier = Modifier.offset(x = position.x, y = position.y),
+                    )
+                }
+                if (nextLocked != null) {
+                    val slot = CitySceneLayout.heroLots[visible.take(4).size.coerceIn(0, 3)]
+                    val position = heroLotOffset(slot, maxWidth, maxHeight)
+                    AscendantLockedLot(
+                        business = nextLocked,
                         modifier = Modifier.offset(x = position.x, y = position.y),
                     )
                 }
@@ -14547,7 +14558,7 @@ private fun AscendantHeroLot(
                 Box(Modifier.alpha(if (active) 1f else .48f)) {
                     WorldBusinessVisual(business.id, business.level, if (active) 70.dp else 62.dp)
                 }
-                if (!active) {
+                if (!active && quote.count > 0) {
                     Box(
                         Modifier
                             .align(Alignment.TopEnd)
@@ -14605,6 +14616,77 @@ private fun AscendantHeroLot(
             enabled = business.id !in state.hiredManagerIds,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp),
         )
+    }
+}
+
+@Composable
+private fun AscendantLockedLot(
+    business: Business,
+    modifier: Modifier = Modifier,
+) {
+    val threshold = ContentUnlocks.thresholdForBusiness(business.id)
+    EmpirePanel(
+        modifier = modifier.width(122.dp),
+        shape = RoundedCornerShape(16.dp),
+        accent = EmpireColors.TextSecondary.copy(alpha = .38f),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.size(78.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.alpha(.24f)) {
+                    WorldBusinessVisual(business.id, 0, 58.dp)
+                }
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .size(21.dp)
+                        .clip(CircleShape)
+                        .background(EmpireColors.Void.copy(alpha = .82f))
+                        .border(1.dp, EmpireColors.TextSecondary.copy(alpha = .38f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Canvas(Modifier.size(11.dp)) {
+                        val lockColor = EmpireColors.TextSecondary.copy(alpha = .78f)
+                        drawRoundRect(
+                            color = lockColor,
+                            topLeft = Offset(size.width * .14f, size.height * .42f),
+                            size = Size(size.width * .72f, size.height * .50f),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.8f),
+                        )
+                        drawArc(
+                            color = lockColor,
+                            startAngle = 180f,
+                            sweepAngle = 180f,
+                            useCenter = false,
+                            topLeft = Offset(size.width * .28f, size.height * .12f),
+                            size = Size(size.width * .44f, size.height * .50f),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.8f),
+                        )
+                    }
+                }
+            }
+            Text(
+                businessName(business),
+                color = EmpireColors.TextPrimary.copy(alpha = .70f),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Black,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 2.dp),
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                stringResource(R.string.lot_unlock_requirement, moneyV2(threshold)),
+                color = EmpireColors.TextSecondary.copy(alpha = .82f),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Black,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

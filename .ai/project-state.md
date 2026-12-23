@@ -77,20 +77,20 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-23T14:24:03Z
+Generated: 2026-12-23T14:49:16Z
 
 ### Git
 - Branch: `main`
-- Head: `e430448a518a`
-- Commit date: 2026-12-23T14:23:41Z
-- Commit: fix(copy): improve weekly renown hint contrast and wrapping
+- Head: `572898ee96e5`
+- Commit date: 2026-12-23T14:48:57Z
+- Commit: feat(world): show locked next district card on fourth hero pad
 - Tracked files: 1889
 
 ### Recently changed files
-- `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`
+- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
-- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
+- `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`
 - `app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt`
 - `docs/audits/2026-12-23-full-game-audit/README.md`
 - `marketing/play-store-assets/screenshots/01-empire.png`
@@ -99,7 +99,6 @@ Generated: 2026-12-23T14:24:03Z
 - `marketing/play-store-assets/screenshots/04-goals.png`
 - `marketing/play-store-assets/screenshots/05-store.png`
 - `marketing/play-store-assets/screenshots/screenshots-manifest.json`
-- `.github/workflows/play-phone-screenshots.yml`
 
 ### Project signals
 - `build.gradle.kts`
