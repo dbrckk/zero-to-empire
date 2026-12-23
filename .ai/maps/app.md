@@ -13239,12 +13239,12 @@ fun PremiumGoalsCenter(
 
     LazyColumn(
         modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 18.dp, 16.dp, 30.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(16.dp, 14.dp, 16.dp, 128.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         item {
             Column {
-                Text(stringResource(R.string.goals_title), color = EmpireColors.TextPrimary, fontSize = 27.sp, fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.goals_title), color = EmpireColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Black)
                 Text(stringResource(R.string.goals_subtitle), color = EmpireColors.TextSecondary, fontSize = 11.sp)
             }
         }
@@ -13261,20 +13261,20 @@ fun PremiumGoalsCenter(
                 accent = EmpireColors.Cyan,
                 strong = true,
             ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(stringResource(R.string.goals_campaign_status), color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
-                    Spacer(Modifier.height(5.dp))
-                    Text(stringResource(R.string.goals_dynasty_rank, dynasty.rank.level), color = EmpireColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Black)
-                    Text(dynasty.rank.title, color = EmpireColors.GoldBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(12.dp))
+                Column(Modifier.padding(14.dp)) {
+                    Text(stringResource(R.string.goals_campaign_status), color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+                    Spacer(Modifier.height(3.dp))
+                    Text(stringResource(R.string.goals_dynasty_rank, dynasty.rank.level), color = EmpireColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                    Text(dynasty.rank.title, color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
                     EmpireProgressBar(
                         progress = dynasty.progress,
                         modifier = Modifier.fillMaxWidth(),
                         color = EmpireColors.Cyan,
                         trackColor = EmpireColors.SurfaceHigh,
-                        height = 6.dp
+                        height = 5.dp
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(6.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         GoalStat(stringResource(R.string.goals_missions_stat), "$missionDone/${missions.size}", missionReady)
                         GoalStat(stringResource(R.string.goals_achievements_stat), "$achievementDone/${achievements.size}", achievementReady)
@@ -13292,24 +13292,32 @@ fun PremiumGoalsCenter(
                 accent = EmpireColors.Gold,
                 strong = claimable,
             ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(stringResource(R.string.goals_daily_drop), color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
-                    Text(stringResource(R.string.goals_day_streak, meta.streakDays), color = EmpireColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Black)
-                    Text(
-                        if (claimable) stringResource(R.string.goals_daily_ready) else stringResource(R.string.goals_daily_done),
-                        color = EmpireColors.TextSecondary,
-                        fontSize = 10.sp
-                    )
-                    Spacer(Modifier.height(11.dp))
+                Row(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.goals_daily_drop), color = EmpireColors.Gold, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.goals_day_streak, meta.streakDays), color = EmpireColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                        Text(
+                            if (claimable) stringResource(R.string.goals_daily_ready) else stringResource(R.string.goals_daily_done),
+                            color = EmpireColors.TextSecondary,
+                            fontSize = 10.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     EmpireGoldButton(
-                        text = if (claimable) stringResource(R.string.goals_claim_daily) else stringResource(R.string.goals_claimed_today),
+                        text = if (claimable) stringResource(R.string.goals_claim) else stringResource(R.string.goals_claimed_short),
                         onClick = {
                             haptic(HapticFeedbackType.LongPress)
                             vm.claimDaily()
                         },
                         enabled = claimable,
-                        modifier = Modifier.fillMaxWidth(),
-                        textSize = 10,
+                        modifier = Modifier.width(118.dp),
+                        textSize = 9,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                     )
                 }
             }
@@ -13398,9 +13406,9 @@ fun PremiumGoalsCenter(
 @Composable
 private fun GoalStat(label: String, value: String, ready: Int) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = EmpireColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Black)
-        Text(label, color = EmpireColors.TextSecondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        if (ready > 0) Text(stringResource(R.string.goals_ready, ready), color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black)
+        Text(value, color = EmpireColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Black)
+        Text(label, color = EmpireColors.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        if (ready > 0) Text(stringResource(R.string.goals_ready, ready), color = EmpireColors.GoldBright, fontSize = 9.sp, fontWeight = FontWeight.Black)
     }
 }
 

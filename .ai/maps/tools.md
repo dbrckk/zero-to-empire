@@ -1073,7 +1073,11 @@ click_node "SETTINGS" "before-settings"
 assert_ui_contains "MUSIC" "settings-audio"
 assert_ui_contains "EXPORT SAVE TO CLIPBOARD" "settings-save"
 click_node "CLOSE" "settings-before-close"
-sleep 1
+sleep 2
+# Re-capture the Empire hero with the seeded purchase and hired manager visible;
+# this is the current in-game state shown in the Play Store gallery.
+adb exec-out screencap -p > "$EVIDENCE/play-store-preview/01-empire.png" || fail "screenshot-capture-failed:empire-progressed"
+test -s "$EVIDENCE/play-store-preview/01-empire.png" || fail "empty-screenshot:empire-progressed"
 
 # Capture two idle UI snapshots with no player input. A hired manager should mutate
 # the rendered economy state while the app remains foregrounded.

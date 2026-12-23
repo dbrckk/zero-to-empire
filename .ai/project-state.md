@@ -77,16 +77,20 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-23T03:03:47Z
+Generated: 2026-12-23T03:12:43Z
 
 ### Git
 - Branch: `main`
-- Head: `205a8218bfad`
-- Commit date: 2026-12-23T03:03:28Z
-- Commit: chore(ai): record post-audit polish pass and audit remediations
+- Head: `0ffc4636dc9d`
+- Commit date: 2026-12-23T03:12:24Z
+- Commit: chore(ci): capture progressed empire hero for store gallery
 - Tracked files: 1889
 
 ### Recently changed files
+- `tools/android/emulator_functional_smoke.sh`
+- `app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt`
+- `app/src/main/res/values-fr/strings.xml`
+- `app/src/main/res/values/strings.xml`
 - `docs/audits/2026-12-23-full-game-audit/README.md`
 - `marketing/play-store-assets/screenshots/01-empire.png`
 - `marketing/play-store-assets/screenshots/02-managers.png`
@@ -95,18 +99,6 @@ Generated: 2026-12-23T03:03:47Z
 - `marketing/play-store-assets/screenshots/05-store.png`
 - `marketing/play-store-assets/screenshots/screenshots-manifest.json`
 - `.github/workflows/play-phone-screenshots.yml`
-- `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
-- `app/src/main/res/drawable-nodpi/zte_business_00_t0_runtime.xml`
-- `app/src/main/res/drawable-nodpi/zte_business_01_t0_runtime.xml`
-- `app/src/main/res/drawable-nodpi/zte_business_01_t1_runtime.xml`
-- `app/src/main/res/drawable-nodpi/zte_business_02_t0_runtime.xml`
-- `app/src/main/res/drawable-nodpi/zte_business_02_t1_runtime.xml`
-- `app/src/main/res/drawable-nodpi/zte_business_03_t0_runtime.xml`
-- `app/src/main/res/drawable-nodpi/zte_business_03_t1_runtime.xml`
-- `app/src/main/res/drawable-nodpi/zte_foundry_forklift_t0_runtime.xml`
-- `app/src/main/res/drawable-nodpi/zte_foundry_worker_idle_v1_runtime.xml`
-- `app/src/main/res/drawable-nodpi/zte_foundry_worker_walk_v1_runtime.xml`
-- `app/src/main/res/drawable-nodpi/zte_machine_04_0_final.webp`
 
 ### Project signals
 - `build.gradle.kts`

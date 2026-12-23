@@ -4,5 +4,128 @@
   "scope": "symbols defined in changed source files",
   "semantic": false,
   "note": "Occurrences are lexical word matches; verify source/LSP/compiler data before relying on them.",
-  "symbols": {}
+  "symbols": {
+    "PremiumGoalsCenter": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+        "line": 41,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "line": 144,
+          "preview": "PremiumTab.GOALS -> PremiumGoalsCenter(vm)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 41,
+          "preview": "fun PremiumGoalsCenter(",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "GoalStat": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+        "line": 237,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 109,
+          "preview": "GoalStat(stringResource(R.string.goals_missions_stat), \"$missionDone/${missions.size}\", missionReady)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 110,
+          "preview": "GoalStat(stringResource(R.string.goals_achievements_stat), \"$achievementDone/${achievements.size}\", achievementReady)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 111,
+          "preview": "GoalStat(stringResource(R.string.goals_streak_stat), \"${meta.streakDays}D\", 0)",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 237,
+          "preview": "private fun GoalStat(label: String, value: String, ready: Int) {",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 4
+    },
+    "GoalSectionHeader": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+        "line": 246,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 157,
+          "preview": "GoalSectionHeader(stringResource(R.string.goals_weekly_operation), stringResource(R.string.goals_weekly_subtitle))",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 162,
+          "preview": "GoalSectionHeader(stringResource(R.string.goals_missions), if (missionReady > 0) stringResource(if (missionReady == 1) R.string.goals_missions_ready else R.string.goals_missions_re",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 197,
+          "preview": "GoalSectionHeader(",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 246,
+          "preview": "private fun GoalSectionHeader(title: String, subtitle: String) {",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 4
+    },
+    "PremiumGoalCard": {
+      "definition": {
+        "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+        "line": 254,
+        "kind": "symbol",
+        "language": "kotlin"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 178,
+          "preview": "PremiumGoalCard(",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 216,
+          "preview": "PremiumGoalCard(",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt",
+          "line": 254,
+          "preview": "private fun PremiumGoalCard(",
+          "definition_candidate": true
+        }
+      ],
+      "occurrence_count": 3
+    }
+  }
 }

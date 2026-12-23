@@ -1,13 +1,17 @@
 # Change impact
 
-Base: d6ff1fa89520d17810dd7190e7bb92083820fe63
-Head: 205a8218bfadc464357cb492fdbc44e7292ba453
+Base: bbfe30efb1e6e7eb48e6c1e814b2ff742668c8ad
+Head: 0ffc4636dc9d3e24637df6430f44608333fcf368
 
 ## Changed files
-- M docs/audits/2026-12-23-full-game-audit/README.md
+- M app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt
+- M app/src/main/res/values-fr/strings.xml
+- M app/src/main/res/values/strings.xml
+- M tools/android/emulator_functional_smoke.sh
 
 ## Affected areas
-- docs
+- app
+- tools
 
 ## Related test candidates
 - No direct filename-based test match detected.
