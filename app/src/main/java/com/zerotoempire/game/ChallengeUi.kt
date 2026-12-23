@@ -31,72 +31,11 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
         if (meta.challengeWeekKey != currentWeek) vm.ensureChallengeWeek()
     }
     val challenges = remember(state, meta, currentWeek) { ChallengeRotation.current(state, meta) }
-    val dynasty = remember(state.prestigePoints, meta) { DynastyProgression.status(state, meta) }
     val completed = challenges.count { it.completed }
     val unclaimed = challenges.count { it.completed && !it.claimed }
     var open by remember { mutableStateOf(false) }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        EmpirePanel(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            accent = EmpireColors.Violet,
-            strong = true,
-        ) {
-            Column(Modifier.padding(15.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    MetaSprite(MetaSpriteKind.ACHIEVEMENT, 42.dp, active = true, progress = dynasty.progress)
-                    Spacer(Modifier.width(11.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.dynasty_rank_label, dynasty.rank.level), color = EmpireColors.Violet, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.3.sp)
-                        Text(dynasty.rank.title.uppercase(), color = EmpireColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Black)
-                        Text(
-                            if (dynasty.next == null) stringResource(R.string.dynasty_apex) else stringResource(R.string.dynasty_next, dynasty.next.level, dynasty.next.title),
-                            color = EmpireColors.TextSecondary,
-                            fontSize = 10.sp
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            stringResource(R.string.goals_rank_fraction, dynasty.rank.level, DynastyProgression.MAX_RANK),
-                            color = EmpireColors.Gold,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Black,
-                        )
-                        val nextRenown = dynasty.next
-                        Text(
-                            if (nextRenown == null) {
-                                stringResource(R.string.goals_renown_apex)
-                            } else {
-                                stringResource(
-                                    R.string.goals_renown_progress,
-                                    EmpireNumberFormat.compact(dynasty.renown),
-                                    EmpireNumberFormat.compact(nextRenown.renownRequired),
-                                )
-                            },
-                            color = EmpireColors.TextSecondary,
-                            fontSize = 8.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                EmpireProgressBar(
-                    progress = dynasty.progress,
-                    modifier = Modifier.fillMaxWidth(),
-                    color = EmpireColors.Violet,
-                    trackColor = EmpireColors.TrackEmpty,
-                    height = 5.dp
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    stringResource(R.string.dynasty_renown_hint),
-                    color = EmpireColors.TextSecondary,
-                    fontSize = 10.sp
-                )
-            }
-        }
-
         EmpirePanel(
             modifier = Modifier
                 .fillMaxWidth()

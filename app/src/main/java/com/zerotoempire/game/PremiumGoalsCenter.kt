@@ -69,7 +69,7 @@ fun PremiumGoalsCenter(
 
     LazyColumn(
         modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 14.dp, 16.dp, 128.dp),
+        contentPadding = PaddingValues(16.dp, 14.dp, 16.dp, 148.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         item {
@@ -80,9 +80,7 @@ fun PremiumGoalsCenter(
         }
 
         item { PremiumProgressionStrip(state) }
-        if (ViralMilestones.latestUnlocked(state.eraLifetimeCash) != null) {
-            item { Row(Modifier.fillMaxWidth()) { ViralShareChip(state, meta) } }
-        }
+        item { Row(Modifier.fillMaxWidth()) { ViralShareChip(state, meta) } }
 
         item {
             EmpirePanel(
@@ -92,10 +90,37 @@ fun PremiumGoalsCenter(
                 strong = true,
             ) {
                 Column(Modifier.padding(14.dp)) {
-                    Text(stringResource(R.string.goals_campaign_status), color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
-                    Spacer(Modifier.height(3.dp))
-                    Text(stringResource(R.string.goals_dynasty_rank, dynasty.rank.level), color = EmpireColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Black)
-                    Text(dynasty.rank.title, color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.Top) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.goals_campaign_status), color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
+                            Spacer(Modifier.height(3.dp))
+                            Text(stringResource(R.string.goals_dynasty_rank, dynasty.rank.level), color = EmpireColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                            Text(dynasty.rank.title, color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                stringResource(R.string.goals_rank_fraction, dynasty.rank.level, DynastyProgression.MAX_RANK),
+                                color = EmpireColors.Gold,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Black,
+                            )
+                            val nextRenown = dynasty.next
+                            Text(
+                                if (nextRenown == null) {
+                                    stringResource(R.string.goals_renown_apex)
+                                } else {
+                                    stringResource(
+                                        R.string.goals_renown_progress,
+                                        EmpireNumberFormat.compact(dynasty.renown),
+                                        EmpireNumberFormat.compact(nextRenown.renownRequired),
+                                    )
+                                },
+                                color = EmpireColors.TextSecondary,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(8.dp))
                     EmpireProgressBar(
                         progress = dynasty.progress,
