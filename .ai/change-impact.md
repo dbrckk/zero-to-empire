@@ -1,15 +1,14 @@
 # Change impact
 
-Base: 6931a0d790c0d287403d9c6076ddc98d4b3ee1ed
-Head: 042ccfa5fe132d513e1ecc271c759bdd4a666149
+Base: 81b77d1f54eba9d1a05743319a7ff630c5aaaaa8
+Head: 2407958dab74c95ce18b6e69783d661063d347b7
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt
-- M tools/android/emulator_functional_smoke.sh
+- M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
+- M app/src/main/java/com/zerotoempire/game/CitySceneLayout.kt
 
 ## Affected areas
 - app
-- tools
 
 ## Related test candidates
 - No direct filename-based test match detected.

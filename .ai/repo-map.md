@@ -14204,7 +14204,8 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
             }
         }
         item {
-            val stageHeight = CitySceneLayout.stageHeightDp(LocalConfiguration.current.screenWidthDp)
+            val configuration = LocalConfiguration.current
+            val stageHeight = CitySceneLayout.stageHeightDp(configuration.screenWidthDp, configuration.screenHeightDp)
             BoxWithConstraints(Modifier.fillMaxWidth().height(stageHeight)) {
                 AscendantCityStage(
                     eraIndex = era.index,
@@ -18029,8 +18030,8 @@ internal object CitySceneLayout {
     }
 
     /** Hauteur de scène : 620 dp max sur téléphone (préserve le Power Core visible), 540 dp min. */
-    fun stageHeightDp(screenWidthDp: Int): Dp =
-        (screenWidthDp * 1.72f).coerceIn(540f, 620f).dp
+    fun stageHeightDp(screenWidthDp: Int, screenHeightDp: Int): Dp =
+        minOf(screenWidthDp * 1.56f, screenHeightDp - 340f).coerceIn(400f, 560f).dp
 }
 ```
 

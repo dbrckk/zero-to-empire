@@ -76,22 +76,22 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-23T00:09:28Z
+Generated: 2026-12-23T00:29:12Z
 
 ### Git
 - Branch: `main`
-- Head: `042ccfa5fe13`
-- Commit date: 2026-12-23T00:09:03Z
-- Commit: fix(ui): respect status bar inset and reserve space for store dock
+- Head: `2407958dab74`
+- Commit date: 2026-12-23T00:28:53Z
+- Commit: fix(world): size stage from screen height so power core fits above dock
 - Tracked files: 1890
 
 ### Recently changed files
+- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
+- `app/src/main/java/com/zerotoempire/game/CitySceneLayout.kt`
 - `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
 - `tools/android/emulator_functional_smoke.sh`
 - `app/src/main/java/com/zerotoempire/game/CommerceUi.kt`
 - `app/src/main/java/com/zerotoempire/game/SettingsUi.kt`
-- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
-- `app/src/main/java/com/zerotoempire/game/GoldenOrb.kt`
 
 ### Project signals
 - `build.gradle.kts`
