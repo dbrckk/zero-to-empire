@@ -872,7 +872,13 @@ complete_onboarding_if_present() {
     # Never misreport onboarding success merely because the game is hidden.
     if grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$EVIDENCE/$probe.xml"; then
       dismiss_launcher_anr_if_present
+      sleep 2
       dump_ui "$probe"
+      if grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$EVIDENCE/$probe.xml"; then
+        dismiss_launcher_anr_if_present
+        sleep 3
+        dump_ui "$probe"
+      fi
       if grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$EVIDENCE/$probe.xml"; then
         fail "system-dialog-obscures-onboarding:step=$step"
       fi
@@ -927,7 +933,8 @@ dismiss_launcher_anr_if_present() {
   for attempt in 1 2 3 4 5 6; do
     probe="$EVIDENCE/system-dialog-$attempt.xml"
     if ! ui_dump_with_retry "$probe"; then
-      return 0
+      sleep 2
+      continue
     fi
     if ! grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$probe"; then
       return 0
@@ -938,14 +945,14 @@ dismiss_launcher_anr_if_present() {
       read -r x y <<<"$coords"
       if [[ "$x" =~ ^[0-9]+$ && "$y" =~ ^[0-9]+$ ]]; then
         adb shell input tap "$x" "$y"
-        sleep 2
+        sleep 3
         continue
       fi
     fi
     # Android's standard ANR dialog uses KEYCODE_ENTER on the focused action
     # only as a last resort. Never force-stop the app under test here.
     adb shell input keyevent KEYCODE_BACK || true
-    sleep 2
+    sleep 3
   done
   fail "system-launcher-anr-dialog-persisted"
 }

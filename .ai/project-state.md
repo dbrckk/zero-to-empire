@@ -77,22 +77,22 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-23T14:52:24Z
+Generated: 2026-12-23T15:16:41Z
 
 ### Git
 - Branch: `main`
-- Head: `f2da83b72b52`
-- Commit date: 2026-12-23T14:52:03Z
-- Commit: fix(ui): show minimum fill for tiny progress and tighten renown hint
+- Head: `cc8b132a577d`
+- Commit date: 2026-12-23T15:16:17Z
+- Commit: test(smoke): retry transient Quickstep ANR dialog dismissal
 - Tracked files: 1889
 
 ### Recently changed files
-- `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`
-- `app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt`
+- `tools/android/emulator_functional_smoke.sh`
+- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
-- `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
-- `docs/audits/2026-12-23-full-game-audit/README.md`
+- `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`
+- `app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt`
 
 ### Project signals
 - `build.gradle.kts`

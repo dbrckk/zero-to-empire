@@ -14222,7 +14222,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     EraChip(era.index + 1, eraName(era))
                     EmpireStatChip(
-                        label = stringResource(R.string.districts_count, visible.size),
+                        label = stringResource(R.string.districts_count, visible.size, state.businesses.size),
                         accent = EmpireColors.Cyan,
                     )
                 }
@@ -14571,6 +14571,9 @@ private fun AscendantHeroLot(
                         Text("+", color = EmpireColors.GoldBright, fontSize = 15.sp, fontWeight = FontWeight.Black)
                     }
                 }
+                if (!active && quote.count == 0) {
+                    HeroLotLockBadge(Modifier.align(Alignment.TopEnd))
+                }
             }
             Text(
                 businessName(business),
@@ -14599,6 +14602,16 @@ private fun AscendantHeroLot(
                         enabled = affordable,
                         modifier = Modifier.weight(1f),
                     )
+                } else if (quote.count == 0) {
+                    Text(
+                        stringResource(R.string.lot_unlock_requirement, moneyV2(ContentUnlocks.thresholdForBusiness(business.id))),
+                        color = EmpireColors.TextSecondary.copy(alpha = .92f),
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
                 } else {
                     Text(
                         if (costQuote.cost > 0.0) moneyV2(costQuote.cost) else stringResource(R.string.goals_locked),
@@ -14616,6 +14629,38 @@ private fun AscendantHeroLot(
             enabled = business.id !in state.hiredManagerIds,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp),
         )
+    }
+}
+
+@Composable
+private fun HeroLotLockBadge(modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(21.dp)
+            .clip(CircleShape)
+            .background(EmpireColors.Void.copy(alpha = .82f))
+            .border(1.dp, EmpireColors.TextSecondary.copy(alpha = .46f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(11.dp)) {
+            val lockColor = EmpireColors.TextSecondary.copy(alpha = .88f)
+            drawRoundRect(
+                color = lockColor,
+                topLeft = Offset(size.width * .14f, size.height * .42f),
+                size = Size(size.width * .72f, size.height * .50f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.8f),
+            )
+            drawArc(
+                color = lockColor,
+                startAngle = 180f,
+                sweepAngle = 180f,
+                useCenter = false,
+                topLeft = Offset(size.width * .28f, size.height * .12f),
+                size = Size(size.width * .44f, size.height * .50f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.8f),
+            )
+        }
     }
 }
 
@@ -14638,39 +14683,11 @@ private fun AscendantLockedLot(
                 Box(Modifier.alpha(.24f)) {
                     WorldBusinessVisual(business.id, 0, 58.dp)
                 }
-                Box(
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .size(21.dp)
-                        .clip(CircleShape)
-                        .background(EmpireColors.Void.copy(alpha = .82f))
-                        .border(1.dp, EmpireColors.TextSecondary.copy(alpha = .38f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Canvas(Modifier.size(11.dp)) {
-                        val lockColor = EmpireColors.TextSecondary.copy(alpha = .78f)
-                        drawRoundRect(
-                            color = lockColor,
-                            topLeft = Offset(size.width * .14f, size.height * .42f),
-                            size = Size(size.width * .72f, size.height * .50f),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f),
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.8f),
-                        )
-                        drawArc(
-                            color = lockColor,
-                            startAngle = 180f,
-                            sweepAngle = 180f,
-                            useCenter = false,
-                            topLeft = Offset(size.width * .28f, size.height * .12f),
-                            size = Size(size.width * .44f, size.height * .50f),
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.8f),
-                        )
-                    }
-                }
+                HeroLotLockBadge(Modifier.align(Alignment.TopEnd))
             }
             Text(
                 businessName(business),
-                color = EmpireColors.TextPrimary.copy(alpha = .70f),
+                color = EmpireColors.TextPrimary.copy(alpha = .78f),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,
@@ -14680,8 +14697,8 @@ private fun AscendantLockedLot(
             Spacer(Modifier.height(3.dp))
             Text(
                 stringResource(R.string.lot_unlock_requirement, moneyV2(threshold)),
-                color = EmpireColors.TextSecondary.copy(alpha = .82f),
-                fontSize = 8.sp,
+                color = EmpireColors.TextSecondary,
+                fontSize = 9.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -33446,7 +33463,13 @@ complete_onboarding_if_present() {
     # Never misreport onboarding success merely because the game is hidden.
     if grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$EVIDENCE/$probe.xml"; then
       dismiss_launcher_anr_if_present
+      sleep 2
       dump_ui "$probe"
+      if grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$EVIDENCE/$probe.xml"; then
+        dismiss_launcher_anr_if_present
+        sleep 3
+        dump_ui "$probe"
+      fi
       if grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$EVIDENCE/$probe.xml"; then
         fail "system-dialog-obscures-onboarding:step=$step"
       fi
@@ -33501,7 +33524,8 @@ dismiss_launcher_anr_if_present() {
   for attempt in 1 2 3 4 5 6; do
     probe="$EVIDENCE/system-dialog-$attempt.xml"
     if ! ui_dump_with_retry "$probe"; then
-      return 0
+      sleep 2
+      continue
     fi
     if ! grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$probe"; then
       return 0
@@ -33512,14 +33536,14 @@ dismiss_launcher_anr_if_present() {
       read -r x y <<<"$coords"
       if [[ "$x" =~ ^[0-9]+$ && "$y" =~ ^[0-9]+$ ]]; then
         adb shell input tap "$x" "$y"
-        sleep 2
+        sleep 3
         continue
       fi
     fi
     # Android's standard ANR dialog uses KEYCODE_ENTER on the focused action
     # only as a last resort. Never force-stop the app under test here.
     adb shell input keyevent KEYCODE_BACK || true
-    sleep 2
+    sleep 3
   done
   fail "system-launcher-anr-dialog-persisted"
 }
