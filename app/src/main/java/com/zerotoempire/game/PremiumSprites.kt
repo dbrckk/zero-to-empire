@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import kotlin.math.PI
 import kotlin.math.cos
@@ -34,17 +35,29 @@ import kotlin.math.sin
  */
 @Composable
 fun PremiumBusinessSprite(id: Int, level: Int, iconSize: Dp, modifier: Modifier = Modifier) {
-    val motion = rememberInfiniteTransition(label = "premiumSprite$id")
-    val phase by motion.animateFloat(
-        0f, 1f,
-        infiniteRepeatable(tween(6200 + id * 170, easing = LinearEasing)),
-        label = "phase"
-    )
-    val breathe by motion.animateFloat(
-        .82f, 1f,
-        infiniteRepeatable(tween(1650 + id * 80), RepeatMode.Reverse),
-        label = "breathe"
-    )
+    val reduced = MotionQuality.reducedMotion(LocalContext.current)
+    val phase = if (reduced) {
+        0f
+    } else {
+        val motion = rememberInfiniteTransition(label = "premiumSprite$id")
+        val value by motion.animateFloat(
+            0f, 1f,
+            infiniteRepeatable(tween(6200 + id * 170, easing = LinearEasing)),
+            label = "phase"
+        )
+        value
+    }
+    val breathe = if (reduced) {
+        1f
+    } else {
+        val motion = rememberInfiniteTransition(label = "premiumSprite$id-breathe")
+        val value by motion.animateFloat(
+            .82f, 1f,
+            infiniteRepeatable(tween(1650 + id * 80), RepeatMode.Reverse),
+            label = "breathe"
+        )
+        value
+    }
 
     val accent = spriteAccent(id)
     val stage = spriteStage(level)

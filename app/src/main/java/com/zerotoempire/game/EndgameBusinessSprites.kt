@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import kotlin.math.PI
 import kotlin.math.cos
@@ -27,8 +28,14 @@ import kotlin.math.sin
 
 @Composable
 fun EndgameBusinessSprite(id: Int, level: Int, iconSize: Dp, modifier: Modifier = Modifier) {
-    val motion = rememberInfiniteTransition(label = "endgameBusiness$id")
-    val phase by motion.animateFloat(0f, 1f, infiniteRepeatable(tween(7600 + (id-10)*540, easing = LinearEasing)), label = "phase")
+    val reduced = MotionQuality.reducedMotion(LocalContext.current)
+    val phase = if (reduced) {
+        0f
+    } else {
+        val motion = rememberInfiniteTransition(label = "endgameBusiness$id")
+        val value by motion.animateFloat(0f, 1f, infiniteRepeatable(tween(7600 + (id-10)*540, easing = LinearEasing)), label = "phase")
+        value
+    }
     val accent = when (id) {
         10 -> Color(0xFF67E8FF)
         11 -> Color(0xFFC692FF)
