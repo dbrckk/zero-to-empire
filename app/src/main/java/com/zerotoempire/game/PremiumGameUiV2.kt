@@ -280,6 +280,35 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 }
             }
         }
+        item {
+            EmpirePanel(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                accent = if (settings.autoInvestEnabled) EmpireColors.Cyan else EmpireColors.Gold,
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        stringResource(R.string.managers_briefing_kicker),
+                        color = EmpireColors.Cyan,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.4.sp,
+                    )
+                    Text(
+                        stringResource(R.string.managers_briefing_title),
+                        color = EmpireColors.TextPrimary,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Black,
+                    )
+                    Text(
+                        stringResource(if (settings.autoInvestEnabled) R.string.managers_briefing_body else R.string.managers_briefing_off),
+                        color = EmpireColors.TextSecondary,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp,
+                    )
+                }
+            }
+        }
     }
 }
 
