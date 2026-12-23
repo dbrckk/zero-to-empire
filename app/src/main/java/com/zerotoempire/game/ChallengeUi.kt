@@ -56,7 +56,29 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                             fontSize = 10.sp
                         )
                     }
-                    Text("${dynasty.rank.level}/${DynastyProgression.MAX_RANK}", color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            stringResource(R.string.goals_rank_fraction, dynasty.rank.level, DynastyProgression.MAX_RANK),
+                            color = EmpireColors.Gold,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                        )
+                        val nextRenown = dynasty.next
+                        Text(
+                            if (nextRenown == null) {
+                                stringResource(R.string.goals_renown_apex)
+                            } else {
+                                stringResource(
+                                    R.string.goals_renown_progress,
+                                    EmpireNumberFormat.compact(dynasty.renown),
+                                    EmpireNumberFormat.compact(nextRenown.renownRequired),
+                                )
+                            },
+                            color = EmpireColors.TextSecondary,
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
                 Spacer(Modifier.height(10.dp))
                 EmpireProgressBar(
