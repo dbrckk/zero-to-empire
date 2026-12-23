@@ -84,7 +84,7 @@ internal fun EmpireProgressBar(
             cornerRadius = radius,
             style = Stroke(width = 1.dp.toPx().coerceAtLeast(1f)),
         )
-        val width = size.width * clamped
+        val width = if (clamped > 0f) (size.width * clamped).coerceAtLeast(size.height) else 0f
         if (width > 0f) {
             drawRoundRect(
                 color = color,

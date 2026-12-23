@@ -69,7 +69,7 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     stringResource(R.string.dynasty_renown_hint),
-                    color = EmpireColors.TextSecondary.copy(alpha = .92f),
+                    color = EmpireColors.TextSecondary,
                     fontSize = 10.sp
                 )
             }
