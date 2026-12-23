@@ -5,281 +5,782 @@
   "semantic": false,
   "note": "Occurrences are lexical word matches; verify source/LSP/compiler data before relying on them.",
   "symbols": {
-    "PremiumTab": {
+    "build_source_index": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-        "line": 87,
-        "kind": "class",
-        "language": "kotlin"
+        "file": "tools/audit/collect_game_audit_inventory.py",
+        "line": 20,
+        "kind": "function",
+        "language": "python"
       },
       "occurrences": [
         {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 88,
-          "preview": "private enum class PremiumTab(@param:StringRes val labelRes: Int) {",
-          "definition_candidate": false
+          "file": "tools/audit/collect_game_audit_inventory.py",
+          "line": 20,
+          "preview": "def build_source_index() -> dict[Path, str]:",
+          "definition_candidate": true
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 98,
-          "preview": "var tab by remember { mutableStateOf(PremiumTab.EMPIRE) }",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 142,
-          "preview": "PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, buyMode)",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 143,
-          "preview": "PremiumTab.MANAGERS -> PremiumManagersTab(vm)",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 144,
-          "preview": "PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm)",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 145,
-          "preview": "PremiumTab.GOALS -> PremiumGoalsCenter(vm)",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 345,
-          "preview": "private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (PremiumTab) -> Unit) {",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 359,
-          "preview": "PremiumTab.entries.forEachIndexed { index, tab ->",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 389,
-          "preview": "if (tab == PremiumTab.GOALS && dailyReady) {",
+          "file": "tools/audit/collect_game_audit_inventory.py",
+          "line": 47,
+          "preview": "blobs = build_source_index()",
           "definition_candidate": false
         }
       ],
-      "occurrence_count": 9
+      "occurrence_count": 2
     },
-    "PremiumZeroToEmpireApp": {
+    "frame_hint": {
       "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-        "line": 96,
-        "kind": "symbol",
-        "language": "kotlin"
+        "file": "tools/audit/collect_game_audit_inventory.py",
+        "line": 34,
+        "kind": "function",
+        "language": "python"
       },
       "occurrences": [
         {
-          "file": "app/src/main/java/com/zerotoempire/game/IdentityUi.kt",
-          "line": 35,
-          "preview": "PremiumZeroToEmpireApp(vm)",
+          "file": "tools/audit/collect_game_audit_inventory.py",
+          "line": 34,
+          "preview": "def frame_hint(family: str, name: str) -> str:",
+          "definition_candidate": true
+        },
+        {
+          "file": "tools/audit/collect_game_audit_inventory.py",
+          "line": 72,
+          "preview": "hint = frame_hint(family, name)",
+          "definition_candidate": false
+        }
+      ],
+      "occurrence_count": 2
+    },
+    "main": {
+      "definition": {
+        "file": "tools/audit/collect_game_audit_inventory.py",
+        "line": 46,
+        "kind": "function",
+        "language": "python"
+      },
+      "occurrences": [
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/PlayBillingGatewayInvariantTest.kt",
+          "line": 76,
+          "preview": "val relative = \"src/main/java/com/zerotoempire/game/PlayBillingGateway.kt\"",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
+          "file": "app/src/test/java/com/zerotoempire/game/ReviewedTerrainLayerTest.kt",
+          "line": 11,
+          "preview": "val relativePath = \"src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt\"",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/RuntimePerformanceInvariantTest.kt",
+          "line": 45,
+          "preview": "val moduleRelative = File(\"src/main/java/com/zerotoempire/game/$name\")",
+          "definition_candidate": false
+        },
+        {
+          "file": "app/src/test/java/com/zerotoempire/game/RuntimePerformanceInvariantTest.kt",
+          "line": 46,
+          "preview": "val repoRelative = File(\"app/src/main/java/com/zerotoempire/game/$name\")",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/audit_character_runtime.py",
+          "line": 10,
+          "preview": "RASTER = ROOT / \"app/src/main/java/com/zerotoempire/game/CanonicalCharacterRaster.kt\"",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/audit_character_runtime.py",
+          "line": 11,
+          "preview": "LAYER = ROOT / \"app/src/main/java/com/zerotoempire/game/ReviewedCharacterLayer.kt\"",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/audit_character_runtime.py",
+          "line": 12,
+          "preview": "DRAWABLES = ROOT / \"app/src/main/res/drawable-nodpi\"",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/audit_character_runtime.py",
+          "line": 55,
+          "preview": "DIRECTOR = ROOT / \"app/src/main/java/com/zerotoempire/game/CityCharacterDirector.kt\"",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/local_review_ui_target.py",
+          "line": 52,
+          "preview": "def main() -> int:",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/local_review_ui_target.py",
+          "line": 70,
+          "preview": "raise SystemExit(main())",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/parse_emulator_performance.py",
+          "line": 100,
+          "preview": "def main():",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/parse_emulator_performance.py",
+          "line": 128,
+          "preview": "main()",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/test_ui_click_target.py",
+          "line": 40,
+          "preview": "unittest.main()",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/test_ui_dump_retry.py",
+          "line": 86,
+          "preview": "unittest.main()",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/test_ui_economy_probe.py",
+          "line": 41,
+          "preview": "unittest.main()",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/ui_click_target.py",
+          "line": 93,
+          "preview": "def main(argv: list[str]) -> int:",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/ui_click_target.py",
+          "line": 107,
+          "preview": "raise SystemExit(main(sys.argv))",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/ui_economy_probe.py",
+          "line": 49,
+          "preview": "def main(argv: list[str]) -> int:",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/ui_economy_probe.py",
+          "line": 62,
+          "preview": "raise SystemExit(main(sys.argv))",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/validate_manifest_policy.py",
+          "line": 5,
+          "preview": "path = sys.argv[1] if len(sys.argv) > 1 else \"app/src/main/AndroidManifest.xml\"",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/validate_manifest_policy.py",
+          "line": 39,
+          "preview": "backup = ET.parse(\"app/src/main/res/xml/backup_rules.xml\").getroot()",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/validate_manifest_policy.py",
+          "line": 44,
+          "preview": "extract = ET.parse(\"app/src/main/res/xml/data_extraction_rules.xml\").getroot()",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/validate_release_privacy.py",
+          "line": 9,
+          "preview": "COMMERCE = ROOT / \"app/src/main/java/com/zerotoempire/game/CommerceUi.kt\"",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/validate_release_privacy.py",
+          "line": 10,
+          "preview": "IN_APP_POLICY = ROOT / \"app/src/main/java/com/zerotoempire/game/PrivacyPolicy.kt\"",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/android/validate_release_privacy.py",
+          "line": 82,
+          "preview": "ROOT / \"app/src/main/AndroidManifest.xml\"",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/art/character_approval_readiness.py",
+          "line": 22,
+          "preview": "def main():",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/art/character_approval_readiness.py",
+          "line": 69,
+          "preview": "sys.exit(main())",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/art/character_motion_evidence.py",
+          "line": 62,
+          "preview": "def main():",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/art/character_motion_evidence.py",
+          "line": 73,
+          "preview": "raise SystemExit(main())",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/art/generate_ambient_pack.py",
+          "line": 12,
+          "preview": "OUT_DIR = ROOT / \"app/src/main/res/drawable-nodpi\"",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/art/generate_ambient_pack.py",
+          "line": 278,
+          "preview": "def main() -> None:",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/art/generate_ambient_pack.py",
+          "line": 296,
+          "preview": "main()",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/art/promote_user_approved_characters.py",
+          "line": 15,
+          "preview": "RUNTIME=ROOT/\"app/src/main/res/drawable-nodpi\"",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/art/test_promote_user_approved_characters.py",
+          "line": 41,
+          "preview": "unittest.main()",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_candidate_archive_workflow.py",
+          "line": 12,
+          "preview": "self.assertIn(\"github.event.workflow_run.head_branch == 'main'\", text)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_candidate_archive_workflow.py",
+          "line": 14,
+          "preview": "self.assertIn(\"Refusing non-successful/non-main/non-repository collector run\", text)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_candidate_archive_workflow.py",
+          "line": 25,
+          "preview": "self.assertNotIn(\"app/src/main/res/\", flow)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_candidate_archive_workflow.py",
+          "line": 32,
+          "preview": "self.assertIn(\"github.event.workflow_run.head_branch == 'main'\", flow)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_candidate_archive_workflow.py",
+          "line": 52,
+          "preview": "self.assertNotIn(\"app/src/main/res/\", flow)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_candidate_archive_workflow.py",
+          "line": 68,
+          "preview": "self.assertNotIn(\"app/src/main/res/\", flow)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_candidate_archive_workflow.py",
+          "line": 82,
+          "preview": "self.assertNotIn(\"app/src/main/res/\", flow)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_candidate_archive_workflow.py",
           "line": 96,
-          "preview": "fun PremiumZeroToEmpireApp(vm: GameViewModel) {",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "PremiumManagersTab": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-        "line": 188,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 143,
-          "preview": "PremiumTab.MANAGERS -> PremiumManagersTab(vm)",
+          "preview": "self.assertNotIn(\"app/src/main/res/\", flow)",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 188,
-          "preview": "private fun PremiumManagersTab(vm: GameViewModel) {",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "PremiumListShell": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-        "line": 316,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 194,
-          "preview": "PremiumListShell(",
+          "file": "tools/assets/test_candidate_archive_workflow.py",
+          "line": 101,
+          "preview": "unittest.main()",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 316,
-          "preview": "private fun PremiumListShell(",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "PremiumNav": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-        "line": 345,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 115,
-          "preview": "bottomBar = { PremiumNav(tab, dailyReady) { tab = it } },",
+          "file": "tools/assets/test_manifest.py",
+          "line": 21,
+          "preview": "\"| ONB-00 | Onboarding step 0 | Power-core ignition illustration. | `app/src/main/res/drawable-nodpi/zte_onboarding_00_final.webp` | TODO |\\n\"",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 345,
-          "preview": "private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (PremiumTab) -> Unit) {",
-          "definition_candidate": true
-        }
-      ],
-      "occurrence_count": 2
-    },
-    "moneyV2": {
-      "definition": {
-        "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-        "line": 411,
-        "kind": "symbol",
-        "language": "kotlin"
-      },
-      "occurrences": [
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/AnimatedMoneyText.kt",
-          "line": 79,
-          "preview": "text = \"$prefix${moneyV2(displayed)}\",",
+          "file": "tools/assets/test_manifest.py",
+          "line": 26,
+          "preview": "\"app/src/main/res/drawable-nodpi/zte_onboarding_00_final.webp\",",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 232,
-          "preview": "moneyV2(quote.cost),",
+          "file": "tools/assets/test_manifest.py",
+          "line": 34,
+          "preview": "\"| ONB-00 | Onboarding step 0 | Core illustration. | `app/src/main/res/drawable-nodpi/zte_onboarding_00_final.webp` | TODO |\\n\"",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 300,
-          "preview": "label = \"+${moneyV2(state.incomePerSecond)}/s\",",
+          "file": "tools/assets/test_manifest.py",
+          "line": 54,
+          "preview": "\"app/src/main/res/drawable-nodpi/zte_business_00_t0_final.webp\",",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 472,
-          "preview": "text = \"+${quote.count} \u00b7 ${moneyV2(quote.cost)}\",",
+          "file": "tools/assets/test_manifest.py",
+          "line": 63,
+          "preview": "\"app/src/main/res/drawable-nodpi/zte_onboarding_00_final.webp\",",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 478,
-          "preview": "if (costQuote.cost > 0.0) moneyV2(costQuote.cost) else stringResource(R.string.goals_locked),",
+          "file": "tools/assets/test_manifest.py",
+          "line": 69,
+          "preview": "unittest.main()",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 534,
-          "preview": "\"LV ${business.level} \u2022 ${moneyV2(income)}/s\",",
+          "file": "tools/assets/test_metadata.py",
+          "line": 19,
+          "preview": "runtime_path=\"app/src/main/res/drawable-nodpi/zte_onboarding_00_final.webp\",",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 545,
-          "preview": "moneyV2(quote.cost),",
+          "file": "tools/assets/test_metadata.py",
+          "line": 47,
+          "preview": "runtime_path=\"app/src/main/res/drawable-nodpi/zte_wrong.webp\"",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 574,
-          "preview": "val coreLabel = stringResource(R.string.power_core_desc, moneyV2(state.tapValue))",
+          "file": "tools/assets/test_metadata.py",
+          "line": 91,
+          "preview": "unittest.main()",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 651,
-          "preview": "text = \"+${moneyV2(state.tapValue)}\",",
+          "file": "tools/assets/test_pipeline.py",
+          "line": 30,
+          "preview": "\"app/src/main/res/drawable-nodpi/prop_test.png\",",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt",
-          "line": 661,
-          "preview": "stringResource(R.string.power_core_label, moneyV2(state.tapValue)),",
+          "file": "tools/assets/test_pipeline.py",
+          "line": 65,
+          "preview": "unittest.main()",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/GoldenOrb.kt",
-          "line": 162,
-          "preview": "GoldenOrbKind.CASH_SURGE -> stringResource(R.string.golden_orb_cash, moneyV2(reward.amount))",
+          "file": "tools/assets/test_pollinations_character_qa.py",
+          "line": 47,
+          "preview": "unittest.main()",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 216,
-          "preview": "else -> stringResource(R.string.manager_need_status, moneyV2(shortfall))",
+          "file": "tools/assets/test_qa_report.py",
+          "line": 23,
+          "preview": "\"runtime_path\": \"app/src/main/res/drawable-nodpi/zte_onboarding_00_final.webp\",",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 271,
-          "preview": "canHire -> stringResource(R.string.hire) + \" \u2022 \" + moneyV2(manager.cost)",
+          "file": "tools/assets/test_qa_report.py",
+          "line": 67,
+          "preview": "unittest.main()",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 272,
-          "preview": "else -> moneyV2(manager.cost)",
+          "file": "tools/assets/test_queue_state_policy.py",
+          "line": 464,
+          "preview": "unittest.main()",
           "definition_candidate": false
         },
         {
-          "file": "app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt",
-          "line": 412,
-          "preview": "private fun moneyV2(value: Double): String = EmpireNumberFormat.compact(value)",
-          "definition_candidate": false
-        },
-        {
-          "file": "app/src/main/java/com/zerotoempire/game/WorldMoneyFormat.kt",
-          "line": 8,
-          "preview": "internal val moneyV2: (Double) -> String = { value -> EmpireNumberFormat.compact(value) }",
-          "definition_candidate": false
-        },
-        {
-          "file": "tools/sprites/integrate_fx06_runtime.py",
+          "file": "tools/assets/test_static_processing.py",
           "line": 37,
-          "preview": "\"POWER CORE  +${moneyV2(state.tapValue)}\",",
+          "preview": "unittest.main()",
           "definition_candidate": false
         },
         {
-          "file": "tools/sprites/integrate_fx06_runtime.py",
-          "line": 112,
-          "preview": "\"POWER CORE  +${moneyV2(state.tapValue)}\",",
+          "file": "tools/assets/test_workflow_policy.py",
+          "line": 36,
+          "preview": "self.assertNotIn(\"app/src/main/res/drawable-nodpi\", text)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_workflow_policy.py",
+          "line": 49,
+          "preview": "self.assertNotIn(\"DISPATCH_KAGGLE_CHARACTER)\\\\n              gh workflow run 'Kaggle Mass Sprite Factory' --ref main -f count=2\", text)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_workflow_policy.py",
+          "line": 98,
+          "preview": "self.assertNotIn(\"app/src/main/res/\", seed)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_workflow_policy.py",
+          "line": 150,
+          "preview": "self.assertIn(\"github.event.workflow_run.head_branch == 'main'\", text)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_workflow_policy.py",
+          "line": 158,
+          "preview": "self.assertIn(\"github.event.workflow_run.head_branch == 'main'\", text)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_workflow_policy.py",
+          "line": 172,
+          "preview": "self.assertIn(\"branches: [main]\",header)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_workflow_policy.py",
+          "line": 185,
+          "preview": "self.assertNotIn(\"app/src/main/res/\", verifier)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_workflow_policy.py",
+          "line": 351,
+          "preview": "self.assertTrue(text.rstrip().endswith(\"if __name__=='__main__':main()\"))",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_workflow_policy.py",
+          "line": 352,
+          "preview": "self.assertNotIn(\"main(       if fi==0\", text)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/assets/test_workflow_policy.py",
+          "line": 534,
+          "preview": "unittest.main()",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/audit/collect_game_audit_inventory.py",
+          "line": 13,
+          "preview": "NODPI = ROOT / \"app/src/main/res/drawable-nodpi\"",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/audit/collect_game_audit_inventory.py",
+          "line": 22,
+          "preview": "for base in (ROOT / \"app/src/main\", ROOT / \"tools\"):",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/audit/collect_game_audit_inventory.py",
+          "line": 46,
+          "preview": "def main() -> None:",
+          "definition_candidate": true
+        },
+        {
+          "file": "tools/audit/collect_game_audit_inventory.py",
+          "line": 108,
+          "preview": "main()",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/export_play_store_artwork.py",
+          "line": 29,
+          "preview": "src = ROOT / \"app/src/main/res/drawable/ic_empire_foreground.xml\"",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/pack_play_console_submission.py",
+          "line": 57,
+          "preview": "def main() -> None:",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/pack_play_console_submission.py",
+          "line": 111,
+          "preview": "main()",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/play_internal_draft.py",
+          "line": 32,
+          "preview": "if run.get(\"head_branch\") != \"main\":",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/play_internal_draft.py",
+          "line": 33,
+          "preview": "raise ValueError(\"Signed bundle must come from main\")",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/play_internal_draft.py",
+          "line": 190,
+          "preview": "def main() -> None:",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/play_internal_draft.py",
+          "line": 228,
+          "preview": "main()",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/play_release_preflight.py",
+          "line": 42,
+          "preview": "catalog = text(\"app/src/main/java/com/zerotoempire/game/Monetization.kt\")",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/prepare_phone_screenshots.py",
+          "line": 91,
+          "preview": "def main() -> None:",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/prepare_phone_screenshots.py",
+          "line": 102,
+          "preview": "main()",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/render_feature_graphic.py",
+          "line": 17,
+          "preview": "RES = ROOT / \"app/src/main/res/drawable-nodpi\"",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/test_play_internal_draft.py",
+          "line": 21,
+          "preview": "\"event\": \"workflow_dispatch\", \"head_branch\": \"main\",",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/test_play_internal_draft.py",
+          "line": 23,
+          "preview": "\"path\": SOURCE_WORKFLOW + \"@main\",",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/test_play_internal_draft.py",
+          "line": 81,
+          "preview": "verify_run(run_info(path=\".github/workflows/android.yml@main\"), REPO)",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/test_play_internal_draft.py",
+          "line": 88,
+          "preview": "with self.assertRaisesRegex(ValueError, \"must come from main\"):",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/test_play_internal_draft.py",
+          "line": 130,
+          "preview": "unittest.main()",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/marketing/test_validate_production_credentials.py",
+          "line": 44,
+          "preview": "unittest.main()",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/process_final_assets.py",
+          "line": 10,
+          "preview": "RUNTIME = ROOT / 'app/src/main/res/drawable-nodpi'",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/process_final_assets.py",
+          "line": 118,
+          "preview": "def main() -> None:",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/process_final_assets.py",
+          "line": 141,
+          "preview": "main()",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/animation_batch_planner.py",
+          "line": 122,
+          "preview": "def main() -> int:",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/animation_batch_planner.py",
+          "line": 143,
+          "preview": "raise SystemExit(main())",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/archive_character_candidates.py",
+          "line": 123,
+          "preview": "def main() -> int:",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/archive_character_candidates.py",
+          "line": 138,
+          "preview": "raise SystemExit(main())",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/asset_queue_utils.py",
+          "line": 66,
+          "preview": "runtime = f\"app/src/main/res/drawable-nodpi/zte_business_08_t{tier}_final.png\"",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/asset_wave_orchestrator.py",
+          "line": 611,
+          "preview": "def main() -> int:",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/asset_wave_orchestrator.py",
+          "line": 628,
+          "preview": "raise SystemExit(main())",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/audit_character_bank_motion.py",
+          "line": 236,
+          "preview": "def main() -> int:",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/audit_character_bank_motion.py",
+          "line": 256,
+          "preview": "raise SystemExit(main())",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/audit_character_candidates.py",
+          "line": 132,
+          "preview": "def main()->int:",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/audit_character_candidates.py",
+          "line": 171,
+          "preview": "if __name__==\"__main__\":raise SystemExit(main())",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/audit_chatgpt_originals.py",
+          "line": 23,
+          "preview": "# portrait. The main actor (head, torso, legs) occupies the left 202px.",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/audit_chatgpt_originals.py",
+          "line": 221,
+          "preview": "def main() -> int:",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/audit_chatgpt_originals.py",
+          "line": 235,
+          "preview": "raise SystemExit(main())",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/audit_complete_sprite_manifest.py",
+          "line": 15,
+          "preview": "def main():",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/audit_complete_sprite_manifest.py",
+          "line": 22,
+          "preview": "if not line.startswith('|') or 'app/src/main/res/' not in line: continue",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/audit_complete_sprite_manifest.py",
+          "line": 73,
+          "preview": "if __name__=='__main__':main()",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/audit_visual_budget.py",
+          "line": 2,
+          "preview": "\"\"\"Audit runtime sprite pixel/file-size budgets in app/src/main/res/drawable-nodpi.\"\"\"",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/audit_visual_budget.py",
+          "line": 9,
+          "preview": "DRAWABLES = ROOT / \"app/src/main/res/drawable-nodpi\"",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/autonomous_walk.py",
+          "line": 297,
+          "preview": "def main():",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/autonomous_walk.py",
+          "line": 319,
+          "preview": "if __name__=='__main__':main()",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/build_character_bank_mobile_review.py",
+          "line": 273,
+          "preview": "def main() -> int:",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/build_character_bank_mobile_review.py",
+          "line": 285,
+          "preview": "raise SystemExit(main())",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/build_character_candidate_bank.py",
+          "line": 293,
+          "preview": "def main() -> int:",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/build_character_candidate_bank.py",
+          "line": 321,
+          "preview": "raise SystemExit(main())",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/build_character_identity_polish.py",
+          "line": 329,
+          "preview": "def main() -> int:",
+          "definition_candidate": false
+        },
+        {
+          "file": "tools/sprites/build_character_identity_polish.py",
+          "line": 350,
+          "preview": "raise SystemExit(main())",
           "definition_candidate": false
         }
       ],
-      "occurrence_count": 18
+      "occurrence_count": 120
     }
   }
 }

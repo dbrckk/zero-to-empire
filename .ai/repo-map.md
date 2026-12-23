@@ -381,6 +381,8 @@ tools/
     test_queue_state_policy.py
     test_static_processing.py
     test_workflow_policy.py
+  audit/
+    collect_game_audit_inventory.py
   marketing/
     export_play_store_artwork.py
     pack_play_console_submission.py
@@ -35405,6 +35407,56 @@ def test_kaggle_rejection_memory_prefers_exact_asset_over_role_fallback(self)
 def test_kaggle_character_retry_uses_controlled_queue_rejection_risks(self)
 ⋮----
 def test_kaggle_character_retry_routes_detached_subject_to_single_mode(self)
+```
+
+## File: tools/audit/collect_game_audit_inventory.py
+```python
+#!/usr/bin/env python3
+"""Inventaire lecture seule des sprites/drawables du jeu pour l'audit complet."""
+⋮----
+ROOT = Path(__file__).resolve().parents[2]
+NODPI = ROOT / "app/src/main/res/drawable-nodpi"
+OUT = ROOT / "docs/audits/2026-12-23-full-game-audit/asset-inventory.csv"
+TEXT_SUFFIXES = {".kt", ".xml", ".sh", ".py", ".md"}
+IMAGE_SUFFIXES = {".png", ".webp", ".jpg", ".jpeg", ".xml"}
+FAMILY_RE = re.compile(r"^(zte_[a-z]+)")
+⋮----
+def build_source_index() -> dict[Path, str]
+⋮----
+blobs: dict[Path, str] = {}
+⋮----
+def frame_hint(family: str, name: str) -> str
+⋮----
+def main() -> None
+⋮----
+blobs = build_source_index()
+rows = []
+⋮----
+name = path.name
+family_match = FAMILY_RE.match(path.stem)
+family = family_match.group(1) if family_match else "autre"
+⋮----
+body = path.read_text(encoding="utf-8", errors="ignore")
+width_match = re.search(r'android:width="([0-9.]+)([a-z]+)"', body)
+height_match = re.search(r'android:height="([0-9.]+)([a-z]+)"', body)
+width = f"{width_match.group(1)}{width_match.group(2)}" if width_match else "xml"
+height = f"{height_match.group(1)}{height_match.group(2)}" if height_match else "xml"
+mode = "xml"
+has_alpha = "unknown"
+alpha = ("", "")
+hint = "runtime XML drawable (vector/layer)"
+⋮----
+mode = image.mode
+alpha = image.convert("RGBA").getchannel("A").getextrema()
+has_alpha = alpha[0] < 255 or alpha[1] < 255
+hint = frame_hint(family, name)
+refs = [str(p.relative_to(ROOT)) for p, body in blobs.items() if path.stem in body]
+⋮----
+writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()))
+⋮----
+families: dict[str, int] = {}
+⋮----
+unreferenced = sum(1 for row in rows if row["usage_refs"] == 0)
 ```
 
 ## File: tools/marketing/export_play_store_artwork.py
