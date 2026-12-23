@@ -1,6 +1,5 @@
 package com.zerotoempire.game
 
-import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -9,61 +8,106 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+internal data class EmpireSharePayload(
+    val card: ShareCardData,
+    val text: String,
+    val chooserTitle: String,
+    val hasMilestone: Boolean,
+)
+
 @Composable
-fun ViralShareChip(state: GameState, meta: PlayerMeta) {
-    val milestone = ViralMilestones.latestUnlocked(state.eraLifetimeCash) ?: return
-    val context = LocalContext.current
-    val headline = shareMilestoneHeadline(milestone)
-    val body = shareMilestoneBody(milestone)
+internal fun rememberEmpireSharePayload(state: GameState, meta: PlayerMeta): EmpireSharePayload {
+    val milestone = ViralMilestones.latestUnlocked(state.eraLifetimeCash)
+    val headline = if (milestone != null) {
+        shareMilestoneHeadline(milestone)
+    } else {
+        stringResource(R.string.share_early_headline)
+    }
+    val body = if (milestone != null) {
+        shareMilestoneBody(milestone)
+    } else {
+        stringResource(R.string.share_early_body)
+    }
     val chooserTitle = stringResource(R.string.share_chooser_title)
     val era = EmpireEras.current(state.eraLifetimeCash)
-    val dynastyRank = DynastyProgression.status(state, meta).rank.level
+    val dynasty = DynastyProgression.status(state, meta)
     val signature = stringResource(
         R.string.share_empire_signature,
         eraName(era),
-        dynastyRank,
+        dynasty.rank.level,
         EmpireNumberFormat.money(state.eraLifetimeCash),
     )
+    val card = ShareCardData(
+        kicker = stringResource(R.string.share_card_kicker),
+        headline = headline,
+        body = body,
+        eraLabel = stringResource(R.string.share_card_era),
+        eraValue = eraName(era),
+        dynastyLabel = stringResource(R.string.share_card_dynasty),
+        dynastyValue = stringResource(R.string.share_card_dynasty_value, dynasty.rank.level, dynasty.rank.title),
+        capitalLabel = stringResource(R.string.share_card_lifetime),
+        capitalValue = EmpireNumberFormat.money(state.eraLifetimeCash),
+        signature = signature,
+        tagline = stringResource(R.string.share_card_tagline),
+        playLabel = stringResource(R.string.share_card_play),
+    )
+    val shareText = buildString {
+        append(headline)
+        append("\n")
+        append(body)
+        append("\n")
+        append(signature)
+        append("\n\nZERO → EMPIRE")
+    }
+    return EmpireSharePayload(card, shareText, chooserTitle, milestone != null)
+}
+
+internal fun launchEmpireShare(context: android.content.Context, payload: EmpireSharePayload) {
+    val shared = EmpireShareCard.share(context, payload.card, payload.text, payload.chooserTitle)
+    if (!shared) {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, payload.text)
+        }
+        context.startActivity(Intent.createChooser(intent, payload.chooserTitle))
+    }
+}
+
+@Composable
+fun ViralShareChip(state: GameState, meta: PlayerMeta) {
+    val payload = rememberEmpireSharePayload(state, meta)
+    val context = LocalContext.current
     EmpirePanel(
         modifier = Modifier
             .heightIn(min = 48.dp)
-            .clickable(role = Role.Button) {
-                val text = buildString {
-                    append(headline)
-                    append("\n")
-                    append(body)
-                    append("\n")
-                    append(signature)
-                    append("\n\nZERO → EMPIRE")
-                }
-                val intent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, text)
-                }
-                context.startActivity(Intent.createChooser(intent, chooserTitle))
-            },
+            .clickable(role = Role.Button) { launchEmpireShare(context, payload) },
         shape = RoundedCornerShape(50),
         accent = EmpireColors.Cyan,
+        strong = payload.hasMilestone,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             MetaSprite(MetaSpriteKind.SHARE, size = 24.dp)
             Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.share_milestone), color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Black)
+            Text(
+                stringResource(if (payload.hasMilestone) R.string.share_milestone else R.string.share_empire_card),
+                color = EmpireColors.Cyan,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Black,
+            )
         }
     }
 }

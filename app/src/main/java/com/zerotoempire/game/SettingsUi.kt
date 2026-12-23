@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -40,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -78,7 +81,9 @@ fun SettingsDialog(
     val storeUrl = "https://play.google.com/store/apps/details?id=${context.packageName}"
     val shareAppMessage = stringResource(R.string.settings_share_app_message, storeUrl)
     val shareChooserTitle = stringResource(R.string.share_chooser_title)
+    val musicVolumeLabel = stringResource(R.string.settings_volume, (settings.musicVolume * 100).toInt())
     val sfxVolumeLabel = stringResource(R.string.settings_sfx_volume, (settings.sfxVolume * 100).toInt())
+    val sharePayload = rememberEmpireSharePayload(state, meta)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -99,7 +104,7 @@ fun SettingsDialog(
                 SettingsToggleRow(stringResource(R.string.settings_music), if (settings.musicEnabled) onLabel else offLabel, settings.musicEnabled) {
                     GameSettings.setMusicEnabled(!settings.musicEnabled)
                 }
-                Text(stringResource(R.string.settings_volume, (settings.musicVolume * 100).toInt()), color = EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(musicVolumeLabel, color = EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Slider(
                     value = settings.musicVolume,
                     onValueChange = { GameSettings.setMusicVolume(it) },
@@ -110,7 +115,10 @@ fun SettingsDialog(
                         activeTrackColor = EmpireColors.Gold,
                         inactiveTrackColor = EmpireColors.SurfaceHigh,
                     ),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().semantics {
+                        contentDescription = musicVolumeLabel
+                        stateDescription = "${(settings.musicVolume * 100).toInt()}%"
+                    }
                 )
                 SettingsToggleRow(stringResource(R.string.settings_sfx), if (settings.sfxEnabled) onLabel else offLabel, settings.sfxEnabled) {
                     GameSettings.setSfxEnabled(!settings.sfxEnabled)
@@ -126,7 +134,10 @@ fun SettingsDialog(
                         activeTrackColor = EmpireColors.Cyan,
                         inactiveTrackColor = EmpireColors.SurfaceHigh,
                     ),
-                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = sfxVolumeLabel },
+                    modifier = Modifier.fillMaxWidth().semantics {
+                        contentDescription = sfxVolumeLabel
+                        stateDescription = "${(settings.sfxVolume * 100).toInt()}%"
+                    },
                 )
                 SettingsToggleRow(stringResource(R.string.settings_vibrations), if (settings.hapticsEnabled) onLabel else offLabel, settings.hapticsEnabled) {
                     GameSettings.setHapticsEnabled(!settings.hapticsEnabled)
@@ -187,6 +198,9 @@ fun SettingsDialog(
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(storeUrl)))
                     }
                 }
+                SettingsActionRow(stringResource(R.string.settings_share_card)) {
+                    launchEmpireShare(context, sharePayload)
+                }
                 SettingsActionRow(stringResource(R.string.settings_share_app)) {
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
@@ -202,7 +216,16 @@ fun SettingsDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.close), fontWeight = FontWeight.Black) }
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .border(1.dp, EmpireColors.Gold.copy(alpha = .42f), RoundedCornerShape(14.dp)),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.textButtonColors(contentColor = EmpireColors.GoldBright),
+            ) {
+                Text(stringResource(R.string.close), fontWeight = FontWeight.Black)
+            }
         }
     )
 
@@ -249,7 +272,8 @@ private fun SettingsToggleRow(label: String, value: String, active: Boolean, onC
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(role = Role.Switch, onClick = onClick),
+            .clickable(role = Role.Switch, onClick = onClick)
+            .semantics { stateDescription = value },
         shape = RoundedCornerShape(14.dp),
         accent = if (active) EmpireColors.Cyan else Color.White,
         strong = active,
@@ -280,7 +304,8 @@ private fun LanguageButton(label: String, selected: Boolean, modifier: Modifier 
     EmpirePanel(
         modifier = modifier
             .heightIn(min = 48.dp)
-            .clickable(role = Role.RadioButton, onClick = onClick),
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .semantics { stateDescription = selected.toString() },
         shape = RoundedCornerShape(12.dp),
         accent = if (selected) EmpireColors.Violet else Color.White,
         strong = selected,
