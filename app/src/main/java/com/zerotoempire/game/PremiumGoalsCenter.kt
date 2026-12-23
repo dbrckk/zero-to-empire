@@ -121,6 +121,7 @@ fun PremiumGoalsCenter(
                 shape = RoundedCornerShape(20.dp),
                 accent = EmpireColors.Gold,
                 strong = claimable,
+                shimmer = claimable,
             ) {
                 Row(
                     Modifier.fillMaxWidth().padding(14.dp),
@@ -236,7 +237,12 @@ fun PremiumGoalsCenter(
 @Composable
 private fun GoalStat(label: String, value: String, ready: Int) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = EmpireColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Black)
+        Text(
+            value,
+            color = if (ready > 0) EmpireColors.GoldBright else EmpireColors.TextPrimary,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Black,
+        )
         Text(label, color = EmpireColors.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         if (ready > 0) Text(stringResource(R.string.goals_ready, ready), color = EmpireColors.GoldBright, fontSize = 9.sp, fontWeight = FontWeight.Black)
     }
