@@ -2,11 +2,11 @@
 
 - Index mode: incremental
 - Files indexed: 320
-- Files reparsed this run: 12
+- Files reparsed this run: 0
 - Symbols: 1715
 - Internal import edges: 100
-- Impacted files: 12
-- Selected tests: 1
+- Impacted files: 0
+- Selected tests: 0
 
 ## Languages
 - kotlin: 175 files
@@ -43,7 +43,7 @@
 ## ast-grep enrichment
 - ast-grep outline: available
 - AST index mode: incremental
-- AST files reparsed this run: 12
+- AST files reparsed this run: 0
 - outline files retained: 341
 - top-level items retained: 4577
 - direct members retained: 1185

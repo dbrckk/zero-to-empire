@@ -76,16 +76,28 @@ Status: active — Android pipelines functional; original character art still re
 <!-- AUTO:START -->
 ## Automatic repository state
 
-Generated: 2026-12-23T02:40:06Z
+Generated: 2026-12-23T02:41:47Z
 
 ### Git
 - Branch: `main`
-- Head: `8134e2df7da6`
-- Commit date: 2026-12-23T02:39:46Z
-- Commit: fix(ui): respect reduced motion in fallback business sprites
-- Tracked files: 1901
+- Head: `08921aa88c90`
+- Commit date: 2026-12-23T02:41:26Z
+- Commit: chore(assets): remove unreferenced runtime drawables and stray machine frame
+- Tracked files: 1889
 
 ### Recently changed files
+- `app/src/main/res/drawable-nodpi/zte_business_00_t0_runtime.xml`
+- `app/src/main/res/drawable-nodpi/zte_business_01_t0_runtime.xml`
+- `app/src/main/res/drawable-nodpi/zte_business_01_t1_runtime.xml`
+- `app/src/main/res/drawable-nodpi/zte_business_02_t0_runtime.xml`
+- `app/src/main/res/drawable-nodpi/zte_business_02_t1_runtime.xml`
+- `app/src/main/res/drawable-nodpi/zte_business_03_t0_runtime.xml`
+- `app/src/main/res/drawable-nodpi/zte_business_03_t1_runtime.xml`
+- `app/src/main/res/drawable-nodpi/zte_foundry_forklift_t0_runtime.xml`
+- `app/src/main/res/drawable-nodpi/zte_foundry_worker_idle_v1_runtime.xml`
+- `app/src/main/res/drawable-nodpi/zte_foundry_worker_walk_v1_runtime.xml`
+- `app/src/main/res/drawable-nodpi/zte_machine_04_0_final.webp`
+- `app/src/main/res/drawable-nodpi/zte_worker_foundry_t0_runtime.xml`
 - `app/src/main/java/com/zerotoempire/game/EndgameBusinessSprites.kt`
 - `app/src/main/java/com/zerotoempire/game/PremiumSprites.kt`
 - `app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt`
@@ -94,18 +106,6 @@ Generated: 2026-12-23T02:40:06Z
 - `app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt`
 - `app/src/main/res/values-fr/strings.xml`
 - `app/src/main/res/values/strings.xml`
-- `app/src/main/java/com/zerotoempire/game/ChallengeUi.kt`
-- `app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt`
-- `app/src/main/java/com/zerotoempire/game/IdentityUi.kt`
-- `app/src/main/java/com/zerotoempire/game/PremiumGameFeel.kt`
-- `app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt`
-- `app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt`
-- `docs/audits/2026-12-23-full-game-audit/01-gameplay-economy-progression.md`
-- `docs/audits/2026-12-23-full-game-audit/02-ui-ux-screens.md`
-- `docs/audits/2026-12-23-full-game-audit/03-graphics-sprites-assets.md`
-- `docs/audits/2026-12-23-full-game-audit/04-animations-fx-audio.md`
-- `docs/audits/2026-12-23-full-game-audit/05-virality-play-store-release.md`
-- `docs/audits/2026-12-23-full-game-audit/06-technical-quality-risks.md`
 
 ### Project signals
 - `build.gradle.kts`

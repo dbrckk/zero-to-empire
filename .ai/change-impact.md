@@ -1,23 +1,21 @@
 # Change impact
 
-Base: 70ed14bbdd0374e560f0a92bd8db14b0504de2b8
-Head: 8134e2df7da644ec0e0739f9436c4318ffdcd73b
+Base: 15a4ae5f6068dbd5a26f4fbaf1f5cbf9a13660f9
+Head: 08921aa88c904ff5f1714abd9dc656b13e69a3a8
 
 ## Changed files
-- M app/src/main/java/com/zerotoempire/game/AscendantCityWorld.kt
-- M app/src/main/java/com/zerotoempire/game/ChallengeUi.kt
-- M app/src/main/java/com/zerotoempire/game/EmpireStageGrade.kt
-- M app/src/main/java/com/zerotoempire/game/EmpireVisuals.kt
-- M app/src/main/java/com/zerotoempire/game/EndgameBusinessSprites.kt
-- M app/src/main/java/com/zerotoempire/game/IdentityUi.kt
-- M app/src/main/java/com/zerotoempire/game/PremiumGameFeel.kt
-- M app/src/main/java/com/zerotoempire/game/PremiumGameUiV2.kt
-- M app/src/main/java/com/zerotoempire/game/PremiumGoalsCenter.kt
-- M app/src/main/java/com/zerotoempire/game/PremiumSprites.kt
-- M app/src/main/java/com/zerotoempire/game/ReviewedTerrainLayer.kt
-- M app/src/main/java/com/zerotoempire/game/UpgradeTreeUi.kt
-- M app/src/main/res/values-fr/strings.xml
-- M app/src/main/res/values/strings.xml
+- D app/src/main/res/drawable-nodpi/zte_business_00_t0_runtime.xml
+- D app/src/main/res/drawable-nodpi/zte_business_01_t0_runtime.xml
+- D app/src/main/res/drawable-nodpi/zte_business_01_t1_runtime.xml
+- D app/src/main/res/drawable-nodpi/zte_business_02_t0_runtime.xml
+- D app/src/main/res/drawable-nodpi/zte_business_02_t1_runtime.xml
+- D app/src/main/res/drawable-nodpi/zte_business_03_t0_runtime.xml
+- D app/src/main/res/drawable-nodpi/zte_business_03_t1_runtime.xml
+- D app/src/main/res/drawable-nodpi/zte_foundry_forklift_t0_runtime.xml
+- D app/src/main/res/drawable-nodpi/zte_foundry_worker_idle_v1_runtime.xml
+- D app/src/main/res/drawable-nodpi/zte_foundry_worker_walk_v1_runtime.xml
+- D app/src/main/res/drawable-nodpi/zte_machine_04_0_final.webp
+- D app/src/main/res/drawable-nodpi/zte_worker_foundry_t0_runtime.xml
 
 ## Affected areas
 - app
