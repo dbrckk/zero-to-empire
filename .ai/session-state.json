@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-24",
-  "task": "Wave 02 at 49 assets; Upgrades gem-shortfall CTA now opens Store (OPEN STORE / OUVRIR BOUTIQUE); QA Upgrades 8.5, Store 9, Empire volatile 6.5-7.5, Goals 7.5; smoke 51578956890 green on 88470640 (attempt 3); gallery 51631851258 archived 5aa5f4c6; 9.5 not reached",
+  "task": "Wave 02 at 49 assets; Goals declutter (single Weekly card, 0 days, gauge start nub, brighter legend); QA Goals 8.5, Upgrades 8.5, Store 9, Empire volatile 6.5-7.5; smoke 51632743572 green on 0275577e (attempt 2); gallery 51636357969 archived 78d47342; 9.5 not reached",
   "branch": "main",
-  "last_observed_head": "5aa5f4c6",
+  "last_observed_head": "78d47342",
   "premium_polish_2026_12_22": {
     "completed": [
       "Nocturne gold HUD panels/dock/nav and modal surfaces",
@@ -26,9 +26,9 @@
     "generator": "tools/art/visual_wave_02/generate_sprites.py (--check PASS, deterministic)",
     "rejected_lane": "14 exploratory manager portraits scored ~5.8/10 vs existing 9.2 and were not shipped",
     "local_gate": ":app:testDebugUnitTest :app:lintDebug :app:assembleDebug PASS (2m21s) on final head; no new unit tests",
-    "smoke": "51578956890 success on 88470640 (attempt 3; attempts 1-2 emulator boot timeout); 51574341347 success on 5d0e7c77; 51570584294 success on 1db72beb",
-    "gallery": "workflow 51631851258 success, archive 5aa5f4c6, SOURCE_RUN_ID 51578956890, SOURCE_SHA 8847064049391fdef10b2edac502471674a951b0",
-    "vision_scores": "Upgrades 8.5/10 (OPEN STORE gold CTA with store icon routes to StoreDialog; residual duplicate dock Store CTA, tiny connectors, 0/15 vs 0 GEMS distinction); Store 9/10; Empire volatile 6.5-7.5/10; Goals 7.5/10 (dense daily strip, Weekly title redundancy, empty campaign bar at 0%); Managers 9; 9.5 not reached",
+    "smoke": "51632743572 success on 0275577e (attempt 2; attempt 1 emulator boot timeout); 51578956890 success on 88470640 (attempt 3); 51574341347 success on 5d0e7c77",
+    "gallery": "workflow 51636357969 success, archive 78d47342, SOURCE_RUN_ID 51632743572, SOURCE_SHA 0275577e30410c08732ae401dbda17948f1cbd8f",
+    "vision_scores": "Goals 8.5/10 (single WEEKLY COMMAND, 0 days, visible 0% gauge nub; residual +10\u00d72 spacing, legend contrast, Missions header above dock); Upgrades 8.5/10 (OPEN STORE CTA); Store 9/10; Empire volatile 6.5-7.5/10; Managers 9; 9.5 not reached",
     "motion_policy": "sprites sampled from CityWorldClock inside Canvas draw lambda; reducedMotion static frame; lowPower slower frame rates",
     "landmarks": "11 era landmarks generated in generate_sprites.py (render_landmark), integrated in VisualWaveArt.PaintedSkylineLayer; contact-sheet concept QA 7/10, in-scene Empire QA 8.5/10"
   },
