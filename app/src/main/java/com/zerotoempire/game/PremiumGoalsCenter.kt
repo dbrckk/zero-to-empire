@@ -75,8 +75,8 @@ fun PremiumGoalsCenter(
 
     LazyColumn(
         modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 6.dp, 16.dp, 168.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        contentPadding = PaddingValues(16.dp, 6.dp, 16.dp, 220.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -123,7 +123,7 @@ fun PremiumGoalsCenter(
                             )
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(6.dp))
                     EmpireProgressBar(
                         progress = dynasty.progress.coerceAtLeast(if (dynasty.progress <= 0f) .02f else dynasty.progress),
                         modifier = Modifier.fillMaxWidth(),
@@ -156,7 +156,7 @@ fun PremiumGoalsCenter(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Wave2ChestIcon(size = 36.dp)
+                        Wave2ChestIcon(size = 32.dp)
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.goals_daily_drop), color = EmpireColors.Gold, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
@@ -186,7 +186,7 @@ fun PremiumGoalsCenter(
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                         )
                     }
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(6.dp))
                     DailyStreakStrip(meta = meta, claimable = claimable)
                 }
             }
@@ -325,7 +325,7 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(26.dp)
+                            .height(22.dp)
                             .background(
                                 when {
                                     active -> EmpireColors.Gold.copy(alpha = .20f)
@@ -469,7 +469,7 @@ private fun PremiumGoalCard(
         strong = enabled,
         shimmer = enabled,
     ) {
-        Column(Modifier.padding(14.dp)) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

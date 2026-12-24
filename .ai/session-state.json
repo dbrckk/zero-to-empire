@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-24",
-  "task": "Pass 10 on f664d0f5. Build 51682507716 SUCCESS. Smoke 51682507651 still running, so frames are not inspected and push is held. Local Pass 10 audio/haptic/reward/FR polish verified. Waiting for smoke artifacts before push.",
+  "task": "Pass 10 on f664d0f5. Smoke 51682507651 SUCCESS. Frames inspected: Street Stand price and Managers Factory unlock clear. Remaining clips: buy-mode rail under Store dock, Goals first mission progress bar under dock. Local Pass 10 plus dock-clearance follow-up ready to verify and push.",
   "branch": "cursor/living-idle-city-ae6e",
   "last_observed_head": "f664d0f5",
   "premium_polish_2026_12_22": {
@@ -411,5 +411,22 @@
     ],
     "local_gate": ":app:testDebugUnitTest 190/0, :app:lintDebug 0 errors, :app:assembleDebug PASS, character audit 24/24, economy probe PASS",
     "blocked": "No /dev/kvm on this VM; Pass 5 visual confirmation depends on hosted emulator smoke screenshots"
+  },
+  "pass10": {
+    "smoke_run": 51682507651,
+    "smoke_sha": "f664d0f50522ccf106648fe351f1ecfdbb79d39c",
+    "inspected": [
+      "01-empire.png: Street Stand $35.2 fully visible; POWER CORE label clears dock",
+      "02-managers.png: NEXT UNLOCK Factory progress clears dock",
+      "03-upgrades.png: Tier 4 clears dock",
+      "04-goals.png: first mission progress bar clipped by Store dock",
+      "05-store.png: header/footer readable",
+      "golden-orb-reward.png: boost banner and countdown visible; buy-mode rail clipped by dock",
+      "stage-era2.png: buy-mode rail clipped by dock"
+    ],
+    "fixes": [
+      "Empire LazyColumn bottom spacer 178.dp -> 236.dp",
+      "Goals bottom padding 168.dp -> 220.dp and compact first-mission stack"
+    ]
   }
 }
