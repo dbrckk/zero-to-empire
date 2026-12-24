@@ -27,6 +27,14 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.sin
 
+private val CHARACTER_SPARK = Color(0xFFFFD27A)
+private val CHARACTER_DUST = Color(0xFFD9C4A0)
+private val CHARACTER_STEP = Color(0xFFCBB89A)
+private val CHARACTER_HOP = Color(0xFFFFE1AA)
+private val CHARACTER_SHADOW = Color(0xFF1A2430)
+private val CHARACTER_SHADOW_DEEP = Color(0xFF121820)
+private val CHARACTER_TECH_EDGE = Color(0xFF8AD9EE)
+
 // A single device pixel of soft cyan edge separation makes very dark TECH
 // uniforms readable against the city night palette without redrawing or
 // altering the reviewed sprite pixels themselves.
@@ -302,7 +310,7 @@ internal fun ReviewedCharacterLayer(
                     worldFrame = worldFrame,
                     reducedMotion = reducedMotion,
                     edgeSeparation = if (placement.role == ReviewedCharacterRole.TECHNICIAN) {
-                        Color(0xFF8AD9EE)
+                        CHARACTER_TECH_EDGE
                     } else {
                         null
                     },
@@ -316,14 +324,14 @@ internal fun ReviewedCharacterLayer(
                                 val spark = (sin(live * .31f + placement.phaseFrames) * .5f + .5f)
                                 if (spark > .62f) {
                                     drawCircle(
-                                        color = Color(0xFFFFD27A).copy(alpha = (spark - .62f) * 1.5f),
+                                        color = CHARACTER_SPARK.copy(alpha = (spark - .62f) * 1.5f),
                                         radius = size.minDimension * .045f,
                                         center = Offset(size.width * .68f, size.height * .42f),
                                     )
                                 }
                                 val dust = ((live * .04f + placement.phaseFrames) % 1f)
                                 drawCircle(
-                                    color = Color(0xFFD9C4A0).copy(alpha = (1f - dust) * .22f),
+                                    color = CHARACTER_DUST.copy(alpha = (1f - dust) * .22f),
                                     radius = size.minDimension * (.03f + dust * .04f),
                                     center = Offset(size.width * .58f, size.height * (.78f - dust * .10f)),
                                 )
@@ -331,7 +339,7 @@ internal fun ReviewedCharacterLayer(
                             ReviewedCharacterAction.WALK, ReviewedCharacterAction.CARRY -> {
                                 val step = ((live * .08f + placement.phaseFrames) % 1f)
                                 drawCircle(
-                                    color = Color(0xFFCBB89A).copy(alpha = (1f - step) * .18f),
+                                    color = CHARACTER_STEP.copy(alpha = (1f - step) * .18f),
                                     radius = size.minDimension * (.025f + step * .03f),
                                     center = Offset(size.width * .46f, size.height * .86f),
                                 )
@@ -339,7 +347,7 @@ internal fun ReviewedCharacterLayer(
                             ReviewedCharacterAction.CELEBRATE -> {
                                 val hop = kotlin.math.abs(sin(live * .34f + placement.phaseFrames))
                                 drawCircle(
-                                    color = Color(0xFFFFE1AA).copy(alpha = hop * .35f),
+                                    color = CHARACTER_HOP.copy(alpha = hop * .35f),
                                     radius = size.minDimension * .05f,
                                     center = Offset(size.width * .50f, size.height * .22f),
                                 )
@@ -407,12 +415,12 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAtlasCell(
         }
     }
     drawOval(
-        color = Color(0xFF1A2430).copy(alpha = .08f * alpha),
+        color = CHARACTER_SHADOW.copy(alpha = .08f * alpha),
         topLeft = Offset(size.width * .16f, size.height * .82f),
         size = Size(size.width * .68f, size.height * .12f),
     )
     drawOval(
-        color = Color(0xFF121820).copy(alpha = .13f * alpha),
+        color = CHARACTER_SHADOW_DEEP.copy(alpha = .13f * alpha),
         topLeft = Offset(size.width * .28f, size.height * .86f),
         size = Size(size.width * .44f, size.height * .08f),
     )

@@ -180,10 +180,12 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
     if(confirmAscension&&gain>0){
         AlertDialog(
             onDismissRequest={confirmAscension=false},
-            title={Text(stringResource(R.string.ascension_confirm_title),fontWeight=FontWeight.Black)},
-            text={Text(stringResource(R.string.ascension_confirm_body, gain))},
-            confirmButton={TextButton(onClick={confirmAscension=false;vm.prestige()},modifier=Modifier.height(48.dp)){Text(stringResource(R.string.ascension_confirm_cta, gain),fontWeight=FontWeight.Black)}},
-            dismissButton={TextButton(onClick={confirmAscension=false},modifier=Modifier.height(48.dp)){Text(stringResource(R.string.cancel),fontWeight=FontWeight.Black)}}
+            containerColor = EmpireColors.Void,
+            shape = RoundedCornerShape(24.dp),
+            title={Text(stringResource(R.string.ascension_confirm_title), color = EmpireColors.Gold, fontWeight=FontWeight.Black)},
+            text={Text(stringResource(R.string.ascension_confirm_body, gain), color = EmpireColors.TextPrimary)},
+            confirmButton={TextButton(onClick={confirmAscension=false;vm.prestige()},modifier=Modifier.height(48.dp)){Text(stringResource(R.string.ascension_confirm_cta, gain), color = EmpireColors.GoldBright, fontWeight=FontWeight.Black)}},
+            dismissButton={TextButton(onClick={confirmAscension=false},modifier=Modifier.height(48.dp)){Text(stringResource(R.string.cancel), color = EmpireColors.TextSecondary, fontWeight=FontWeight.Black)}}
         )
     }
 }
@@ -333,23 +335,39 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                         )
-                        Text(
-                            status,
-                            color = statusColor,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = .6.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = if (hired && autoPaused) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
                                 Modifier
-                                    .background(EmpireColors.Gold.copy(alpha = .16f), RoundedCornerShape(6.dp))
-                                    .border(1.dp, EmpireColors.Gold.copy(alpha = .55f), RoundedCornerShape(6.dp))
-                                    .padding(horizontal = 5.dp, vertical = 1.dp)
-                            } else {
-                                Modifier
-                            },
-                        )
+                                    .size(7.dp)
+                                    .background(
+                                        when {
+                                            hired && autoPaused -> EmpireColors.GoldBright
+                                            hired -> EmpireColors.Success
+                                            canHire -> EmpireColors.Gold
+                                            else -> EmpireColors.LockedInk
+                                        },
+                                        CircleShape,
+                                    ),
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                status,
+                                color = statusColor,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = .6.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = if (hired && autoPaused) {
+                                    Modifier
+                                        .background(EmpireColors.Gold.copy(alpha = .16f), RoundedCornerShape(6.dp))
+                                        .border(1.dp, EmpireColors.Gold.copy(alpha = .55f), RoundedCornerShape(6.dp))
+                                        .padding(horizontal = 5.dp, vertical = 1.dp)
+                                } else {
+                                    Modifier
+                                },
+                            )
+                        }
                     }
                     Spacer(Modifier.width(8.dp))
                     if (hired || canHire) {

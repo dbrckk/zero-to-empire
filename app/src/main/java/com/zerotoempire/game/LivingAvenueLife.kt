@@ -12,6 +12,15 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import kotlin.math.sin
 
+private val AVENUE_SHADOW = Color(0xFF1A2430)
+private val AVENUE_PLANTER = Color(0xFF3E4E3A)
+private val AVENUE_LEAF_WARM = Color(0xFF6F8F4E)
+private val AVENUE_LEAF_COOL = Color(0xFF4F7A62)
+private val AVENUE_POLE = Color(0xFF1A2430)
+private val AVENUE_HIGHLIGHT = Color(0xFFFFF1CE)
+private val AVENUE_STEAM = Color(0xFFD7E4EE)
+private val AVENUE_PENNANT = Path()
+
 /**
  * Sidewalk life that sits on the authored avenue: swaying planters and banners,
  * wet lamp reflections, and a warm horizon wash. Drawn under actors so the
@@ -59,17 +68,17 @@ internal fun LivingAvenueLife(
             val y = h * yFrac
             val s = w * .042f
             drawOval(
-                Color(0xFF1A2430).copy(alpha = .10f),
+                AVENUE_SHADOW.copy(alpha = .10f),
                 Offset(x - s * .55f, y - s * .08f),
                 Size(s * 1.1f, s * .32f),
             )
             drawRoundRect(
-                color = Color(0xFF3E4E3A),
+                color = AVENUE_PLANTER,
                 topLeft = Offset(x - s * .38f, y - s * .42f),
                 size = Size(s * .76f, s * .42f),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(s * .08f),
             )
-            val leaf = if (warm) Color(0xFF6F8F4E) else Color(0xFF4F7A62)
+            val leaf = if (warm) AVENUE_LEAF_WARM else AVENUE_LEAF_COOL
             drawOval(leaf.copy(alpha = .92f), Offset(x - s * .42f, y - s * 1.05f), Size(s * .84f, s * .70f))
             drawOval(
                 atmosphere.warmLight.copy(alpha = .18f),
@@ -88,23 +97,22 @@ internal fun LivingAvenueLife(
                 val poleH = h * .058f
                 val tail = w * .034f
                 drawLine(
-                    color = Color(0xFF1A2430),
+                    color = AVENUE_POLE,
                     start = Offset(x, y),
                     end = Offset(x, y + poleH),
                     strokeWidth = 2.0f,
                     cap = StrokeCap.Round,
                 )
-                val cloth = Path().apply {
-                    moveTo(x + 1.2f, y + h * .006f)
-                    lineTo(x + tail + sway, y + h * .016f)
-                    lineTo(x + tail * .42f + sway * .6f, y + h * .024f)
-                    lineTo(x + tail + sway, y + h * .032f)
-                    lineTo(x + 1.2f, y + h * .040f)
-                    close()
-                }
-                drawPath(cloth, atmosphere.accent.copy(alpha = .86f))
+                AVENUE_PENNANT.reset()
+                AVENUE_PENNANT.moveTo(x + 1.2f, y + h * .006f)
+                AVENUE_PENNANT.lineTo(x + tail + sway, y + h * .016f)
+                AVENUE_PENNANT.lineTo(x + tail * .42f + sway * .6f, y + h * .024f)
+                AVENUE_PENNANT.lineTo(x + tail + sway, y + h * .032f)
+                AVENUE_PENNANT.lineTo(x + 1.2f, y + h * .040f)
+                AVENUE_PENNANT.close()
+                drawPath(AVENUE_PENNANT, atmosphere.accent.copy(alpha = .86f))
                 drawLine(
-                    color = Color(0xFFFFF1CE).copy(alpha = .55f),
+                    color = AVENUE_HIGHLIGHT.copy(alpha = .55f),
                     start = Offset(x + w * .006f, y + h * .014f),
                     end = Offset(x + tail * .72f + sway, y + h * .020f),
                     strokeWidth = 1.4f,
@@ -119,7 +127,7 @@ internal fun LivingAvenueLife(
             val x = w * xFrac
             val y = h * yFrac
             drawOval(
-                Color(0xFF1A2430).copy(alpha = .16f),
+                AVENUE_SHADOW.copy(alpha = .16f),
                 Offset(x - w * .018f, y),
                 Size(w * .036f, h * .010f),
             )
@@ -129,13 +137,28 @@ internal fun LivingAvenueLife(
                 center = Offset(x, y - h * .012f),
             )
             drawCircle(
-                Color(0xFFFFF1CE).copy(alpha = .55f * pulse),
+                AVENUE_HIGHLIGHT.copy(alpha = .55f * pulse),
                 radius = w * .005f,
                 center = Offset(x, y - h * .012f),
             )
         }
 
         if (!reduced) {
+            val grateXs = listOf(.34f, .66f)
+            grateXs.forEachIndexed { grate, xFrac ->
+                val gx = w * xFrac
+                val gy = h * .70f
+                repeat(if (lowPower) 2 else 4) { wisp ->
+                    val life = ((frame * (.010f + wisp * .002f) + grate * .27f + wisp * .21f) % 1f)
+                    val rise = life * h * .055f
+                    val drift = sin(frame * .024f + wisp + grate) * w * .012f
+                    drawOval(
+                        color = AVENUE_STEAM.copy(alpha = (1f - life) * .16f),
+                        topLeft = Offset(gx + drift - w * .012f, gy - rise),
+                        size = Size(w * (.018f + life * .016f), h * (.012f + life * .018f)),
+                    )
+                }
+            }
             repeat(if (lowPower) 3 else 6) { i ->
                 val edges = CitySceneLayout.roadEdges(.50f + i * .05f)
                 val cx = w * (edges.start + edges.endInclusive) / 2f

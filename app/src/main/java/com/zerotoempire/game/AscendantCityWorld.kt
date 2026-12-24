@@ -1022,6 +1022,8 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
     val cityClock = LocalCityClock.current
     var cyanFrame by remember { mutableIntStateOf(0) }
     var tapSerial by remember { mutableIntStateOf(0) }
+    var combo by remember { mutableIntStateOf(0) }
+    var lastTapAt by remember { mutableStateOf(0L) }
     val cyanPulseSheet = remember {
         SpriteSheets.bitmap(context, R.drawable.zte_fx_05_final)
     }
@@ -1076,6 +1078,14 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
                         radius = size.minDimension * .42f,
                     )
                 }
+                if (motionEnabled && combo >= 2) {
+                    val heat = ((combo - 1).coerceAtMost(7) / 7f)
+                    drawCircle(
+                        color = EmpireColors.GoldBright.copy(alpha = .18f + .16f * heat),
+                        radius = size.minDimension * (.34f + .08f * heat),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * (.012f + .008f * heat)),
+                    )
+                }
             }
             Canvas(Modifier.size(86.dp)) {
                 val frame = cyanFrame.coerceIn(0, 7)
@@ -1124,6 +1134,9 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
                         role = Role.Button,
                     ) {
                         haptic(HapticFeedbackType.TextHandleMove)
+                        val now = System.currentTimeMillis()
+                        combo = if (now - lastTapAt < 700L) (combo + 1).coerceAtMost(8) else 1
+                        lastTapAt = now
                         tapSerial += 1
                         tap()
                     },

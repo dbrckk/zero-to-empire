@@ -252,7 +252,9 @@ fun PremiumGoalsCenter(
             )
         }
 
+        item { Spacer(Modifier.height(10.dp)) }
         item { ChallengeDock(vm, Modifier.fillMaxWidth()) }
+        item { Spacer(Modifier.height(6.dp)) }
 
         item {
             GoalSectionHeader(
@@ -463,8 +465,9 @@ private fun PremiumGoalCard(
             .fillMaxWidth()
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(18.dp),
-        accent = if (enabled) accent else Color.White.copy(alpha = .18f),
+        accent = if (enabled) EmpireColors.GoldBright else Color.White.copy(alpha = .18f),
         strong = enabled,
+        shimmer = enabled,
     ) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -483,9 +486,9 @@ private fun PremiumGoalCard(
             EmpireProgressBar(
                 progress = animatedProgress,
                 modifier = Modifier.fillMaxWidth(),
-                color = accent,
+                color = if (animatedProgress >= .80f) EmpireColors.GoldBright else accent,
                 trackColor = EmpireColors.TrackEmpty,
-                height = 5.dp
+                height = if (animatedProgress >= .80f) 6.dp else 5.dp
             )
         }
     }

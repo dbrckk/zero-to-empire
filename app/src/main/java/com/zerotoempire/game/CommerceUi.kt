@@ -150,7 +150,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
             }
         }
     }
-    status?.let { message -> AlertDialog(onDismissRequest = { status = null }, confirmButton = { TextButton(onClick = { status = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text("OK") } }, text = { Text(message) }) }
+    status?.let { message -> AlertDialog(onDismissRequest = { status = null }, confirmButton = { TextButton(onClick = { status = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.close)) } }, text = { Text(message) }) }
     val diagnosticsAction = if (BuildConfig.DEBUG) {
         { status = LocalBillingDiagnostics.snapshot().toSupportText() }
     } else null

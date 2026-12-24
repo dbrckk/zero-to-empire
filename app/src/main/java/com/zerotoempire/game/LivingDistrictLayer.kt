@@ -37,6 +37,19 @@ private val DISTRICT_INCOME_PAINT = android.graphics.Paint().apply {
     textAlign = android.graphics.Paint.Align.CENTER
 }
 
+private val DISTRICT_APRON = Color(0xFF243140)
+private val DISTRICT_DOOR = Color(0xFFFFC978)
+private val DISTRICT_SHADOW = Color(0xFF1A2430)
+private val DISTRICT_SHADOW_DEEP = Color(0xFF121820)
+private val DISTRICT_WINDOW = Color(0xFFFFE1AA)
+private val DISTRICT_SMOKE_SOFT = Color(0xFFD5E2EC)
+private val DISTRICT_SMOKE = Color(0xFFE7F0F6)
+private val DISTRICT_SMOKE_CORE = Color(0xFFF4F8FB)
+private val DISTRICT_GLINT = Color(0xFFFFE08A)
+private val DISTRICT_GLINT_CORE = Color(0xFFFFF6D2)
+private val DISTRICT_COIN = Color(0xFFFFD36A)
+private val DISTRICT_COIN_CORE = Color(0xFFFFF1C2)
+
 private val DISTRICT_SLOTS = listOf(
     DistrictSlot(.372f, .418f, .128f),
     DistrictSlot(.628f, .418f, .128f),
@@ -142,25 +155,25 @@ private fun DrawScope.drawDistrictBuilding(
     val alpha = if (owned) .96f else .42f
 
     drawRoundRect(
-        color = Color(0xFF243140).copy(alpha = if (owned) .42f else .22f),
+        color = DISTRICT_APRON.copy(alpha = if (owned) .42f else .22f),
         topLeft = Offset(x + targetW * .08f, y + targetH * .78f),
         size = Size(targetW * .84f, targetH * .18f),
         cornerRadius = androidx.compose.ui.geometry.CornerRadius(targetW * .08f, targetH * .04f),
     )
     if (owned) {
         drawOval(
-            color = Color(0xFFFFC978).copy(alpha = .16f),
+            color = DISTRICT_DOOR.copy(alpha = .16f),
             topLeft = Offset(x + targetW * .28f, y + targetH * .70f),
             size = Size(targetW * .44f, targetH * .16f),
         )
     }
     drawOval(
-        color = Color(0xFF1A2430).copy(alpha = if (owned) .10f else .06f),
+        color = DISTRICT_SHADOW.copy(alpha = if (owned) .10f else .06f),
         topLeft = Offset(x + targetW * .06f, y + targetH * .84f),
         size = Size(targetW * .88f, targetH * .16f),
     )
     drawOval(
-        color = Color(0xFF121820).copy(alpha = if (owned) .16f else .09f),
+        color = DISTRICT_SHADOW_DEEP.copy(alpha = if (owned) .16f else .09f),
         topLeft = Offset(x + targetW * .18f, y + targetH * .88f),
         size = Size(targetW * .64f, targetH * .10f),
     )
@@ -168,19 +181,19 @@ private fun DrawScope.drawDistrictBuilding(
     if (owned) {
         val glowPulse = if (reduced) .55f else .42f + .22f * (0.5f + 0.5f * sin(frame * .05f + phase))
         drawOval(
-            color = Color(0xFFFFC978).copy(alpha = .10f * glowPulse),
+            color = DISTRICT_DOOR.copy(alpha = .10f * glowPulse),
             topLeft = Offset(x - targetW * .08f, y + targetH * .18f),
             size = Size(targetW * 1.16f, targetH * .78f),
         )
         drawOval(
-            color = Color(0xFFFFE1AA).copy(alpha = .16f * glowPulse),
+            color = DISTRICT_WINDOW.copy(alpha = .16f * glowPulse),
             topLeft = Offset(x + targetW * .12f, y + targetH * .32f),
             size = Size(targetW * .76f, targetH * .48f),
         )
         if (producing && !reduced) {
             val ring = .55f + .45f * (0.5f + 0.5f * sin(frame * .08f + phase))
             drawOval(
-                color = Color(0xFFFFE1AA).copy(alpha = .16f * ring),
+                color = DISTRICT_WINDOW.copy(alpha = .16f * ring),
                 topLeft = Offset(x + targetW * .12f, y + targetH * .78f),
                 size = Size(targetW * .76f, targetH * .14f),
             )
@@ -216,17 +229,17 @@ private fun DrawScope.drawDistrictBuilding(
         val radiusY = targetH * ((if (industrial) .034f else .026f) + life * .08f)
         val fade = (1f - life) * (if (producing) .28f else .14f) * (if (industrial) 1.18f else 1f)
         drawOval(
-            color = Color(0xFFD5E2EC).copy(alpha = fade * .32f),
+            color = DISTRICT_SMOKE_SOFT.copy(alpha = fade * .32f),
             topLeft = Offset(px - radiusX * 1.45f, py - radiusY * 1.15f),
             size = Size(radiusX * 2.9f, radiusY * 2.3f),
         )
         drawOval(
-            color = Color(0xFFE7F0F6).copy(alpha = fade),
+            color = DISTRICT_SMOKE.copy(alpha = fade),
             topLeft = Offset(px - radiusX, py - radiusY),
             size = Size(radiusX * 2f, radiusY * 2f),
         )
         drawOval(
-            color = Color(0xFFF4F8FB).copy(alpha = fade * .55f),
+            color = DISTRICT_SMOKE_CORE.copy(alpha = fade * .55f),
             topLeft = Offset(px - radiusX * .55f + curl * .2f, py - radiusY * 1.35f),
             size = Size(radiusX * 1.1f, radiusY * 1.5f),
         )
@@ -236,12 +249,12 @@ private fun DrawScope.drawDistrictBuilding(
         if (glintLife < .28f) {
             val flash = 1f - glintLife / .28f
             drawCircle(
-                color = Color(0xFFFFE08A).copy(alpha = .55f * flash),
+                color = DISTRICT_GLINT.copy(alpha = .55f * flash),
                 radius = targetW * (.05f + .03f * flash),
                 center = Offset(x + targetW * .50f, y + targetH * .38f),
             )
             drawCircle(
-                color = Color(0xFFFFF6D2).copy(alpha = .72f * flash),
+                color = DISTRICT_GLINT_CORE.copy(alpha = .72f * flash),
                 radius = targetW * .018f,
                 center = Offset(x + targetW * .50f, y + targetH * .38f),
             )
@@ -259,14 +272,27 @@ private fun DrawScope.drawDistrictBuilding(
             val mx = startX + (endX - startX) * life + sin(life * 6f + mote) * targetW * .06f
             val my = startY + (endY - startY) * life - sin(life * 3.14f) * targetH * .18f
             drawCircle(
-                color = Color(0xFFFFD36A).copy(alpha = (1f - life) * .82f),
+                color = DISTRICT_COIN.copy(alpha = (1f - life) * .82f),
                 radius = targetW * (.026f + (1f - life) * .012f),
                 center = Offset(mx, my),
             )
             drawCircle(
-                color = Color(0xFFFFF1C2).copy(alpha = (1f - life) * .55f),
+                color = DISTRICT_COIN_CORE.copy(alpha = (1f - life) * .55f),
                 radius = targetW * .011f,
                 center = Offset(mx - targetW * .007f, my - targetW * .007f),
+            )
+            val trail = (life - .08f).coerceAtLeast(0f)
+            val tx = startX + (endX - startX) * trail + sin(trail * 6f + mote) * targetW * .06f
+            val ty = startY + (endY - startY) * trail - sin(trail * 3.14f) * targetH * .18f
+            drawCircle(
+                color = DISTRICT_GLINT.copy(alpha = (1f - life) * .38f),
+                radius = targetW * .010f,
+                center = Offset(tx, ty),
+            )
+            drawCircle(
+                color = DISTRICT_COIN_CORE.copy(alpha = (1f - life) * .22f),
+                radius = targetW * .006f,
+                center = Offset(tx - targetW * .012f, ty + targetH * .010f),
             )
         }
         if (!lowPower) {
@@ -289,7 +315,7 @@ private fun DrawScope.drawDistrictBuilding(
         val glimmer = .28f + .36f * (0.5f + 0.5f * sin(frame * .07f + phase))
         repeat(3) { window ->
             drawCircle(
-                color = Color(0xFFFFE1AA).copy(alpha = .22f * glimmer),
+                color = DISTRICT_WINDOW.copy(alpha = .22f * glimmer),
                 radius = targetW * .028f,
                 center = Offset(
                     x + targetW * (.34f + window * .16f),

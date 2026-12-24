@@ -13,6 +13,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlin.math.sin
 
+private val LAMP_POST = Color(0xFF0A131B)
+private val LAMP_CORE = Color(0xFFFFF1CE)
+private val LAMP_DUST = Color(0xFFFFE1AA)
+private val LAMP_CONE = Path()
+
 /** Petites lumières chaudes/froides sur la skyline ; statiques en mouvement réduit. */
 @Composable
 internal fun TwilightWindowLights(
@@ -38,8 +43,11 @@ internal fun TwilightWindowLights(
             val seed = i * 37 + 11
             val x = w * (((seed * 73) % 1000) / 1000f)
             val y = horizon * (.42f + ((seed * 19) % 100) / 100f * .42f)
+            val distant = i % 3 == 0
             val twinkle = if (reduced) {
                 .28f * lit
+            } else if (distant) {
+                (.10f + .16f * (0.5f + 0.5f * sin(frame * (.009f + (i % 4) * .002f) + i * 2.3f))) * lit
             } else {
                 (.18f + .30f * (0.5f + 0.5f * sin(frame * (.022f + (i % 5) * .005f) + i * 1.7f))) * lit
             }
@@ -126,14 +134,14 @@ internal fun StreetLampGlow(
                 val topY = y - h * .082f
                 val armX = x + w * .016f * inwardSign
                 drawLine(
-                    color = Color(0xFF0A131B).copy(alpha = .88f),
+                    color = LAMP_POST.copy(alpha = .88f),
                     start = Offset(x, y),
                     end = Offset(x, topY),
                     strokeWidth = 2.8f,
                     cap = StrokeCap.Round,
                 )
                 drawLine(
-                    color = Color(0xFF0A131B).copy(alpha = .88f),
+                    color = LAMP_POST.copy(alpha = .88f),
                     start = Offset(x, topY),
                     end = Offset(armX, topY - h * .012f),
                     strokeWidth = 2f,
@@ -150,14 +158,13 @@ internal fun StreetLampGlow(
                     topLeft = Offset(pool.x - w * .078f, pool.y - h * .017f),
                     size = Size(w * .156f, h * .034f),
                 )
-                val cone = Path().apply {
-                    moveTo(lampCenter.x, lampCenter.y)
-                    lineTo(armX - w * .034f, y + h * .016f)
-                    lineTo(armX + w * .034f, y + h * .016f)
-                    close()
-                }
+                LAMP_CONE.reset()
+                LAMP_CONE.moveTo(lampCenter.x, lampCenter.y)
+                LAMP_CONE.lineTo(armX - w * .034f, y + h * .016f)
+                LAMP_CONE.lineTo(armX + w * .034f, y + h * .016f)
+                LAMP_CONE.close()
                 drawPath(
-                    path = cone,
+                    path = LAMP_CONE,
                     brush = Brush.verticalGradient(
                         colors = listOf(lamp.copy(alpha = .25f * pulse), Color.Transparent),
                         startY = lampCenter.y,
@@ -175,7 +182,7 @@ internal fun StreetLampGlow(
                     center = lampCenter,
                 )
                 drawCircle(
-                    color = Color(0xFFFFF1CE).copy(alpha = .96f),
+                    color = LAMP_CORE.copy(alpha = .96f),
                     radius = w * .0042f,
                     center = lampCenter,
                 )
@@ -187,7 +194,7 @@ internal fun StreetLampGlow(
                         val my = lampCenter.y + h * .012f + life * h * .046f
                         val fade = (1f - life) * (.18f + .10f * pulse)
                         drawCircle(
-                            color = Color(0xFFFFE1AA).copy(alpha = fade),
+                            color = LAMP_DUST.copy(alpha = fade),
                             radius = w * (.0034f + (mote % 2) * .0012f),
                             center = Offset(mx, my),
                         )

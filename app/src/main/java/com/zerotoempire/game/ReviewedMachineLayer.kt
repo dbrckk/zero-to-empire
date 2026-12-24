@@ -21,6 +21,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import kotlin.math.sin
 
+private val MACHINE_SHADOW = Color(0xFF1A2430)
+private val MACHINE_SHADOW_DEEP = Color(0xFF121820)
+private val MACHINE_SPARK = Color(0xFFFFC978)
+private val MACHINE_PUFF = Color(0xFFD5E2EC)
+
 /** Semantically reviewed FLUX machine masters, including run 68 stragglers, visible as era-specific production machinery. */
 @Composable
 internal fun ReviewedMachineLayer(eraIndex: Int, modifier: Modifier = Modifier) {
@@ -55,12 +60,12 @@ internal fun ReviewedMachineLayer(eraIndex: Int, modifier: Modifier = Modifier) 
             Box(Modifier.offset(x = x, y = y).size(sprite)) {
                 Canvas(Modifier.align(Alignment.BottomCenter).size(width = sprite * .82f, height = sprite * .24f)) {
                     drawOval(
-                        color = Color(0xFF1A2430).copy(alpha = .08f),
+                        color = MACHINE_SHADOW.copy(alpha = .08f),
                         topLeft = Offset(size.width * .04f, size.height * .08f),
                         size = Size(size.width * .92f, size.height * .92f),
                     )
                     drawOval(
-                        color = Color(0xFF121820).copy(alpha = .14f),
+                        color = MACHINE_SHADOW_DEEP.copy(alpha = .14f),
                         topLeft = Offset(size.width * .16f, size.height * .28f),
                         size = Size(size.width * .68f, size.height * .62f),
                     )
@@ -90,14 +95,14 @@ internal fun ReviewedMachineLayer(eraIndex: Int, modifier: Modifier = Modifier) 
                     val spark = (sin(t * .21f + index) * .5f + .5f)
                     if (spark > .72f) {
                         drawCircle(
-                            color = Color(0xFFFFC978).copy(alpha = (spark - .72f) * 1.6f),
+                            color = MACHINE_SPARK.copy(alpha = (spark - .72f) * 1.6f),
                             radius = size.minDimension * .06f,
                             center = Offset(size.width * .62f, size.height * .38f),
                         )
                     }
                     val puff = ((t * .03f + index * .17f) % 1f)
                     drawCircle(
-                        color = Color(0xFFD5E2EC).copy(alpha = (1f - puff) * .22f),
+                        color = MACHINE_PUFF.copy(alpha = (1f - puff) * .22f),
                         radius = size.minDimension * (.05f + puff * .08f),
                         center = Offset(size.width * .48f, size.height * (.28f - puff * .22f)),
                     )

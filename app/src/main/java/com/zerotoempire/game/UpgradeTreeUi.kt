@@ -23,8 +23,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -146,6 +152,14 @@ private fun UpgradeConnector(active: Boolean) {
     Box(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(48.dp, 16.dp)) {
             val color = if (active) EmpireColors.Cyan else Color(0xFF8FE4F0)
+            if (active) {
+                drawLine(
+                    color = EmpireColors.Cyan.copy(alpha = .28f),
+                    start = Offset(size.width / 2f, 0f),
+                    end = Offset(size.width / 2f, size.height),
+                    strokeWidth = 11f,
+                )
+            }
             drawLine(
                 color = color.copy(alpha = if (active) .98f else .95f),
                 start = Offset(size.width / 2f, 0f),
@@ -208,6 +222,19 @@ private fun UpgradeTreeNode(
     val canBuy = !mastered && !locked && gems >= gemCost
     val shortfall = (gemCost - gems).coerceAtLeast(0)
     val lockedInk = Color(0xFFDCE6F2)
+    val reduced = MotionQuality.reducedMotion(LocalContext.current)
+    val pulse = if (canBuy && !reduced) {
+        val transition = rememberInfiniteTransition(label = "upgrade-afford-pulse")
+        val value by transition.animateFloat(
+            initialValue = .96f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse),
+            label = "upgrade-afford",
+        )
+        value
+    } else {
+        1f
+    }
     val accent = when (node.state) {
         UpgradeNodeState.MASTERED -> EmpireColors.Cyan
         UpgradeNodeState.IN_PROGRESS -> EmpireColors.Violet
@@ -222,10 +249,15 @@ private fun UpgradeTreeNode(
     }
 
     EmpirePanel(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = pulse
+                scaleY = pulse
+            },
         shape = RoundedCornerShape(20.dp),
-        accent = if (locked) accent.copy(alpha = .62f) else accent,
-        strong = canBuy,
+        accent = if (locked) accent.copy(alpha = .62f) else if (canBuy) EmpireColors.GoldBright else accent,
+        strong = canBuy || mastered,
     ) {
         Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -318,7 +350,7 @@ private fun UpgradeTreeNode(
                     )
                     Spacer(Modifier.weight(1f))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (!mastered) MetaSprite(MetaSpriteKind.GEM, 12.dp)
+                        if (!mastered) MetaSprite(MetaSpriteKind.GEM, 14.dp)
                         Text(
                             when {
                                 mastered -> stringResource(R.string.upgrades_complete)
@@ -330,7 +362,7 @@ private fun UpgradeTreeNode(
                                 mastered -> EmpireColors.TextSecondary
                                 else -> EmpireColors.Warning
                             },
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Black
                         )
                     }
