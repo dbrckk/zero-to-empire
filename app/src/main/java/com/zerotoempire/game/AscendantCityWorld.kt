@@ -225,7 +225,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                     shimmer = canBuy,
                 ) {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
@@ -236,42 +236,48 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                                 fontWeight = FontWeight.Black,
                                 letterSpacing = 1.4.sp,
                             )
-                            Text(
-                                businessName(business),
-                                color = EmpireColors.TextPrimary,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Black,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                "LV ${business.level} → ${business.level + quote.count}",
-                                color = EmpireColors.Cyan,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            if (canBuy) {
-                                EmpireBuyTag(text = stringResource(R.string.buy_plus, quote.count), enabled = true)
-                            } else {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    stringResource(R.string.save_for_plus, quote.count),
-                                    color = EmpireColors.TextSecondary,
-                                    fontSize = 10.sp,
+                                    businessName(business),
+                                    color = EmpireColors.TextPrimary,
+                                    fontSize = 16.sp,
                                     fontWeight = FontWeight.Black,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    "LV ${business.level} → ${business.level + quote.count}",
+                                    color = EmpireColors.Cyan,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
                                 )
                             }
-                            Text(
-                                moneyV2(quote.cost),
-                                color = EmpireColors.TextPrimary,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Black,
-                            )
                             waitLabel?.let {
-                                Text(it, color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(it, color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             }
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            moneyV2(quote.cost),
+                            color = EmpireColors.TextPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        if (canBuy) {
+                            EmpireBuyTag(text = stringResource(R.string.buy_plus, quote.count), enabled = true)
+                        } else {
+                            Text(
+                                stringResource(R.string.save_for_plus, quote.count),
+                                color = EmpireColors.TextSecondary,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Black,
+                                maxLines = 1,
+                            )
                         }
                     }
                 }
