@@ -593,20 +593,15 @@ private fun AscendantHeroLot(
                     )
                 } else {
                     val nextCost = business.nextCost.coerceAtLeast(0.0)
-                    val shortfall = (nextCost - state.cash).coerceAtLeast(0.0)
                     Row(
                         modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        if (shortfall > 0.0) MetaSprite(MetaSpriteKind.CASH, 10.dp)
+                        if (nextCost > 0.0) MetaSprite(MetaSpriteKind.CASH, 10.dp)
                         Text(
-                            when {
-                                nextCost <= 0.0 -> stringResource(R.string.goals_locked)
-                                shortfall > 0.0 -> stringResource(R.string.lot_need_cash, moneyV2(shortfall))
-                                else -> moneyV2(nextCost)
-                            },
-                            color = EmpireColors.Warning,
+                            if (nextCost <= 0.0) stringResource(R.string.goals_locked) else moneyV2(nextCost),
+                            color = Color(0xFFE4ECF7),
                             fontSize = 8.sp,
                             fontWeight = FontWeight.Black,
                             maxLines = 1,
