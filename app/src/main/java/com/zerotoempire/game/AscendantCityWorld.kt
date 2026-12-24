@@ -177,7 +177,11 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                         modifier = Modifier.offset(x = position.x, y = position.y),
                     )
                 }
-                AscendantCorePlaza(state = state, tap = vm::tap, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp))
+                AscendantCorePlaza(
+                    state = state,
+                    tap = vm::tap,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (maxHeight < 470.dp) 32.dp else 44.dp),
+                )
                 val orb by vm.goldenOrb.collectAsStateWithLifecycle()
                 val orbReward by vm.goldenOrbReward.collectAsStateWithLifecycle()
                 GoldenOrbOverlay(
@@ -548,7 +552,7 @@ private fun heroLotOffset(
     val x = (stageWidth * slot.x - HERO_LOT_WIDTH / 2)
         .coerceIn(4.dp, (stageWidth - HERO_LOT_WIDTH - 4.dp).coerceAtLeast(4.dp))
     val topInset = if (stageHeight < 470.dp) 64.dp else 74.dp
-    val coreReserve = if (stageHeight < 470.dp) 128.dp else 150.dp
+    val coreReserve = if (stageHeight < 470.dp) 160.dp else 176.dp
     val rowGap = 8.dp
     val usable = (stageHeight - topInset - coreReserve).coerceAtLeast(208.dp)
     val rowStep = ((usable - rowGap) / 2f).coerceAtLeast(100.dp)

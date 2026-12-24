@@ -564,7 +564,7 @@ private fun PremiumListShell(
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 14.dp, 16.dp, 148.dp),
+        contentPadding = PaddingValues(16.dp, 14.dp, 16.dp, 196.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         item {
