@@ -139,6 +139,21 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                         accent = EmpireColors.Cyan,
                     )
                 }
+                // Soft pedestal scrim: turns the Power Core's road overlap into an intentional
+                // foreground stage and calms the busiest strip of avenue behind the tap target.
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(150.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                .52f to Color(0xA6081120),
+                                1f to Color(0xE6081120),
+                            )
+                        )
+                )
                 visible.take(4).forEachIndexed { index, business ->
                     val slot = CitySceneLayout.heroLots[index]
                     val position = heroLotOffset(slot, maxWidth, maxHeight)
