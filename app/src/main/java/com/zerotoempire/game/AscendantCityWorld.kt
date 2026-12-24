@@ -580,7 +580,7 @@ private fun AscendantHeroLot(
                     Text(
                         when {
                             nextCost <= 0.0 -> stringResource(R.string.goals_locked)
-                            shortfall > 0.0 -> stringResource(R.string.manager_need_status, moneyV2(shortfall))
+                            shortfall > 0.0 -> stringResource(R.string.lot_need_cash, moneyV2(shortfall))
                             else -> moneyV2(nextCost)
                         },
                         color = EmpireColors.Warning,
@@ -674,13 +674,22 @@ private fun AscendantLockedLot(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(5.dp))
+            Spacer(Modifier.height(4.dp))
             EmpireProgressBar(
                 progress = unlockProgress,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
                 color = EmpireColors.GoldBright,
                 trackColor = EmpireColors.TrackEmpty,
-                height = 4.dp,
+                height = 5.dp,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                stringResource(R.string.lot_unlock_progress, moneyV2(eraLifetimeCash), moneyV2(threshold)),
+                color = Color(0xFFDCE6F2),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
             )
         }
     }
