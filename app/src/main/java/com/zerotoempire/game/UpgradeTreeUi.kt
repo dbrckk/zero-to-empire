@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,7 +60,7 @@ fun PremiumUpgradeTree(
             accent = EmpireColors.Violet,
             strong = true,
         ) {
-            Column(Modifier.padding(13.dp)) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -72,7 +73,7 @@ fun PremiumUpgradeTree(
                         Text(
                             stringResource(R.string.upgrades_tree),
                             color = EmpireColors.TextPrimary,
-                            fontSize = 18.sp,
+                            fontSize = 17.sp,
                             fontWeight = FontWeight.Black
                         )
                     }
@@ -83,15 +84,15 @@ fun PremiumUpgradeTree(
                         fontWeight = FontWeight.Black
                     )
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(5.dp))
                 EmpireProgressBar(
                     progress = overall,
                     modifier = Modifier.fillMaxWidth(),
                     color = EmpireColors.Violet,
                     trackColor = EmpireColors.TrackEmpty,
-                    height = 5.dp
+                    height = 4.dp
                 )
-                Spacer(Modifier.height(5.dp))
+                Spacer(Modifier.height(3.dp))
                 Row(Modifier.fillMaxWidth()) {
                     Text(
                         stringResource(R.string.upgrades_tier, unlockedTier, UpgradeProgression.TIER_COUNT),
@@ -130,8 +131,8 @@ fun PremiumUpgradeTree(
 
 @Composable
 private fun UpgradeConnector(active: Boolean) {
-    Box(Modifier.fillMaxWidth().height(20.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(22.dp, 20.dp)) {
+    Box(Modifier.fillMaxWidth().height(12.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(22.dp, 12.dp)) {
             val color = if (active) EmpireColors.Violet else Color(0xFF8FA6C2)
             drawLine(
                 color = color.copy(alpha = if (active) .90f else .80f),
@@ -203,11 +204,7 @@ private fun UpgradeTreeNode(
     val status = when (node.state) {
         UpgradeNodeState.MASTERED -> stringResource(R.string.upgrades_mastered)
         UpgradeNodeState.IN_PROGRESS -> stringResource(R.string.upgrades_in_development)
-        UpgradeNodeState.AVAILABLE -> if (shortfall > 0) {
-            stringResource(R.string.upgrades_unlocked_need_gems, shortfall)
-        } else {
-            stringResource(R.string.upgrades_available)
-        }
+        UpgradeNodeState.AVAILABLE -> stringResource(R.string.upgrades_available)
         UpgradeNodeState.LOCKED -> stringResource(R.string.upgrades_locked)
     }
 
@@ -217,21 +214,21 @@ private fun UpgradeTreeNode(
         accent = if (locked) accent.copy(alpha = .62f) else accent,
         strong = canBuy,
     ) {
-        Column(Modifier.padding(12.dp)) {
+        Column(Modifier.padding(horizontal = 11.dp, vertical = 9.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(38.dp)
+                    Modifier.size(32.dp)
                         .background(accent.copy(alpha = if (locked) .16f else .14f), CircleShape)
                         .border(if (locked) 1.5.dp else 1.dp, accent.copy(alpha = if (locked) .78f else .45f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     if (locked) {
-                        UpgradeLockGlyph(Modifier.size(19.dp), color = lockedInk)
+                        UpgradeLockGlyph(Modifier.size(16.dp), color = lockedInk)
                     } else {
                         Text(
                             if (mastered) "✓" else "${node.tier}",
                             color = accent,
-                            fontSize = 15.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Black
                         )
                     }
@@ -241,7 +238,7 @@ private fun UpgradeTreeNode(
                     Text(
                         stringResource(R.string.upgrades_node_tier, node.tier, status),
                         color = if (locked) lockedInk else accent,
-                        fontSize = if (node.state == UpgradeNodeState.AVAILABLE && shortfall > 0) 9.5.sp else 10.sp,
+                        fontSize = 9.5.sp,
                         fontWeight = FontWeight.Black,
                         letterSpacing = .7.sp,
                         maxLines = 1,
@@ -250,7 +247,7 @@ private fun UpgradeTreeNode(
                     Text(
                         upgradeName,
                         color = if (locked) Color(0xFFE4ECF7) else EmpireColors.TextPrimary,
-                        fontSize = 16.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -258,24 +255,24 @@ private fun UpgradeTreeNode(
                     Text(
                         description,
                         color = if (locked) Color(0xFFD0DCEB) else EmpireColors.TextSecondary,
-                        fontSize = if (locked) 11.5.sp else 11.sp,
+                        fontSize = if (locked) 10.5.sp else 10.5.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
             if (locked) {
-                Spacer(Modifier.height(7.dp))
+                Spacer(Modifier.height(4.dp))
                 Row(
                     Modifier.fillMaxWidth().padding(start = 1.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    UpgradeLockGlyph(Modifier.size(13.dp), color = lockedInk)
-                    Spacer(Modifier.width(6.dp))
+                    UpgradeLockGlyph(Modifier.size(12.dp), color = lockedInk)
+                    Spacer(Modifier.width(5.dp))
                     Text(
                         stringResource(R.string.upgrades_requires_tier, (node.tier - 1).coerceAtLeast(1)),
                         color = lockedInk,
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -284,7 +281,7 @@ private fun UpgradeTreeNode(
             }
 
             if (!locked) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(5.dp))
                 val context = LocalContext.current
                 val animatedProgress by animateFloatAsState(
                     targetValue = node.progress.coerceIn(0f, 1f),
@@ -296,9 +293,9 @@ private fun UpgradeTreeNode(
                     modifier = Modifier.fillMaxWidth(),
                     color = accent,
                     trackColor = EmpireColors.TrackEmpty,
-                    height = 5.dp
+                    height = 4.dp
                 )
-                Spacer(Modifier.height(5.dp))
+                Spacer(Modifier.height(3.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         stringResource(R.string.upgrades_rank, node.rank, node.maxRank),
@@ -322,7 +319,7 @@ private fun UpgradeTreeNode(
                         fontWeight = FontWeight.Black
                     )
                 }
-                Spacer(Modifier.height(7.dp))
+                Spacer(Modifier.height(5.dp))
                 EmpireGoldButton(
                     text = when {
                         mastered -> stringResource(R.string.upgrades_mastered)
@@ -332,7 +329,17 @@ private fun UpgradeTreeNode(
                     onClick = onUpgrade,
                     enabled = canBuy,
                     modifier = Modifier.fillMaxWidth(),
-                    textSize = 11,
+                    textSize = 10,
+                    minHeight = 40.dp,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    leading = if (!canBuy && !mastered) {
+                        {
+                            UpgradeLockGlyph(
+                                Modifier.size(12.dp),
+                                color = EmpireColors.TextPrimary.copy(alpha = .82f),
+                            )
+                        }
+                    } else null,
                 )
             }
         }

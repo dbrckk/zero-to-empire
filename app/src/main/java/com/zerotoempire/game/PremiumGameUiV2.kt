@@ -64,6 +64,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -284,7 +285,24 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 strong = canHire,
             ) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ManagerPortrait(manager.businessId, 58.dp)
+                    Box(Modifier.size(58.dp), contentAlignment = Alignment.BottomEnd) {
+                        ManagerPortrait(
+                            manager.businessId,
+                            58.dp,
+                            Modifier.graphicsLayer(alpha = if (hired || canHire) 1f else .68f),
+                        )
+                        if (!hired && !canHire) {
+                            Box(
+                                Modifier
+                                    .size(20.dp)
+                                    .background(EmpireColors.SurfaceHigh, CircleShape)
+                                    .border(1.dp, EmpireColors.LockedInk, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                UpgradeLockGlyph(Modifier.size(10.dp), color = EmpireColors.TextPrimary)
+                            }
+                        }
+                    }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(

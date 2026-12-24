@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -169,6 +170,7 @@ internal fun EmpireGoldButton(
     textSize: Int = 13,
     contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
     leading: (@Composable () -> Unit)? = null,
+    minHeight: Dp = 48.dp,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -180,7 +182,7 @@ internal fun EmpireGoldButton(
             .background(if (enabled) EmpireGradients.Gold else EmpireGradients.GoldDisabled)
             .border(
                 1.dp,
-                if (enabled) Color(0xFFFFF4D2).copy(alpha = .75f) else Color.White.copy(alpha = .30f),
+                if (enabled) Color(0xFFFFF4D2).copy(alpha = .75f) else Color.White.copy(alpha = .16f),
                 RoundedCornerShape(15.dp),
             )
             .clickable(
@@ -190,7 +192,7 @@ internal fun EmpireGoldButton(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .heightIn(min = 48.dp)
+            .heightIn(min = minHeight)
             .padding(contentPadding),
         contentAlignment = Alignment.Center,
     ) {
@@ -202,7 +204,7 @@ internal fun EmpireGoldButton(
                 leading()
                 Text(
                     text = text,
-                    color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .92f),
+                    color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .82f),
                     fontWeight = FontWeight.Black,
                     fontSize = textSize.sp,
                     maxLines = 1,
@@ -212,7 +214,7 @@ internal fun EmpireGoldButton(
         } else {
             Text(
                 text = text,
-                color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .92f),
+                color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .82f),
                 fontWeight = FontWeight.Black,
                 fontSize = textSize.sp,
                 maxLines = 1,
