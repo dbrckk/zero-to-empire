@@ -29,7 +29,7 @@ import kotlinx.coroutines.delay
  * Both multipliers were already applied by the economy but were invisible to players.
  */
 @Composable
-fun EmpirePulseBar(state: GameState, modifier: Modifier = Modifier) {
+fun EmpirePulseBar(state: GameState, modifier: Modifier = Modifier, showBoost: Boolean = true) {
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(state.boostEndsAtMillis) {
         while (true) {
@@ -39,7 +39,8 @@ fun EmpirePulseBar(state: GameState, modifier: Modifier = Modifier) {
     }
     val event = LiveOps.currentEvent()
     val boostRemaining = (state.boostEndsAtMillis - nowMillis).coerceAtLeast(0L)
-    if (event == null && boostRemaining <= 0L) return
+    val showBoostCard = showBoost && boostRemaining > 0L
+    if (event == null && !showBoostCard) return
 
     Row(
         modifier.fillMaxWidth().padding(horizontal = 14.dp),
@@ -61,7 +62,7 @@ fun EmpirePulseBar(state: GameState, modifier: Modifier = Modifier) {
                 }
             }
         }
-        if (boostRemaining > 0L) {
+        if (showBoostCard) {
             val boostLabel = stringResource(R.string.pulse_boost)
             val boostRemainingLabel = formatBoostRemaining(boostRemaining)
             EmpirePanel(

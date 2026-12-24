@@ -37,6 +37,7 @@ internal fun PurchaseDeltaBurst(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     color: Color = EmpireColors.GoldBright,
+    milestoneOnly: Boolean = false,
 ) {
     if (!enabled) return
     val context = LocalContext.current
@@ -62,6 +63,7 @@ internal fun PurchaseDeltaBurst(
     }
 
     if (delta <= 0 || reduced) return
+    if (milestoneOnly && milestoneLabel == null) return
     val progress = remember(serial) { Animatable(0f) }
     LaunchedEffect(serial) {
         progress.animateTo(1f, tween(durationMillis = 760, easing = FastOutSlowInEasing))
@@ -91,7 +93,7 @@ internal fun PurchaseDeltaBurst(
         Text(
             text = milestoneLabel ?: "+$delta",
             color = (if (milestoneLabel != null) EmpireColors.GoldBright else color).copy(alpha = fade),
-            fontSize = if (milestoneLabel != null) 20.sp else 17.sp,
+            fontSize = if (milestoneLabel != null) 22.sp else 17.sp,
             fontWeight = FontWeight.Black,
         )
     }

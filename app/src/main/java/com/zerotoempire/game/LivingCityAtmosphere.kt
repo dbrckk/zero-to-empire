@@ -179,6 +179,20 @@ internal fun StreetLampGlow(
                     radius = w * .0042f,
                     center = lampCenter,
                 )
+                if (!reduced && !lowPower) {
+                    repeat(4) { mote ->
+                        val life = ((frame * (.011f + mote * .002f) + row * .17f + side * .31f + mote * .23f) % 1f)
+                        val drift = sin(frame * .027f + mote * 1.4f + row) * w * .018f
+                        val mx = lampCenter.x + drift + (mote - 1.5f) * w * .008f
+                        val my = lampCenter.y + h * .012f + life * h * .046f
+                        val fade = (1f - life) * (.18f + .10f * pulse)
+                        drawCircle(
+                            color = Color(0xFFFFE1AA).copy(alpha = fade),
+                            radius = w * (.0034f + (mote % 2) * .0012f),
+                            center = Offset(mx, my),
+                        )
+                    }
+                }
             }
         }
         // Wet reflections down the middle of the avenue.

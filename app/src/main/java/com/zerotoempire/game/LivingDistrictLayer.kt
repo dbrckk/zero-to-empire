@@ -106,6 +106,7 @@ internal fun LivingDistrictLayer(
                 level = business.level,
                 managed = managed,
                 boosted = boosted,
+                businessId = business.id,
             )
         }
     }
@@ -125,6 +126,7 @@ private fun DrawScope.drawDistrictBuilding(
     level: Int,
     managed: Boolean,
     boosted: Boolean,
+    businessId: Int,
 ) {
     val phase = index * 1.37f
     val vigor = (level.coerceIn(0, 50) / 50f)
@@ -197,30 +199,53 @@ private fun DrawScope.drawDistrictBuilding(
 
     if (!owned || reduced) return
 
+    val industrial = businessId == 2 || businessId == 3
     val chimneyX = x + targetW * (.62f + (index % 2) * .08f)
     val chimneyY = y + targetH * .18f
     val puffCount = when {
-        lowPower -> 3
-        else -> 4 + (vigor * 3f).toInt() + (if (managed) 1 else 0) + (if (boosted) 1 else 0)
+        lowPower -> if (industrial) 4 else 3
+        else -> 4 + (vigor * 3f).toInt() + (if (managed) 1 else 0) + (if (boosted) 1 else 0) + (if (industrial) 3 else 0)
     }
     repeat(puffCount) { puff ->
-        val life = ((frame * ((.014f + puff * .0024f) * tempo) + puff * .17f + phase) % 1f)
-        val drift = sin(frame * .035f + puff * .8f + phase) * targetW * (.05f + life * .08f)
-        val px = chimneyX + drift
-        val py = chimneyY - life * targetH * .50f
-        val radiusX = targetW * (.038f + life * .09f)
-        val radiusY = targetH * (.028f + life * .07f)
-        val fade = (1f - life) * (if (producing) .26f else .14f)
+        val life = ((frame * ((.012f + puff * .0021f) * tempo) + puff * .15f + phase) % 1f)
+        val curl = sin(life * 6.4f + puff * .9f + phase) * targetW * (.06f + life * .11f)
+        val drift = sin(frame * .031f + puff * .8f + phase) * targetW * (.04f + life * .07f)
+        val px = chimneyX + drift + curl
+        val py = chimneyY - life * targetH * (if (industrial) .62f else .50f)
+        val radiusX = targetW * ((if (industrial) .046f else .036f) + life * .10f)
+        val radiusY = targetH * ((if (industrial) .034f else .026f) + life * .08f)
+        val fade = (1f - life) * (if (producing) .28f else .14f) * (if (industrial) 1.18f else 1f)
         drawOval(
-            color = Color(0xFFD5E2EC).copy(alpha = fade * .35f),
-            topLeft = Offset(px - radiusX * 1.25f, py - radiusY * 1.25f),
-            size = Size(radiusX * 2.5f, radiusY * 2.5f),
+            color = Color(0xFFD5E2EC).copy(alpha = fade * .32f),
+            topLeft = Offset(px - radiusX * 1.45f, py - radiusY * 1.15f),
+            size = Size(radiusX * 2.9f, radiusY * 2.3f),
         )
         drawOval(
             color = Color(0xFFE7F0F6).copy(alpha = fade),
             topLeft = Offset(px - radiusX, py - radiusY),
             size = Size(radiusX * 2f, radiusY * 2f),
         )
+        drawOval(
+            color = Color(0xFFF4F8FB).copy(alpha = fade * .55f),
+            topLeft = Offset(px - radiusX * .55f + curl * .2f, py - radiusY * 1.35f),
+            size = Size(radiusX * 1.1f, radiusY * 1.5f),
+        )
+    }
+    if (producing && !lowPower) {
+        val glintLife = ((frame * (.020f * tempo) + phase) % 1f)
+        if (glintLife < .28f) {
+            val flash = 1f - glintLife / .28f
+            drawCircle(
+                color = Color(0xFFFFE08A).copy(alpha = .55f * flash),
+                radius = targetW * (.05f + .03f * flash),
+                center = Offset(x + targetW * .50f, y + targetH * .38f),
+            )
+            drawCircle(
+                color = Color(0xFFFFF6D2).copy(alpha = .72f * flash),
+                radius = targetW * .018f,
+                center = Offset(x + targetW * .50f, y + targetH * .38f),
+            )
+        }
     }
 
     if (producing && !lowPower) {

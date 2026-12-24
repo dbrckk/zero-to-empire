@@ -58,6 +58,7 @@ private data class TrafficPlacement(
     val travelX: Float,
     val travelY: Float,
     val phaseFrames: Int,
+    val cycleFrames: Int,
 )
 
 private data class VehicleActor(val spriteIndex: Int, val placement: TrafficPlacement)
@@ -73,9 +74,10 @@ private fun vehicleActors(specs: List<Pair<Int, Float>>): List<VehicleActor> =
                 x = slot.x,
                 y = slot.y,
                 width = .062f + slot.scale * .028f,
-                travelX = if (lateral < .5f) .018f else -.018f,
-                travelY = .012f,
-                phaseFrames = (i * 47 + 11) % 180,
+                travelX = (if (lateral < .5f) .014f else -.014f) * (0.82f + (i % 4) * .11f),
+                travelY = .009f + (i % 3) * .0024f,
+                phaseFrames = (i * 53 + 17) % (168 + (i % 5) * 14),
+                cycleFrames = 156 + (i % 5) * 18,
             ),
         )
     }
@@ -172,6 +174,23 @@ internal fun ReviewedWorldTraffic(
                     alpha = sample.alpha * .94f,
                     facingLeft = placement.travelX < 0f,
                 )
+                if (!reducedMotion && sample.alpha > .35f) {
+                    val widthPx = size.width * widthFraction
+                    val cx = size.width * laneX
+                    val cy = size.height * (sample.y + bob) - widthPx * .18f
+                    val rear = if (placement.travelX < 0f) widthPx * .28f else -widthPx * .28f
+                    val glow = .55f + .45f * (0.5f + 0.5f * sin(smooth * .22f + i))
+                    drawCircle(
+                        color = Color(0xFFFF3B3B).copy(alpha = .78f * sample.alpha * glow),
+                        radius = widthPx * .045f,
+                        center = Offset(cx + rear, cy + widthPx * .10f),
+                    )
+                    drawCircle(
+                        color = Color(0xFFFF8A6A).copy(alpha = .42f * sample.alpha),
+                        radius = widthPx * .028f,
+                        center = Offset(cx + rear * .72f, cy + widthPx * .08f),
+                    )
+                }
             }
         }
         Canvas(Modifier.fillMaxSize()) {
@@ -207,12 +226,13 @@ internal fun ambientTrafficMotion(
     travelX: Float,
     travelY: Float,
     reducedMotion: Boolean,
+    cycleFrames: Int = 180,
 ): AmbientTrafficMotion {
     if (reducedMotion || (travelX == 0f && travelY == 0f)) {
         return AmbientTrafficMotion(0f, 0f, .92f)
     }
 
-    val cycleFrames = 180
+    val cycleFrames = cycleFrames.coerceAtLeast(90)
     val normalizedFrame = Math.floorMod(worldFrame + phaseFrames, cycleFrames)
     val cycle = normalizedFrame.toFloat() / cycleFrames
     val centered = cycle - .5f
@@ -232,10 +252,11 @@ internal fun smoothAmbientTrafficMotion(
     travelX: Float,
     travelY: Float,
     reducedMotion: Boolean,
+    cycleFrames: Int = 180,
 ): AmbientTrafficMotion {
-    if (reducedMotion) return ambientTrafficMotion(0, phaseFrames, travelX, travelY, true)
-    val a = ambientTrafficMotion(worldFrame, phaseFrames, travelX, travelY, false)
-    val b = ambientTrafficMotion(worldFrame + 1, phaseFrames, travelX, travelY, false)
+    if (reducedMotion) return ambientTrafficMotion(0, phaseFrames, travelX, travelY, true, cycleFrames)
+    val a = ambientTrafficMotion(worldFrame, phaseFrames, travelX, travelY, false, cycleFrames)
+    val b = ambientTrafficMotion(worldFrame + 1, phaseFrames, travelX, travelY, false, cycleFrames)
     return AmbientTrafficMotion(
         deltaX = a.deltaX + (b.deltaX - a.deltaX) * subFrame,
         deltaY = a.deltaY + (b.deltaY - a.deltaY) * subFrame,
@@ -262,6 +283,7 @@ private fun trafficSample(
         travelX = placement.travelX,
         travelY = placement.travelY,
         reducedMotion = reducedMotion,
+        cycleFrames = placement.cycleFrames,
     )
     return TrafficSample(
         x = placement.x + motion.deltaX,

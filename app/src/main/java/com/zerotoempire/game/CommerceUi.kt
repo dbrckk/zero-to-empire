@@ -229,10 +229,13 @@ private fun StoreDialog(
         containerColor = EmpireColors.Void,
         shape = RoundedCornerShape(24.dp),
         title = {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     MetaSprite(MetaSpriteKind.STORE, 32.dp)
-                    Spacer(Modifier.width(8.dp))
                     Text(
                         stringResource(R.string.store_title),
                         color = EmpireColors.Gold,
@@ -295,10 +298,11 @@ private fun StoreDialog(
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(
                         modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val linkModifier = Modifier

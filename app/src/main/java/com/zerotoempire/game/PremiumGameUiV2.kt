@@ -665,8 +665,8 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                         Box(
                             Modifier
                                 .align(Alignment.TopEnd)
-                                .padding(top = 8.dp, end = 8.dp)
-                                .size(9.dp)
+                                .padding(top = 2.dp, end = 10.dp)
+                                .size(8.dp)
                                 .background(EmpireColors.GoldBright, CircleShape)
                                 .border(1.5.dp, EmpireColors.Void, CircleShape)
                         )

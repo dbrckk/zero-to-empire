@@ -123,6 +123,7 @@ internal fun PaintedSkylineLayer(
     eraIndex: Int,
     clock: CityWorldClock,
     modifier: Modifier = Modifier,
+    boosted: Boolean = false,
 ) {
     val context = LocalContext.current
     val era = eraIndex.coerceIn(0, 10)
@@ -242,6 +243,22 @@ internal fun PaintedSkylineLayer(
             topLeft = Offset(0f, horizon - h * .035f),
             size = Size(w, h * .057f),
         )
+        if (boosted) {
+            val aura = if (clock.reducedMotion) .55f else .42f + .28f * (0.5f + 0.5f * sin(smooth * .07f))
+            drawRect(
+                brush = Brush.verticalGradient(
+                    listOf(
+                        Color(0xFFFFE08A).copy(alpha = .16f * aura),
+                        Color(0xFFFFC978).copy(alpha = .08f * aura),
+                        Color.Transparent,
+                    ),
+                    startY = 0f,
+                    endY = horizon + h * .08f,
+                ),
+                topLeft = Offset.Zero,
+                size = Size(w, horizon + h * .08f),
+            )
+        }
     }
 }
 
