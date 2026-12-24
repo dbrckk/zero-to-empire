@@ -155,6 +155,11 @@ complete_onboarding_if_present() {
         dump_ui "$probe"
       fi
       if grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$EVIDENCE/$probe.xml"; then
+        dismiss_launcher_anr_if_present
+        sleep 3
+        dump_ui "$probe"
+      fi
+      if grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$EVIDENCE/$probe.xml"; then
         fail "system-dialog-obscures-onboarding:step=$step"
       fi
     fi
@@ -215,7 +220,13 @@ dismiss_launcher_anr_if_present() {
       return 0
     fi
     echo "SYSTEM_FLAKE_DETECTED=launcher-or-quickstep-anr attempt=$attempt"
-    coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$probe" "Wait" 2>/dev/null || true)
+    # Wait often leaves a hung Quickstep dialog in place. After the first Wait,
+    # close only the verified launcher/Quickstep ANR dialog; never the game.
+    local action="Wait"
+    if (( attempt >= 2 )); then
+      action="Close app"
+    fi
+    coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$probe" "$action" 2>/dev/null || true)
     if [[ -n "$coords" ]]; then
       read -r x y <<<"$coords"
       if [[ "$x" =~ ^[0-9]+$ && "$y" =~ ^[0-9]+$ ]]; then
