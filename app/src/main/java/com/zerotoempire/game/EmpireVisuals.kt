@@ -138,8 +138,8 @@ internal fun EmpirePanel(
             .clip(shape)
             .background(
                 when {
-                    translucent && strong -> Brush.verticalGradient(listOf(Color(0xE61D3857), Color(0xDA0B1829)))
-                    translucent -> Brush.verticalGradient(listOf(Color(0xD9162C48), Color(0xCF0A1627)))
+                    translucent && strong -> Brush.verticalGradient(listOf(Color(0xE01D3857), Color(0xD40B1829)))
+                    translucent -> Brush.verticalGradient(listOf(Color(0xCC162C48), Color(0xC20A1627)))
                     strong -> EmpireGradients.PanelStrong
                     else -> EmpireGradients.Panel
                 }

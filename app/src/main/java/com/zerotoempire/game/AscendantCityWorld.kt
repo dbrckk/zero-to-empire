@@ -155,6 +155,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                     val position = heroLotOffset(slot, maxWidth, maxHeight)
                     AscendantLockedLot(
                         business = nextLocked,
+                        eraLifetimeCash = state.eraLifetimeCash,
                         modifier = Modifier.offset(x = position.x, y = position.y),
                     )
                 }
@@ -635,9 +636,11 @@ private fun HeroLotLockBadge(modifier: Modifier = Modifier) {
 @Composable
 private fun AscendantLockedLot(
     business: Business,
+    eraLifetimeCash: Double,
     modifier: Modifier = Modifier,
 ) {
     val threshold = ContentUnlocks.thresholdForBusiness(business.id)
+    val unlockProgress = if (threshold.isFinite() && threshold > 0.0) (eraLifetimeCash / threshold).toFloat().coerceIn(0f, 1f) else 0f
     EmpirePanel(
         modifier = modifier.width(94.dp),
         shape = RoundedCornerShape(16.dp),
@@ -670,6 +673,14 @@ private fun AscendantLockedLot(
                 fontWeight = FontWeight.Black,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(5.dp))
+            EmpireProgressBar(
+                progress = unlockProgress,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                color = EmpireColors.GoldBright,
+                trackColor = EmpireColors.TrackEmpty,
+                height = 4.dp,
             )
         }
     }
