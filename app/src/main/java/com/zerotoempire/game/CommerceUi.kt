@@ -219,19 +219,19 @@ private fun StoreDialog(
                     onClick = onRestore,
                     enabled = purchaseInFlight == null,
                     modifier = Modifier
-                        .heightIn(min = 32.dp)
-                        .border(1.dp, Color.White.copy(alpha = .20f), RoundedCornerShape(9.dp)),
+                        .heightIn(min = 34.dp)
+                        .border(1.dp, Color.White.copy(alpha = .30f), RoundedCornerShape(9.dp)),
                     shape = RoundedCornerShape(9.dp),
-                    contentPadding = PaddingValues(horizontal = 7.dp, vertical = 0.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     colors = ButtonDefaults.textButtonColors(
-                        contentColor = EmpireColors.TextPrimary.copy(alpha = .84f),
+                        contentColor = EmpireColors.TextPrimary.copy(alpha = .92f),
                         disabledContentColor = EmpireColors.LockedInk,
                     ),
                 ) {
                     Text(
                         stringResource(R.string.restore_purchases),
                         fontWeight = FontWeight.Black,
-                        fontSize = 7.5.sp,
+                        fontSize = 8.5.sp,
                         maxLines = 1,
                         softWrap = false,
                     )
@@ -267,37 +267,48 @@ private fun StoreDialog(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Row {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            val linkModifier = Modifier
+                                .heightIn(min = 32.dp)
+                                .background(EmpireColors.SurfaceHigh.copy(alpha = .62f), RoundedCornerShape(8.dp))
+                                .border(1.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(8.dp))
                             TextButton(
                                 onClick = onPrivacyPolicy,
-                                modifier = Modifier.heightIn(min = 28.dp),
-                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                                modifier = linkModifier,
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                                 colors = linkColors,
-                            ) { Text(stringResource(R.string.privacy_policy), fontSize = 9.sp, fontWeight = FontWeight.Bold) }
+                            ) { Text(stringResource(R.string.privacy_policy), fontSize = 9.5.sp, fontWeight = FontWeight.Bold) }
                             if (onPrivacyOptions != null) {
                                 TextButton(
                                     onClick = onPrivacyOptions,
-                                    modifier = Modifier.heightIn(min = 28.dp),
-                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                                    modifier = linkModifier,
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                                     colors = linkColors,
-                                ) { Text(stringResource(R.string.privacy), fontSize = 9.sp, fontWeight = FontWeight.Bold) }
+                                ) { Text(stringResource(R.string.privacy), fontSize = 9.5.sp, fontWeight = FontWeight.Bold) }
                             }
                         }
                         if (onDiagnostics != null) {
+                            val diagModifier = Modifier
+                                .heightIn(min = 30.dp)
+                                .background(EmpireColors.SurfaceHigh.copy(alpha = .55f), RoundedCornerShape(8.dp))
+                                .border(1.dp, Color.White.copy(alpha = .10f), RoundedCornerShape(8.dp))
                             TextButton(
                                 onClick = onDiagnostics,
-                                modifier = Modifier.heightIn(min = 24.dp),
-                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                                modifier = diagModifier,
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                                 colors = linkColors,
-                            ) { Text(stringResource(R.string.billing_diagnostics), fontSize = 8.5.sp, fontWeight = FontWeight.Bold) }
+                            ) { Text(stringResource(R.string.billing_diagnostics), fontSize = 9.sp, fontWeight = FontWeight.Bold) }
                         }
                     }
                     TextButton(
                         onClick = onDismiss,
                         modifier = Modifier
-                            .heightIn(min = 38.dp)
-                            .border(1.dp, EmpireColors.Gold.copy(alpha = .42f), RoundedCornerShape(12.dp)),
+                            .heightIn(min = 40.dp)
+                            .border(1.dp, EmpireColors.Gold.copy(alpha = .58f), RoundedCornerShape(12.dp)),
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
                         colors = ButtonDefaults.textButtonColors(contentColor = EmpireColors.GoldBright),

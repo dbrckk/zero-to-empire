@@ -150,12 +150,13 @@ internal fun ReviewedWorldTraffic(
                 // Sheets run at ~7.5 fps; each actor gets a phase offset so the avenue never marches in sync.
                 val frameRate = if (lowPower) .35f else .7f
                 val frame = if (reducedMotion) 1 else ((smooth * frameRate).toInt() + i * 3).mod(WAVE2_SHEET_FRAMES)
+                val sheetIndex = i % vehicles.size
                 drawVehicleSheet(
-                    image = vehicles[i % vehicles.size],
+                    image = vehicles[sheetIndex],
                     frame = frame,
                     xFraction = sample.x,
                     yFraction = sample.y,
-                    widthFraction = placement.width * 1.10f,
+                    widthFraction = placement.width * if (sheetIndex == 4) 1.24f else 1.10f,
                     pivot = .70f,
                     shadow = true,
                     alpha = sample.alpha * .94f,

@@ -5,7 +5,7 @@ Status: shipped and verified on hosted emulator smoke run **51480928567** (`succ
 ## Provenance
 
 - Generator: `tools/art/visual_wave_02/generate_sprites.py` (deterministic, offline, Pillow).
-- Manifest: `art/production/visual-wave-02/manifest.json` (33 assets, sha256 per file).
+- Manifest: `art/production/visual-wave-02/manifest.json` (34 assets, sha256 per file).
 - Contact sheet: `art/production/visual-wave-02/contact-sheet.png`.
 - Validation: `python3 tools/art/visual_wave_02/generate_sprites.py --check` and
   `python3 tools/art/visual_wave_02/inspect_sprites.py`.
@@ -17,7 +17,7 @@ Status: shipped and verified on hosted emulator smoke run **51480928567** (`succ
 | Family | Count | Runtime names | Viewed on |
 |---|---:|---|---|
 | Painted era skylines | 22 | `zte_skyline_far_era00..10_final`, `zte_skyline_near_era00..10_final` | Empire stage (all eras) |
-| Animated vehicle sheets | 4 | `zte_vehicle_wave2_{van,taxi,truck,scooter}_final` | Empire avenue traffic |
+| Animated vehicle sheets | 5 | `zte_vehicle_wave2_{van,taxi,truck,scooter,bus}_final` | Empire avenue traffic |
 | Boost flame sheet | 1 | `zte_ui_wave2_boost_flame_final` | Store icon / large boost icons |
 | Daily chest icon | 1 | `zte_ui_wave2_daily_chest_final` | Goals → Daily Drop card |
 | Reward / transition FX | 5 | `zte_fx_wave2_{coin_fountain,level_burst,chest_open,hire_beam,boost_ignite}_final` | Celebrations, level-up deltas |

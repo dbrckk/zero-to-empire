@@ -32,6 +32,7 @@ internal val wave2VehicleSheets = intArrayOf(
     R.drawable.zte_vehicle_wave2_taxi_final,
     R.drawable.zte_vehicle_wave2_truck_final,
     R.drawable.zte_vehicle_wave2_scooter_final,
+    R.drawable.zte_vehicle_wave2_bus_final,
 )
 
 private val wave2SkylineFar = intArrayOf(

@@ -4,11 +4,11 @@ Deterministic, offline sprite generator for ZERO → EMPIRE. It paints authored 
 assets directly into `app/src/main/res/drawable-nodpi/` and writes provenance to
 `art/production/visual-wave-02/manifest.json` plus a flattened contact sheet.
 
-## Contents (33 assets)
+## Contents (34 assets)
 
 - 22 painted era skylines: `zte_skyline_{far,near}_era00..10_final.webp`
   (1024×280 far, 1024×360 near, RGBA, transparent sky).
-- 4 vehicle drive sheets: `zte_vehicle_wave2_{van,taxi,truck,scooter}_final.webp`
+- 5 vehicle drive sheets: `zte_vehicle_wave2_{van,taxi,truck,scooter,bus}_final.webp`
   (4 columns × 2 rows, 8 frames, 128 px cells).
 - 5 reward/transition FX sheets: coin fountain, level burst, chest opening, hire beam,
   boost ignition (4×2, 8 frames, 128 px cells).

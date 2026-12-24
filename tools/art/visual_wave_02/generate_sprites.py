@@ -592,9 +592,11 @@ def make_sheet(draw_cell, cell_w=128, cell_h=128, scale=3) -> Image.Image:
 def paint_vehicle(kind: str):
     body = {
         "van": (196, 219, 235), "taxi": (255, 198, 77), "truck": (129, 158, 146), "scooter": (92, 222, 220),
+        "bus": (86, 206, 214),
     }[kind]
     dark = {
         "van": (58, 84, 107), "taxi": (122, 83, 24), "truck": (59, 83, 74), "scooter": (26, 78, 87),
+        "bus": (22, 83, 98),
     }[kind]
 
     def draw_cell(cell, f, w, h, s):
@@ -626,6 +628,48 @@ def paint_vehicle(kind: str):
             cell.alpha_composite(radial_glow((w, h), (cx + 28 * u, cy - 24 * u), 20 * u, (255, 217, 138), 95, 5))
             if f % 4 == 0:
                 ellipse(d, [cx - 44 * u, cy + 2 * u, cx - 31 * u, cy + 9 * u], fill=rgba((230, 240, 245), 50))
+            return
+        if kind == "bus":
+            x0, x1 = w * .07, w * .93
+            top, bottom = h * .40 + bounce, h * .78 + bounce
+            # main body rounded
+            rrect(d, [x0, top, x1, bottom], 9 * s, fill=rgba(mix(body, (255, 255, 255), .10), 252), outline=rgba((14, 42, 52), 250), width=max(2, int(2.0 * s)))
+            # lower skirt shade
+            rrect(d, [x0 + 2 * s, bottom - 11 * s, x1 - 2 * s, bottom - 1 * s], 4 * s, fill=rgba(mix(body, dark, .62), 248))
+            # roof equipment
+            rrect(d, [w * .24, top - 5 * s, w * .55, top + 2 * s], 3 * s, fill=rgba(mix(body, (255, 255, 255), .26), 250), outline=rgba(dark, 210), width=max(1, int(1.2 * s)))
+            rrect(d, [w * .64, top - 4 * s, w * .82, top + 2 * s], 2 * s, fill=rgba((40, 70, 91), 240))
+            # destination display (no text, glowing amber segments)
+            rrect(d, [x0 + 6 * s, top + 4 * s, x0 + 27 * s, top + 12 * s], 2 * s, fill=rgba((27, 52, 69), 250), outline=rgba(accent_gold := (255, 214, 138), 220), width=max(1, int(1.0 * s)))
+            for k in range(3):
+                d.rectangle([x0 + (9 + k * 5) * s, top + 7 * s, x0 + (12 + k * 5) * s, top + 9 * s], fill=rgba((255, 226, 150), 235))
+            # window band with mullions and reflections
+            rrect(d, [x0 + 5 * s, top + 15 * s, x1 - 5 * s, top + 31 * s], 4 * s, fill=rgba((23, 53, 74), 250), outline=rgba((12, 34, 46), 230), width=max(1, int(1.2 * s)))
+            for k in range(6):
+                wx0 = x0 + (8 + k * 14) * s
+                wx1 = wx0 + 10 * s
+                rrect(d, [wx0, top + 17 * s, wx1, top + 29 * s], 2 * s, fill=rgba(mix((73, 156, 177), CYAN, .28 + .10 * (k % 2)), 225))
+                d.line([(wx0 + 2 * s, top + 19 * s), (wx1 - 3 * s, top + 19 * s)], fill=rgba((210, 247, 252), 145), width=max(1, int(s)))
+            # folding door near front
+            rrect(d, [x1 - 29 * s, top + 14 * s, x1 - 17 * s, bottom - 8 * s], 3 * s, fill=rgba((39, 89, 106), 242), outline=rgba((14, 42, 52), 230), width=max(1, int(1.2 * s)))
+            d.line([(x1 - 23 * s, top + 17 * s), (x1 - 23 * s, bottom - 11 * s)], fill=rgba((196, 231, 236), 120), width=max(1, int(s)))
+            # gold belt stripe
+            d.rectangle([x0 + 4 * s, top + 34 * s, x1 - 4 * s, top + 38 * s], fill=rgba(GOLD, 218))
+            # route number badge
+            ellipse(d, [x0 + 8 * s, top + 35 * s, x0 + 19 * s, top + 46 * s], fill=rgba(GOLD_BRIGHT, 250), outline=rgba((84, 48, 9), 220), width=max(1, int(1.1 * s)))
+            ellipse(d, [x0 + 12 * s, top + 39 * s, x0 + 15 * s, top + 42 * s], fill=rgba((83, 49, 10), 230))
+            # headlights and indicators
+            for hx, col in ((x1 - 5 * s, (255, 242, 194)), (x0 + 3 * s, (255, 112, 102))):
+                ellipse(d, [hx - 3 * s, bottom - 22 * s, hx + 3 * s, bottom - 15 * s], fill=rgba(col, 255))
+            cell.alpha_composite(radial_glow((w, h), (x1 - 2 * s, bottom - 18 * s), 20 * s, (255, 222, 150), 75, 5))
+            # wheels with rotating spokes
+            for wx in (x0 + (x1 - x0) * .20, x0 + (x1 - x0) * .79):
+                ellipse(d, [wx - 11 * s, bottom - 8 * s, wx + 11 * s, bottom + 12 * s], fill=rgba((16, 20, 25), 252))
+                ellipse(d, [wx - 5 * s, bottom - 1 * s, wx + 5 * s, bottom + 9 * s], fill=rgba((171, 190, 202), 248), outline=rgba(dark, 235), width=max(1, int(1.1 * s)))
+                draw_spokes(d, wx, bottom + 4 * s, 4.4 * s, phase * 1.2, (78, 94, 109))
+            # exhaust wisp
+            if f % 4 < 2:
+                ellipse(d, [x0 - 5 * s - (f % 4) * 2 * s, bottom - 14 * s, x0 + 2 * s - (f % 4) * 2 * s, bottom - 7 * s], fill=rgba((224, 238, 245), 44))
             return
         if kind == "van":
             x0, x1 = w * .13, w * .87
@@ -1027,7 +1071,7 @@ def asset_defs():
     for era in range(11):
         items.append((f"zte_skyline_far_era{era:02d}_final.webp", "skyline_far", f"painted far skyline era {era}", lambda e=era: render_skyline(e, True), 1024, 280))
         items.append((f"zte_skyline_near_era{era:02d}_final.webp", "skyline_near", f"painted near skyline era {era}", lambda e=era: render_skyline(e, False), 1024, 360))
-    for kind in ("van", "taxi", "truck", "scooter"):
+    for kind in ("van", "taxi", "truck", "scooter", "bus"):
         items.append((f"zte_vehicle_wave2_{kind}_final.webp", "vehicle_sheet", f"{kind} 8-frame drive sheet", lambda k=kind: paint_vehicle(k), 512, 256))
     items.append(("zte_fx_wave2_coin_fountain_final.webp", "fx_sheet", "8-frame coin fountain", lambda: paint_fx("coin_fountain"), 512, 256))
     items.append(("zte_fx_wave2_level_burst_final.webp", "fx_sheet", "8-frame level burst", lambda: paint_fx("level_burst"), 512, 256))
