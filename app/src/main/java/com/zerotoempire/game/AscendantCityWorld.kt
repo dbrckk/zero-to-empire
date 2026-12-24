@@ -362,7 +362,7 @@ private fun MilestoneHint(level: Int, compact: Boolean = false) {
         Text(
             stringResource(R.string.lot_milestone_next, multiplier.toInt().coerceAtLeast(2), next),
             color = if (nearSpike) EmpireColors.Cyan else EmpireColors.GoldBright,
-            fontSize = if (compact) 7.sp else 7.5.sp,
+            fontSize = if (compact) 8.sp else 8.5.sp,
             fontWeight = FontWeight.Black,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1133,10 +1133,10 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
                         indication = null,
                         role = Role.Button,
                     ) {
-                        haptic(HapticFeedbackType.TextHandleMove)
                         val now = System.currentTimeMillis()
                         combo = if (now - lastTapAt < 700L) (combo + 1).coerceAtMost(8) else 1
                         lastTapAt = now
+                        haptic(if (combo >= 4) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
                         tapSerial += 1
                         tap()
                     },
@@ -1188,7 +1188,7 @@ private fun PurchaseModeRailWorld(vm: GameViewModel, selected: BuyMode) {
         BuyMode.X10 to "×10",
         BuyMode.X25 to "×25",
         BuyMode.MILESTONE to stringResource(R.string.buy_mode_next),
-        BuyMode.MAX to "MAX",
+        BuyMode.MAX to stringResource(R.string.buy_mode_max),
     )
     EmpirePanel(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),

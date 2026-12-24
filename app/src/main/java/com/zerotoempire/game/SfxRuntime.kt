@@ -18,7 +18,7 @@ fun SfxRuntime(vm: GameViewModel) {
             val burst = (meta.totalTaps - tracker.taps).coerceAtMost(4L).toInt()
             tracker.combo = if (burst > 1) (tracker.combo + burst).coerceAtMost(6) else (tracker.combo + 1).coerceAtMost(6)
             val volume = (.68f + tracker.combo * .035f).coerceAtMost(.92f)
-            GameSfxBus.play(PremiumSfxCue.TAP, volume)
+            GameSfxBus.play(PremiumSfxCue.TAP, volume, tracker.combo)
         } else if (tracker.initialized) {
             tracker.combo = 0
         }

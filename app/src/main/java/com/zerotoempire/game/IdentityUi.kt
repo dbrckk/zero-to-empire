@@ -71,7 +71,8 @@ private fun OfflineReturnDialog(reward: OfflineReward, offlineRank: Int, onColle
         title = {
             Column {
                 Text(stringResource(R.string.offline_title), color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text(stringResource(R.string.offline_headline), color = EmpireColors.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.offline_headline), color = EmpireColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Black)
             }
         },
         text = {
@@ -161,6 +162,7 @@ private fun OnboardingOverlay(onTapSound: () -> Unit, onComplete: () -> Unit) {
     )
     val artSteps = listOf(0, 2, 4)
     val current = steps[step]
+    val stepA11y = stringResource(R.string.onboarding_step_a11y, step + 1, steps.size, current.first)
     Box(
         Modifier
             .fillMaxSize()
@@ -174,7 +176,7 @@ private fun OnboardingOverlay(onTapSound: () -> Unit, onComplete: () -> Unit) {
                 .fillMaxWidth()
                 .padding(28.dp)
                 .semantics {
-                    stateDescription = "Onboarding step ${step + 1} of ${steps.size}: ${current.first}"
+                    stateDescription = stepA11y
                 },
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -214,10 +216,18 @@ private fun OnboardingOverlay(onTapSound: () -> Unit, onComplete: () -> Unit) {
 @Composable
 private fun CelebrationOverlay(item: MajorCelebration, onDismiss: () -> Unit) {
     var visible by remember(item) { mutableStateOf(true) }
-    LaunchedEffect(item) { delay(1500); visible = false; delay(220); onDismiss() }
+    val haptic = rememberHapticPlayer()
+    LaunchedEffect(item) {
+        haptic(HapticFeedbackType.LongPress)
+        delay(1500)
+        visible = false
+        delay(220)
+        onDismiss()
+    }
     if (!visible) return
     val title = celebrationTitle(item)
     val subtitle = celebrationSubtitle(item)
+    val accentLabel = celebrationAccent(item.accent)
     Box(Modifier.fillMaxSize().background(EmpireColors.Void.copy(alpha = .72f)), contentAlignment = Alignment.Center) {
         EmpirePanel(
             shape = RoundedCornerShape(28.dp),
@@ -227,13 +237,13 @@ private fun CelebrationOverlay(item: MajorCelebration, onDismiss: () -> Unit) {
                 .padding(24.dp)
                 .semantics {
                     liveRegion = LiveRegionMode.Assertive
-                    contentDescription = "${item.accent}. $title. $subtitle"
+                    contentDescription = "$accentLabel. $title. $subtitle"
                 },
         ) {
             Column(Modifier.padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Wave2CelebrationSprite(copyId = item.copyId.orEmpty(), size = 86.dp)
                 Spacer(Modifier.height(10.dp))
-                Text(item.accent, color = EmpireColors.Gold, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text(accentLabel, color = EmpireColors.Gold, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                 Text(title, color = EmpireColors.TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
                 Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)

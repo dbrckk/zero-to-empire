@@ -194,6 +194,7 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
 private fun PremiumManagersTab(vm: GameViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by GameSettings.state.collectAsStateWithLifecycle()
+    val haptic = rememberHapticPlayer()
     val visible = remember(state.hiredManagerIds, state.eraLifetimeCash, state.cash) {
         // Keep active hires in view above the remaining roster; the shared unlock
         // helper keeps its tested ordering for other callers.
@@ -373,7 +374,10 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                     if (hired || canHire) {
                         EmpireGoldButton(
                             text = if (hired) stringResource(R.string.hired) else stringResource(R.string.hire) + " • " + moneyV2(manager.cost),
-                            onClick = { vm.hireManager(manager.businessId) },
+                            onClick = {
+                                haptic(HapticFeedbackType.LongPress)
+                                vm.hireManager(manager.businessId)
+                            },
                             enabled = canHire,
                             textSize = 8,
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),

@@ -4,8 +4,11 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,14 +55,17 @@ internal fun EmpireTapBurst(
         Text(
             text = text,
             color = accent.copy(alpha = (1f - p).coerceIn(0f, 1f)),
-            fontSize = (18 - 3 * p).sp,
+            fontSize = (19 - 3 * p).sp,
             fontWeight = FontWeight.Black,
-            modifier = Modifier.graphicsLayer {
-                translationX = stagger
-                translationY = -36.dp.toPx() * p
-                scaleX = 1f + .10f * (1f - p)
-                scaleY = scaleX
-            },
+            modifier = Modifier
+                .graphicsLayer {
+                    translationX = stagger
+                    translationY = -36.dp.toPx() * p
+                    scaleX = 1f + .10f * (1f - p)
+                    scaleY = scaleX
+                }
+                .background(Color(0xCC08111C), RoundedCornerShape(8.dp))
+                .padding(horizontal = 6.dp, vertical = 2.dp),
         )
     }
 }
