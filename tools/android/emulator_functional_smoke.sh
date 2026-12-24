@@ -271,6 +271,15 @@ adb logcat -c
 adb shell am start -W -n "$ACT" > "$EVIDENCE/start.txt"
 sleep 5
 dismiss_launcher_anr_if_present
+# Cold hosted emulators can ANR the game on the first FocusEvent and then kill
+# it ("user request after error"). One bounded relaunch recovers that flake;
+# a second miss still fails the smoke.
+if ! adb shell pidof "$PKG" | tr -d '\r\n' | grep -Eq '^[0-9]+'; then
+  echo "GAME_RELAUNCH=cold-start-process-missing"
+  adb shell am start -W -n "$ACT" > "$EVIDENCE/start-retry.txt"
+  sleep 5
+  dismiss_launcher_anr_if_present
+fi
 check_alive
 dump_ui "initial"
 adb exec-out screencap -p > "$EVIDENCE/initial.png"
