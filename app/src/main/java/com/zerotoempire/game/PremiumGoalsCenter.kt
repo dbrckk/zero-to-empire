@@ -122,7 +122,7 @@ fun PremiumGoalsCenter(
                     }
                     Spacer(Modifier.height(8.dp))
                     EmpireProgressBar(
-                        progress = dynasty.progress,
+                        progress = dynasty.progress.coerceAtLeast(if (dynasty.progress <= 0f) .02f else dynasty.progress),
                         modifier = Modifier.fillMaxWidth(),
                         color = EmpireColors.Cyan,
                         trackColor = EmpireColors.TrackEmpty,
@@ -132,7 +132,7 @@ fun PremiumGoalsCenter(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         GoalStat(stringResource(R.string.goals_missions_stat), "$missionDone/${missions.size}", missionReady)
                         GoalStat(stringResource(R.string.goals_achievements_stat), "$achievementDone/${achievements.size}", achievementReady)
-                        GoalStat(stringResource(R.string.goals_streak_stat), "${meta.streakDays}D", 0)
+                        GoalStat(stringResource(R.string.goals_streak_stat), stringResource(R.string.goals_streak_days, meta.streakDays), 0)
                     }
                 }
             }
@@ -189,9 +189,6 @@ fun PremiumGoalsCenter(
             }
         }
 
-        item {
-            GoalSectionHeader(stringResource(R.string.goals_weekly_operation), stringResource(R.string.goals_weekly_subtitle))
-        }
         item { ChallengeDock(vm, Modifier.fillMaxWidth()) }
 
         item { Spacer(Modifier.height(24.dp)) }
@@ -348,8 +345,8 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
         }
         Text(
             stringResource(R.string.goals_daily_strip_hint, currentDay),
-            color = Color(0xFFC1CFE0),
-            fontSize = 9.5.sp,
+            color = Color(0xFFDAE5F2),
+            fontSize = 10.sp,
         )
     }
 }
@@ -363,7 +360,7 @@ private fun GoalStat(label: String, value: String, ready: Int) {
             fontSize = 14.sp,
             fontWeight = FontWeight.Black,
         )
-        Text(label, color = EmpireColors.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = Color(0xFFC9D7E8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
         if (ready > 0) Text(stringResource(R.string.goals_ready, ready), color = EmpireColors.GoldBright, fontSize = 9.sp, fontWeight = FontWeight.Black)
     }
 }
