@@ -2,7 +2,11 @@ package com.zerotoempire.game
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -15,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.delay
 import kotlin.math.sin
 
 /**
@@ -29,16 +34,17 @@ private data class DistrictSlot(
 )
 
 private val DISTRICT_SLOTS = listOf(
-    DistrictSlot(.325f, .418f, .168f),
-    DistrictSlot(.675f, .418f, .168f),
-    DistrictSlot(.312f, .575f, .188f),
-    DistrictSlot(.688f, .575f, .188f),
+    DistrictSlot(.355f, .408f, .142f),
+    DistrictSlot(.645f, .408f, .142f),
+    DistrictSlot(.338f, .558f, .156f),
+    DistrictSlot(.662f, .558f, .156f),
 )
 
 @Composable
 internal fun LivingDistrictLayer(
     state: GameState?,
     clock: CityWorldClock?,
+    mood: CityMood = CityMood.CALM,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -53,6 +59,18 @@ internal fun LivingDistrictLayer(
         visible.map { business ->
             val res = canonicalBusinessRasterRes(business.id, business.level.coerceAtLeast(0))
             business to res?.let { ImageBitmap.imageResource(context.resources, it) }
+        }
+    }
+    var lastLevels by remember { mutableStateOf(visible.associate { it.id to it.level }) }
+    var popIds by remember { mutableStateOf(emptySet<Int>()) }
+    LaunchedEffect(visible.map { it.id to it.level }, mood) {
+        val next = visible.associate { it.id to it.level }
+        val upgraded = next.filter { (id, level) -> level > (lastLevels[id] ?: 0) }.keys
+        lastLevels = next
+        if (upgraded.isNotEmpty() || mood != CityMood.CALM) {
+            popIds = upgraded.ifEmpty { next.filter { it.value > 0 }.keys }
+            delay(if (mood == CityMood.PRESTIGE) 1600L else 900L)
+            popIds = emptySet()
         }
     }
     if (rasters.isEmpty()) return
@@ -77,6 +95,7 @@ internal fun LivingDistrictLayer(
                 reduced = reduced,
                 lowPower = lowPower,
                 tier = WorldSpriteRegistry.tierForLevel(business.level),
+                popping = business.id in popIds || mood != CityMood.CALM && owned,
             )
         }
     }
@@ -92,20 +111,27 @@ private fun DrawScope.drawDistrictBuilding(
     reduced: Boolean,
     lowPower: Boolean,
     tier: Int,
+    popping: Boolean,
 ) {
     val phase = index * 1.37f
     val bob = if (reduced) 0f else sin(frame * .048f + phase) * size.height * .0048f
     val breathe = if (reduced) 1f else 1f + .018f * sin(frame * .036f + phase)
-    val targetW = size.width * slot.sizeFraction * (1f + tier.coerceAtMost(6) * .018f) * breathe
+    val pop = if (!reduced && popping) 1f + .045f * (0.5f + 0.5f * sin(frame * .22f + phase)) else 1f
+    val targetW = size.width * slot.sizeFraction * (1f + tier.coerceAtMost(6) * .022f) * breathe * pop
     val targetH = targetW * (image.height.toFloat() / image.width.toFloat())
     val x = size.width * slot.x - targetW / 2f
     val y = size.height * slot.y - targetH * .92f + bob
     val alpha = if (owned) .96f else .42f
 
     drawOval(
-        color = Color.Black.copy(alpha = if (owned) .34f else .18f),
-        topLeft = Offset(x + targetW * .16f, y + targetH * .86f),
-        size = Size(targetW * .68f, targetH * .12f),
+        color = Color.Black.copy(alpha = if (owned) .22f else .12f),
+        topLeft = Offset(x + targetW * .08f, y + targetH * .84f),
+        size = Size(targetW * .84f, targetH * .16f),
+    )
+    drawOval(
+        color = Color.Black.copy(alpha = if (owned) .40f else .20f),
+        topLeft = Offset(x + targetW * .18f, y + targetH * .88f),
+        size = Size(targetW * .64f, targetH * .10f),
     )
 
     if (owned) {
@@ -113,7 +139,7 @@ private fun DrawScope.drawDistrictBuilding(
         drawOval(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    Color(0xFFFFC978).copy(alpha = .28f * glowPulse),
+                    Color(0xFFFFC978).copy(alpha = .30f * glowPulse),
                     Color.Transparent,
                 ),
                 center = Offset(x + targetW * .5f, y + targetH * .62f),
@@ -122,6 +148,14 @@ private fun DrawScope.drawDistrictBuilding(
             topLeft = Offset(x - targetW * .08f, y + targetH * .18f),
             size = Size(targetW * 1.16f, targetH * .78f),
         )
+        if (producing && !reduced) {
+            val ring = .55f + .45f * (0.5f + 0.5f * sin(frame * .08f + phase))
+            drawOval(
+                color = Color(0xFFFFE1AA).copy(alpha = .16f * ring),
+                topLeft = Offset(x + targetW * .12f, y + targetH * .78f),
+                size = Size(targetW * .76f, targetH * .14f),
+            )
+        }
     }
 
     drawImage(
@@ -138,33 +172,48 @@ private fun DrawScope.drawDistrictBuilding(
 
     val chimneyX = x + targetW * (.62f + (index % 2) * .08f)
     val chimneyY = y + targetH * .18f
-    val puffCount = if (lowPower) 2 else 4
+    val puffCount = if (lowPower) 3 else 6
     repeat(puffCount) { puff ->
-        val life = ((frame * (.018f + puff * .003f) + puff * .27f + phase) % 1f)
-        val px = chimneyX + sin(frame * .04f + puff + phase) * targetW * .06f
-        val py = chimneyY - life * targetH * .42f
-        val radius = targetW * (.045f + life * .07f)
-        drawCircle(
-            color = Color(0xFFD9E4EE).copy(alpha = (1f - life) * (if (producing) .34f else .18f)),
-            radius = radius,
-            center = Offset(px, py),
+        val life = ((frame * (.014f + puff * .0024f) + puff * .17f + phase) % 1f)
+        val drift = sin(frame * .035f + puff * .8f + phase) * targetW * (.05f + life * .08f)
+        val px = chimneyX + drift
+        val py = chimneyY - life * targetH * .50f
+        val radiusX = targetW * (.038f + life * .09f)
+        val radiusY = targetH * (.028f + life * .07f)
+        val fade = (1f - life) * (if (producing) .26f else .14f)
+        drawOval(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0xFFE7F0F6).copy(alpha = fade),
+                    Color(0xFFD5E2EC).copy(alpha = fade * .35f),
+                    Color.Transparent,
+                ),
+                center = Offset(px, py),
+                radius = radiusX * 1.4f,
+            ),
+            topLeft = Offset(px - radiusX, py - radiusY),
+            size = Size(radiusX * 2f, radiusY * 2f),
         )
     }
 
     if (producing && !lowPower) {
-        repeat(3) { mote ->
-            val life = ((frame * .022f + mote * .31f + phase) % 1f)
-            val mx = x + targetW * (.38f + mote * .12f) + sin(frame * .05f + mote) * targetW * .04f
-            val my = y + targetH * .55f - life * targetH * .48f
+        repeat(4) { mote ->
+            val life = ((frame * .018f + mote * .23f + phase) % 1f)
+            val startX = x + targetW * (.42f + mote * .08f)
+            val startY = y + targetH * .52f
+            val endX = size.width * .18f
+            val endY = size.height * .06f
+            val mx = startX + (endX - startX) * life + sin(life * 6f + mote) * targetW * .06f
+            val my = startY + (endY - startY) * life - sin(life * 3.14f) * targetH * .18f
             drawCircle(
-                color = Color(0xFFFFD36A).copy(alpha = (1f - life) * .78f),
-                radius = targetW * (.028f + (1f - life) * .012f),
+                color = Color(0xFFFFD36A).copy(alpha = (1f - life) * .82f),
+                radius = targetW * (.026f + (1f - life) * .012f),
                 center = Offset(mx, my),
             )
             drawCircle(
                 color = Color(0xFFFFF1C2).copy(alpha = (1f - life) * .55f),
-                radius = targetW * .012f,
-                center = Offset(mx - targetW * .008f, my - targetW * .008f),
+                radius = targetW * .011f,
+                center = Offset(mx - targetW * .007f, my - targetW * .007f),
             )
         }
     }

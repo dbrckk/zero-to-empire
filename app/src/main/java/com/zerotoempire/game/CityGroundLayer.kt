@@ -32,7 +32,24 @@ internal fun CityGroundLayer(
             lineTo(w, h * CitySceneLayout.HORIZON_Y)
             lineTo(w, h); lineTo(0f, h); close()
         }
-        drawPath(ground, Color(0xE52B3C4D))
+        drawPath(
+            path = ground,
+            brush = Brush.verticalGradient(
+                colors = listOf(Color(0xF2344656), Color(0xF2263544), Color(0xF21C2834)),
+                startY = h * CitySceneLayout.HORIZON_Y,
+                endY = h,
+            ),
+        )
+        // Subtle sidewalk grain so the flanks no longer read as a flat slab.
+        repeat(28) { i ->
+            val gx = w * (((i * 97) % 1000) / 1000f)
+            val gy = h * (.34f + ((i * 53) % 100) / 100f * .58f)
+            drawCircle(
+                color = Color(0xFF8AA0B0).copy(alpha = .045f + (i % 3) * .012f),
+                radius = 1.1f + (i % 3),
+                center = Offset(gx, gy),
+            )
+        }
         val road = Path().apply {
             moveTo(w * CitySceneLayout.ROAD_TOP_LEFT, h * CitySceneLayout.HORIZON_Y)
             lineTo(w * CitySceneLayout.ROAD_TOP_RIGHT, h * CitySceneLayout.HORIZON_Y)
@@ -71,17 +88,27 @@ internal fun CityGroundLayer(
         }
         listOf(true, false).forEach { left ->
             val walk = edgePath(left)
-            drawPath(walk, Color(0xFF526B7C))
-            drawPath(walk, Color(0xFFFFE1AA).copy(alpha = .58f), style = Stroke(2.6f))
+            drawPath(walk, Color(0xFF5A7384))
+            drawPath(walk, Color(0xFF2A3B48).copy(alpha = .55f), style = Stroke(5.2f))
+            drawPath(walk, Color(0xFFFFE1AA).copy(alpha = .62f), style = Stroke(2.4f))
         }
-        // Perspective crosswalk near the plaza.
-        for (k in 0..3) {
-            val frac = .74f + k * .028f
+        // Perspective crosswalks: plaza plus a quieter mid-avenue stripe set.
+        for (k in 0..4) {
+            val frac = .73f + k * .026f
             val edges = CitySceneLayout.roadEdges(frac)
             drawRect(
-                Color(0xFFFFF1CE).copy(alpha = .16f - k * .02f),
+                Color(0xFFFFF1CE).copy(alpha = .20f - k * .022f),
                 Offset(w * edges.start + w * .035f, h * frac),
-                Size(w * (edges.endInclusive - edges.start - .07f), h * .010f),
+                Size(w * (edges.endInclusive - edges.start - .07f), h * .011f),
+            )
+        }
+        for (k in 0..2) {
+            val frac = .455f + k * .018f
+            val edges = CitySceneLayout.roadEdges(frac)
+            drawRect(
+                Color(0xFFFFF1CE).copy(alpha = .10f - k * .018f),
+                Offset(w * edges.start + w * .028f, h * frac),
+                Size(w * (edges.endInclusive - edges.start - .056f), h * .007f),
             )
         }
         // Street props along the sidewalks (crates, barrels, planters).

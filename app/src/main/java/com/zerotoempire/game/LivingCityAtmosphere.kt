@@ -39,14 +39,19 @@ internal fun TwilightWindowLights(
             val x = w * (((seed * 73) % 1000) / 1000f)
             val y = horizon * (.42f + ((seed * 19) % 100) / 100f * .42f)
             val twinkle = if (reduced) {
-                .24f * lit
+                .28f * lit
             } else {
-                (.16f + .22f * (0.5f + 0.5f * sin(frame * (.018f + (i % 5) * .004f) + i * 1.7f))) * lit
+                (.18f + .30f * (0.5f + 0.5f * sin(frame * (.022f + (i % 5) * .005f) + i * 1.7f))) * lit
             }
             val dotColor = if (i % 4 == 0) accent else atmosphere.warmLight
             drawCircle(
+                color = dotColor.copy(alpha = twinkle * .35f),
+                radius = (3.4f + (i % 3) * .7f).dp.toPx(),
+                center = Offset(x, y),
+            )
+            drawCircle(
                 color = dotColor.copy(alpha = twinkle),
-                radius = (1.8f + (i % 3) * .55f).dp.toPx(),
+                radius = (1.7f + (i % 3) * .45f).dp.toPx(),
                 center = Offset(x, y),
             )
         }
@@ -117,7 +122,7 @@ internal fun StreetLampGlow(
             val xs = listOf(edges.start + .070f to 1f, edges.endInclusive - .070f to -1f)
             xs.forEachIndexed { side, (xFrac, inwardSign) ->
                 val x = w * xFrac
-                val pulse = if (reduced) 1f else .86f + .14f * sin(frame * .024f + row * .9f + side * 1.3f)
+                val pulse = if (reduced) 1f else .78f + .22f * sin(frame * .031f + row * .9f + side * 1.3f)
                 val topY = y - h * .082f
                 val armX = x + w * .016f * inwardSign
                 drawLine(
@@ -160,7 +165,12 @@ internal fun StreetLampGlow(
                     ),
                 )
                 drawCircle(
-                    color = lamp.copy(alpha = .30f * pulse),
+                    color = lamp.copy(alpha = .18f * pulse),
+                    radius = w * .028f,
+                    center = lampCenter,
+                )
+                drawCircle(
+                    color = lamp.copy(alpha = .36f * pulse),
                     radius = w * .012f,
                     center = lampCenter,
                 )

@@ -190,15 +190,23 @@ internal fun PaintedSkylineLayer(
         if (!clock.reducedMotion) {
             val chimneyX = lmX + lmW * .78f
             val chimneyY = lmY + lmH * .22f
-            repeat(4) { puff ->
-                val life = ((smooth * .016f + puff * .24f) % 1f)
-                drawCircle(
-                    color = Color(0xFFE4EEF6).copy(alpha = (1f - life) * .28f),
-                    radius = lmW * (.018f + life * .03f),
-                    center = Offset(
-                        chimneyX + sin(smooth * .03f + puff) * lmW * .02f,
-                        chimneyY - life * lmH * .16f,
+            repeat(6) { puff ->
+                val life = ((smooth * .013f + puff * .16f) % 1f)
+                val px = chimneyX + sin(smooth * .028f + puff) * lmW * (.018f + life * .03f)
+                val py = chimneyY - life * lmH * .20f
+                val rx = lmW * (.016f + life * .038f)
+                val ry = lmH * (.012f + life * .028f)
+                drawOval(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFFE4EEF6).copy(alpha = (1f - life) * .24f),
+                            Color.Transparent,
+                        ),
+                        center = Offset(px, py),
+                        radius = rx * 1.5f,
                     ),
+                    topLeft = Offset(px - rx, py - ry),
+                    size = Size(rx * 2f, ry * 2f),
                 )
             }
         }

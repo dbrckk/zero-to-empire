@@ -55,9 +55,14 @@ internal fun ReviewedMachineLayer(eraIndex: Int, modifier: Modifier = Modifier) 
             Box(Modifier.offset(x = x, y = y).size(sprite)) {
                 Canvas(Modifier.align(Alignment.BottomCenter).size(width = sprite * .82f, height = sprite * .24f)) {
                     drawOval(
-                        color = Color.Black.copy(alpha = .30f),
-                        topLeft = Offset.Zero,
-                        size = Size(size.width, size.height),
+                        color = Color.Black.copy(alpha = .18f),
+                        topLeft = Offset(size.width * .04f, size.height * .08f),
+                        size = Size(size.width * .92f, size.height * .92f),
+                    )
+                    drawOval(
+                        color = Color.Black.copy(alpha = .38f),
+                        topLeft = Offset(size.width * .16f, size.height * .28f),
+                        size = Size(size.width * .68f, size.height * .62f),
                     )
                 }
                 Image(

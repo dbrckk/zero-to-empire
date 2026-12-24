@@ -1,6 +1,7 @@
 package com.zerotoempire.game
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -118,29 +119,34 @@ internal fun characterSecondaryMotion(
     return when (action) {
         ReviewedCharacterAction.IDLE -> {
             val breath = sin(smoothFrame * .11f + phase)
+            val look = sin(smoothFrame * .035f + phase * 1.4f)
+            val stretchWindow = ((smoothFrame + phaseFrames * 9f) % 56f)
+            val stretch = if (stretchWindow < 7f) sin(stretchWindow / 7f * Math.PI.toFloat()) else 0f
             CharacterSecondaryMotion(
-                bobPx = breath * 1.15f * density,
-                scaleX = 1f - breath * .018f,
-                scaleY = 1f + breath * .028f,
-                tiltDeg = breath * .7f,
+                bobPx = (breath * 1.15f - stretch * 1.6f) * density,
+                scaleX = 1f - breath * .018f + stretch * .02f,
+                scaleY = 1f + breath * .028f + stretch * .045f,
+                tiltDeg = breath * .7f + look * 2.4f,
             )
         }
         ReviewedCharacterAction.WALK, ReviewedCharacterAction.CARRY -> {
             val step = sin(smoothFrame * .62f + phase)
+            val settle = sin(smoothFrame * .09f + phase)
             CharacterSecondaryMotion(
-                bobPx = kotlin.math.abs(step) * -1.55f * density,
-                scaleX = 1f + step * .012f,
-                scaleY = 1f - kotlin.math.abs(step) * .02f,
-                tiltDeg = step * 1.4f,
+                bobPx = kotlin.math.abs(step) * -1.7f * density,
+                scaleX = 1f + step * .014f,
+                scaleY = 1f - kotlin.math.abs(step) * .024f,
+                tiltDeg = step * 1.8f + settle * .6f,
             )
         }
         ReviewedCharacterAction.WORK, ReviewedCharacterAction.REPAIR -> {
             val hit = sin(smoothFrame * .28f + phase)
+            val anticipation = sin(smoothFrame * .14f + phase)
             CharacterSecondaryMotion(
-                bobPx = hit * .85f * density,
-                scaleX = 1f + hit * .016f,
-                scaleY = 1f - hit * .012f,
-                tiltDeg = hit * 1.8f,
+                bobPx = (hit * .95f + anticipation * .35f) * density,
+                scaleX = 1f + hit * .02f,
+                scaleY = 1f - hit * .016f,
+                tiltDeg = hit * 2.4f + anticipation * 1.1f,
             )
         }
         ReviewedCharacterAction.CELEBRATE -> {
@@ -281,20 +287,62 @@ internal fun ReviewedCharacterLayer(
                 actorModifier
             }
             val nextFrame = if (reducedMotion) sample.spriteFrame else (sample.spriteFrame + 1) % frames
-            CharacterAtlasFrame(
-                atlas = atlases.getValue(placement.role to placement.action),
-                frame = sample.spriteFrame,
-                nextFrame = nextFrame,
-                blendState = smoothFrame,
-                worldFrame = worldFrame,
-                reducedMotion = reducedMotion,
-                edgeSeparation = if (placement.role == ReviewedCharacterRole.TECHNICIAN) {
-                    Color(0xFF8AD9EE)
-                } else {
-                    null
-                },
-                modifier = reviewActorModifier,
-            )
+            Box(reviewActorModifier) {
+                CharacterAtlasFrame(
+                    atlas = atlases.getValue(placement.role to placement.action),
+                    frame = sample.spriteFrame,
+                    nextFrame = nextFrame,
+                    blendState = smoothFrame,
+                    worldFrame = worldFrame,
+                    reducedMotion = reducedMotion,
+                    edgeSeparation = if (placement.role == ReviewedCharacterRole.TECHNICIAN) {
+                        Color(0xFF8AD9EE)
+                    } else {
+                        null
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (!reducedMotion) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val live = smoothFrame?.value ?: worldFrame.toFloat()
+                        when (placement.action) {
+                            ReviewedCharacterAction.WORK, ReviewedCharacterAction.REPAIR -> {
+                                val spark = (sin(live * .31f + placement.phaseFrames) * .5f + .5f)
+                                if (spark > .62f) {
+                                    drawCircle(
+                                        color = Color(0xFFFFD27A).copy(alpha = (spark - .62f) * 1.5f),
+                                        radius = size.minDimension * .045f,
+                                        center = Offset(size.width * .68f, size.height * .42f),
+                                    )
+                                }
+                                val dust = ((live * .04f + placement.phaseFrames) % 1f)
+                                drawCircle(
+                                    color = Color(0xFFD9C4A0).copy(alpha = (1f - dust) * .22f),
+                                    radius = size.minDimension * (.03f + dust * .04f),
+                                    center = Offset(size.width * .58f, size.height * (.78f - dust * .10f)),
+                                )
+                            }
+                            ReviewedCharacterAction.WALK, ReviewedCharacterAction.CARRY -> {
+                                val step = ((live * .08f + placement.phaseFrames) % 1f)
+                                drawCircle(
+                                    color = Color(0xFFCBB89A).copy(alpha = (1f - step) * .18f),
+                                    radius = size.minDimension * (.025f + step * .03f),
+                                    center = Offset(size.width * .46f, size.height * .86f),
+                                )
+                            }
+                            ReviewedCharacterAction.CELEBRATE -> {
+                                val hop = kotlin.math.abs(sin(live * .34f + placement.phaseFrames))
+                                drawCircle(
+                                    color = Color(0xFFFFE1AA).copy(alpha = hop * .35f),
+                                    radius = size.minDimension * .05f,
+                                    center = Offset(size.width * .50f, size.height * .22f),
+                                )
+                            }
+                            else -> Unit
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -353,9 +401,14 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAtlasCell(
         }
     }
     drawOval(
-        color = Color.Black.copy(alpha = .22f * alpha),
-        topLeft = Offset(size.width * .23f, size.height * .78f),
-        size = Size(size.width * .54f, size.height * .11f),
+        color = Color.Black.copy(alpha = .16f * alpha),
+        topLeft = Offset(size.width * .16f, size.height * .76f),
+        size = Size(size.width * .68f, size.height * .14f),
+    )
+    drawOval(
+        color = Color.Black.copy(alpha = .30f * alpha),
+        topLeft = Offset(size.width * .26f, size.height * .80f),
+        size = Size(size.width * .48f, size.height * .09f),
     )
     drawImage(
         image = atlas,

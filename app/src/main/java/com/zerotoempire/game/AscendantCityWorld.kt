@@ -411,10 +411,16 @@ internal fun AscendantCityStage(
             modifier = Modifier.fillMaxSize(),
         )
         CityGroundLayer(eraIndex, Modifier.fillMaxSize())
+        LivingAvenueLife(
+            eraIndex = eraIndex,
+            clock = activeClock,
+            modifier = Modifier.fillMaxSize(),
+        )
         ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize(), visibleLotCount = heroLotCount)
         LivingDistrictLayer(
             state = state,
             clock = activeClock,
+            mood = mood,
             modifier = Modifier.fillMaxSize(),
         )
         StreetLampGlow(eraIndex, activeClock, Modifier.fillMaxSize())

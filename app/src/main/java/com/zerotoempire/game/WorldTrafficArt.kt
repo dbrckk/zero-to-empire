@@ -279,9 +279,19 @@ private fun DrawScope.drawVehicleSheet(
     val y = (size.height * yFraction - targetHeight * pivot).toInt()
     if (shadow) {
         drawOval(
-            Color.Black.copy(alpha = .30f * alpha),
-            Offset(x + targetWidth * .12f, y + targetHeight * .68f),
-            Size(targetWidth * .76f, targetHeight * .16f),
+            Color.Black.copy(alpha = .18f * alpha),
+            Offset(x + targetWidth * .06f, y + targetHeight * .66f),
+            Size(targetWidth * .88f, targetHeight * .20f),
+        )
+        drawOval(
+            Color.Black.copy(alpha = .38f * alpha),
+            Offset(x + targetWidth * .16f, y + targetHeight * .70f),
+            Size(targetWidth * .68f, targetHeight * .12f),
+        )
+        drawOval(
+            Color(0xFFFFE1AA).copy(alpha = .08f * alpha),
+            Offset(x + targetWidth * .18f, y + targetHeight * .78f),
+            Size(targetWidth * .64f, targetHeight * .10f),
         )
     }
     val direction = if (facingLeft) -1f else 1f
@@ -335,9 +345,14 @@ private fun DrawScope.drawSprite(
     val y=(size.height*yFraction-targetHeight*pivot).toInt()
     if(shadow) {
         drawOval(
-            Color.Black.copy(alpha=.28f * alpha),
-            Offset(x+targetWidth*.12f,y+targetHeight*.73f),
-            Size(targetWidth*.76f,targetHeight*.14f),
+            Color.Black.copy(alpha=.20f * alpha),
+            Offset(x+targetWidth*.08f,y+targetHeight*.70f),
+            Size(targetWidth*.84f,targetHeight*.18f),
+        )
+        drawOval(
+            Color.Black.copy(alpha=.36f * alpha),
+            Offset(x+targetWidth*.16f,y+targetHeight*.74f),
+            Size(targetWidth*.68f,targetHeight*.12f),
         )
     }
     if (facingLeft) {
