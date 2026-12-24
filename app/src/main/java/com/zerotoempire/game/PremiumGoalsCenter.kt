@@ -327,19 +327,43 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
                             fontWeight = FontWeight.Black,
                         )
                     }
-                    Text(
-                        if (reward.multiplierMinutes > 0) "+${reward.gems}·×2" else "+${reward.gems}",
-                        color = when {
-                            active -> EmpireColors.GoldBright
-                            claimed -> EmpireColors.Success
-                            reward.multiplierMinutes > 0 -> EmpireColors.Cyan
-                            else -> Color(0xFFC1CFE0)
-                        },
-                        fontSize = if (reward.multiplierMinutes > 0) 8.5.sp else 9.sp,
-                        fontWeight = FontWeight.Black,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
+                    val rewardColor = when {
+                        active -> EmpireColors.GoldBright
+                        claimed -> EmpireColors.Success
+                        else -> Color(0xFFC1CFE0)
+                    }
+                    if (reward.multiplierMinutes > 0) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                "+${reward.gems}",
+                                color = rewardColor,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Black,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                            Text(
+                                "×2",
+                                color = EmpireColors.Cyan,
+                                fontSize = 7.5.sp,
+                                fontWeight = FontWeight.Black,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
+                    } else {
+                        Text(
+                            "+${reward.gems}",
+                            color = rewardColor,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
                 }
             }
         }

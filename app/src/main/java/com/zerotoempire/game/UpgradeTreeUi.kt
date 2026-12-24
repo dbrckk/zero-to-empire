@@ -133,8 +133,8 @@ fun PremiumUpgradeTree(
 
 @Composable
 private fun UpgradeConnector(active: Boolean) {
-    Box(Modifier.fillMaxWidth().height(9.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(22.dp, 9.dp)) {
+    Box(Modifier.fillMaxWidth().height(11.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(28.dp, 11.dp)) {
             val color = if (active) EmpireColors.Violet else Color(0xFF8FA6C2)
             drawLine(
                 color = color.copy(alpha = if (active) .90f else .80f),
