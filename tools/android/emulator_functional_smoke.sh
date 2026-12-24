@@ -602,10 +602,16 @@ adb exec-out screencap -p > "$EVIDENCE/stage-era2.png"
 test -s "$EVIDENCE/stage-era2.png" || fail "era2-screenshot-empty"
 
 # Active-play bonus: the golden orb spawns within ~70s and rewards a tap.
-orb_seen=0
-for attempt in $(seq 1 40); do
-  dump_ui "golden-orb-wait-$attempt"
-  if python3 - "$EVIDENCE/golden-orb-wait-$attempt.xml" <<'PY_ORB_PROBE'
+# Tap from the same hierarchy that first saw the orb. A second full dump can
+# outlive the 14s orb window on a slow emulator, which clears the orb with no reward.
+orb_claimed=0
+for claim_round in 1 2 3; do
+  orb_seen=0
+  orb_dump=""
+  for attempt in $(seq 1 40); do
+    dump_name="golden-orb-wait-${claim_round}-${attempt}"
+    dump_ui "$dump_name"
+    if python3 - "$EVIDENCE/$dump_name.xml" <<'PY_ORB_PROBE'
 import sys,xml.etree.ElementTree as ET
 for n in ET.parse(sys.argv[1]).getroot().iter('node'):
     label=(n.attrib.get('text','')+' '+n.attrib.get('content-desc','')).lower()
@@ -613,17 +619,61 @@ for n in ET.parse(sys.argv[1]).getroot().iter('node'):
         raise SystemExit(0)
 raise SystemExit(1)
 PY_ORB_PROBE
-  then
-    orb_seen=1
-    echo "GOLDEN_ORB_VISIBLE attempt=$attempt"
+    then
+      orb_seen=1
+      orb_dump="$EVIDENCE/$dump_name.xml"
+      echo "GOLDEN_ORB_VISIBLE round=$claim_round attempt=$attempt"
+      break
+    fi
+    sleep 2
+  done
+  if [ "$orb_seen" -ne 1 ]; then
+    [ "$claim_round" -eq 1 ] && fail "golden-orb-not-spawned"
+    echo "GOLDEN_ORB_WAIT_MISS round=$claim_round"
     break
   fi
-  sleep 2
+  python3 - "$orb_dump" <<'PY_ORB_TAP'
+import re,sys,subprocess,xml.etree.ElementTree as ET
+root=ET.parse(sys.argv[1]).getroot()
+matches=[]
+for n in root.iter('node'):
+    text=(n.attrib.get('text','')+' '+n.attrib.get('content-desc','')).strip()
+    if 'golden orb' not in text.lower():
+        continue
+    m=re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', n.attrib.get('bounds',''))
+    if not m:
+        continue
+    x1,y1,x2,y2=map(int,m.groups())
+    # Prefer the orb disc over the TAP caption under it.
+    x=(x1+x2)//2
+    y=y1+max(1,(y2-y1)*2//5)
+    matches.append((max(1,(x2-x1)*(y2-y1)), x, y, text, n.attrib.get('bounds','')))
+if not matches:
+    print('NODE_NOT_FOUND=Golden orb', file=sys.stderr)
+    raise SystemExit(2)
+matches.sort()
+_,x,y,text,b=matches[0]
+print(f'CLICK_NODE=Golden orb matched={text!r} bounds={b} at={x},{y}')
+subprocess.run(['adb','shell','input','tap',str(x),str(y)], check=True)
+PY_ORB_TAP
+  sleep 1
+  dump_ui "golden-orb-reward-$claim_round"
+  if python3 - "$EVIDENCE/golden-orb-reward-$claim_round.xml" <<'PY_ORB_REWARD'
+import sys,xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).getroot().iter('node'):
+    text=(n.attrib.get('text','')+' '+n.attrib.get('content-desc','')).lower()
+    if 'golden ' in text:
+        raise SystemExit(0)
+raise SystemExit(1)
+PY_ORB_REWARD
+  then
+    echo "UI_ASSERT_PASS=golden "
+    orb_claimed=1
+    break
+  fi
+  echo "GOLDEN_ORB_CLAIM_RETRY round=$claim_round"
 done
-[ "$orb_seen" -eq 1 ] || fail "golden-orb-not-spawned"
-click_node "Golden orb" "golden-orb-before-claim"
-sleep 1
-assert_ui_contains "GOLDEN " "golden-orb-reward"
+[ "$orb_claimed" -eq 1 ] || fail "golden-orb-reward-missing"
 adb exec-out screencap -p > "$EVIDENCE/golden-orb-reward.png"
 test -s "$EVIDENCE/golden-orb-reward.png" || fail "golden-orb-screenshot-empty"
 

@@ -26,6 +26,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -79,18 +81,26 @@ internal fun GoldenOrbOverlay(
                 GoldenOrbKind.GEM_DROP -> EmpireColors.Cyan
             }
             val sheet = remember(effect) { SpriteSheets.bitmap(context, canonicalFxRasterRes(effect)) }
+            val claimOrb = {
+                haptic(HapticFeedbackType.LongPress)
+                GameSfxBus.play(PremiumSfxCue.REWARD, .9f)
+                onClaim()
+            }
             Column(
                 modifier = Modifier
                     .offset(
                         x = (maxWidth * spot.first - orbSize / 2).coerceIn(0.dp, (maxWidth - orbSize).coerceAtLeast(0.dp)),
                         y = (maxHeight * spot.second - orbSize / 2).coerceIn(0.dp, (maxHeight - orbSize).coerceAtLeast(0.dp)),
                     )
-                    .semantics { contentDescription = desc }
-                    .clickable(role = Role.Button) {
-                        haptic(HapticFeedbackType.LongPress)
-                        GameSfxBus.play(PremiumSfxCue.REWARD, .9f)
-                        onClaim()
-                    },
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = desc
+                        role = Role.Button
+                        onClick {
+                            claimOrb()
+                            true
+                        }
+                    }
+                    .clickable(role = Role.Button, onClick = claimOrb),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.size(orbSize), contentAlignment = Alignment.Center) {
