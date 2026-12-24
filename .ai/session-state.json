@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-24",
-  "task": "Pass 10 on f664d0f5. Smoke 51682507651 SUCCESS. Frames inspected: Street Stand price and Managers Factory unlock clear. Remaining clips: buy-mode rail under Store dock, Goals first mission progress bar under dock. Local Pass 10 plus dock-clearance follow-up ready to verify and push.",
+  "task": "Pass 10 smoke 51684769548 on 641586ab SUCCESS. Goals mission and buy rail clear the dock. Era-2 golden-orb/stage frames still fade the Next Investment LV line in the dock scrim. Follow-up shortens that scrim and the investment card.",
   "branch": "cursor/living-idle-city-ae6e",
-  "last_observed_head": "f664d0f5",
+  "last_observed_head": "641586ab",
   "premium_polish_2026_12_22": {
     "completed": [
       "Nocturne gold HUD panels/dock/nav and modal surfaces",
@@ -427,6 +427,16 @@
     "fixes": [
       "Empire LazyColumn bottom spacer 178.dp -> 236.dp",
       "Goals bottom padding 168.dp -> 220.dp and compact first-mission stack"
-    ]
+    ],
+    "smoke_followup": {
+      "run": 51684769548,
+      "sha": "641586ab30917e6700fadf7490a851a832a4f75c",
+      "verified": [
+        "04-goals.png: first mission progress bar clears the dock",
+        "performance-scene.png: buy-mode rail fully above STORE",
+        "01-empire.png: Street Stand $35.2 visible"
+      ],
+      "residual": "golden-orb-reward.png and stage-era2.png fade LV 9 \u2192 10 in the dock scrim"
+    }
   }
 }

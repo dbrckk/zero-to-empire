@@ -113,11 +113,11 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .padding(bottom = 56.dp + navBottom)
-                    .height(160.dp)
+                    .height(104.dp)
                     .background(
                         Brush.verticalGradient(
                             0f to Color.Transparent,
-                            .58f to EmpireColors.Void.copy(alpha = .82f),
+                            .42f to EmpireColors.Void.copy(alpha = .72f),
                             1f to EmpireColors.Void.copy(alpha = .98f),
                         )
                     )
