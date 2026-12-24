@@ -519,15 +519,15 @@ private fun AscendantHeroLot(
                             .padding(top = 0.dp, start = 0.dp)
                             .background(EmpireColors.Void.copy(alpha = .92f), RoundedCornerShape(50))
                             .border(1.dp, EmpireColors.Gold.copy(alpha = .68f), RoundedCornerShape(50))
-                            .padding(start = 1.dp, end = 4.dp, top = 1.dp, bottom = 1.dp),
+                            .padding(start = 1.dp, end = 3.dp, top = 1.dp, bottom = 1.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        ManagerPortrait(business.id, 18.dp)
-                        Spacer(Modifier.width(4.dp))
+                        ManagerPortrait(business.id, 17.dp)
+                        Spacer(Modifier.width(3.dp))
                         Text(
                             managerName,
                             color = EmpireColors.GoldBright,
-                            fontSize = 8.sp,
+                            fontSize = 7.5.sp,
                             fontWeight = FontWeight.Black,
                             maxLines = 1,
                         )
@@ -669,7 +669,7 @@ private fun AscendantLockedLot(
             Text(
                 stringResource(R.string.lot_unlock_requirement, moneyV2(threshold)),
                 color = EmpireColors.GoldBright,
-                fontSize = 9.5.sp,
+                fontSize = 9.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
