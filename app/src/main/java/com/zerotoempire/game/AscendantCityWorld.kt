@@ -412,6 +412,11 @@ internal fun AscendantCityStage(
         )
         CityGroundLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize(), visibleLotCount = heroLotCount)
+        LivingDistrictLayer(
+            state = state,
+            clock = activeClock,
+            modifier = Modifier.fillMaxSize(),
+        )
         StreetLampGlow(eraIndex, activeClock, Modifier.fillMaxSize())
         ReviewedMachineLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedCharacterLayer(
@@ -496,7 +501,7 @@ private fun AscendantHeroLot(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(54.dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
                     val baseY = size.height * .82f
                     drawOval(
@@ -525,7 +530,7 @@ private fun AscendantHeroLot(
                     )
                 }
                 Box(Modifier.alpha(if (active) 1f else .92f)) {
-                    WorldBusinessVisual(business.id, business.level, if (active) 46.dp else 42.dp)
+                    WorldBusinessVisual(business.id, business.level, if (active) 52.dp else 46.dp)
                 }
                 if (business.id in state.hiredManagerIds) {
                     val managerName = Managers.catalog.firstOrNull { it.businessId == business.id }?.name.orEmpty()

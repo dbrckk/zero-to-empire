@@ -19,6 +19,7 @@ import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.min
+import kotlin.math.sin
 
 /** Semantically reviewed FLUX assets used as physical scenery in the active city stage. */
 private val worldTrafficSprites = intArrayOf(
@@ -149,11 +150,12 @@ internal fun ReviewedWorldTraffic(
                 val frameRate = if (lowPower) .35f else .7f
                 val frame = if (reducedMotion) 1 else ((smooth * frameRate).toInt() + i * 3).mod(WAVE2_SHEET_FRAMES)
                 val sheetIndex = i % vehicles.size
+                val bob = if (reducedMotion) 0f else sin(smooth * .18f + i) * .0045f
                 drawVehicleSheet(
                     image = vehicles[sheetIndex],
                     frame = frame,
                     xFraction = sample.x,
-                    yFraction = sample.y,
+                    yFraction = sample.y + bob,
                     widthFraction = placement.width * if (sheetIndex == 4) 1.42f else 1.10f,
                     pivot = .70f,
                     shadow = true,
@@ -162,17 +164,19 @@ internal fun ReviewedWorldTraffic(
                 )
             }
         }
-        // Static props live in a separate Canvas so 60fps vehicle frames never redraw them.
         Canvas(Modifier.fillMaxSize()) {
+            val smooth = if (reducedMotion) 0f else (smoothFrame?.value ?: worldFrame.toFloat())
             traffic.props.forEachIndexed { i, prop ->
+                val sway = if (reducedMotion) 0f else sin(smooth * .035f + i * 1.1f) * .006f
+                val bob = if (reducedMotion) 0f else sin(smooth * .05f + i) * .003f
                 drawSprite(
                     image = props[i],
-                    xFraction = prop.x,
-                    yFraction = prop.y,
+                    xFraction = prop.x + sway,
+                    yFraction = prop.y + bob,
                     widthFraction = prop.width,
                     pivot = .78f,
-                    shadow = false,
-                    alpha = .82f,
+                    shadow = true,
+                    alpha = .88f,
                     facingLeft = false,
                 )
             }

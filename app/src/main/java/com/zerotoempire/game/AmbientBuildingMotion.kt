@@ -24,13 +24,17 @@ internal fun Modifier.ambientBuildingMotion(
     if (reduced || clock == null) return this
 
     val phase = businessId * .77f + tier * .31f
-    val bobAmplitude = .75f + (businessId % 3) * .25f
-    val tilt = .30f + tier.coerceIn(0, 6) * .05f
+    val bobAmplitude = 1.15f + (businessId % 3) * .35f
+    val tilt = .55f + tier.coerceIn(0, 6) * .08f
 
     return graphicsLayer {
         val t = clock.smoothFrame.value
-        translationY = sin(t * .045f + phase) * bobAmplitude.dp.toPx()
+        val breath = sin(t * .045f + phase)
+        translationY = breath * bobAmplitude.dp.toPx()
         rotationZ = sin(t * .022f + phase * 1.7f) * tilt
+        val squash = 1f + breath * .018f
+        scaleX = squash
+        scaleY = 2f - squash
         transformOrigin = TransformOrigin(.5f, 1f)
     }
 }

@@ -69,7 +69,7 @@ internal fun StreetEmberDrift(
         val w = size.width
         val h = size.height
         val frame = if (reduced || clock == null) 0f else clock.smoothFrame.value
-        val count = if (lowPower) 4 else 10
+        val count = if (lowPower) 6 else 18
         repeat(count) { i ->
             val seed = i * 53 + 7
             val phase = if (reduced) {
@@ -77,12 +77,12 @@ internal fun StreetEmberDrift(
             } else {
                 ((frame * (.012f + (i % 3) * .004f) + i * .19f) % 1f)
             }
-            val x = w * (((seed * 41) % 1000) / 1000f) + sin(frame * .008f + i) * w * .012f
-            val y = h * (.58f + .27f * phase)
-            val alpha = if (reduced) .10f else (.18f * (1f - phase))
+            val x = w * (((seed * 41) % 1000) / 1000f) + sin(frame * .008f + i) * w * .018f
+            val y = h * (.50f + .34f * phase)
+            val alpha = if (reduced) .10f else (.26f * (1f - phase))
             drawCircle(
                 color = (if (i % 3 == 0) accent else atmosphere.warmLight).copy(alpha = alpha),
-                radius = (1.2f + (i % 2) * .5f).dp.toPx(),
+                radius = (1.4f + (i % 3) * .55f).dp.toPx(),
                 center = Offset(x, y),
             )
         }

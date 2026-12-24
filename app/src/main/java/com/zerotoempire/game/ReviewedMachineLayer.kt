@@ -13,9 +13,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import kotlin.math.sin
 
 /** Semantically reviewed FLUX machine masters, including run 68 stragglers, visible as era-specific production machinery. */
 @Composable
@@ -30,6 +34,9 @@ internal fun ReviewedMachineLayer(eraIndex: Int, modifier: Modifier = Modifier) 
         intArrayOf(R.drawable.zte_machine_12_0_final, R.drawable.zte_machine_13_0_final, R.drawable.zte_machine_13_1_final),
     )
     val ids = groups[eraIndex.coerceIn(0, groups.lastIndex)]
+    val context = LocalContext.current
+    val reduced = MotionQuality.reducedMotion(context)
+    val clock = LocalCityClock.current
     BoxWithConstraints(modifier.fillMaxSize()) {
         val base = (maxWidth * .105f).coerceIn(28.dp, 44.dp)
         ids.forEachIndexed { index, resId ->
@@ -57,8 +64,39 @@ internal fun ReviewedMachineLayer(eraIndex: Int, modifier: Modifier = Modifier) 
                     painter = painterResource(resId),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            if (!reduced && clock != null) {
+                                val t = clock.smoothFrame.value
+                                val phase = index * .91f
+                                translationY = sin(t * .07f + phase) * 1.4.dp.toPx()
+                                rotationZ = sin(t * .045f + phase) * 1.6f
+                                val squash = 1f + sin(t * .09f + phase) * .025f
+                                scaleX = squash
+                                scaleY = 2f - squash
+                                transformOrigin = TransformOrigin(.5f, 1f)
+                            }
+                        },
                 )
+                Canvas(Modifier.fillMaxSize()) {
+                    if (reduced || clock == null) return@Canvas
+                    val t = clock.smoothFrame.value
+                    val spark = (sin(t * .21f + index) * .5f + .5f)
+                    if (spark > .72f) {
+                        drawCircle(
+                            color = Color(0xFFFFC978).copy(alpha = (spark - .72f) * 1.6f),
+                            radius = size.minDimension * .06f,
+                            center = Offset(size.width * .62f, size.height * .38f),
+                        )
+                    }
+                    val puff = ((t * .03f + index * .17f) % 1f)
+                    drawCircle(
+                        color = Color(0xFFD5E2EC).copy(alpha = (1f - puff) * .22f),
+                        radius = size.minDimension * (.05f + puff * .08f),
+                        center = Offset(size.width * .48f, size.height * (.28f - puff * .22f)),
+                    )
+                }
             }
         }
     }

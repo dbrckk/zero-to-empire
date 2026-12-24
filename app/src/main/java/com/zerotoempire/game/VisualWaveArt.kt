@@ -187,6 +187,21 @@ internal fun PaintedSkylineLayer(
             alpha = .96f,
             filterQuality = FilterQuality.High,
         )
+        if (!clock.reducedMotion) {
+            val chimneyX = lmX + lmW * .78f
+            val chimneyY = lmY + lmH * .22f
+            repeat(4) { puff ->
+                val life = ((smooth * .016f + puff * .24f) % 1f)
+                drawCircle(
+                    color = Color(0xFFE4EEF6).copy(alpha = (1f - life) * .28f),
+                    radius = lmW * (.018f + life * .03f),
+                    center = Offset(
+                        chimneyX + sin(smooth * .03f + puff) * lmW * .02f,
+                        chimneyY - life * lmH * .16f,
+                    ),
+                )
+            }
+        }
         // Low warm mist at the landmark foot fuses the silhouette into the avenue horizon.
         drawRect(
             brush = Brush.verticalGradient(

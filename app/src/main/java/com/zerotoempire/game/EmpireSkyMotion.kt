@@ -32,24 +32,48 @@ internal fun EmpireSkyMotion(
         val frame = if (reduced || clock == null) 0f else clock.smoothFrame.value
         val horizon = h * CitySceneLayout.HORIZON_Y
 
-        repeat(if (lowPower) 2 else 3) { i ->
-            val speed = .018f + i * .007f
-            val x = ((frame * speed + i * .31f) % 1f) * w
-            val y = horizon * (.82f + i * .05f)
-            val radius = w * (.42f + i * .08f)
+        repeat(if (lowPower) 2 else 4) { i ->
+            val speed = .012f + i * .005f
+            val x = ((frame * speed + i * .27f) % 1.15f) * w - w * .08f
+            val y = horizon * (.28f + i * .12f)
+            val radius = w * (.18f + i * .05f)
             drawOval(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = .035f),
-                        accent.copy(alpha = .025f),
+                        Color.White.copy(alpha = .10f),
+                        accent.copy(alpha = .05f),
                         Color.Transparent,
                     ),
                     center = Offset(x, y),
                     radius = radius,
                 ),
-                topLeft = Offset(x - radius, y - h * .055f),
-                size = Size(radius * 2f, h * .11f),
+                topLeft = Offset(x - radius, y - h * .045f),
+                size = Size(radius * 2f, h * .09f),
             )
+        }
+
+        if (!reduced && !lowPower) {
+            repeat(3) { i ->
+                val cycle = ((frame * (.011f + i * .003f) + i * .37f) % 1.2f)
+                val bx = cycle * w - w * .08f
+                val by = h * (.10f + i * .035f) + sin(frame * .08f + i) * h * .012f
+                val flap = sin(frame * .42f + i * 1.7f)
+                val wing = w * .018f
+                drawLine(
+                    color = Color(0xFFE8F1FA).copy(alpha = .55f),
+                    start = Offset(bx - wing, by + flap * h * .008f),
+                    end = Offset(bx, by),
+                    strokeWidth = 2.1f,
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color = Color(0xFFE8F1FA).copy(alpha = .55f),
+                    start = Offset(bx, by),
+                    end = Offset(bx + wing, by + flap * h * .008f),
+                    strokeWidth = 2.1f,
+                    cap = StrokeCap.Round,
+                )
+            }
         }
 
         if (eraIndex >= 6 && !lowPower) {

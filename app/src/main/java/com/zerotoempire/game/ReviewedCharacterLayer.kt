@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlin.math.sin
 
 // A single device pixel of soft cyan edge separation makes very dark TECH
 // uniforms readable against the city night palette without redrawing or
@@ -96,6 +98,63 @@ internal fun ambientCharacterMotion(
     )
 }
 
+/** Secondary body motion so reviewed atlases never read as frozen cut-outs. */
+internal data class CharacterSecondaryMotion(
+    val bobPx: Float,
+    val scaleX: Float,
+    val scaleY: Float,
+    val tiltDeg: Float,
+)
+
+internal fun characterSecondaryMotion(
+    action: ReviewedCharacterAction,
+    smoothFrame: Float,
+    phaseFrames: Int,
+    reducedMotion: Boolean,
+    density: Float,
+): CharacterSecondaryMotion {
+    if (reducedMotion) return CharacterSecondaryMotion(0f, 1f, 1f, 0f)
+    val phase = phaseFrames * .73f
+    return when (action) {
+        ReviewedCharacterAction.IDLE -> {
+            val breath = sin(smoothFrame * .11f + phase)
+            CharacterSecondaryMotion(
+                bobPx = breath * 1.15f * density,
+                scaleX = 1f - breath * .018f,
+                scaleY = 1f + breath * .028f,
+                tiltDeg = breath * .7f,
+            )
+        }
+        ReviewedCharacterAction.WALK, ReviewedCharacterAction.CARRY -> {
+            val step = sin(smoothFrame * .62f + phase)
+            CharacterSecondaryMotion(
+                bobPx = kotlin.math.abs(step) * -1.55f * density,
+                scaleX = 1f + step * .012f,
+                scaleY = 1f - kotlin.math.abs(step) * .02f,
+                tiltDeg = step * 1.4f,
+            )
+        }
+        ReviewedCharacterAction.WORK, ReviewedCharacterAction.REPAIR -> {
+            val hit = sin(smoothFrame * .28f + phase)
+            CharacterSecondaryMotion(
+                bobPx = hit * .85f * density,
+                scaleX = 1f + hit * .016f,
+                scaleY = 1f - hit * .012f,
+                tiltDeg = hit * 1.8f,
+            )
+        }
+        ReviewedCharacterAction.CELEBRATE -> {
+            val hop = kotlin.math.abs(sin(smoothFrame * .34f + phase))
+            CharacterSecondaryMotion(
+                bobPx = -hop * 2.4f * density,
+                scaleX = 1f + hop * .03f,
+                scaleY = 1f - hop * .02f,
+                tiltDeg = sin(smoothFrame * .34f + phase) * 2.2f,
+            )
+        }
+    }
+}
+
 /**
  * Characters are anchored to the *stage*, not an assumed 360dp-wide phone.
  * Only reviewed atlas frames are rendered; all speculative candidates remain
@@ -119,17 +178,17 @@ internal fun ReviewedCharacterLayer(
 
     val placements = remember {
         listOf(
-            CharacterPlacement(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WORK, .094f, .494f, 45.dp, 0),
-            CharacterPlacement(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.WALK, .360f, .603f, 42.dp, 3, .14f),
-            CharacterPlacement(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.WALK, .500f, .734f, 43.dp, 5, .14f),
-            CharacterPlacement(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.WORK, .760f, .475f, 46.dp, 7),
-            CharacterPlacement(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.IDLE, .200f, .803f, 36.dp, 2),
+            CharacterPlacement(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WORK, .094f, .494f, 52.dp, 0),
+            CharacterPlacement(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.WALK, .360f, .603f, 50.dp, 3, .14f),
+            CharacterPlacement(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.WALK, .500f, .734f, 51.dp, 5, .14f),
+            CharacterPlacement(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.WORK, .760f, .475f, 54.dp, 7),
+            CharacterPlacement(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.IDLE, .200f, .803f, 44.dp, 2),
             // Match the 37dp OP boot's authored planted speed (38 atlas pixels
             // over 0.58 × 8 frames): 1.18dp/tick on a 360dp city stage.
             // The old 0.18f journey moved only 0.81dp/tick and visibly skated
             // the planted heel. 0.26f travels ~1.17dp/tick; other roles stay
             // unchanged. No sprite IDs or approval/ledger state are changed.
-            CharacterPlacement(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WALK, .640f, .795f, 37.dp, 6, .18f),
+            CharacterPlacement(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WALK, .640f, .795f, 46.dp, 6, .18f),
         )
     }
 
@@ -162,6 +221,7 @@ internal fun ReviewedCharacterLayer(
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val stageWidthPx = with(LocalDensity.current) { maxWidth.toPx() }
+        val density = LocalDensity.current.density
         val scale = minOf(maxWidth.value / 360f, maxHeight.value / 620f)
             .coerceIn(.75f, 1.20f) * lateEraScale
         visiblePlacements.forEachIndexed { index, placement ->
@@ -178,12 +238,25 @@ internal fun ReviewedCharacterLayer(
                 .coerceIn(0.dp, (maxWidth - dimension).coerceAtLeast(0.dp))
             val y = (maxHeight * placement.yFraction)
                 .coerceIn(0.dp, (maxHeight - dimension).coerceAtLeast(0.dp))
+            val frames = reviewedCharacterFrameCount(placement.action)
             val actorModifier = Modifier
                 .offset(x = x, y = y)
                 .size(dimension)
                 .graphicsLayer {
-                    scaleX = if (sample.facingLeft) -1f else 1f
                     val smooth = smoothFrame?.value
+                    val liveFrame = if (smooth != null && !reducedMotion) smooth else worldFrame.toFloat()
+                    val secondary = characterSecondaryMotion(
+                        action = placement.action,
+                        smoothFrame = liveFrame,
+                        phaseFrames = placement.phaseFrames,
+                        reducedMotion = reducedMotion,
+                        density = density,
+                    )
+                    val facing = if (sample.facingLeft) -1f else 1f
+                    scaleX = facing * secondary.scaleX
+                    scaleY = secondary.scaleY
+                    rotationZ = secondary.tiltDeg * facing
+                    translationY = secondary.bobPx
                     if (smooth != null && placement.action == ReviewedCharacterAction.WALK && !reducedMotion) {
                         val next = ambientCharacterMotion(
                             action = placement.action,
@@ -207,9 +280,14 @@ internal fun ReviewedCharacterLayer(
             } else {
                 actorModifier
             }
+            val nextFrame = if (reducedMotion) sample.spriteFrame else (sample.spriteFrame + 1) % frames
             CharacterAtlasFrame(
                 atlas = atlases.getValue(placement.role to placement.action),
                 frame = sample.spriteFrame,
+                nextFrame = nextFrame,
+                blendState = smoothFrame,
+                worldFrame = worldFrame,
+                reducedMotion = reducedMotion,
                 edgeSeparation = if (placement.role == ReviewedCharacterRole.TECHNICIAN) {
                     Color(0xFF8AD9EE)
                 } else {
@@ -227,43 +305,65 @@ internal fun CharacterAtlasFrame(
     frame: Int,
     modifier: Modifier,
     edgeSeparation: Color? = null,
+    nextFrame: Int = frame,
+    blendState: State<Float>? = null,
+    worldFrame: Int = 0,
+    reducedMotion: Boolean = true,
 ) {
     Canvas(modifier) {
-        val sourceFrame = frame.coerceIn(0, REVIEWED_CHARACTER_COLUMNS * REVIEWED_CHARACTER_ROWS - 1)
-        val srcX = (sourceFrame % REVIEWED_CHARACTER_COLUMNS) * REVIEWED_CHARACTER_CELL_SIDE
-        val srcY = (sourceFrame / REVIEWED_CHARACTER_COLUMNS) * REVIEWED_CHARACTER_CELL_SIDE
-        val side = minOf(size.width, size.height).toInt().coerceAtLeast(1)
-        val dstX = ((size.width - side) / 2f).toInt()
-        val dstY = ((size.height - side) / 2f).toInt()
-
-        if (edgeSeparation != null) {
-            // Under-image subpixel rim: only two TECH actors receive this
-            // treatment. Their real atlases, pivots, timing and source pixels
-            // stay unchanged; the light outline is contextual stage lighting.
-            val rim = ColorFilter.tint(edgeSeparation)
-            TECH_EDGE_OFFSETS.forEach { delta ->
-                drawImage(
-                    image = atlas,
-                    srcOffset = IntOffset(srcX, srcY),
-                    srcSize = IntSize(REVIEWED_CHARACTER_CELL_SIDE, REVIEWED_CHARACTER_CELL_SIDE),
-                    dstOffset = IntOffset(dstX + delta.x, dstY + delta.y),
-                    dstSize = IntSize(side, side),
-                    alpha = .22f,
-                    colorFilter = rim,
-                )
-            }
+        val blend = if (reducedMotion || blendState == null) {
+            0f
+        } else {
+            (blendState.value - worldFrame).coerceIn(0f, 1f)
         }
-        drawOval(
-            color = Color.Black.copy(alpha = .22f),
-            topLeft = Offset(size.width * .23f, size.height * .78f),
-            size = Size(size.width * .54f, size.height * .11f),
-        )
-        drawImage(
-            image = atlas,
-            srcOffset = IntOffset(srcX, srcY),
-            srcSize = IntSize(REVIEWED_CHARACTER_CELL_SIDE, REVIEWED_CHARACTER_CELL_SIDE),
-            dstOffset = IntOffset(dstX, dstY),
-            dstSize = IntSize(side, side),
-        )
+        val currentAlpha = if (blend > .02f && nextFrame != frame) 1f - blend else 1f
+        drawAtlasCell(atlas, frame, edgeSeparation, alpha = currentAlpha)
+        if (blend > .02f && nextFrame != frame) {
+            drawAtlasCell(atlas, nextFrame, edgeSeparation = null, alpha = blend)
+        }
     }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAtlasCell(
+    atlas: ImageBitmap,
+    frame: Int,
+    edgeSeparation: Color?,
+    alpha: Float,
+) {
+    val sourceFrame = frame.coerceIn(0, REVIEWED_CHARACTER_COLUMNS * REVIEWED_CHARACTER_ROWS - 1)
+    val srcX = (sourceFrame % REVIEWED_CHARACTER_COLUMNS) * REVIEWED_CHARACTER_CELL_SIDE
+    val srcY = (sourceFrame / REVIEWED_CHARACTER_COLUMNS) * REVIEWED_CHARACTER_CELL_SIDE
+    val side = minOf(size.width, size.height).toInt().coerceAtLeast(1)
+    val dstX = ((size.width - side) / 2f).toInt()
+    val dstY = ((size.height - side) / 2f).toInt()
+
+    if (edgeSeparation != null) {
+        val rim = ColorFilter.tint(edgeSeparation)
+        TECH_EDGE_OFFSETS.forEach { delta ->
+            drawImage(
+                image = atlas,
+                srcOffset = IntOffset(srcX, srcY),
+                srcSize = IntSize(REVIEWED_CHARACTER_CELL_SIDE, REVIEWED_CHARACTER_CELL_SIDE),
+                dstOffset = IntOffset(dstX + delta.x, dstY + delta.y),
+                dstSize = IntSize(side, side),
+                alpha = .22f * alpha,
+                colorFilter = rim,
+                filterQuality = FilterQuality.Medium,
+            )
+        }
+    }
+    drawOval(
+        color = Color.Black.copy(alpha = .22f * alpha),
+        topLeft = Offset(size.width * .23f, size.height * .78f),
+        size = Size(size.width * .54f, size.height * .11f),
+    )
+    drawImage(
+        image = atlas,
+        srcOffset = IntOffset(srcX, srcY),
+        srcSize = IntSize(REVIEWED_CHARACTER_CELL_SIDE, REVIEWED_CHARACTER_CELL_SIDE),
+        dstOffset = IntOffset(dstX, dstY),
+        dstSize = IntSize(side, side),
+        alpha = alpha,
+        filterQuality = FilterQuality.Medium,
+    )
 }
