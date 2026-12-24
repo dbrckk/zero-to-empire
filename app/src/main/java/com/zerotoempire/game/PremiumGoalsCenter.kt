@@ -345,14 +345,20 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
                                 maxLines = 1,
                                 softWrap = false,
                             )
-                            Text(
-                                "×2",
-                                color = EmpireColors.Cyan,
-                                fontSize = 7.5.sp,
-                                fontWeight = FontWeight.Black,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
+                            Box(
+                                Modifier
+                                    .background(EmpireColors.Cyan.copy(alpha = .16f), RoundedCornerShape(4.dp))
+                                    .padding(horizontal = 2.dp, vertical = .5.dp),
+                            ) {
+                                Text(
+                                    "×2",
+                                    color = EmpireColors.Cyan,
+                                    fontSize = 7.sp,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
                         }
                     } else {
                         Text(
@@ -369,8 +375,9 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
         }
         Text(
             stringResource(R.string.goals_daily_strip_hint, currentDay),
-            color = Color(0xFFDAE5F2),
+            color = Color(0xFFE6EFF9),
             fontSize = 10.sp,
+            fontWeight = FontWeight.Medium,
         )
     }
 }

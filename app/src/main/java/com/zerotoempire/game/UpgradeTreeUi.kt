@@ -133,28 +133,27 @@ fun PremiumUpgradeTree(
 
 @Composable
 private fun UpgradeConnector(active: Boolean) {
-    Box(Modifier.fillMaxWidth().height(11.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(28.dp, 11.dp)) {
-            val color = if (active) EmpireColors.Violet else Color(0xFF8FA6C2)
+    Box(Modifier.fillMaxWidth().height(15.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(40.dp, 15.dp)) {
+            val color = if (active) EmpireColors.Cyan else Color(0xFFC7D5E8)
             drawLine(
-                color = color.copy(alpha = if (active) .90f else .80f),
+                color = color.copy(alpha = if (active) .95f else .92f),
                 start = Offset(size.width / 2f, 0f),
                 end = Offset(size.width / 2f, size.height),
-                strokeWidth = if (active) 4.5f else 3f,
-                pathEffect = if (active) null else PathEffect.dashPathEffect(floatArrayOf(7f, 5f), 0f),
+                strokeWidth = if (active) 6f else 4.5f,
+                pathEffect = if (active) null else PathEffect.dashPathEffect(floatArrayOf(8f, 4f), 0f),
             )
             drawCircle(
                 color = if (active) EmpireColors.GoldBright else color,
-                radius = if (active) 5.5f else 4f,
+                radius = if (active) 7f else 5.5f,
                 center = Offset(size.width / 2f, size.height / 2f)
             )
-            if (!active) {
-                // Small downward chevron reads as a locked path rather than an empty gap.
-                val cx = size.width / 2f
-                val cy = size.height * .78f
-                drawLine(color, Offset(cx - 5f, cy - 3f), Offset(cx, cy + 2f), strokeWidth = 2.4f, cap = StrokeCap.Round)
-                drawLine(color, Offset(cx + 5f, cy - 3f), Offset(cx, cy + 2f), strokeWidth = 2.4f, cap = StrokeCap.Round)
-            }
+            // Downward chevron makes the unlock direction explicit on both states.
+            val cx = size.width / 2f
+            val cy = if (active) size.height * .80f else size.height * .78f
+            val chevron = if (active) EmpireColors.Void else Color(0xFF0A1627)
+            drawLine(chevron, Offset(cx - 6f, cy - 3.5f), Offset(cx, cy + 2.5f), strokeWidth = 3f, cap = StrokeCap.Round)
+            drawLine(chevron, Offset(cx + 6f, cy - 3.5f), Offset(cx, cy + 2.5f), strokeWidth = 3f, cap = StrokeCap.Round)
         }
     }
 }
