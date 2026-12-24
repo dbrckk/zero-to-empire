@@ -156,7 +156,7 @@ internal fun ReviewedWorldTraffic(
                     frame = frame,
                     xFraction = sample.x,
                     yFraction = sample.y,
-                    widthFraction = placement.width * if (sheetIndex == 4) 1.24f else 1.10f,
+                    widthFraction = placement.width * if (sheetIndex == 4) 1.42f else 1.10f,
                     pivot = .70f,
                     shadow = true,
                     alpha = sample.alpha * .94f,

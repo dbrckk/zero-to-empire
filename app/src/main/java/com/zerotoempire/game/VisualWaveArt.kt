@@ -148,9 +148,9 @@ internal fun PaintedSkylineLayer(
             filterQuality = FilterQuality.Medium,
         )
         // Era landmark (authored silhouette) rising above the near skyline; gentle glow pulse only.
-        val lmW = w * .42f
+        val lmW = w * .46f
         val lmH = lmW
-        val lmX = w * .64f - lmW * .5f + drift * w * .004f
+        val lmX = w * .60f - lmW * .5f + drift * w * .004f
         val lmBaseY = horizon - h * .004f
         val lmY = lmBaseY - lmH * .9082f
         val glowColor = Color(wave2LandmarkGlow[era])
@@ -158,7 +158,7 @@ internal fun PaintedSkylineLayer(
         val glowCenter = Offset(lmX + lmW * .5f, lmY + lmH * .60f)
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(glowColor.copy(alpha = .22f * pulse), glowColor.copy(alpha = .08f * pulse), Color.Transparent),
+                colors = listOf(glowColor.copy(alpha = .26f * pulse), glowColor.copy(alpha = .10f * pulse), Color.Transparent),
                 center = glowCenter,
                 radius = lmW * .60f,
             ),
