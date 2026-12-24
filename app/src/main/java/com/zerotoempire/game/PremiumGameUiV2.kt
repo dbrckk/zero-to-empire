@@ -289,7 +289,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                         ManagerPortrait(
                             manager.businessId,
                             58.dp,
-                            Modifier.graphicsLayer(alpha = if (hired || canHire) 1f else .68f),
+                            Modifier.graphicsLayer(alpha = if (hired || canHire) 1f else .56f),
                         )
                         if (!hired && !canHire) {
                             Box(

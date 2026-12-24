@@ -171,6 +171,7 @@ internal fun EmpireGoldButton(
     contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
     leading: (@Composable () -> Unit)? = null,
     minHeight: Dp = 48.dp,
+    textColor: Color? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -204,7 +205,7 @@ internal fun EmpireGoldButton(
                 leading()
                 Text(
                     text = text,
-                    color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .82f),
+                    color = textColor ?: if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .82f),
                     fontWeight = FontWeight.Black,
                     fontSize = textSize.sp,
                     maxLines = 1,
@@ -214,7 +215,7 @@ internal fun EmpireGoldButton(
         } else {
             Text(
                 text = text,
-                color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .82f),
+                color = textColor ?: if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .82f),
                 fontWeight = FontWeight.Black,
                 fontSize = textSize.sp,
                 maxLines = 1,

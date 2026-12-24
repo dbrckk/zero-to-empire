@@ -60,7 +60,7 @@ fun PremiumUpgradeTree(
             accent = EmpireColors.Violet,
             strong = true,
         ) {
-            Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -131,8 +131,8 @@ fun PremiumUpgradeTree(
 
 @Composable
 private fun UpgradeConnector(active: Boolean) {
-    Box(Modifier.fillMaxWidth().height(12.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(22.dp, 12.dp)) {
+    Box(Modifier.fillMaxWidth().height(9.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(22.dp, 9.dp)) {
             val color = if (active) EmpireColors.Violet else Color(0xFF8FA6C2)
             drawLine(
                 color = color.copy(alpha = if (active) .90f else .80f),
@@ -194,7 +194,7 @@ private fun UpgradeTreeNode(
     val locked = node.state == UpgradeNodeState.LOCKED
     val canBuy = !mastered && !locked && gems >= gemCost
     val shortfall = (gemCost - gems).coerceAtLeast(0)
-    val lockedInk = Color(0xFFC7D5E8)
+    val lockedInk = Color(0xFFDCE6F2)
     val accent = when (node.state) {
         UpgradeNodeState.MASTERED -> EmpireColors.Cyan
         UpgradeNodeState.IN_PROGRESS -> EmpireColors.Violet
@@ -214,7 +214,7 @@ private fun UpgradeTreeNode(
         accent = if (locked) accent.copy(alpha = .62f) else accent,
         strong = canBuy,
     ) {
-        Column(Modifier.padding(horizontal = 11.dp, vertical = 9.dp)) {
+        Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(32.dp)
@@ -246,7 +246,7 @@ private fun UpgradeTreeNode(
                     )
                     Text(
                         upgradeName,
-                        color = if (locked) Color(0xFFE4ECF7) else EmpireColors.TextPrimary,
+                        color = if (locked) Color(0xFFF0F5FC) else EmpireColors.TextPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
@@ -254,7 +254,7 @@ private fun UpgradeTreeNode(
                     )
                     Text(
                         description,
-                        color = if (locked) Color(0xFFD0DCEB) else EmpireColors.TextSecondary,
+                        color = if (locked) Color(0xFFDDE7F4) else EmpireColors.TextSecondary,
                         fontSize = if (locked) 10.5.sp else 10.5.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -267,12 +267,12 @@ private fun UpgradeTreeNode(
                     Modifier.fillMaxWidth().padding(start = 1.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    UpgradeLockGlyph(Modifier.size(12.dp), color = lockedInk)
+                    UpgradeLockGlyph(Modifier.size(12.dp), color = Color(0xFFE8F0FA))
                     Spacer(Modifier.width(5.dp))
                     Text(
                         stringResource(R.string.upgrades_requires_tier, (node.tier - 1).coerceAtLeast(1)),
-                        color = lockedInk,
-                        fontSize = 10.5.sp,
+                        color = Color(0xFFE8F0FA),
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -330,13 +330,14 @@ private fun UpgradeTreeNode(
                     enabled = canBuy,
                     modifier = Modifier.fillMaxWidth(),
                     textSize = 10,
-                    minHeight = 40.dp,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    minHeight = 38.dp,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                    textColor = if (!canBuy && !mastered) EmpireColors.Warning else null,
                     leading = if (!canBuy && !mastered) {
                         {
                             UpgradeLockGlyph(
                                 Modifier.size(12.dp),
-                                color = EmpireColors.TextPrimary.copy(alpha = .82f),
+                                color = EmpireColors.Warning,
                             )
                         }
                     } else null,
