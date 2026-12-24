@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
@@ -45,17 +44,14 @@ internal fun EmpireSkyMotion(
                 Offset(x + puff * .18f, y - puff * .28f) to puff * .58f,
             ).forEach { (center, radius) ->
                 drawOval(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = .13f),
-                            accent.copy(alpha = .05f),
-                            Color.Transparent,
-                        ),
-                        center = center,
-                        radius = radius * 1.35f,
-                    ),
+                    color = Color.White.copy(alpha = .08f),
                     topLeft = Offset(center.x - radius * 1.35f, center.y - radius * .72f),
                     size = Size(radius * 2.7f, radius * 1.44f),
+                )
+                drawOval(
+                    color = Color.White.copy(alpha = .10f),
+                    topLeft = Offset(center.x - radius, center.y - radius * .52f),
+                    size = Size(radius * 2f, radius * 1.04f),
                 )
             }
         }
@@ -93,20 +89,12 @@ internal fun EmpireSkyMotion(
         if (eraIndex >= 6 && !lowPower) {
             val drift = sin(frame * .012f) * w * .06f
             drawOval(
-                brush = Brush.radialGradient(
-                    colors = listOf(accent.copy(alpha = .12f), Color.Transparent),
-                    center = Offset(w * .30f + drift, h * .18f),
-                    radius = w * .42f,
-                ),
+                color = accent.copy(alpha = .08f),
                 topLeft = Offset(w * .08f + drift, h * .09f),
                 size = Size(w * .45f, h * .18f),
             )
             drawOval(
-                brush = Brush.radialGradient(
-                    colors = listOf(accent.copy(alpha = .08f), Color.Transparent),
-                    center = Offset(w * .72f - drift, h * .24f),
-                    radius = w * .34f,
-                ),
+                color = accent.copy(alpha = .06f),
                 topLeft = Offset(w * .52f - drift, h * .16f),
                 size = Size(w * .40f, h * .16f),
             )

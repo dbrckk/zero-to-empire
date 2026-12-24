@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -218,10 +217,7 @@ internal fun ReviewedCharacterLayer(
             .map { it.role to it.action }
             .distinct()
             .associateWith { (role, action) ->
-                ImageBitmap.imageResource(
-                    context.resources,
-                    reviewedCharacterRasterRes(role, action),
-                )
+                SpriteSheets.bitmap(context, reviewedCharacterRasterRes(role, action))
             }
     }
 

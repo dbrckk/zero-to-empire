@@ -7,7 +7,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import kotlin.math.sin
@@ -91,15 +90,20 @@ internal fun LivingAvenueLife(
                     strokeWidth = 2.2f,
                     cap = StrokeCap.Round,
                 )
-                val cloth = Path().apply {
-                    moveTo(x, y + h * .006f)
-                    lineTo(x + w * .046f + flap, y + h * .018f)
-                    lineTo(x + w * .042f + flap * .6f, y + h * .044f)
-                    lineTo(x, y + h * .034f)
-                    close()
-                }
-                drawPath(cloth, atmosphere.accent.copy(alpha = .55f))
-                drawPath(cloth, Color(0xFFFFE1AA).copy(alpha = .28f))
+                drawLine(
+                    color = atmosphere.accent.copy(alpha = .62f),
+                    start = Offset(x, y + h * .018f),
+                    end = Offset(x + w * .044f + flap, y + h * .028f),
+                    strokeWidth = h * .018f,
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color = Color(0xFFFFE1AA).copy(alpha = .28f),
+                    start = Offset(x, y + h * .016f),
+                    end = Offset(x + w * .040f + flap * .6f, y + h * .024f),
+                    strokeWidth = h * .008f,
+                    cap = StrokeCap.Round,
+                )
             }
         }
 
@@ -109,11 +113,7 @@ internal fun LivingAvenueLife(
                 val cx = w * (edges.start + edges.endInclusive) / 2f
                 val shimmer = .07f + .05f * (0.5f + 0.5f * sin(frame * .04f + i))
                 drawOval(
-                    brush = Brush.radialGradient(
-                        colors = listOf(atmosphere.warmLight.copy(alpha = shimmer), Color.Transparent),
-                        center = Offset(cx, h * (.52f + i * .05f)),
-                        radius = w * .08f,
-                    ),
+                    color = atmosphere.warmLight.copy(alpha = shimmer),
                     topLeft = Offset(cx - w * .08f, h * (.505f + i * .05f)),
                     size = Size(w * .16f, h * .028f),
                 )

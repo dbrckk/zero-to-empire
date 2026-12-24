@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -99,16 +98,13 @@ internal fun GoldenOrbOverlay(
                         val frame = clock?.worldFrame?.value ?: 0
                         val pulse = .5f + .5f * kotlin.math.sin(frame * .16f)
                         drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    accent.copy(alpha = .50f + .25f * pulse),
-                                    accent.copy(alpha = .14f),
-                                    Color.Transparent,
-                                ),
-                                center = center,
-                                radius = size.minDimension * .55f,
-                            ),
-                            radius = size.minDimension * .55f,
+                            color = accent.copy(alpha = .16f + .10f * pulse),
+                            radius = size.minDimension * (.62f + .06f * pulse),
+                            center = center,
+                        )
+                        drawCircle(
+                            color = accent.copy(alpha = .28f + .12f * pulse),
+                            radius = size.minDimension * .42f,
                             center = center,
                         )
                         drawCircle(
@@ -121,6 +117,19 @@ internal fun GoldenOrbOverlay(
                             color = Color.White.copy(alpha = .55f + .25f * pulse),
                             radius = size.minDimension * .07f,
                             center = center,
+                        )
+                        val glint = size.minDimension * .16f
+                        drawLine(
+                            color = Color.White.copy(alpha = .55f + .30f * pulse),
+                            start = Offset(center.x - glint, center.y),
+                            end = Offset(center.x + glint, center.y),
+                            strokeWidth = 2.2f,
+                        )
+                        drawLine(
+                            color = Color.White.copy(alpha = .45f + .25f * pulse),
+                            start = Offset(center.x, center.y - glint),
+                            end = Offset(center.x, center.y + glint),
+                            strokeWidth = 2.2f,
                         )
                         val progress = (frame % 32) / 32f
                         val frameIndex = canonicalFxFrameIndex(progress)
@@ -165,6 +174,14 @@ internal fun GoldenOrbOverlay(
             null -> null
         }
         if (rewardText != null) {
+            Canvas(Modifier.fillMaxSize()) {
+                val pulse = .5f + .5f * kotlin.math.sin((clock?.worldFrame?.value ?: 0) * .22f)
+                drawCircle(
+                    color = EmpireColors.GoldBright.copy(alpha = .18f + .10f * pulse),
+                    radius = size.minDimension * .16f,
+                    center = Offset(size.width * .5f, size.height * .22f),
+                )
+            }
             EmpirePanel(
                 modifier = Modifier
                     .align(Alignment.TopCenter)

@@ -7,10 +7,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.delay
@@ -18,6 +16,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -347,6 +348,32 @@ private fun AscendantCompactHud(state: GameState, onOpenSettings: () -> Unit) {
 }
 
 @Composable
+private fun MilestoneHint(level: Int) {
+    val next = GameEconomy.nextMilestoneLevel(level) ?: return
+    val previous = GameEconomy.milestoneLevelsUpTo(level).lastOrNull() ?: 0
+    val span = (next - previous).coerceAtLeast(1)
+    val progress = ((level - previous).toFloat() / span).coerceIn(0f, 1f)
+    val multiplier = GameEconomy.milestoneMultiplier(next)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 2.dp)) {
+        Text(
+            stringResource(R.string.lot_milestone_next, multiplier.toInt().coerceAtLeast(2), next),
+            color = EmpireColors.GoldBright,
+            fontSize = 7.5.sp,
+            fontWeight = FontWeight.Black,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        EmpireProgressBar(
+            progress = progress.coerceAtLeast(if (progress <= 0f) .04f else progress),
+            modifier = Modifier.fillMaxWidth(),
+            color = EmpireColors.GoldBright,
+            trackColor = EmpireColors.TrackEmpty,
+            height = 3.dp,
+        )
+    }
+}
+
+@Composable
 private fun IncomeRateChip(incomePerSecond: Double, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val reduced = MotionQuality.reducedMotion(context)
@@ -436,6 +463,30 @@ internal fun AscendantCityStage(
             clock = activeClock,
             modifier = Modifier.fillMaxSize(),
         )
+        Canvas(Modifier.fillMaxSize()) {
+            val horizon = size.height * CitySceneLayout.HORIZON_Y
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        atmosphere.skyBottom.copy(alpha = .28f),
+                        Color.Transparent,
+                    ),
+                    startY = horizon - size.height * .04f,
+                    endY = horizon + size.height * .16f,
+                ),
+                topLeft = Offset(0f, horizon - size.height * .04f),
+                size = Size(size.width, size.height * .20f),
+            )
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Transparent, Color(0x66101824)),
+                    startY = size.height * .72f,
+                    endY = size.height,
+                ),
+                topLeft = Offset(0f, size.height * .72f),
+                size = Size(size.width, size.height * .28f),
+            )
+        }
         CityGroundLayer(eraIndex, Modifier.fillMaxSize())
         LivingAvenueLife(
             eraIndex = eraIndex,
@@ -517,19 +568,27 @@ private fun AscendantHeroLot(
     val clock = LocalCityClock.current
     val motionReduced = MotionQuality.reducedMotion(LocalContext.current)
     val haptic = rememberHapticPlayer()
+    val lotInteraction = remember { MutableInteractionSource() }
+    val lotPressed by lotInteraction.collectIsPressedAsState()
     val invitePulse = if (!motionReduced && affordable && clock != null) {
         1f + .016f * (0.5f + 0.5f * sin(clock.smoothFrame.value * .07f))
     } else {
         1f
     }
+    val pressScale = if (lotPressed && affordable && !motionReduced) .96f else 1f
     EmpirePanel(
         modifier = modifier
             .width(88.dp)
             .graphicsLayer {
-                scaleX = invitePulse
-                scaleY = invitePulse
+                scaleX = invitePulse * pressScale
+                scaleY = invitePulse * pressScale
             }
-            .clickable(enabled = affordable, role = Role.Button) {
+            .clickable(
+                enabled = affordable,
+                interactionSource = lotInteraction,
+                indication = null,
+                role = Role.Button,
+            ) {
                 haptic(HapticFeedbackType.LongPress)
                 vm.buyBulk(business.id, mode)
             },
@@ -627,6 +686,8 @@ private fun AscendantHeroLot(
                 modifier = Modifier.padding(horizontal = 2.dp),
             )
             Spacer(Modifier.height(4.dp))
+            MilestoneHint(level = business.level)
+            Spacer(Modifier.height(3.dp))
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -802,7 +863,7 @@ private fun AscendantLockedLot(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 MetaSprite(MetaSpriteKind.CASH, 12.dp)
                 Text(
-                    stringResource(R.string.lot_unlock_requirement, moneyV2(threshold)),
+                    moneyV2(threshold),
                     color = EmpireColors.GoldBright,
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.Black,
@@ -884,6 +945,7 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                     )
+                    MilestoneHint(level = business.level)
                 }
                 Spacer(Modifier.width(8.dp))
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -922,14 +984,14 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
     val coreLabel = stringResource(R.string.power_core_desc, moneyV2(state.tapValue))
     val coreIndex = EmpireEras.current(state.eraLifetimeCash).index.coerceIn(0, 6)
     val coreResource = CORE_ERA_SPRITES[coreIndex]
-    val coreSprite = remember(context.resources, coreResource) {
-        ImageBitmap.imageResource(context.resources, coreResource)
+    val coreSprite = remember(coreResource) {
+        SpriteSheets.bitmap(context, coreResource)
     }
     val motionEnabled = !MotionQuality.reducedMotion(context)
     var cyanFrame by remember { mutableIntStateOf(0) }
     var tapSerial by remember { mutableIntStateOf(0) }
-    val cyanPulseSheet = remember(context.resources) {
-        ImageBitmap.imageResource(context.resources, R.drawable.zte_fx_05_final)
+    val cyanPulseSheet = remember {
+        SpriteSheets.bitmap(context, R.drawable.zte_fx_05_final)
     }
     LaunchedEffect(motionEnabled) {
         if (!motionEnabled) {
@@ -980,11 +1042,25 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
                     shape = CircleShape,
                 )
         )
+        val coreInteraction = remember { MutableInteractionSource() }
+        val corePressed by coreInteraction.collectIsPressedAsState()
+        val corePressScale by animateFloatAsState(
+            if (corePressed && motionEnabled) .94f else 1f,
+            label = "powerCorePress",
+        )
         EmpirePanel(
             modifier = Modifier
                 .size(90.dp)
+                .graphicsLayer {
+                    scaleX = corePressScale
+                    scaleY = corePressScale
+                }
                 .semantics { contentDescription = coreLabel }
-                .clickable(role = Role.Button) {
+                .clickable(
+                    interactionSource = coreInteraction,
+                    indication = null,
+                    role = Role.Button,
+                ) {
                     haptic(HapticFeedbackType.TextHandleMove)
                     tapSerial += 1
                     tap()
@@ -1049,10 +1125,17 @@ private fun PurchaseModeRailWorld(vm: GameViewModel, selected: BuyMode) {
             modes.forEach { (mode, label) ->
                 val active = mode == selected
                 val shape = RoundedCornerShape(12.dp)
+                val chipInteraction = remember { MutableInteractionSource() }
+                val chipPressed by chipInteraction.collectIsPressedAsState()
+                val chipScale by animateFloatAsState(if (chipPressed) .94f else 1f, label = "buyModePress")
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
+                        .graphicsLayer {
+                            scaleX = chipScale
+                            scaleY = chipScale
+                        }
                         .clip(shape)
                         .background(
                             if (active) {
@@ -1066,7 +1149,11 @@ private fun PurchaseModeRailWorld(vm: GameViewModel, selected: BuyMode) {
                             if (active) EmpireColors.Gold.copy(alpha = .58f) else Color.Transparent,
                             shape,
                         )
-                        .clickable(role = Role.RadioButton) {
+                        .clickable(
+                            interactionSource = chipInteraction,
+                            indication = null,
+                            role = Role.RadioButton,
+                        ) {
                             haptic(HapticFeedbackType.TextHandleMove)
                             vm.setBuyMode(mode)
                         },
@@ -1074,8 +1161,8 @@ private fun PurchaseModeRailWorld(vm: GameViewModel, selected: BuyMode) {
                 ) {
                     Text(
                         label,
-                        color = if (active) EmpireColors.GoldBright else EmpireColors.TextSecondary,
-                        fontSize = 11.sp,
+                        color = if (active) EmpireColors.GoldBright else Color(0xFFE4EEF8),
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Black,
                     )
                 }

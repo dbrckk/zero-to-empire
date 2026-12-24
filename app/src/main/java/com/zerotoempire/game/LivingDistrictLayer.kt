@@ -10,13 +10,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.delay
@@ -32,6 +31,11 @@ private data class DistrictSlot(
     val y: Float,
     val sizeFraction: Float,
 )
+
+private val DISTRICT_INCOME_PAINT = android.graphics.Paint().apply {
+    isFakeBoldText = true
+    textAlign = android.graphics.Paint.Align.CENTER
+}
 
 private val DISTRICT_SLOTS = listOf(
     DistrictSlot(.372f, .418f, .128f),
@@ -58,7 +62,7 @@ internal fun LivingDistrictLayer(
     val rasters = remember(visible.map { it.id to it.level }) {
         visible.map { business ->
             val res = canonicalBusinessRasterRes(business.id, business.level.coerceAtLeast(0))
-            business to res?.let { ImageBitmap.imageResource(context.resources, it) }
+            business to res?.let { SpriteSheets.bitmap(context, it) }
         }
     }
     var lastLevels by remember { mutableStateOf(visible.associate { it.id to it.level }) }
@@ -147,16 +151,14 @@ private fun DrawScope.drawDistrictBuilding(
     if (owned) {
         val glowPulse = if (reduced) .55f else .42f + .22f * (0.5f + 0.5f * sin(frame * .05f + phase))
         drawOval(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    Color(0xFFFFC978).copy(alpha = .30f * glowPulse),
-                    Color.Transparent,
-                ),
-                center = Offset(x + targetW * .5f, y + targetH * .62f),
-                radius = targetW * .62f,
-            ),
+            color = Color(0xFFFFC978).copy(alpha = .10f * glowPulse),
             topLeft = Offset(x - targetW * .08f, y + targetH * .18f),
             size = Size(targetW * 1.16f, targetH * .78f),
+        )
+        drawOval(
+            color = Color(0xFFFFE1AA).copy(alpha = .16f * glowPulse),
+            topLeft = Offset(x + targetW * .12f, y + targetH * .32f),
+            size = Size(targetW * .76f, targetH * .48f),
         )
         if (producing && !reduced) {
             val ring = .55f + .45f * (0.5f + 0.5f * sin(frame * .08f + phase))
@@ -184,7 +186,7 @@ private fun DrawScope.drawDistrictBuilding(
     val chimneyY = y + targetH * .18f
     val puffCount = when {
         lowPower -> 3
-        else -> 4 + (vigor * 3f).toInt() + if (managed) 1 else 0 + if (boosted) 1 else 0
+        else -> 4 + (vigor * 3f).toInt() + (if (managed) 1 else 0) + (if (boosted) 1 else 0)
     }
     repeat(puffCount) { puff ->
         val life = ((frame * ((.014f + puff * .0024f) * tempo) + puff * .17f + phase) % 1f)
@@ -195,22 +197,19 @@ private fun DrawScope.drawDistrictBuilding(
         val radiusY = targetH * (.028f + life * .07f)
         val fade = (1f - life) * (if (producing) .26f else .14f)
         drawOval(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    Color(0xFFE7F0F6).copy(alpha = fade),
-                    Color(0xFFD5E2EC).copy(alpha = fade * .35f),
-                    Color.Transparent,
-                ),
-                center = Offset(px, py),
-                radius = radiusX * 1.4f,
-            ),
+            color = Color(0xFFD5E2EC).copy(alpha = fade * .35f),
+            topLeft = Offset(px - radiusX * 1.25f, py - radiusY * 1.25f),
+            size = Size(radiusX * 2.5f, radiusY * 2.5f),
+        )
+        drawOval(
+            color = Color(0xFFE7F0F6).copy(alpha = fade),
             topLeft = Offset(px - radiusX, py - radiusY),
             size = Size(radiusX * 2f, radiusY * 2f),
         )
     }
 
     if (producing && !lowPower) {
-        val moteCount = 3 + (vigor * 3f).toInt() + if (boosted) 2 else 0 + if (managed) 1 else 0
+        val moteCount = 3 + (vigor * 3f).toInt() + (if (boosted) 2 else 0) + (if (managed) 1 else 0)
         repeat(moteCount) { mote ->
             val life = ((frame * (.018f * tempo) + mote * .19f + phase) % 1f)
             val startX = x + targetW * (.42f + mote * .08f)
@@ -228,6 +227,34 @@ private fun DrawScope.drawDistrictBuilding(
                 color = Color(0xFFFFF1C2).copy(alpha = (1f - life) * .55f),
                 radius = targetW * .011f,
                 center = Offset(mx - targetW * .007f, my - targetW * .007f),
+            )
+        }
+        if (!lowPower) {
+            val popLife = ((frame * .012f * tempo + phase) % 1f)
+            if (popLife < .72f) {
+                val rise = popLife / .72f
+                DISTRICT_INCOME_PAINT.color = android.graphics.Color.argb(((1f - rise) * 220).toInt(), 255, 214, 106)
+                DISTRICT_INCOME_PAINT.textSize = targetW * .16f
+                drawContext.canvas.nativeCanvas.drawText(
+                    "+$",
+                    x + targetW * .50f,
+                    y + targetH * (.42f - rise * .22f),
+                    DISTRICT_INCOME_PAINT,
+                )
+            }
+        }
+    }
+
+    if (owned && tier >= 2 && !reduced) {
+        val glimmer = .35f + .45f * (0.5f + 0.5f * sin(frame * .07f + phase))
+        repeat(3) { window ->
+            drawCircle(
+                color = Color(0xFFFFE1AA).copy(alpha = .22f * glimmer),
+                radius = targetW * .028f,
+                center = Offset(
+                    x + targetW * (.34f + window * .16f),
+                    y + targetH * (.46f + (window % 2) * .08f),
+                ),
             )
         }
     }

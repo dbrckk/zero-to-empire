@@ -3,6 +3,7 @@ package com.zerotoempire.game
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
@@ -11,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -38,13 +40,22 @@ internal fun EmpireTapBurst(
     }
     if (serial <= 0 || reduced || progress.value >= .999f) return
     val p = progress.value
+    val stagger = ((serial % 3) - 1) * 10f
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawCircle(
+                color = accent.copy(alpha = (1f - p) * .28f),
+                radius = size.minDimension * (.18f + .10f * (1f - p)),
+                center = Offset(size.width * .5f + stagger, size.height * .42f - p * 28f),
+            )
+        }
         Text(
             text = text,
             color = accent.copy(alpha = (1f - p).coerceIn(0f, 1f)),
             fontSize = (18 - 3 * p).sp,
             fontWeight = FontWeight.Black,
             modifier = Modifier.graphicsLayer {
+                translationX = stagger
                 translationY = -36.dp.toPx() * p
                 scaleX = 1f + .10f * (1f - p)
                 scaleY = scaleX

@@ -183,25 +183,22 @@ internal fun CityGroundLayer(
             drawPath(pad, Color(0xE628353D))
             drawPath(pad, accent.copy(alpha = .30f), style = Stroke(width = 2f))
         }
-        drawRect(
-            brush = Brush.radialGradient(
-                colors = listOf(Color(0xFFFFC46B).copy(alpha = .15f), Color.Transparent),
-                center = Offset(w * .5f, h * .74f),
-                radius = w * .62f,
-            ),
-            topLeft = Offset(0f, h * .52f),
-            size = Size(w, h * .36f),
+        drawOval(
+            color = Color(0xFFFFC46B).copy(alpha = .10f),
+            topLeft = Offset(w * .08f, h * .56f),
+            size = Size(w * .84f, h * .28f),
         )
         // Power Core plaza: dark halo to make the reactor the focal landmark.
         val core = CitySceneLayout.corePlaza
         val coreCenter = Offset(w * core.x, h * core.y)
         drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(Color.Black.copy(alpha = .58f), Color.Black.copy(alpha = .20f), Color.Transparent),
-                center = coreCenter,
-                radius = w * .40f,
-            ),
+            color = Color.Black.copy(alpha = .18f),
             radius = w * .40f,
+            center = coreCenter,
+        )
+        drawCircle(
+            color = Color.Black.copy(alpha = .22f),
+            radius = w * .24f,
             center = coreCenter,
         )
         drawOval(

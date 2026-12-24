@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.min
@@ -128,10 +127,10 @@ internal fun ReviewedWorldTraffic(
     val lowPower = MotionQuality.lowPowerMode(context)
     val traffic = remember(eraIndex) { eraTraffic(eraIndex) }
     val vehicles = remember {
-        wave2VehicleSheets.map { ImageBitmap.imageResource(context.resources, it) }
+        wave2VehicleSheets.map { SpriteSheets.bitmap(context, it) }
     }
     val props = remember(traffic) {
-        traffic.props.map { ImageBitmap.imageResource(context.resources, worldPropSprites[it.spriteIndex]) }
+        traffic.props.map { SpriteSheets.bitmap(context, worldPropSprites[it.spriteIndex]) }
     }
 
     Box(modifier) {
@@ -295,9 +294,19 @@ private fun DrawScope.drawVehicleSheet(
         )
     }
     val direction = if (facingLeft) -1f else 1f
+    drawOval(
+        Color(0xFF1A2430).copy(alpha = .10f * alpha),
+        Offset(x + targetWidth * .22f - direction * targetWidth * .18f, y + targetHeight * .74f),
+        Size(targetWidth * .42f, targetHeight * .08f),
+    )
+    drawOval(
+        Color(0xFFFFD68A).copy(alpha = .10f * alpha),
+        Offset(x + targetWidth * .5f - direction * targetWidth * .42f, y + targetHeight * .62f),
+        Size(targetWidth * .34f, targetHeight * .08f),
+    )
     // Warm headlight pool painted on the asphalt ahead of the vehicle.
     drawOval(
-        Color(0xFFFFD68A).copy(alpha = .16f * alpha),
+        Color(0xFFFFD68A).copy(alpha = .20f * alpha),
         Offset(x + targetWidth * .5f + direction * targetWidth * .36f, y + targetHeight * .70f),
         Size(targetWidth * .56f, targetHeight * .14f),
     )
