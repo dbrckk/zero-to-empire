@@ -135,7 +135,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                     clock = cityClock,
                     heroLotCount = if (nextLocked != null) 4 else visible.take(4).size,
                 )
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     EraChip(era.index + 1, eraName(era))
                     EmpireStatChip(
                         label = stringResource(R.string.districts_count, visible.size, state.businesses.size),
@@ -357,10 +357,11 @@ private fun MilestoneHint(level: Int, compact: Boolean = false) {
     val span = (next - previous).coerceAtLeast(1)
     val progress = ((level - previous).toFloat() / span).coerceIn(0f, 1f)
     val multiplier = GameEconomy.milestoneMultiplier(next)
+    val nearSpike = progress >= .80f
     Column(Modifier.fillMaxWidth().padding(horizontal = 2.dp)) {
         Text(
             stringResource(R.string.lot_milestone_next, multiplier.toInt().coerceAtLeast(2), next),
-            color = EmpireColors.GoldBright,
+            color = if (nearSpike) EmpireColors.Cyan else EmpireColors.GoldBright,
             fontSize = if (compact) 7.sp else 7.5.sp,
             fontWeight = FontWeight.Black,
             maxLines = 1,
@@ -368,8 +369,16 @@ private fun MilestoneHint(level: Int, compact: Boolean = false) {
         )
         EmpireProgressBar(
             progress = progress.coerceAtLeast(if (progress <= 0f) .04f else progress),
-            modifier = Modifier.fillMaxWidth(),
-            color = EmpireColors.GoldBright,
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (nearSpike) {
+                        Modifier.border(1.dp, EmpireColors.Cyan.copy(alpha = .55f), RoundedCornerShape(50))
+                    } else {
+                        Modifier
+                    },
+                ),
+            color = if (nearSpike) EmpireColors.Cyan else EmpireColors.GoldBright,
             trackColor = EmpireColors.TrackEmpty,
             height = if (compact) 2.5.dp else 3.dp,
         )
@@ -551,7 +560,7 @@ private fun heroLotOffset(
     val slot = CitySceneLayout.heroLots[index.coerceIn(0, CitySceneLayout.heroLots.lastIndex)]
     val x = (stageWidth * slot.x - HERO_LOT_WIDTH / 2)
         .coerceIn(4.dp, (stageWidth - HERO_LOT_WIDTH - 4.dp).coerceAtLeast(4.dp))
-    val topInset = if (stageHeight < 470.dp) 64.dp else 74.dp
+    val topInset = if (stageHeight < 470.dp) 72.dp else 84.dp
     val coreReserve = if (stageHeight < 470.dp) 160.dp else 176.dp
     val rowGap = 8.dp
     val usable = (stageHeight - topInset - coreReserve).coerceAtLeast(208.dp)
@@ -721,6 +730,7 @@ private fun AscendantHeroLot(
                         count = quote.count,
                         cost = moneyV2(quote.cost),
                         enabled = true,
+                        shimmer = !motionReduced && clock != null,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -760,13 +770,20 @@ private fun HeroBuyTag(
     cost: String,
     enabled: Boolean,
     modifier: Modifier = Modifier,
+    shimmer: Boolean = false,
 ) {
     val shape = RoundedCornerShape(10.dp)
+    val clock = LocalCityClock.current
+    val shine = if (shimmer && clock != null) {
+        .28f + .18f * (0.5f + 0.5f * sin(clock.smoothFrame.value * .06f))
+    } else {
+        .35f
+    }
     Column(
         modifier = modifier
             .clip(shape)
             .background(if (enabled) EmpireGradients.Gold else EmpireGradients.GoldDisabled)
-            .border(1.dp, if (enabled) Color.White.copy(alpha = .35f) else Color.White.copy(alpha = .06f), shape)
+            .border(1.dp, if (enabled) Color.White.copy(alpha = shine) else Color.White.copy(alpha = .06f), shape)
             .padding(horizontal = 4.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -980,6 +997,7 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
         SpriteSheets.bitmap(context, coreResource)
     }
     val motionEnabled = !MotionQuality.reducedMotion(context)
+    val cityClock = LocalCityClock.current
     var cyanFrame by remember { mutableIntStateOf(0) }
     var tapSerial by remember { mutableIntStateOf(0) }
     val cyanPulseSheet = remember {
@@ -1011,6 +1029,20 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
                     CircleShape,
                 )
             )
+            Canvas(Modifier.size(100.dp)) {
+                val live = if (motionEnabled) (cityClock?.smoothFrame?.value ?: 0f) else 0f
+                val breath = .55f + .45f * (0.5f + 0.5f * sin(live * .08f))
+                drawCircle(
+                    color = EmpireColors.Cyan.copy(alpha = .16f * breath),
+                    radius = size.minDimension * (.46f + .03f * breath),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * .018f),
+                )
+                drawCircle(
+                    color = EmpireColors.GoldBright.copy(alpha = .22f * breath),
+                    radius = size.minDimension * (.38f + .02f * breath),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * .012f),
+                )
+            }
             Canvas(Modifier.size(86.dp)) {
                 val frame = cyanFrame.coerceIn(0, 7)
                 val side = minOf(size.width, size.height).toInt()

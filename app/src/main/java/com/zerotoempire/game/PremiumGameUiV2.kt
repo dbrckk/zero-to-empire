@@ -251,6 +251,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                                 else -> EmpireColors.TextSecondary
                             },
                             modifier = Modifier.weight(1f),
+                            activeDot = hasHired && settings.autoInvestEnabled,
                         )
                     }
                 }
@@ -340,6 +341,14 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                             letterSpacing = .6.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = if (hired && autoPaused) {
+                                Modifier
+                                    .background(EmpireColors.Gold.copy(alpha = .16f), RoundedCornerShape(6.dp))
+                                    .border(1.dp, EmpireColors.Gold.copy(alpha = .55f), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 5.dp, vertical = 1.dp)
+                            } else {
+                                Modifier
+                            },
                         )
                     }
                     Spacer(Modifier.width(8.dp))
@@ -528,6 +537,7 @@ private fun ManagerStat(
     valueColor: Color,
     modifier: Modifier = Modifier,
     leadingCash: Boolean = false,
+    activeDot: Boolean = false,
 ) {
     Column(modifier) {
         Text(
@@ -542,6 +552,14 @@ private fun ManagerStat(
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (leadingCash) {
                 MetaSprite(MetaSpriteKind.CASH, 14.dp)
+                Spacer(Modifier.width(4.dp))
+            }
+            if (activeDot) {
+                Box(
+                    Modifier
+                        .size(8.dp)
+                        .background(Color(0xFF3DDC97), CircleShape),
+                )
                 Spacer(Modifier.width(4.dp))
             }
             Text(

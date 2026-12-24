@@ -188,13 +188,13 @@ internal fun ReviewedCharacterLayer(
             CharacterPlacement(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.WALK, .360f, .603f, 50.dp, 3, .14f),
             CharacterPlacement(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.WALK, .500f, .734f, 51.dp, 5, .14f),
             CharacterPlacement(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.WORK, .760f, .475f, 54.dp, 7),
-            CharacterPlacement(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.IDLE, .200f, .803f, 44.dp, 2),
+            CharacterPlacement(ReviewedCharacterRole.LOGISTICS, ReviewedCharacterAction.IDLE, .255f, .745f, 44.dp, 2),
             // Match the 37dp OP boot's authored planted speed (38 atlas pixels
             // over 0.58 × 8 frames): 1.18dp/tick on a 360dp city stage.
             // The old 0.18f journey moved only 0.81dp/tick and visibly skated
             // the planted heel. 0.26f travels ~1.17dp/tick; other roles stay
             // unchanged. No sprite IDs or approval/ledger state are changed.
-            CharacterPlacement(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WALK, .640f, .795f, 46.dp, 6, .18f),
+            CharacterPlacement(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WALK, .620f, .760f, 46.dp, 6, .18f),
         )
     }
 

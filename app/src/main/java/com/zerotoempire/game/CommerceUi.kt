@@ -28,6 +28,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
 
 @Composable
 fun CommerceRoot(vm: GameViewModel = viewModel()) {
@@ -35,6 +36,23 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
     val activity = remember(context) { context.findActivity() }
     val lifecycleOwner = LocalLifecycleOwner.current
     val meta by vm.meta.collectAsStateWithLifecycle()
+    val gameState by vm.state.collectAsStateWithLifecycle()
+    var boostNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(gameState.boostEndsAtMillis) {
+        while (gameState.boostEndsAtMillis > System.currentTimeMillis()) {
+            boostNow = System.currentTimeMillis()
+            delay(1000)
+        }
+        boostNow = System.currentTimeMillis()
+    }
+    val boostLeft = (gameState.boostEndsAtMillis - boostNow).coerceAtLeast(0L)
+    val boostMinutes = boostLeft / 60_000L
+    val boostSeconds = (boostLeft / 1000L) % 60L
+    val boostLabel = if (boostLeft > 0L) {
+        stringResource(R.string.boost_active_countdown, "%d:%02d".format(boostMinutes, boostSeconds))
+    } else {
+        stringResource(R.string.boost_cta)
+    }
     val billing = remember(context) { PlayBillingGateway(context.applicationContext) }
     val rewarded = remember(context) { AdMobRewardedGateway(context.applicationContext) }
     val consent = remember(activity) { activity?.let(::PrivacyConsentManager) }
@@ -120,7 +138,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                     MetaSprite(MetaSpriteKind.STORE, 22.dp)
                 }
                 EmpireDockButton(
-                    label = stringResource(R.string.boost_cta),
+                    label = boostLabel,
                     onClick = { GameSfxBus.play(PremiumSfxCue.UI, .7f); vm.requestProfitBoostAd() },
                     enabled = adsAllowed,
                     highlighted = true,

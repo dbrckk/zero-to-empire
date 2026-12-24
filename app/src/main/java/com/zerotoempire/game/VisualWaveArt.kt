@@ -188,6 +188,17 @@ internal fun PaintedSkylineLayer(
             alpha = .96f,
             filterQuality = FilterQuality.High,
         )
+        val clockBreath = if (clock.reducedMotion) .55f else .42f + .28f * (0.5f + 0.5f * sin(smooth * .03f))
+        drawCircle(
+            color = Color(0xFFFFF1CE).copy(alpha = .28f * clockBreath),
+            radius = lmW * .045f,
+            center = Offset(lmX + lmW * .50f, lmY + lmH * .42f),
+        )
+        drawCircle(
+            color = Color(0xFFB9D7FF).copy(alpha = .16f * clockBreath),
+            radius = lmW * .09f,
+            center = Offset(lmX + lmW * .62f, lmY + lmH * .18f),
+        )
         if (!clock.reducedMotion) {
             val chimneyX = lmX + lmW * .78f
             val chimneyY = lmY + lmH * .22f

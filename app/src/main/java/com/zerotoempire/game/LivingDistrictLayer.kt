@@ -138,6 +138,19 @@ private fun DrawScope.drawDistrictBuilding(
     val y = size.height * slot.y - targetH * .92f + bob
     val alpha = if (owned) .96f else .42f
 
+    drawRoundRect(
+        color = Color(0xFF243140).copy(alpha = if (owned) .42f else .22f),
+        topLeft = Offset(x + targetW * .08f, y + targetH * .78f),
+        size = Size(targetW * .84f, targetH * .18f),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(targetW * .08f, targetH * .04f),
+    )
+    if (owned) {
+        drawOval(
+            color = Color(0xFFFFC978).copy(alpha = .16f),
+            topLeft = Offset(x + targetW * .28f, y + targetH * .70f),
+            size = Size(targetW * .44f, targetH * .16f),
+        )
+    }
     drawOval(
         color = Color(0xFF1A2430).copy(alpha = if (owned) .10f else .06f),
         topLeft = Offset(x + targetW * .06f, y + targetH * .84f),

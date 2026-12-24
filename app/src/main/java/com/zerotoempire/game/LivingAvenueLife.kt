@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import kotlin.math.sin
@@ -78,32 +79,36 @@ internal fun LivingAvenueLife(
         }
 
         if (!lowPower) {
-            // Hanging sidewalk banners. A thick horizontal stroke read as a loose yellow pill.
+            // Miniature street pennants: thin pole, tapered tail, stripe highlight, wind sway.
             val banners = listOf(.255f to .40f, .745f to .40f)
             banners.forEachIndexed { i, (xFrac, yFrac) ->
-                val flap = if (reduced) 0f else sin(frame * .045f + i) * w * .006f
+                val sway = if (reduced) 0f else sin(frame * .045f + i) * w * .008f
                 val x = w * xFrac
                 val y = h * yFrac
-                val clothW = w * .028f
-                val clothH = h * .046f
+                val poleH = h * .058f
+                val tail = w * .034f
                 drawLine(
                     color = Color(0xFF1A2430),
                     start = Offset(x, y),
-                    end = Offset(x, y + clothH + h * .012f),
-                    strokeWidth = 2.2f,
+                    end = Offset(x, y + poleH),
+                    strokeWidth = 2.0f,
                     cap = StrokeCap.Round,
                 )
-                drawRoundRect(
-                    color = atmosphere.accent.copy(alpha = .78f),
-                    topLeft = Offset(x - clothW * .15f + flap, y + h * .008f),
-                    size = Size(clothW, clothH),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(clothW * .18f, clothW * .18f),
-                )
-                drawRoundRect(
-                    color = Color(0xFFFFE1AA).copy(alpha = .34f),
-                    topLeft = Offset(x + clothW * .18f + flap, y + h * .014f),
-                    size = Size(clothW * .28f, clothH * .62f),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(clothW * .10f, clothW * .10f),
+                val cloth = Path().apply {
+                    moveTo(x + 1.2f, y + h * .006f)
+                    lineTo(x + tail + sway, y + h * .016f)
+                    lineTo(x + tail * .42f + sway * .6f, y + h * .024f)
+                    lineTo(x + tail + sway, y + h * .032f)
+                    lineTo(x + 1.2f, y + h * .040f)
+                    close()
+                }
+                drawPath(cloth, atmosphere.accent.copy(alpha = .86f))
+                drawLine(
+                    color = Color(0xFFFFF1CE).copy(alpha = .55f),
+                    start = Offset(x + w * .006f, y + h * .014f),
+                    end = Offset(x + tail * .72f + sway, y + h * .020f),
+                    strokeWidth = 1.4f,
+                    cap = StrokeCap.Round,
                 )
             }
         }
