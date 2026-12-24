@@ -321,12 +321,12 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
                     ) {
                         Text(
                             when {
-                                active -> "★"
-                                claimed -> "✓"
+                                active -> "★$day"
+                                claimed -> "✓$day"
                                 else -> "$day"
                             },
                             color = if (active || claimed) accent else EmpireColors.TextSecondary,
-                            fontSize = 10.sp,
+                            fontSize = 9.5.sp,
                             fontWeight = FontWeight.Black,
                         )
                     }

@@ -133,6 +133,9 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
         }
     }
     status?.let { message -> AlertDialog(onDismissRequest = { status = null }, confirmButton = { TextButton(onClick = { status = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text("OK") } }, text = { Text(message) }) }
+    val diagnosticsAction = if (BuildConfig.DEBUG) {
+        { status = LocalBillingDiagnostics.snapshot().toSupportText() }
+    } else null
     if (showStore && activity != null) StoreDialog(
         owned = owned + buildSet { if (meta.adsRemoved) add(StoreProduct.REMOVE_ADS); if (meta.starterPackOwned) add(StoreProduct.STARTER_PACK) },
         prices = prices,
@@ -141,9 +144,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
         onDismiss = { showStore = false },
         onPrivacyPolicy = { showPrivacyPolicy = true },
         onPrivacyOptions = openPrivacyOptions,
-        onDiagnostics = if (BuildConfig.DEBUG) {
-            { status = LocalBillingDiagnostics.snapshot().toSupportText() }
-        } else null,
+        onDiagnostics = diagnosticsAction,
         onRestore = { billing.restore { result ->
             val restored = result.products
             if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }
@@ -189,7 +190,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
             }
         }
     )
-    if (showPrivacyPolicy) PrivacyPolicyDialog(onDismiss = { showPrivacyPolicy = false })
+    if (showPrivacyPolicy) PrivacyPolicyDialog(onDismiss = { showPrivacyPolicy = false }, onDiagnostics = diagnosticsAction)
 }
 
 @Composable
@@ -267,41 +268,30 @@ private fun StoreDialog(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            val linkModifier = Modifier
-                                .heightIn(min = 32.dp)
-                                .background(EmpireColors.SurfaceHigh.copy(alpha = .62f), RoundedCornerShape(8.dp))
-                                .border(1.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(8.dp))
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val linkModifier = Modifier
+                            .heightIn(min = 32.dp)
+                            .background(EmpireColors.SurfaceHigh.copy(alpha = .62f), RoundedCornerShape(8.dp))
+                            .border(1.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(8.dp))
+                        TextButton(
+                            onClick = onPrivacyPolicy,
+                            modifier = linkModifier,
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp),
+                            colors = linkColors,
+                        ) { Text(stringResource(R.string.privacy_policy), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                        if (onPrivacyOptions != null) {
                             TextButton(
-                                onClick = onPrivacyPolicy,
+                                onClick = onPrivacyOptions,
                                 modifier = linkModifier,
                                 shape = RoundedCornerShape(8.dp),
-                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                                contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp),
                                 colors = linkColors,
-                            ) { Text(stringResource(R.string.privacy_policy), fontSize = 9.5.sp, fontWeight = FontWeight.Bold) }
-                            if (onPrivacyOptions != null) {
-                                TextButton(
-                                    onClick = onPrivacyOptions,
-                                    modifier = linkModifier,
-                                    shape = RoundedCornerShape(8.dp),
-                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-                                    colors = linkColors,
-                                ) { Text(stringResource(R.string.privacy), fontSize = 9.5.sp, fontWeight = FontWeight.Bold) }
-                            }
-                        }
-                        if (onDiagnostics != null) {
-                            val diagModifier = Modifier
-                                .heightIn(min = 30.dp)
-                                .background(EmpireColors.SurfaceHigh.copy(alpha = .55f), RoundedCornerShape(8.dp))
-                                .border(1.dp, Color.White.copy(alpha = .10f), RoundedCornerShape(8.dp))
-                            TextButton(
-                                onClick = onDiagnostics,
-                                modifier = diagModifier,
-                                shape = RoundedCornerShape(8.dp),
-                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-                                colors = linkColors,
-                            ) { Text(stringResource(R.string.billing_diagnostics), fontSize = 9.sp, fontWeight = FontWeight.Bold) }
+                            ) { Text(stringResource(R.string.privacy), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                         }
                     }
                     TextButton(

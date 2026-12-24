@@ -603,14 +603,14 @@ private fun AscendantHeroLot(
 private fun HeroLotLockBadge(modifier: Modifier = Modifier) {
     Box(
         modifier
-            .size(21.dp)
+            .size(24.dp)
             .clip(CircleShape)
-            .background(EmpireColors.Void.copy(alpha = .82f))
-            .border(1.dp, EmpireColors.TextSecondary.copy(alpha = .46f), CircleShape),
+            .background(EmpireColors.Void.copy(alpha = .92f))
+            .border(1.2.dp, EmpireColors.Gold.copy(alpha = .78f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(11.dp)) {
-            val lockColor = EmpireColors.TextSecondary.copy(alpha = .88f)
+        Canvas(Modifier.size(13.dp)) {
+            val lockColor = EmpireColors.GoldBright
             drawRoundRect(
                 color = lockColor,
                 topLeft = Offset(size.width * .14f, size.height * .42f),
@@ -801,6 +801,17 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
             serial = tapSerial,
             eraIndex = coreIndex,
             modifier = Modifier.size(134.dp),
+        )
+        Box(
+            Modifier
+                .size(97.dp)
+                .border(
+                    width = 1.4.dp,
+                    brush = Brush.sweepGradient(
+                        listOf(EmpireColors.GoldBright, EmpireColors.Cyan, EmpireColors.Gold.copy(alpha = .55f), EmpireColors.GoldBright)
+                    ),
+                    shape = CircleShape,
+                )
         )
         EmpirePanel(
             modifier = Modifier

@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 internal const val PRIVACY_POLICY_VERSION = "2026-09-18"
@@ -33,7 +34,7 @@ internal val PRIVACY_POLICY_SECTIONS: List<Pair<String, String>> = listOf(
 )
 
 @Composable
-internal fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
+internal fun PrivacyPolicyDialog(onDismiss: () -> Unit, onDiagnostics: (() -> Unit)? = null) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("PRIVACY POLICY") },
@@ -46,6 +47,11 @@ internal fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
                 Text("Version: $PRIVACY_POLICY_VERSION")
                 PRIVACY_POLICY_SECTIONS.forEach { (heading, body) ->
                     Text("\n$heading\n$body")
+                }
+                if (onDiagnostics != null) {
+                    TextButton(onClick = onDiagnostics) {
+                        Text(stringResource(R.string.billing_diagnostics))
+                    }
                 }
             }
         },

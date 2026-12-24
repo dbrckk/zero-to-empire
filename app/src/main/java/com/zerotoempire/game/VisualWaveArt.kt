@@ -174,6 +174,16 @@ internal fun PaintedSkylineLayer(
             alpha = .96f,
             filterQuality = FilterQuality.High,
         )
+        // Low warm mist at the landmark foot fuses the silhouette into the avenue horizon.
+        drawRect(
+            brush = Brush.verticalGradient(
+                listOf(Color.Transparent, glowColor.copy(alpha = .16f), Color.Transparent),
+                startY = lmBaseY - h * .022f,
+                endY = lmBaseY + h * .030f,
+            ),
+            topLeft = Offset(lmX - lmW * .04f, lmBaseY - h * .022f),
+            size = Size(lmW * 1.08f, h * .052f),
+        )
         // Warm horizon seam so the skylines sit in the avenue haze instead of floating above it.
         drawRect(
             brush = Brush.verticalGradient(
