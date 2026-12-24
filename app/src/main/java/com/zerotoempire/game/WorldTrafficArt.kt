@@ -86,10 +86,8 @@ private fun propsFor(indices: List<Int>): List<PropActor> {
         Triple(.58f, .335f, .060f),
         Triple(.30f, .468f, .060f),
         Triple(.70f, .468f, .060f),
-        Triple(.09f, .87f, .070f),
-        Triple(.91f, .87f, .070f),
-        Triple(.19f, .885f, .072f),
-        Triple(.81f, .885f, .072f),
+        Triple(.09f, .87f, .066f),
+        Triple(.91f, .87f, .066f),
     )
     return indices.zip(spots).map { (sprite, spot) ->
         PropActor(sprite, spot.first, spot.second, spot.third)
@@ -98,17 +96,17 @@ private fun propsFor(indices: List<Int>): List<PropActor> {
 
 private val earlyTraffic = EraTraffic(
     vehicles = vehicleActors(listOf(2 to .28f, 3 to .72f, 6 to .34f, 8 to .66f, 0 to .24f)),
-    props = propsFor(listOf(20, 23, 21, 0, 22, 24, 1, 2)),
+    props = propsFor(listOf(20, 23, 21, 0, 22, 24)),
 )
 
 private val midTraffic = EraTraffic(
     vehicles = vehicleActors(listOf(7 to .28f, 9 to .72f, 10 to .34f, 11 to .66f, 13 to .26f, 16 to .74f)),
-    props = propsFor(listOf(25, 26, 5, 27, 1, 9, 2, 11)),
+    props = propsFor(listOf(25, 26, 5, 27, 1, 9)),
 )
 
 private val lateTraffic = EraTraffic(
     vehicles = vehicleActors(listOf(12 to .28f, 14 to .72f, 15 to .34f, 17 to .66f, 16 to .26f)),
-    props = propsFor(listOf(6, 7, 10, 11, 14, 15, 17, 19)),
+    props = propsFor(listOf(6, 7, 10, 11, 14, 15)),
 )
 
 private fun eraTraffic(eraIndex: Int): EraTraffic = when {

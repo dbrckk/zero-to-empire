@@ -647,11 +647,11 @@ private fun AscendantLockedLot(
         accent = EmpireColors.Gold.copy(alpha = .72f),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.size(50.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.alpha(.52f)) {
+            Box(Modifier.size(45.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.alpha(.56f)) {
                     WorldBusinessVisual(business.id, 0, 42.dp)
                 }
                 HeroLotLockBadge(Modifier.align(Alignment.TopEnd))
@@ -674,7 +674,7 @@ private fun AscendantLockedLot(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(3.dp))
             EmpireProgressBar(
                 progress = unlockProgress,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
@@ -682,11 +682,11 @@ private fun AscendantLockedLot(
                 trackColor = EmpireColors.TrackEmpty,
                 height = 5.dp,
             )
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(1.dp))
             Text(
                 stringResource(R.string.lot_unlock_progress, moneyV2(eraLifetimeCash), moneyV2(threshold)),
-                color = Color(0xFFDCE6F2),
-                fontSize = 8.sp,
+                color = Color(0xFFE4ECF7),
+                fontSize = 8.5.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 softWrap = false,
