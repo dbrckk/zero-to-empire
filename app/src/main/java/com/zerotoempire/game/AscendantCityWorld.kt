@@ -640,22 +640,22 @@ private fun AscendantLockedLot(
     EmpirePanel(
         modifier = modifier.width(94.dp),
         shape = RoundedCornerShape(16.dp),
-        accent = EmpireColors.TextSecondary.copy(alpha = .55f),
+        accent = EmpireColors.Gold.copy(alpha = .72f),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.size(54.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.alpha(.40f)) {
+                Box(Modifier.alpha(.52f)) {
                     WorldBusinessVisual(business.id, 0, 45.dp)
                 }
                 HeroLotLockBadge(Modifier.align(Alignment.TopEnd))
             }
             Text(
                 businessName(business),
-                color = EmpireColors.TextPrimary.copy(alpha = .92f),
-                fontSize = 9.sp,
+                color = EmpireColors.TextPrimary,
+                fontSize = 9.5.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -664,8 +664,8 @@ private fun AscendantLockedLot(
             Spacer(Modifier.height(3.dp))
             Text(
                 stringResource(R.string.lot_unlock_requirement, moneyV2(threshold)),
-                color = EmpireColors.LockedInk,
-                fontSize = 9.sp,
+                color = EmpireColors.GoldBright,
+                fontSize = 9.5.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -781,7 +781,7 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
         Box(
             Modifier.size(106.dp).background(
                 Brush.radialGradient(
-                    listOf(EmpireColors.Gold.copy(alpha = .22f), EmpireColors.Cyan.copy(alpha = .08f), Color.Transparent)
+                    listOf(EmpireColors.GoldBright.copy(alpha = .32f), EmpireColors.Cyan.copy(alpha = .10f), Color.Transparent)
                 ),
                 CircleShape,
             )
@@ -812,7 +812,7 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
                     tap()
                 },
             shape = CircleShape,
-            accent = EmpireColors.Gold,
+            accent = EmpireColors.GoldBright,
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.size(80.dp)) {
@@ -836,13 +836,13 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
         EmpirePanel(
             modifier = Modifier.align(Alignment.BottomCenter),
             shape = RoundedCornerShape(10.dp),
-            accent = EmpireColors.Gold,
+            accent = EmpireColors.GoldBright,
         ) {
             Text(
                 stringResource(R.string.power_core_label, moneyV2(state.tapValue)),
-                Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                 color = EmpireColors.GoldBright,
-                fontSize = 9.sp,
+                fontSize = 10.5.sp,
                 fontWeight = FontWeight.Black,
             )
         }
