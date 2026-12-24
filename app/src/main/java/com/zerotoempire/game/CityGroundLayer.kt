@@ -27,83 +27,12 @@ internal fun CityGroundLayer(
     Canvas(modifier) {
         val w = size.width
         val h = size.height
-        repeat(9) { i ->
-            if (i in 3..5) return@repeat
-            val bw = w * (.055f + (i % 3) * .014f)
-            val bh = h * (.06f + (i % 4) * .022f + if (eraIndex >= 4) .05f else 0f)
-            val x = w * (.02f + i * .112f)
-            val top = h * CitySceneLayout.HORIZON_Y - bh
-            drawRect(Color(0xC20E1720), Offset(x, top), Size(bw, bh))
-            drawRect(accent.copy(alpha = .22f), Offset(x + bw * .2f, top + bh * .28f), Size(bw * .18f, 3f))
-        }
         val ground = Path().apply {
             moveTo(0f, h * CitySceneLayout.HORIZON_Y)
             lineTo(w, h * CitySceneLayout.HORIZON_Y)
             lineTo(w, h); lineTo(0f, h); close()
         }
         drawPath(ground, Color(0xE52B3C4D))
-        if (eraIndex <= 1) {
-            drawRect(
-                Brush.verticalGradient(
-                    listOf(Color.Transparent, Color(0xFFFFB870).copy(alpha = .20f), Color.Transparent),
-                    startY = h * (CitySceneLayout.HORIZON_Y - .11f),
-                    endY = h * (CitySceneLayout.HORIZON_Y + .02f),
-                ),
-                topLeft = Offset(0f, h * (CitySceneLayout.HORIZON_Y - .11f)),
-                size = Size(w, h * .13f),
-            )
-            val hy = h * CitySceneLayout.HORIZON_Y
-            val factories = listOf(
-                .04f to .095f, .16f to .082f, .275f to .105f,
-                .675f to .092f, .79f to .110f, .90f to .085f,
-            )
-            factories.forEachIndexed { idx, (xf, bhF) ->
-                val fw = w * .095f
-                val fx = w * xf
-                val fy = hy - h * bhF
-                drawRect(Color(0xFF273545), Offset(fx, fy), Size(fw, h * bhF))
-                repeat(3) { j ->
-                    val rx = fx + fw * (.04f + j * .31f)
-                    val saw = Path().apply {
-                        moveTo(rx, fy)
-                        lineTo(rx + fw * .17f, fy - h * .024f)
-                        lineTo(rx + fw * .34f, fy)
-                        close()
-                    }
-                    drawPath(saw, Color(0xFF2D3C4C))
-                }
-                repeat(3) { j ->
-                    drawRect(
-                        if ((idx + j) % 3 == 0) Color(0xFFFFD68A).copy(alpha = .72f) else Color(0xFFFF9B55).copy(alpha = .52f),
-                        Offset(fx + fw * (.15f + j * .26f), fy + h * bhF * .40f),
-                        Size(fw * .14f, h * .022f),
-                    )
-                }
-            }
-            listOf(.358f to .150f, .642f to .165f).forEachIndexed { idx, (xf, stackF) ->
-                val x = w * xf
-                val stackH = h * stackF
-                drawRect(Color(0xFF3A4A5B), Offset(x, hy - stackH), Size(w * .022f, stackH))
-                drawLine(Color(0xFFFFD68A).copy(alpha = .48f), Offset(x, hy - stackH), Offset(x + w * .022f, hy - stackH), 1.4f)
-                drawRect(
-                    Color(0xFFFF9B55).copy(alpha = .88f),
-                    Offset(x - w * .003f, hy - stackH + h * .026f),
-                    Size(w * .028f, h * .014f),
-                )
-                repeat(5) { j ->
-                    val puffW = w * (.036f + j * .014f)
-                    val puffH = h * (.020f + j * .012f)
-                    drawOval(
-                        Color(0xFFFFE3C0).copy(alpha = (.26f - j * .045f).coerceAtLeast(.04f)),
-                        Offset(
-                            x + w * .011f + j * w * .022f - puffW * .5f,
-                            hy - stackH - h * (.018f + j * .032f) - puffH * .5f,
-                        ),
-                        Size(puffW, puffH),
-                    )
-                }
-            }
-        }
         val road = Path().apply {
             moveTo(w * CitySceneLayout.ROAD_TOP_LEFT, h * CitySceneLayout.HORIZON_Y)
             lineTo(w * CitySceneLayout.ROAD_TOP_RIGHT, h * CitySceneLayout.HORIZON_Y)

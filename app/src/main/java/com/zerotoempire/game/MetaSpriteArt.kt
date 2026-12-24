@@ -8,16 +8,19 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
@@ -31,6 +34,11 @@ fun MetaSprite(kind: MetaSpriteKind, size: Dp = 42.dp, active: Boolean = true, p
     val context = LocalContext.current
     val reduced = MotionQuality.reducedMotion(context)
     val lowPower = MotionQuality.lowPowerMode(context)
+    val boostClock = LocalCityClock.current
+    // Authored flame sheet replaces the bolt glyph on store/large boost icons; dock uses the compact glyph.
+    val boostFlame = if (kind == MetaSpriteKind.BOOST && active && size >= 28.dp) {
+        remember { ImageBitmap.imageResource(context.resources, R.drawable.zte_ui_wave2_boost_flame_final) }
+    } else null
     // Orbiting pixels are not legible on compact navigation/action icons. Keeping those sprites
     // static removes several always-on transitions, while large reward/status badges retain motion.
     val shouldAnimate = !reduced && !lowPower && active && size >= 32.dp &&
@@ -66,7 +74,19 @@ fun MetaSprite(kind: MetaSpriteKind, size: Dp = 42.dp, active: Boolean = true, p
         drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = .24f * alpha), Color.Transparent), c, s * .5f), s * .5f, c)
         drawCircle(EmpireColors.SurfaceHigh.copy(alpha = .96f), s * .39f, c)
         drawCircle(accent.copy(alpha = .80f * alpha), s * .39f, c, style = Stroke(s * .035f))
-        drawMetaGlyph(kind, c, s, accent.copy(alpha = alpha), progress.coerceIn(0f, 1f))
+        if (boostFlame != null) {
+            val frame = wave2FrameIndex(boostClock, fps = 8f)
+            val iconSize = s * .66f
+            drawWave2SheetFrame(
+                image = boostFlame,
+                frame = frame,
+                dstTopLeft = Offset(c.x - iconSize / 2f, c.y - iconSize / 2f),
+                dstSize = Size(iconSize, iconSize),
+                alpha = alpha,
+            )
+        } else {
+            drawMetaGlyph(kind, c, s, accent.copy(alpha = alpha), progress.coerceIn(0f, 1f))
+        }
         if (shouldAnimate) {
             val count = if (lowPower) 2 else 4
             repeat(count) { i ->

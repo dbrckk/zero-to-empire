@@ -153,6 +153,7 @@ fun PremiumGoalsCenter(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        Wave2ChestIcon(size = 44.dp)
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.goals_daily_drop), color = EmpireColors.Gold, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(

@@ -388,6 +388,11 @@ internal fun AscendantCityStage(
             front = false,
             modifier = Modifier.fillMaxSize(),
         )
+        PaintedSkylineLayer(
+            eraIndex = eraIndex,
+            clock = activeClock,
+            modifier = Modifier.fillMaxSize(),
+        )
         CityGroundLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize(), visibleLotCount = heroLotCount)
         StreetLampGlow(eraIndex, activeClock, Modifier.fillMaxSize())

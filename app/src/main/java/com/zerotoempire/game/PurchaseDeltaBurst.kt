@@ -3,6 +3,9 @@ package com.zerotoempire.game
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -10,11 +13,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
@@ -51,15 +60,30 @@ internal fun PurchaseDeltaBurst(
     }
     val p = progress.value
     val fade = (1f - p).coerceIn(0f, 1f)
-    Text(
-        text = "+$delta",
-        color = color.copy(alpha = fade),
-        fontSize = 17.sp,
-        fontWeight = FontWeight.Black,
+    val coinSheet = remember { ImageBitmap.imageResource(context.resources, R.drawable.zte_fx_wave2_coin_fountain_final) }
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = modifier.graphicsLayer {
             translationY = -p * 30f
             scaleX = 0.82f + 0.32f * (1f - p * 0.6f)
             scaleY = 0.82f + 0.32f * (1f - p * 0.6f)
         },
-    )
+    ) {
+        Canvas(Modifier.size(68.dp)) {
+            val frame = (p * (WAVE2_SHEET_FRAMES - 1)).toInt().coerceIn(0, WAVE2_SHEET_FRAMES - 1)
+            drawWave2SheetFrame(
+                image = coinSheet,
+                frame = frame,
+                dstTopLeft = Offset.Zero,
+                dstSize = Size(size.width, size.height),
+                alpha = fade,
+            )
+        }
+        Text(
+            text = "+$delta",
+            color = color.copy(alpha = fade),
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Black,
+        )
+    }
 }

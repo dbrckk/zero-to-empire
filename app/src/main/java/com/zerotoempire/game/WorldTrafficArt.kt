@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
@@ -126,8 +127,8 @@ internal fun ReviewedWorldTraffic(
 ) {
     val context = LocalContext.current
     val traffic = remember(eraIndex) { eraTraffic(eraIndex) }
-    val vehicles = remember(traffic) {
-        traffic.vehicles.map { ImageBitmap.imageResource(context.resources, worldTrafficSprites[it.spriteIndex]) }
+    val vehicles = remember {
+        wave2VehicleSheets.map { ImageBitmap.imageResource(context.resources, it) }
     }
     val props = remember(traffic) {
         traffic.props.map { ImageBitmap.imageResource(context.resources, worldPropSprites[it.spriteIndex]) }
@@ -135,7 +136,8 @@ internal fun ReviewedWorldTraffic(
 
     Box(modifier) {
         Canvas(Modifier.fillMaxSize()) {
-            val subFrame = ((smoothFrame?.value ?: worldFrame.toFloat()) - worldFrame).coerceIn(0f, 1f)
+            val smooth = smoothFrame?.value ?: worldFrame.toFloat()
+            val subFrame = (smooth - worldFrame).coerceIn(0f, 1f)
             traffic.vehicles.forEachIndexed { i, actor ->
                 val placement = actor.placement
                 val sample = trafficSample(
@@ -144,14 +146,17 @@ internal fun ReviewedWorldTraffic(
                     subFrame = subFrame,
                     reducedMotion = reducedMotion,
                 )
-                drawSprite(
-                    image = vehicles[i],
+                // Sheets run at ~7.5 fps; each actor gets a phase offset so the avenue never marches in sync.
+                val frame = if (reducedMotion) 1 else ((smooth * .7f).toInt() + i * 3).mod(WAVE2_SHEET_FRAMES)
+                drawVehicleSheet(
+                    image = vehicles[i % vehicles.size],
+                    frame = frame,
                     xFraction = sample.x,
                     yFraction = sample.y,
-                    widthFraction = placement.width,
-                    pivot = .72f,
+                    widthFraction = placement.width * 1.10f,
+                    pivot = .70f,
                     shadow = true,
-                    alpha = sample.alpha * .88f,
+                    alpha = sample.alpha * .94f,
                     facingLeft = placement.travelX < 0f,
                 )
             }
@@ -247,6 +252,66 @@ private fun trafficSample(
         y = placement.y + motion.deltaY,
         alpha = motion.alpha,
     )
+}
+
+private fun DrawScope.drawVehicleSheet(
+    image: ImageBitmap,
+    frame: Int,
+    xFraction: Float,
+    yFraction: Float,
+    widthFraction: Float,
+    pivot: Float,
+    shadow: Boolean,
+    alpha: Float,
+    facingLeft: Boolean,
+) {
+    val cellW = image.width / WAVE2_SHEET_COLUMNS
+    val cellH = image.height / WAVE2_SHEET_ROWS
+    if (cellW <= 0 || cellH <= 0) return
+    val targetWidth = (size.width * widthFraction).toInt().coerceAtLeast(1)
+    val targetHeight = targetWidth
+    val x = (size.width * xFraction - targetWidth / 2f).toInt()
+    val y = (size.height * yFraction - targetHeight * pivot).toInt()
+    if (shadow) {
+        drawOval(
+            Color.Black.copy(alpha = .30f * alpha),
+            Offset(x + targetWidth * .12f, y + targetHeight * .68f),
+            Size(targetWidth * .76f, targetHeight * .16f),
+        )
+    }
+    val direction = if (facingLeft) -1f else 1f
+    // Warm headlight pool painted on the asphalt ahead of the vehicle.
+    drawOval(
+        Color(0xFFFFD68A).copy(alpha = .16f * alpha),
+        Offset(x + targetWidth * .5f + direction * targetWidth * .36f, y + targetHeight * .70f),
+        Size(targetWidth * .56f, targetHeight * .14f),
+    )
+    val safeFrame = frame.mod(WAVE2_SHEET_FRAMES)
+    val srcOffset = IntOffset((safeFrame % WAVE2_SHEET_COLUMNS) * cellW, (safeFrame / WAVE2_SHEET_COLUMNS) * cellH)
+    if (facingLeft) {
+        val center = Offset(x + targetWidth / 2f, y + targetHeight / 2f)
+        scale(scaleX = -1f, scaleY = 1f, pivot = center) {
+            drawImage(
+                image = image,
+                srcOffset = srcOffset,
+                srcSize = IntSize(cellW, cellH),
+                dstOffset = IntOffset(x, y),
+                dstSize = IntSize(targetWidth, targetHeight),
+                alpha = alpha,
+                filterQuality = FilterQuality.Medium,
+            )
+        }
+    } else {
+        drawImage(
+            image = image,
+            srcOffset = srcOffset,
+            srcSize = IntSize(cellW, cellH),
+            dstOffset = IntOffset(x, y),
+            dstSize = IntSize(targetWidth, targetHeight),
+            alpha = alpha,
+            filterQuality = FilterQuality.Medium,
+        )
+    }
 }
 
 private fun DrawScope.drawSprite(

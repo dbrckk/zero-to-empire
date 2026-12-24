@@ -1,0 +1,238 @@
+package com.zerotoempire.game
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/** Authored visual wave 02 sprite sheets (4 columns x 2 rows, 8 frames each). */
+internal val wave2VehicleSheets = intArrayOf(
+    R.drawable.zte_vehicle_wave2_van_final,
+    R.drawable.zte_vehicle_wave2_taxi_final,
+    R.drawable.zte_vehicle_wave2_truck_final,
+    R.drawable.zte_vehicle_wave2_scooter_final,
+)
+
+private val wave2SkylineFar = intArrayOf(
+    R.drawable.zte_skyline_far_era00_final, R.drawable.zte_skyline_far_era01_final,
+    R.drawable.zte_skyline_far_era02_final, R.drawable.zte_skyline_far_era03_final,
+    R.drawable.zte_skyline_far_era04_final, R.drawable.zte_skyline_far_era05_final,
+    R.drawable.zte_skyline_far_era06_final, R.drawable.zte_skyline_far_era07_final,
+    R.drawable.zte_skyline_far_era08_final, R.drawable.zte_skyline_far_era09_final,
+    R.drawable.zte_skyline_far_era10_final,
+)
+
+private val wave2SkylineNear = intArrayOf(
+    R.drawable.zte_skyline_near_era00_final, R.drawable.zte_skyline_near_era01_final,
+    R.drawable.zte_skyline_near_era02_final, R.drawable.zte_skyline_near_era03_final,
+    R.drawable.zte_skyline_near_era04_final, R.drawable.zte_skyline_near_era05_final,
+    R.drawable.zte_skyline_near_era06_final, R.drawable.zte_skyline_near_era07_final,
+    R.drawable.zte_skyline_near_era08_final, R.drawable.zte_skyline_near_era09_final,
+    R.drawable.zte_skyline_near_era10_final,
+)
+
+internal const val WAVE2_SHEET_COLUMNS = 4
+internal const val WAVE2_SHEET_ROWS = 2
+internal const val WAVE2_SHEET_FRAMES = 8
+
+/** Frame index for 8-frame sheets driven by the shared 10 Hz city clock (not per-frame recomposition). */
+internal fun wave2FrameIndex(clock: CityWorldClock?, fps: Float, phase: Int = 0): Int {
+    if (clock == null || clock.reducedMotion) return 0
+    val seconds = clock.smoothFrame.value / 10f
+    return ((seconds * fps).toInt() + phase).mod(WAVE2_SHEET_FRAMES)
+}
+
+internal fun DrawScope.drawWave2SheetFrame(
+    image: ImageBitmap,
+    frame: Int,
+    dstTopLeft: Offset,
+    dstSize: Size,
+    alpha: Float = 1f,
+) {
+    val cellW = image.width / WAVE2_SHEET_COLUMNS
+    val cellH = image.height / WAVE2_SHEET_ROWS
+    if (cellW <= 0 || cellH <= 0) return
+    val safeFrame = frame.mod(WAVE2_SHEET_FRAMES)
+    drawImage(
+        image = image,
+        srcOffset = IntOffset((safeFrame % WAVE2_SHEET_COLUMNS) * cellW, (safeFrame / WAVE2_SHEET_COLUMNS) * cellH),
+        srcSize = IntSize(cellW, cellH),
+        dstOffset = IntOffset(dstTopLeft.x.roundToInt(), dstTopLeft.y.roundToInt()),
+        dstSize = IntSize(dstSize.width.roundToInt().coerceAtLeast(1), dstSize.height.roundToInt().coerceAtLeast(1)),
+        alpha = alpha,
+        filterQuality = FilterQuality.Medium,
+    )
+}
+
+/**
+ * Painted era skylines (far + near) behind the street. Replaces the old rectangular
+ * procedural silhouettes while keeping the existing ground/road layer as the base.
+ */
+@Composable
+internal fun PaintedSkylineLayer(
+    eraIndex: Int,
+    clock: CityWorldClock,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val era = eraIndex.coerceIn(0, 10)
+    val far = remember(era) { ImageBitmap.imageResource(context.resources, wave2SkylineFar[era]) }
+    val near = remember(era) { ImageBitmap.imageResource(context.resources, wave2SkylineNear[era]) }
+    Canvas(modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        val horizon = h * CitySceneLayout.HORIZON_Y
+        val smooth = if (clock.reducedMotion) 0f else clock.smoothFrame.value
+        // Very gentle horizontal parallax (max ~1.4 dp on compact widths), far moves less than near.
+        val drift = sin(smooth * .011f)
+        val farW = (w * 1.035f).toInt()
+        val farH = (farW * (far.height.toFloat() / far.width.toFloat())).toInt()
+        val farX = -w * .0175f + drift * w * .005f
+        val farY = horizon - farH - h * .012f
+        drawImage(
+            image = far,
+            srcOffset = IntOffset.Zero,
+            srcSize = IntSize(far.width, far.height),
+            dstOffset = IntOffset(farX.roundToInt(), farY.roundToInt()),
+            dstSize = IntSize(farW, farH),
+            filterQuality = FilterQuality.Medium,
+        )
+        val nearW = (w * 1.06f).toInt()
+        val nearH = (nearW * (near.height.toFloat() / near.width.toFloat())).toInt()
+        val nearX = -w * .03f - drift * w * .008f
+        val nearY = horizon - nearH - h * .004f
+        drawImage(
+            image = near,
+            srcOffset = IntOffset.Zero,
+            srcSize = IntSize(near.width, near.height),
+            dstOffset = IntOffset(nearX.roundToInt(), nearY.roundToInt()),
+            dstSize = IntSize(nearW, nearH),
+            filterQuality = FilterQuality.Medium,
+        )
+        // Warm horizon seam so the skylines sit in the avenue haze instead of floating above it.
+        drawRect(
+            brush = Brush.verticalGradient(
+                listOf(Color.Transparent, Color(0xFFFFD68A).copy(alpha = .10f), Color.Transparent),
+                startY = horizon - h * .035f,
+                endY = horizon + h * .022f,
+            ),
+            topLeft = Offset(0f, horizon - h * .035f),
+            size = Size(w, h * .057f),
+        )
+    }
+}
+
+/** Static authored UI sprite (e.g. the daily chest) with a soft radial halo. */
+@Composable
+internal fun Wave2StaticSprite(
+    imageRes: Int,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    halo: Color = Color(0xFFFFD68A),
+) {
+    val context = LocalContext.current
+    val bitmap = remember(imageRes) { ImageBitmap.imageResource(context.resources, imageRes) }
+    Canvas(modifier.size(size)) {
+        val s = this.size.minDimension
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(halo.copy(alpha = .22f), Color.Transparent),
+                center = Offset(s * .5f, s * .56f),
+                radius = s * .52f,
+            ),
+            radius = s * .5f,
+            center = Offset(s * .5f, s * .56f),
+        )
+        drawImage(
+            image = bitmap,
+            srcOffset = IntOffset.Zero,
+            srcSize = IntSize(bitmap.width, bitmap.height),
+            dstOffset = IntOffset(0, 0),
+            dstSize = IntSize(s.roundToInt(), s.roundToInt()),
+            filterQuality = FilterQuality.High,
+        )
+    }
+}
+
+@Composable
+internal fun Wave2ChestIcon(size: Dp, modifier: Modifier = Modifier) {
+    Wave2StaticSprite(R.drawable.zte_ui_wave2_daily_chest_final, size, modifier)
+}
+
+/**
+ * Animated authored reward FX inside MajorCelebration. Plays all 8 frames during the
+ * overlay's 1.5 s lifetime; honours reduced motion with a static readable frame.
+ */
+@Composable
+internal fun Wave2CelebrationSprite(copyId: String, size: Dp, modifier: Modifier = Modifier) {
+    val res = when (copyId) {
+        "daily_drop", "chest_reward" -> R.drawable.zte_fx_wave2_chest_open_final
+        "new_era" -> R.drawable.zte_fx_wave2_level_burst_final
+        "milestone", "challenge_complete" -> R.drawable.zte_fx_wave2_coin_fountain_final
+        "purchase_complete", "purchase_recovered", "starter_pack" -> R.drawable.zte_fx_wave2_hire_beam_final
+        "boost", "offline_double", "overdrive" -> R.drawable.zte_fx_wave2_boost_ignite_final
+        else -> R.drawable.zte_fx_wave2_level_burst_final
+    }
+    val context = LocalContext.current
+    val reduced = MotionQuality.reducedMotion(context)
+    val bitmap = remember(res) { ImageBitmap.imageResource(context.resources, res) }
+    val progress = remember(copyId) { Animatable(if (reduced) 1f else 0f) }
+    LaunchedEffect(copyId) {
+        if (!reduced) progress.animateTo(1f, tween(1350, easing = FastOutSlowInEasing))
+    }
+    Canvas(modifier.size(size)) {
+        val p = progress.value
+        val frame = (p * (WAVE2_SHEET_FRAMES - 1)).roundToInt().coerceIn(0, WAVE2_SHEET_FRAMES - 1)
+        val s = this.size.minDimension
+        val grow = if (reduced) 1f else .88f + .18f * p
+        val dstW = s * grow
+        val dx = (s - dstW) / 2f
+        val dy = (s - dstW) / 2f
+        drawWave2SheetFrame(
+            image = bitmap,
+            frame = frame,
+            dstTopLeft = Offset(dx, dy),
+            dstSize = Size(dstW, dstW),
+            alpha = 1f,
+        )
+    }
+}
+
+/** Animated boost flame for earned/large icons (dock keeps the compact static glyph). */
+@Composable
+internal fun Wave2BoostFlameIcon(active: Boolean, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val clock = LocalCityClock.current
+    val bitmap = remember { ImageBitmap.imageResource(context.resources, R.drawable.zte_ui_wave2_boost_flame_final) }
+    Canvas(modifier.fillMaxSize()) {
+        val frame = wave2FrameIndex(clock, fps = 8f)
+        drawWave2SheetFrame(
+            image = bitmap,
+            frame = frame,
+            dstTopLeft = Offset.Zero,
+            dstSize = Size(size.width, size.height),
+            alpha = if (active) 1f else .45f,
+        )
+    }
+}

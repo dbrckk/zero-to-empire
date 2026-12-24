@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
-      - name: Verify canonical 235 assets and known successful emulator capture
+      - name: Verify canonical 235 assets, visual wave 02 manifest and known successful emulator capture
         shell: bash
         run: |
           set -euo pipefail
@@ -43,6 +43,12 @@ jobs:
           assert len(q['assets'])==235
           assert sum(a['strict_status']=='DONE' for a in q['assets'])==235
           print('CANONICAL_235_ASSETS_PASS=1')
+          wave=json.loads(Path('art/production/visual-wave-02/manifest.json').read_text())
+          assert wave['asset_count']==len(wave['assets'])==33
+          for a in wave['assets']:
+              p=Path(a['runtime'])
+              assert p.exists() and p.stat().st_size>0, a['runtime']
+          print('VISUAL_WAVE_02_MANIFEST_PASS=1')
           PY
           test "$(gh run view "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --json conclusion --jq '.conclusion')" = success
           test "$(gh run view "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --json headSha --jq '.headSha')" = "$SOURCE_SHA"

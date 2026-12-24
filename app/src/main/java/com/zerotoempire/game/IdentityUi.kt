@@ -210,8 +210,8 @@ private fun CelebrationOverlay(item: MajorCelebration, onDismiss: () -> Unit) {
                 },
         ) {
             Column(Modifier.padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                MetaSprite(MetaSpriteKind.ACHIEVEMENT, 70.dp)
-                Spacer(Modifier.height(12.dp))
+                Wave2CelebrationSprite(copyId = item.copyId.orEmpty(), size = 86.dp)
+                Spacer(Modifier.height(10.dp))
                 Text(item.accent, color = EmpireColors.Gold, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                 Text(title, color = EmpireColors.TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
