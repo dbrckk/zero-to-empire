@@ -490,7 +490,7 @@ private fun AscendantHeroLot(
         shape = RoundedCornerShape(16.dp),
         accent = accent,
         strong = true,
-        translucent = true,
+        translucent = active,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp),
@@ -524,7 +524,7 @@ private fun AscendantHeroLot(
                         size = Size(size.width * .96f, size.height * .76f),
                     )
                 }
-                Box(Modifier.alpha(if (active) 1f else .86f)) {
+                Box(Modifier.alpha(if (active) 1f else .92f)) {
                     WorldBusinessVisual(business.id, business.level, if (active) 46.dp else 42.dp)
                 }
                 if (business.id in state.hiredManagerIds) {
@@ -585,8 +585,9 @@ private fun AscendantHeroLot(
                     fontWeight = FontWeight.Bold,
                 )
                 if (quote.count > 0) {
-                    EmpireBuyTag(
-                        text = stringResource(R.string.hero_buy_tag, quote.count, moneyV2(quote.cost)),
+                    HeroBuyTag(
+                        count = quote.count,
+                        cost = moneyV2(quote.cost),
                         enabled = affordable,
                         modifier = Modifier.weight(1f),
                     )
@@ -613,6 +614,39 @@ private fun AscendantHeroLot(
             level = business.level,
             enabled = business.id !in state.hiredManagerIds,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun HeroBuyTag(
+    count: Int,
+    cost: String,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(10.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(if (enabled) EmpireGradients.Gold else EmpireGradients.GoldDisabled)
+            .border(1.dp, if (enabled) Color.White.copy(alpha = .35f) else Color.White.copy(alpha = .06f), shape)
+            .padding(horizontal = 4.dp, vertical = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.hero_buy_level, count),
+            color = if (enabled) Color(0xFF2A1A06) else EmpireColors.TextSecondary,
+            fontSize = 6.5.sp,
+            fontWeight = FontWeight.Black,
+            maxLines = 1,
+        )
+        Text(
+            text = stringResource(R.string.hero_buy_cost, cost),
+            color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextSecondary,
+            fontSize = 8.sp,
+            fontWeight = FontWeight.Black,
+            maxLines = 1,
         )
     }
 }
@@ -701,15 +735,15 @@ private fun AscendantLockedLot(
             Spacer(Modifier.height(1.dp))
             Text(
                 stringResource(R.string.lot_unlock_lifetime),
-                color = EmpireColors.GoldBright.copy(alpha = .78f),
-                fontSize = 6.sp,
+                color = EmpireColors.GoldBright.copy(alpha = .94f),
+                fontSize = 7.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = .5.sp,
             )
             Text(
                 stringResource(R.string.lot_unlock_progress, moneyV2(eraLifetimeCash), moneyV2(threshold)),
-                color = Color(0xFFE4ECF7),
-                fontSize = 8.5.sp,
+                color = Color(0xFFEEF4FB),
+                fontSize = 9.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 softWrap = false,
