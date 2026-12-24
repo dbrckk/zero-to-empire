@@ -130,8 +130,6 @@ internal fun ReviewedCharacterLayer(
             // the planted heel. 0.26f travels ~1.17dp/tick; other roles stay
             // unchanged. No sprite IDs or approval/ledger state are changed.
             CharacterPlacement(ReviewedCharacterRole.OPERATOR, ReviewedCharacterAction.WALK, .640f, .795f, 37.dp, 6, .18f),
-            CharacterPlacement(ReviewedCharacterRole.TECHNICIAN, ReviewedCharacterAction.WORK, .895f, .745f, 39.dp, 4),
-            CharacterPlacement(ReviewedCharacterRole.ENGINEER, ReviewedCharacterAction.IDLE, .300f, .855f, 35.dp, 1),
         )
     }
 
@@ -148,8 +146,8 @@ internal fun ReviewedCharacterLayer(
             .filter { roleFilter == null || it.role == roleFilter }
     }
     // An override must load the *new* action atlas, not reuse cached WALK
-    // while only changing its frame index. With no overrides, this is the
-    // same eight real game placements and sprite resources as before.
+    // while only changing its frame index. With no overrides, this keeps six
+    // production placements clear of the lower dock/Power Core cluster.
     val atlases = remember(context, visiblePlacements) {
         visiblePlacements
             .map { it.role to it.action }
