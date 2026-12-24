@@ -59,11 +59,11 @@ internal fun LivingDistrictLayer(
         if (state == null) emptyList()
         else ContentUnlocks.visibleBusinesses(state).take(DISTRICT_SLOTS.size)
     }
-    val rasters = remember(visible.map { it.id to it.level }) {
-        visible.map { business ->
-            val res = canonicalBusinessRasterRes(business.id, business.level.coerceAtLeast(0))
-            business to res?.let { SpriteSheets.bitmap(context, it) }
-        }
+    val rasterIds = visible.map { business ->
+        canonicalBusinessRasterRes(business.id, business.level.coerceAtLeast(0))
+    }
+    val bitmaps = remember(rasterIds) {
+        rasterIds.map { res -> res?.let { SpriteSheets.bitmap(context, it) } }
     }
     var lastLevels by remember { mutableStateOf(visible.associate { it.id to it.level }) }
     var popIds by remember { mutableStateOf(emptySet<Int>()) }
@@ -77,14 +77,15 @@ internal fun LivingDistrictLayer(
             popIds = emptySet()
         }
     }
-    if (rasters.isEmpty()) return
+    if (visible.isEmpty()) return
 
     Canvas(modifier) {
         val frame = when {
             reduced || clock == null -> 0f
             else -> clock.smoothFrame.value
         }
-        rasters.forEachIndexed { index, (business, bitmap) ->
+        visible.forEachIndexed { index, business ->
+            val bitmap = bitmaps.getOrNull(index)
             if (bitmap == null) return@forEachIndexed
             val slot = DISTRICT_SLOTS[index]
             val owned = business.level > 0

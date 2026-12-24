@@ -214,7 +214,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 shape = RoundedCornerShape(20.dp),
                 accent = if (settings.autoInvestEnabled) EmpireColors.Cyan else EmpireColors.Gold,
             ) {
-                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                Column(Modifier.fillMaxWidth().padding(10.dp)) {
                     Text(
                         stringResource(R.string.managers_network_kicker),
                         color = EmpireColors.Cyan,
@@ -290,11 +290,11 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 accent = accent,
                 strong = canHire,
             ) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(58.dp), contentAlignment = Alignment.BottomEnd) {
+                Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(50.dp), contentAlignment = Alignment.BottomEnd) {
                         ManagerPortrait(
                             manager.businessId,
-                            58.dp,
+                            50.dp,
                             Modifier.graphicsLayer(alpha = if (hired || canHire) 1f else .56f),
                         )
                         if (!hired && !canHire) {
@@ -388,7 +388,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                     shape = RoundedCornerShape(20.dp),
                     accent = EmpireColors.Gold,
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(
@@ -429,14 +429,14 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                                 )
                             }
                         }
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(6.dp))
                         val unlockProgress = ContentUnlocks.progressToNextUnlock(state)
                         EmpireProgressBar(
                             progress = unlockProgress,
                             color = EmpireColors.GoldBright,
                             height = 4.dp,
                         )
-                        Spacer(Modifier.height(5.dp))
+                        Spacer(Modifier.height(4.dp))
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 "${moneyV2(state.eraLifetimeCash)} / ${moneyV2(threshold)}",
@@ -453,12 +453,12 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                             )
                         }
                         upcoming.firstOrNull()?.let { manager ->
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(6.dp))
                             Row(
                                 Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                ManagerPortrait(manager.businessId, 26.dp)
+                                ManagerPortrait(manager.businessId, 24.dp)
                                 Spacer(Modifier.width(7.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(
@@ -582,8 +582,8 @@ private fun PremiumListShell(
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 14.dp, 16.dp, 196.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp),
+        contentPadding = PaddingValues(16.dp, 10.dp, 16.dp, 220.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -595,7 +595,7 @@ private fun PremiumListShell(
                 )
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(title, color = EmpireColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(title, color = EmpireColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }

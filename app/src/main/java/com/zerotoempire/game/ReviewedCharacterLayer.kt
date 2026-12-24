@@ -241,7 +241,6 @@ internal fun ReviewedCharacterLayer(
                 .coerceIn(0.dp, (maxWidth - dimension).coerceAtLeast(0.dp))
             val y = (maxHeight * placement.yFraction)
                 .coerceIn(0.dp, (maxHeight - dimension).coerceAtLeast(0.dp))
-            val frames = reviewedCharacterFrameCount(placement.action)
             val actorModifier = Modifier
                 .offset(x = x, y = y)
                 .size(dimension)
@@ -283,7 +282,17 @@ internal fun ReviewedCharacterLayer(
             } else {
                 actorModifier
             }
-            val nextFrame = if (reducedMotion) sample.spriteFrame else (sample.spriteFrame + 1) % frames
+            val nextFrame = if (reducedMotion) {
+                sample.spriteFrame
+            } else {
+                ambientCharacterMotion(
+                    action = placement.action,
+                    worldFrame = worldFrame + 1,
+                    phaseFrames = placement.phaseFrames,
+                    travelFraction = placement.travelFraction,
+                    reducedMotion = false,
+                ).spriteFrame
+            }
             Box(reviewActorModifier) {
                 CharacterAtlasFrame(
                     atlas = atlases.getValue(placement.role to placement.action),
