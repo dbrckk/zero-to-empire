@@ -45,11 +45,12 @@ class PremiumSfxEngine(context: Context) {
         val v = volume.coerceIn(0f, 1f)
         val rate = when (cue) {
             PremiumSfxCue.TAP -> {
-                tapVariant = (tapVariant + 1) % 3
+                tapVariant = (tapVariant + 1) % 4
                 when (tapVariant) {
-                    0 -> 1f
-                    1 -> 1.035f
-                    else -> 1.07f
+                    0 -> .98f
+                    1 -> 1.04f
+                    2 -> 1.09f
+                    else -> 1.14f
                 }
             }
             PremiumSfxCue.UI -> 1.025f

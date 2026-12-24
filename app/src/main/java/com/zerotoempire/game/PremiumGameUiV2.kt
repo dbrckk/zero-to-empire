@@ -647,4 +647,4 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
     }
 }
 
-private fun moneyV2(value: Double): String = EmpireNumberFormat.compact(value)
+private fun moneyV2(value: Double): String = EmpireNumberFormat.money(value)

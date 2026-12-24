@@ -14,7 +14,14 @@ fun SfxRuntime(vm: GameViewModel) {
     val tracker = remember { SfxTracker() }
 
     LaunchedEffect(meta.totalTaps) {
-        if (tracker.initialized && meta.totalTaps > tracker.taps) GameSfxBus.play(PremiumSfxCue.TAP, .72f)
+        if (tracker.initialized && meta.totalTaps > tracker.taps) {
+            val burst = (meta.totalTaps - tracker.taps).coerceAtMost(4L).toInt()
+            tracker.combo = if (burst > 1) (tracker.combo + burst).coerceAtMost(6) else (tracker.combo + 1).coerceAtMost(6)
+            val volume = (.68f + tracker.combo * .035f).coerceAtMost(.92f)
+            GameSfxBus.play(PremiumSfxCue.TAP, volume)
+        } else if (tracker.initialized) {
+            tracker.combo = 0
+        }
         tracker.taps = meta.totalTaps
     }
     val manualPurchaseCue = vm.manualPurchaseCue.collectAsStateWithLifecycle().value
@@ -57,4 +64,5 @@ private class SfxTracker {
     var rewardScore = 0
     var prestiges = 0
     var celebrationTitle: String? = null
+    var combo = 0
 }

@@ -75,7 +75,7 @@ fun PremiumGoalsCenter(
 
     LazyColumn(
         modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 10.dp, 16.dp, 148.dp),
+        contentPadding = PaddingValues(16.dp, 10.dp, 16.dp, 168.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
@@ -194,9 +194,30 @@ fun PremiumGoalsCenter(
 
         item { ChallengeDock(vm, Modifier.fillMaxWidth()) }
 
-        item { Spacer(Modifier.height(24.dp)) }
+        item { Spacer(Modifier.height(6.dp)) }
         item {
             GoalSectionHeader(stringResource(R.string.goals_missions), if (missionReady > 0) stringResource(if (missionReady == 1) R.string.goals_missions_ready else R.string.goals_missions_ready_plural, missionReady) else stringResource(R.string.goals_missions_short))
+        }
+        if (missionReady <= 1 && visibleMissions.isNotEmpty()) {
+            item(key = "missions-anchor") {
+                val first = visibleMissions.first()
+                PremiumGoalCard(
+                    title = missionTitle(first),
+                    subtitle = stringResource(R.string.goals_reward_gems, first.rewardGems),
+                    progress = first.fraction,
+                    stateLabel = when {
+                        first.claimed -> stringResource(R.string.goals_done)
+                        first.completed -> stringResource(R.string.goals_claim)
+                        else -> "${(first.fraction * 100).toInt()}%"
+                    },
+                    enabled = first.completed && !first.claimed,
+                    accent = if (first.completed && !first.claimed) EmpireColors.Gold else EmpireColors.Cyan,
+                    onClick = {
+                        haptic(HapticFeedbackType.LongPress)
+                        vm.claimMission(first.id)
+                    }
+                )
+            }
         }
         if (missionReady > 1) {
             item {
@@ -211,7 +232,10 @@ fun PremiumGoalsCenter(
                 )
             }
         }
-        items(visibleMissions, key = { it.id }) { mission ->
+        items(
+            if (missionReady <= 1) visibleMissions.drop(1) else visibleMissions,
+            key = { it.id },
+        ) { mission ->
             PremiumGoalCard(
                 title = missionTitle(mission),
                 subtitle = stringResource(R.string.goals_reward_gems, mission.rewardGems),
@@ -350,14 +374,14 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
                             )
                             Box(
                                 Modifier
-                                    .background(EmpireColors.Cyan.copy(alpha = .22f), RoundedCornerShape(4.dp))
-                                    .border(.6.dp, EmpireColors.Cyan.copy(alpha = .38f), RoundedCornerShape(4.dp))
-                                    .padding(horizontal = 3.dp, vertical = 1.dp),
+                                    .background(EmpireColors.Cyan.copy(alpha = .34f), RoundedCornerShape(5.dp))
+                                    .border(1.dp, EmpireColors.Cyan.copy(alpha = .72f), RoundedCornerShape(5.dp))
+                                    .padding(horizontal = 5.dp, vertical = 2.dp),
                             ) {
                                 Text(
                                     "×2",
-                                    color = EmpireColors.Cyan,
-                                    fontSize = 7.5.sp,
+                                    color = Color(0xFFE8FBFF),
+                                    fontSize = 8.sp,
                                     fontWeight = FontWeight.Black,
                                     maxLines = 1,
                                     softWrap = false,
@@ -389,7 +413,7 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
                     append(hint)
                 }
             },
-            color = Color(0xFFE6EFF9),
+            color = Color(0xFFF4F8FC),
             fontSize = 10.sp,
             fontWeight = FontWeight.Medium,
         )
@@ -405,7 +429,7 @@ private fun GoalStat(label: String, value: String, ready: Int) {
             fontSize = 14.sp,
             fontWeight = FontWeight.Black,
         )
-        Text(label, color = Color(0xFFC9D7E8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = Color(0xFFE4EEF8), fontSize = 10.sp, fontWeight = FontWeight.Bold)
         if (ready > 0) Text(stringResource(R.string.goals_ready, ready), color = EmpireColors.GoldBright, fontSize = 9.sp, fontWeight = FontWeight.Black)
     }
 }
@@ -414,7 +438,7 @@ private fun GoalStat(label: String, value: String, ready: Int) {
 private fun GoalSectionHeader(title: String, subtitle: String) {
     Column {
         Text(title, color = EmpireColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-        Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp)
+        Text(subtitle, color = Color(0xFFE4EEF8), fontSize = 11.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -446,7 +470,7 @@ private fun PremiumGoalCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, color = Color(0xFFE4EEF8), fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.width(8.dp))
                 if (enabled) {

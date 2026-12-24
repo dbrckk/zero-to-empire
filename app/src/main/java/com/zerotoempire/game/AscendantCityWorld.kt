@@ -38,8 +38,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.lazy.rememberLazyListState
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
@@ -325,9 +327,8 @@ private fun AscendantCompactHud(state: GameState, onOpenSettings: () -> Unit) {
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                EmpireStatChip(
-                    label = "+${moneyV2(state.incomePerSecond)}/s",
-                    accent = EmpireColors.Success,
+                IncomeRateChip(
+                    incomePerSecond = state.incomePerSecond,
                     modifier = Modifier.weight(1f),
                 )
                 EmpireStatChip(
@@ -343,6 +344,31 @@ private fun AscendantCompactHud(state: GameState, onOpenSettings: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun IncomeRateChip(incomePerSecond: Double, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val reduced = MotionQuality.reducedMotion(context)
+    var lastIncome by remember { mutableDoubleStateOf(incomePerSecond) }
+    var pulse by remember { mutableStateOf(false) }
+    LaunchedEffect(incomePerSecond) {
+        if (incomePerSecond > lastIncome + 0.0001) pulse = true
+        lastIncome = incomePerSecond
+        if (pulse) {
+            delay(if (reduced) 80L else 420L)
+            pulse = false
+        }
+    }
+    val scale = if (pulse && !reduced) 1.06f else 1f
+    EmpireStatChip(
+        label = "+${moneyV2(incomePerSecond)}/s",
+        accent = if (pulse) EmpireColors.GoldBright else EmpireColors.Success,
+        modifier = modifier.graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        },
+    )
 }
 
 @Composable private fun EraChip(number: Int, name: String) {
@@ -491,9 +517,18 @@ private fun AscendantHeroLot(
     val clock = LocalCityClock.current
     val motionReduced = MotionQuality.reducedMotion(LocalContext.current)
     val haptic = rememberHapticPlayer()
+    val invitePulse = if (!motionReduced && affordable && clock != null) {
+        1f + .016f * (0.5f + 0.5f * sin(clock.smoothFrame.value * .07f))
+    } else {
+        1f
+    }
     EmpirePanel(
         modifier = modifier
             .width(88.dp)
+            .graphicsLayer {
+                scaleX = invitePulse
+                scaleY = invitePulse
+            }
             .clickable(enabled = affordable, role = Role.Button) {
                 haptic(HapticFeedbackType.LongPress)
                 vm.buyBulk(business.id, mode)
@@ -558,6 +593,14 @@ private fun AscendantHeroLot(
                             fontWeight = FontWeight.Black,
                             maxLines = 1,
                         )
+                        Spacer(Modifier.width(3.dp))
+                        Text(
+                            stringResource(R.string.lot_auto_badge),
+                            color = EmpireColors.Cyan,
+                            fontSize = 7.sp,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1,
+                        )
                     }
                 }
                 if (!active && quote.count > 0) {
@@ -591,9 +634,15 @@ private fun AscendantHeroLot(
             ) {
                 Text(
                     "LV ${business.level}",
-                    color = if (unlocked) EmpireColors.Cyan else Color(0xFFC9D7E8),
-                    fontSize = 8.5.sp,
-                    fontWeight = FontWeight.Bold,
+                    color = if (unlocked) EmpireColors.Cyan else Color(0xFFE4EEF8),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Black,
+                    modifier = Modifier
+                        .background(
+                            if (unlocked) EmpireColors.Cyan.copy(alpha = .16f) else Color.White.copy(alpha = .08f),
+                            RoundedCornerShape(6.dp),
+                        )
+                        .padding(horizontal = 4.dp, vertical = 1.dp),
                 )
                 if (quote.count > 0) {
                     HeroBuyTag(
@@ -617,11 +666,11 @@ private fun AscendantHeroLot(
                                 fontWeight = FontWeight.Black,
                                 maxLines = 1,
                             )
-                            MetaSprite(MetaSpriteKind.CASH, 10.dp)
+                            MetaSprite(MetaSpriteKind.CASH, 12.dp)
                             Text(
                                 moneyV2(nextCost),
                                 color = EmpireColors.Warning,
-                                fontSize = 8.sp,
+                                fontSize = 8.5.sp,
                                 fontWeight = FontWeight.Black,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -751,11 +800,11 @@ private fun AscendantLockedLot(
             )
             Spacer(Modifier.height(3.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                MetaSprite(MetaSpriteKind.CASH, 10.dp)
+                MetaSprite(MetaSpriteKind.CASH, 12.dp)
                 Text(
                     stringResource(R.string.lot_unlock_requirement, moneyV2(threshold)),
                     color = EmpireColors.GoldBright,
-                    fontSize = 9.sp,
+                    fontSize = 9.5.sp,
                     fontWeight = FontWeight.Black,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -763,26 +812,26 @@ private fun AscendantLockedLot(
             }
             Spacer(Modifier.height(3.dp))
             EmpireProgressBar(
-                progress = unlockProgress,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                progress = unlockProgress.coerceAtLeast(if (unlockProgress <= 0f) .04f else unlockProgress),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp),
                 color = EmpireColors.GoldBright,
                 trackColor = EmpireColors.TrackEmpty,
-                height = 5.dp,
+                height = 6.dp,
             )
-            Spacer(Modifier.height(1.dp))
+            Spacer(Modifier.height(2.dp))
             Text(
                 stringResource(R.string.lot_unlock_lifetime),
-                color = EmpireColors.GoldBright.copy(alpha = .94f),
-                fontSize = 7.5.sp,
+                color = EmpireColors.GoldBright,
+                fontSize = 8.5.sp,
                 fontWeight = FontWeight.Black,
-                letterSpacing = .5.sp,
+                letterSpacing = .4.sp,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                MetaSprite(MetaSpriteKind.CASH, 9.dp)
+                MetaSprite(MetaSpriteKind.CASH, 11.dp)
                 Text(
                     stringResource(R.string.lot_unlock_progress, moneyV2(eraLifetimeCash), moneyV2(threshold)),
-                    color = Color(0xFFEEF4FB),
-                    fontSize = 9.sp,
+                    color = Color(0xFFF4F8FC),
+                    fontSize = 9.5.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     softWrap = false,

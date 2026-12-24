@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -111,15 +112,28 @@ private fun OfflineReturnDialog(reward: OfflineReward, offlineRank: Int, onColle
             }
         },
         confirmButton = {
+            val haptic = rememberHapticPlayer()
             EmpireGoldButton(
                 text = stringResource(R.string.offline_collect),
-                onClick = onCollect,
+                onClick = {
+                    haptic(HapticFeedbackType.LongPress)
+                    GameSfxBus.play(PremiumSfxCue.REWARD, .88f)
+                    onCollect()
+                },
                 textSize = 12,
                 modifier = Modifier.heightIn(min = 48.dp),
             )
         },
         dismissButton = {
-            TextButton(onClick = onDouble, enabled = reward.eligible, modifier = Modifier.heightIn(min = 48.dp)) {
+            val haptic = rememberHapticPlayer()
+            TextButton(
+                onClick = {
+                    haptic(HapticFeedbackType.LongPress)
+                    onDouble()
+                },
+                enabled = reward.eligible,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
                 Text(stringResource(R.string.offline_double), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
             }
         },

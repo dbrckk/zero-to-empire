@@ -34,10 +34,10 @@ private data class DistrictSlot(
 )
 
 private val DISTRICT_SLOTS = listOf(
-    DistrictSlot(.355f, .408f, .142f),
-    DistrictSlot(.645f, .408f, .142f),
-    DistrictSlot(.338f, .558f, .156f),
-    DistrictSlot(.662f, .558f, .156f),
+    DistrictSlot(.372f, .418f, .128f),
+    DistrictSlot(.628f, .418f, .128f),
+    DistrictSlot(.348f, .568f, .140f),
+    DistrictSlot(.652f, .568f, .140f),
 )
 
 @Composable
@@ -85,6 +85,8 @@ internal fun LivingDistrictLayer(
             val slot = DISTRICT_SLOTS[index]
             val owned = business.level > 0
             val producing = owned && (state?.businessIncome(business) ?: 0.0) > 0.0
+            val managed = business.id in (state?.hiredManagerIds ?: emptySet())
+            val boosted = (state?.boostMultiplier ?: 1.0) > 1.01 || (state?.eventMultiplier ?: 1.0) > 1.01
             drawDistrictBuilding(
                 image = bitmap,
                 slot = slot,
@@ -96,6 +98,9 @@ internal fun LivingDistrictLayer(
                 lowPower = lowPower,
                 tier = WorldSpriteRegistry.tierForLevel(business.level),
                 popping = business.id in popIds || mood != CityMood.CALM && owned,
+                level = business.level,
+                managed = managed,
+                boosted = boosted,
             )
         }
     }
@@ -112,10 +117,15 @@ private fun DrawScope.drawDistrictBuilding(
     lowPower: Boolean,
     tier: Int,
     popping: Boolean,
+    level: Int,
+    managed: Boolean,
+    boosted: Boolean,
 ) {
     val phase = index * 1.37f
-    val bob = if (reduced) 0f else sin(frame * .048f + phase) * size.height * .0048f
-    val breathe = if (reduced) 1f else 1f + .018f * sin(frame * .036f + phase)
+    val vigor = (level.coerceIn(0, 50) / 50f)
+    val tempo = 1f + vigor * .55f + (if (managed) .18f else 0f) + (if (boosted) .22f else 0f)
+    val bob = if (reduced) 0f else sin(frame * .048f * tempo + phase) * size.height * (.0042f + vigor * .0018f)
+    val breathe = if (reduced) 1f else 1f + (.014f + vigor * .010f) * sin(frame * .036f * tempo + phase)
     val pop = if (!reduced && popping) 1f + .045f * (0.5f + 0.5f * sin(frame * .22f + phase)) else 1f
     val targetW = size.width * slot.sizeFraction * (1f + tier.coerceAtMost(6) * .022f) * breathe * pop
     val targetH = targetW * (image.height.toFloat() / image.width.toFloat())
@@ -124,12 +134,12 @@ private fun DrawScope.drawDistrictBuilding(
     val alpha = if (owned) .96f else .42f
 
     drawOval(
-        color = Color.Black.copy(alpha = if (owned) .22f else .12f),
-        topLeft = Offset(x + targetW * .08f, y + targetH * .84f),
-        size = Size(targetW * .84f, targetH * .16f),
+        color = Color(0xFF1A2430).copy(alpha = if (owned) .10f else .06f),
+        topLeft = Offset(x + targetW * .06f, y + targetH * .84f),
+        size = Size(targetW * .88f, targetH * .16f),
     )
     drawOval(
-        color = Color.Black.copy(alpha = if (owned) .40f else .20f),
+        color = Color(0xFF121820).copy(alpha = if (owned) .16f else .09f),
         topLeft = Offset(x + targetW * .18f, y + targetH * .88f),
         size = Size(targetW * .64f, targetH * .10f),
     )
@@ -172,9 +182,12 @@ private fun DrawScope.drawDistrictBuilding(
 
     val chimneyX = x + targetW * (.62f + (index % 2) * .08f)
     val chimneyY = y + targetH * .18f
-    val puffCount = if (lowPower) 3 else 6
+    val puffCount = when {
+        lowPower -> 3
+        else -> 4 + (vigor * 3f).toInt() + if (managed) 1 else 0 + if (boosted) 1 else 0
+    }
     repeat(puffCount) { puff ->
-        val life = ((frame * (.014f + puff * .0024f) + puff * .17f + phase) % 1f)
+        val life = ((frame * ((.014f + puff * .0024f) * tempo) + puff * .17f + phase) % 1f)
         val drift = sin(frame * .035f + puff * .8f + phase) * targetW * (.05f + life * .08f)
         val px = chimneyX + drift
         val py = chimneyY - life * targetH * .50f
@@ -197,8 +210,9 @@ private fun DrawScope.drawDistrictBuilding(
     }
 
     if (producing && !lowPower) {
-        repeat(4) { mote ->
-            val life = ((frame * .018f + mote * .23f + phase) % 1f)
+        val moteCount = 3 + (vigor * 3f).toInt() + if (boosted) 2 else 0 + if (managed) 1 else 0
+        repeat(moteCount) { mote ->
+            val life = ((frame * (.018f * tempo) + mote * .19f + phase) % 1f)
             val startX = x + targetW * (.42f + mote * .08f)
             val startY = y + targetH * .52f
             val endX = size.width * .18f

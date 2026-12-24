@@ -401,12 +401,12 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAtlasCell(
         }
     }
     drawOval(
-        color = Color.Black.copy(alpha = .16f * alpha),
-        topLeft = Offset(size.width * .16f, size.height * .76f),
-        size = Size(size.width * .68f, size.height * .14f),
+        color = Color(0xFF1A2430).copy(alpha = .08f * alpha),
+        topLeft = Offset(size.width * .14f, size.height * .76f),
+        size = Size(size.width * .72f, size.height * .14f),
     )
     drawOval(
-        color = Color.Black.copy(alpha = .30f * alpha),
+        color = Color(0xFF121820).copy(alpha = .13f * alpha),
         topLeft = Offset(size.width * .26f, size.height * .80f),
         size = Size(size.width * .48f, size.height * .09f),
     )

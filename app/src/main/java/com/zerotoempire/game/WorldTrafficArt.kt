@@ -73,7 +73,7 @@ private fun vehicleActors(specs: List<Pair<Int, Float>>): List<VehicleActor> =
             placement = TrafficPlacement(
                 x = slot.x,
                 y = slot.y,
-                width = .075f + slot.scale * .045f,
+                width = .086f + slot.scale * .048f,
                 travelX = if (lateral < .5f) .045f else -.045f,
                 travelY = .020f,
                 phaseFrames = (i * 47 + 11) % 180,
@@ -83,12 +83,12 @@ private fun vehicleActors(specs: List<Pair<Int, Float>>): List<VehicleActor> =
 
 private fun propsFor(indices: List<Int>): List<PropActor> {
     val spots = listOf(
-        Triple(.42f, .335f, .060f),
-        Triple(.58f, .335f, .060f),
-        Triple(.30f, .468f, .060f),
-        Triple(.70f, .468f, .060f),
-        Triple(.09f, .87f, .066f),
-        Triple(.91f, .87f, .066f),
+        Triple(.42f, .335f, .066f),
+        Triple(.58f, .335f, .066f),
+        Triple(.30f, .468f, .066f),
+        Triple(.70f, .468f, .066f),
+        Triple(.09f, .87f, .072f),
+        Triple(.91f, .87f, .072f),
     )
     return indices.zip(spots).map { (sprite, spot) ->
         PropActor(sprite, spot.first, spot.second, spot.third)
@@ -279,12 +279,12 @@ private fun DrawScope.drawVehicleSheet(
     val y = (size.height * yFraction - targetHeight * pivot).toInt()
     if (shadow) {
         drawOval(
-            Color.Black.copy(alpha = .18f * alpha),
+            Color(0xFF1A2430).copy(alpha = .08f * alpha),
             Offset(x + targetWidth * .06f, y + targetHeight * .66f),
             Size(targetWidth * .88f, targetHeight * .20f),
         )
         drawOval(
-            Color.Black.copy(alpha = .38f * alpha),
+            Color(0xFF121820).copy(alpha = .14f * alpha),
             Offset(x + targetWidth * .16f, y + targetHeight * .70f),
             Size(targetWidth * .68f, targetHeight * .12f),
         )
@@ -345,12 +345,12 @@ private fun DrawScope.drawSprite(
     val y=(size.height*yFraction-targetHeight*pivot).toInt()
     if(shadow) {
         drawOval(
-            Color.Black.copy(alpha=.20f * alpha),
+            Color(0xFF1A2430).copy(alpha=.08f * alpha),
             Offset(x+targetWidth*.08f,y+targetHeight*.70f),
             Size(targetWidth*.84f,targetHeight*.18f),
         )
         drawOval(
-            Color.Black.copy(alpha=.36f * alpha),
+            Color(0xFF121820).copy(alpha=.13f * alpha),
             Offset(x+targetWidth*.16f,y+targetHeight*.74f),
             Size(targetWidth*.68f,targetHeight*.12f),
         )

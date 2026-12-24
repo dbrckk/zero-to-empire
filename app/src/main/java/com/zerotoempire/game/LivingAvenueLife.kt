@@ -57,9 +57,9 @@ internal fun LivingAvenueLife(
             val sway = if (reduced) 0f else sin(frame * .031f + i * 1.2f) * w * .008f
             val x = w * xFrac + sway
             val y = h * yFrac
-            val s = w * .034f
+            val s = w * .042f
             drawOval(
-                Color.Black.copy(alpha = .28f),
+                Color(0xFF1A2430).copy(alpha = .10f),
                 Offset(x - s * .55f, y - s * .08f),
                 Size(s * 1.1f, s * .32f),
             )
@@ -93,8 +93,8 @@ internal fun LivingAvenueLife(
                 )
                 val cloth = Path().apply {
                     moveTo(x, y + h * .006f)
-                    lineTo(x + w * .038f + flap, y + h * .018f)
-                    lineTo(x + w * .034f + flap * .6f, y + h * .040f)
+                    lineTo(x + w * .046f + flap, y + h * .018f)
+                    lineTo(x + w * .042f + flap * .6f, y + h * .044f)
                     lineTo(x, y + h * .034f)
                     close()
                 }
@@ -107,7 +107,7 @@ internal fun LivingAvenueLife(
             repeat(if (lowPower) 3 else 6) { i ->
                 val edges = CitySceneLayout.roadEdges(.50f + i * .05f)
                 val cx = w * (edges.start + edges.endInclusive) / 2f
-                val shimmer = .05f + .04f * (0.5f + 0.5f * sin(frame * .04f + i))
+                val shimmer = .07f + .05f * (0.5f + 0.5f * sin(frame * .04f + i))
                 drawOval(
                     brush = Brush.radialGradient(
                         colors = listOf(atmosphere.warmLight.copy(alpha = shimmer), Color.Transparent),
