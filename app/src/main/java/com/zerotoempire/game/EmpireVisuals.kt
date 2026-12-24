@@ -344,12 +344,12 @@ internal fun EmpireDockButton(
                 if (highlighted) {
                     Brush.verticalGradient(listOf(activeAccent.copy(alpha = .16f), Color(0xFF101A28)))
                 } else {
-                    Brush.verticalGradient(listOf(Color(0x16FFD68A), Color(0xFF101A28)))
+                    Brush.verticalGradient(listOf(Color(0x24FFD68A), Color(0xFF101A28)))
                 }
             )
             .border(
                 1.dp,
-                if (highlighted) activeAccent.copy(alpha = .48f) else activeAccent.copy(alpha = .48f),
+                if (highlighted) activeAccent.copy(alpha = .48f) else activeAccent.copy(alpha = .60f),
                 RoundedCornerShape(14.dp),
             )
             .clickable(

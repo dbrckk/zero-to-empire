@@ -489,7 +489,7 @@ private fun AscendantHeroLot(
             },
         shape = RoundedCornerShape(16.dp),
         accent = accent,
-        strong = affordable,
+        strong = true,
         translucent = true,
     ) {
         Column(
@@ -586,7 +586,7 @@ private fun AscendantHeroLot(
                 )
                 if (quote.count > 0) {
                     EmpireBuyTag(
-                        text = "+${quote.count} · ${moneyV2(quote.cost)}",
+                        text = stringResource(R.string.hero_buy_tag, quote.count, moneyV2(quote.cost)),
                         enabled = affordable,
                         modifier = Modifier.weight(1f),
                     )
@@ -699,6 +699,13 @@ private fun AscendantLockedLot(
                 height = 5.dp,
             )
             Spacer(Modifier.height(1.dp))
+            Text(
+                stringResource(R.string.lot_unlock_lifetime),
+                color = EmpireColors.GoldBright.copy(alpha = .78f),
+                fontSize = 6.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = .5.sp,
+            )
             Text(
                 stringResource(R.string.lot_unlock_progress, moneyV2(eraLifetimeCash), moneyV2(threshold)),
                 color = Color(0xFFE4ECF7),
