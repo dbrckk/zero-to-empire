@@ -87,7 +87,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
         }
     } else null
     Box(Modifier.fillMaxSize()) {
-        EmpireRoot(vm)
+        EmpireRoot(vm, onOpenStore = { showStore = true })
         if (activity != null) {
             val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             Box(

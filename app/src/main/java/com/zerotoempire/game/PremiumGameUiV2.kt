@@ -93,7 +93,7 @@ private enum class PremiumTab(@param:StringRes val labelRes: Int) {
 }
 
 @Composable
-fun PremiumZeroToEmpireApp(vm: GameViewModel) {
+fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
     val buyMode by vm.buyMode.collectAsStateWithLifecycle()
     var tab by remember { mutableStateOf(PremiumTab.EMPIRE) }
     val eraFlow = remember(vm) {
@@ -141,7 +141,7 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel) {
                     when (target) {
                         PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, buyMode)
                         PremiumTab.MANAGERS -> PremiumManagersTab(vm)
-                        PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm)
+                        PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm, onOpenStore = onOpenStore)
                         PremiumTab.GOALS -> PremiumGoalsCenter(vm)
                     }
                 }

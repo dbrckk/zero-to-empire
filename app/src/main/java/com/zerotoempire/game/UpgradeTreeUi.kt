@@ -45,7 +45,8 @@ import androidx.compose.ui.unit.sp
 fun PremiumUpgradeTree(
     vm: GameViewModel,
     state: GameState,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenStore: () -> Unit = {},
 ) {
     val nodes = UpgradeProgression.nodes(state)
     val haptic = rememberHapticPlayer()
@@ -123,7 +124,8 @@ fun PremiumUpgradeTree(
                 onUpgrade = {
                     haptic(HapticFeedbackType.LongPress)
                     vm.buyUpgrade(node.id)
-                }
+                },
+                onOpenStore = onOpenStore,
             )
         }
     }
@@ -188,7 +190,8 @@ private fun UpgradeTreeNode(
     gemCost: Int,
     node: UpgradeProgressNode,
     gems: Int,
-    onUpgrade: () -> Unit
+    onUpgrade: () -> Unit,
+    onOpenStore: () -> Unit,
 ) {
     val mastered = node.state == UpgradeNodeState.MASTERED
     val locked = node.state == UpgradeNodeState.LOCKED
@@ -320,26 +323,22 @@ private fun UpgradeTreeNode(
                     )
                 }
                 Spacer(Modifier.height(5.dp))
+                val needsGems = !mastered && shortfall > 0
                 EmpireGoldButton(
                     text = when {
                         mastered -> stringResource(R.string.upgrades_mastered)
-                        shortfall > 0 -> stringResource(R.string.upgrades_need_gems, shortfall)
+                        needsGems -> stringResource(R.string.upgrades_open_store)
                         else -> stringResource(R.string.upgrades_invest, gemCost)
                     },
-                    onClick = onUpgrade,
-                    enabled = canBuy,
+                    onClick = if (needsGems) onOpenStore else onUpgrade,
+                    enabled = canBuy || needsGems,
                     modifier = Modifier.fillMaxWidth(),
                     textSize = 10,
                     minHeight = 38.dp,
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
-                    textColor = if (!canBuy && !mastered) EmpireColors.Warning else null,
-                    leading = if (!canBuy && !mastered) {
-                        {
-                            UpgradeLockGlyph(
-                                Modifier.size(12.dp),
-                                color = EmpireColors.Warning,
-                            )
-                        }
+                    textColor = null,
+                    leading = if (needsGems) {
+                        { MetaSprite(MetaSpriteKind.STORE, 14.dp) }
                     } else null,
                 )
             }

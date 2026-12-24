@@ -24,7 +24,7 @@ import kotlinx.coroutines.delay
 
 /** Identity/gameplay presentation root. Persistent HUD controls live inside the scroll layout. */
 @Composable
-fun EmpireRoot(vm: GameViewModel = viewModel()) {
+fun EmpireRoot(vm: GameViewModel = viewModel(), onOpenStore: () -> Unit = {}) {
     val state by vm.state.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
     val celebration by vm.celebration.collectAsStateWithLifecycle()
@@ -32,7 +32,7 @@ fun EmpireRoot(vm: GameViewModel = viewModel()) {
     val eraIndex = EmpireEras.current(state.eraLifetimeCash).index
 
     Box(Modifier.fillMaxSize()) {
-        PremiumZeroToEmpireApp(vm)
+        PremiumZeroToEmpireApp(vm, onOpenStore = onOpenStore)
         if (!meta.onboardingCompleted) {
             OnboardingOverlay(
                 onTapSound = { GameSfxBus.play(PremiumSfxCue.UI, .85f) },

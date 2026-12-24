@@ -16,13 +16,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-fun PremiumUpgradeTreeScreen(vm: GameViewModel) {
+fun PremiumUpgradeTreeScreen(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
     val state by vm.state.collectAsStateWithLifecycle()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 148.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        item { PremiumUpgradeTree(vm, state, Modifier.fillMaxWidth()) }
+        item { PremiumUpgradeTree(vm, state, Modifier.fillMaxWidth(), onOpenStore = onOpenStore) }
     }
 }
