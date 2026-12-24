@@ -5,7 +5,7 @@ Status: shipped and verified on hosted emulator smoke run **51513864581** (`succ
 ## Provenance
 
 - Generator: `tools/art/visual_wave_02/generate_sprites.py` (deterministic, offline, Pillow).
-- Manifest: `art/production/visual-wave-02/manifest.json` (45 assets, sha256 per file).
+- Manifest: `art/production/visual-wave-02/manifest.json` (48 assets, sha256 per file).
 - Contact sheet: `art/production/visual-wave-02/contact-sheet.png`.
 - Validation: `python3 tools/art/visual_wave_02/generate_sprites.py --check` and
   `python3 tools/art/visual_wave_02/inspect_sprites.py`.
@@ -21,6 +21,7 @@ Status: shipped and verified on hosted emulator smoke run **51513864581** (`succ
 | Animated vehicle sheets | 5 | `zte_vehicle_wave2_{van,taxi,truck,scooter,bus}_final` | Empire avenue traffic |
 | Boost flame sheet | 1 | `zte_ui_wave2_boost_flame_final` | Store icon / large boost icons |
 | Daily chest icon | 1 | `zte_ui_wave2_daily_chest_final` | Goals → Daily Drop card |
+| Store icons | 3 | `zte_store_wave2_{gems_120,gems_650,ad_shield}_final` (128×128) | Store rows: distinct refill / hoard / remove-ads shield |
 | Reward / transition FX | 5 | `zte_fx_wave2_{coin_fountain,level_burst,chest_open,hire_beam,boost_ignite}_final` | Celebrations, level-up deltas |
 
 Sheet layout: 4 columns × 2 rows, 8 frames, 128 px cells (512×256 WebP). Skylines are

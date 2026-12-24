@@ -116,6 +116,7 @@ internal fun EmpirePanel(
     accent: Color = EmpireColors.Gold,
     strong: Boolean = false,
     shimmer: Boolean = false,
+    translucent: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val context = LocalContext.current
@@ -135,11 +136,21 @@ internal fun EmpirePanel(
     Box(
         modifier = modifier
             .clip(shape)
-            .background(if (strong) EmpireGradients.PanelStrong else EmpireGradients.Panel)
+            .background(
+                when {
+                    translucent && strong -> Brush.verticalGradient(listOf(Color(0xE61D3857), Color(0xDA0B1829)))
+                    translucent -> Brush.verticalGradient(listOf(Color(0xD9162C48), Color(0xCF0A1627)))
+                    strong -> EmpireGradients.PanelStrong
+                    else -> EmpireGradients.Panel
+                }
+            )
             .border(
                 1.dp,
                 Brush.verticalGradient(
-                    listOf(accent.copy(alpha = .46f), Color.White.copy(alpha = .05f))
+                    listOf(
+                        accent.copy(alpha = if (translucent) .34f else .46f),
+                        Color.White.copy(alpha = if (translucent) .04f else .05f),
+                    )
                 ),
                 shape,
             ),

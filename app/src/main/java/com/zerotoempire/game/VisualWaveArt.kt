@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -67,6 +68,18 @@ private val wave2SkylineNear = intArrayOf(
     R.drawable.zte_skyline_near_era08_final, R.drawable.zte_skyline_near_era09_final,
     R.drawable.zte_skyline_near_era10_final,
 )
+
+@Composable
+internal fun Wave2StoreIcon(resId: Int, size: Dp, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val bitmap = remember(resId) { ImageBitmap.imageResource(context.resources, resId) }
+    Image(
+        bitmap = bitmap,
+        contentDescription = null,
+        modifier = modifier.size(size),
+        filterQuality = FilterQuality.High,
+    )
+}
 
 internal const val WAVE2_SHEET_COLUMNS = 4
 internal const val WAVE2_SHEET_ROWS = 2

@@ -473,6 +473,7 @@ private fun AscendantHeroLot(
         shape = RoundedCornerShape(16.dp),
         accent = accent,
         strong = affordable,
+        translucent = true,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp),

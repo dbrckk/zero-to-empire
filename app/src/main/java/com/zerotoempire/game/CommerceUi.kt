@@ -259,10 +259,10 @@ private fun StoreDialog(
                         fontWeight = FontWeight.Bold
                     )
                 }
-                StoreRow(stringResource(R.string.store_remove_ads), stringResource(R.string.store_remove_ads_desc), StoreProduct.REMOVE_ADS in owned, prices[StoreProduct.REMOVE_ADS], purchaseInFlight, pendingPurchases, StoreProduct.REMOVE_ADS, MetaSpriteKind.LEGACY) { onPurchase(StoreProduct.REMOVE_ADS) }
+                StoreRow(stringResource(R.string.store_remove_ads), stringResource(R.string.store_remove_ads_desc), StoreProduct.REMOVE_ADS in owned, prices[StoreProduct.REMOVE_ADS], purchaseInFlight, pendingPurchases, StoreProduct.REMOVE_ADS, MetaSpriteKind.LEGACY, iconRes = R.drawable.zte_store_wave2_ad_shield_final) { onPurchase(StoreProduct.REMOVE_ADS) }
                 StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purchaseInFlight, pendingPurchases, StoreProduct.STARTER_PACK, MetaSpriteKind.BOOST, badge = stringResource(R.string.store_best_value)) { onPurchase(StoreProduct.STARTER_PACK) }
-                StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_120_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
-                StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_650_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
+                StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_120_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_120_final) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
+                StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_650_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_650_final) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
                 val linkColors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFBCCBFF))
                 Row(
                     Modifier.fillMaxWidth(),
@@ -335,6 +335,7 @@ private fun StoreRow(
     product: StoreProduct,
     kind: MetaSpriteKind,
     badge: String? = null,
+    iconRes: Int? = null,
     purchase: () -> Unit
 ) {
     val pending = product in pendingPurchases
@@ -351,7 +352,7 @@ private fun StoreRow(
             Modifier.fillMaxWidth().padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MetaSprite(kind, 34.dp, active = !owned)
+            if (iconRes != null) Wave2StoreIcon(iconRes, 38.dp) else MetaSprite(kind, 34.dp, active = !owned)
             Spacer(Modifier.width(9.dp))
             Column(Modifier.weight(1f)) {
                 if (badge != null) {

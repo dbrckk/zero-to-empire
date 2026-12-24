@@ -1441,6 +1441,82 @@ def render_landmark(era: int) -> Image.Image:
     return canvas.resize((LM_W, LM_H), Image.Resampling.LANCZOS)
 
 
+
+# ---------------------------------------------------------------------------
+# Authored store icons (128x128 RGBA): distinct gem sizes and no-ads shield
+# ---------------------------------------------------------------------------
+
+def paint_store_icon(name: str):
+    W = 512
+    c = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    glow_col = {
+        "gems_120": (118, 232, 255),
+        "gems_650": (190, 132, 255),
+        "ad_shield": (255, 199, 86),
+    }[name]
+    c.alpha_composite(radial_glow((W, W), (W * .5, W * .52), W * .50, glow_col, 104, 8))
+    d = ImageDraw.Draw(c, "RGBA")
+
+    if name == "ad_shield":
+        # Bold simplified shield: gold rim, navy plate, ad play tile crossed by a thick red slash.
+        shield = [(256, 28), (438, 96), (426, 310), (370, 410), (256, 492), (142, 410), (86, 310), (74, 96)]
+        d.polygon(shield, fill=(96, 62, 18, 252))
+        d.line(shield + [shield[0]], fill=(96, 62, 18, 252), width=46, joint="curve")
+        d.polygon(shield, fill=(31, 49, 74, 252))
+        d.line(shield + [shield[0]], fill=(255, 218, 132, 252), width=24, joint="curve")
+        # ad play tile
+        rrect(d, [152, 142, 360, 350], 38, fill=(88, 114, 242, 252), outline=(240, 246, 255, 250), width=12)
+        d.polygon([(224, 184), (224, 308), (326, 246)], fill=(255, 252, 247, 255))
+        # thick red slash with dark edge for separation
+        d.line([(150, 156), (362, 342)], fill=(92, 12, 28, 252), width=56)
+        d.line([(150, 156), (362, 342)], fill=(255, 82, 92, 255), width=36)
+        d.line([(158, 158), (262, 248)], fill=(255, 170, 170, 220), width=10)
+
+    elif name == "gems_120":
+        # Single large cyan crystal — deliberately different silhouette from the hoard.
+        cx, cy, rx, ry = 256, 268, 142, 178
+        pts = [(cx, cy - ry * 1.06), (cx + rx * .92, cy - ry * .30), (cx + rx * .62, cy + ry * .64), (cx, cy + ry), (cx - rx * .62, cy + ry * .64), (cx - rx * .92, cy - ry * .30)]
+        d.polygon(pts, fill=(49, 184, 232, 252), outline=(230, 253, 255, 245))
+        d.line(pts + [pts[0]], fill=(230, 253, 255, 245), width=10, joint="curve")
+        # facets
+        d.polygon([(cx, cy - ry * 1.06), (cx + rx * .32, cy - ry * .10), (cx - rx * .32, cy - ry * .10)], fill=(212, 252, 255, 248))
+        d.polygon([(cx - rx * .92, cy - ry * .30), (cx - rx * .32, cy - ry * .10), (cx, cy + ry), (cx - rx * .62, cy + ry * .64)], fill=(112, 222, 248, 240))
+        d.polygon([(cx + rx * .92, cy - ry * .30), (cx + rx * .32, cy - ry * .10), (cx, cy + ry), (cx + rx * .62, cy + ry * .64)], fill=(31, 138, 194, 240))
+        d.line([(cx - rx * .30, cy - ry * .06), (cx - 4, cy + ry * .84)], fill=(20, 100, 150, 180), width=10)
+        # one crisp 4-point sparkle
+        sx, sy, ss = 390, 142, 30
+        d.polygon([(sx, sy - ss), (sx + ss * .30, sy - ss * .30), (sx + ss, sy), (sx + ss * .30, sy + ss * .30), (sx, sy + ss), (sx - ss * .30, sy + ss * .30), (sx - ss, sy), (sx - ss * .30, sy - ss * .30)], fill=(238, 254, 255, 240))
+
+    else:  # gems_650 — violet hoard with crown and gold base
+        def vgem(cx, cy, rx, ry, a, b, outline=(248, 235, 255, 245)):
+            pts = [(cx, cy - ry * 1.06), (cx + rx * .92, cy - ry * .30), (cx + rx * .60, cy + ry * .64), (cx, cy + ry), (cx - rx * .60, cy + ry * .64), (cx - rx * .92, cy - ry * .30)]
+            d.polygon(pts, fill=a, outline=outline)
+            d.line(pts + [pts[0]], fill=outline, width=8, joint="curve")
+            d.polygon([(cx, cy - ry * 1.06), (cx + rx * .32, cy - ry * .12), (cx - rx * .32, cy - ry * .12)], fill=b)
+            d.polygon([(cx - rx * .92, cy - ry * .30), (cx - rx * .32, cy - ry * .12), (cx, cy + ry), (cx - rx * .60, cy + ry * .64)], fill=(154, 100, 240, 245))
+            d.polygon([(cx + rx * .92, cy - ry * .30), (cx + rx * .32, cy - ry * .12), (cx, cy + ry), (cx + rx * .60, cy + ry * .64)], fill=(104, 62, 196, 245))
+        # gold base ribbon
+        d.ellipse([56, 326, 456, 488], fill=(112, 72, 20, 250), outline=(255, 218, 132, 250), width=18)
+        # side gems
+        vgem(116, 372, 86, 102, (155, 104, 244, 252), (227, 208, 255, 248))
+        vgem(396, 372, 86, 102, (155, 104, 244, 252), (227, 208, 255, 248))
+        # center gem in front
+        vgem(256, 300, 136, 158, (175, 122, 255, 252), (244, 229, 255, 250))
+        d.line([(204, 216), (258, 158)], fill=(255, 250, 255, 235), width=16)
+        # bold gold crown above center gem
+        crown = [(172, 112), (212, 66), (256, 118), (300, 66), (340, 112), (322, 156), (190, 156)]
+        d.polygon(crown, fill=(255, 202, 92, 252), outline=(126, 82, 22, 250))
+        d.line(crown + [crown[0]], fill=(255, 228, 152, 252), width=8, joint="curve")
+        for gx in (212, 256, 300):
+            d.ellipse([gx - 13, 132, gx + 13, 158], fill=(255, 247, 218, 250))
+        # sparkle
+        sx, sy, ss = 418, 150, 24
+        d.polygon([(sx, sy - ss), (sx + ss * .30, sy - ss * .30), (sx + ss, sy), (sx + ss * .30, sy + ss * .30), (sx, sy + ss), (sx - ss * .30, sy + ss * .30), (sx - ss, sy), (sx - ss * .30, sy - ss * .30)], fill=(250, 240, 255, 235))
+
+    add_grain(c, strength=6, seed={"gems_120": 901, "gems_650": 902, "ad_shield": 903}[name])
+    return c.resize((128, 128), Image.Resampling.LANCZOS)
+
+
 def asset_defs():
     items = []
     for era in range(11):
@@ -1457,6 +1533,9 @@ def asset_defs():
     items.append(("zte_fx_wave2_boost_ignite_final.webp", "fx_sheet", "8-frame boost ignition", lambda: paint_fx("boost_ignite"), 512, 256))
     items.append(("zte_ui_wave2_boost_flame_final.webp", "ui_sheet", "8-frame boost flame loop", paint_boost_flame_sheet, 512, 256))
     items.append(("zte_ui_wave2_daily_chest_final.webp", "ui_static", "painted daily chest icon", paint_chest_icon, 128, 128))
+    items.append(("zte_store_wave2_gems_120_final.webp", "ui_static", "store icon: 120 gem refill", lambda: paint_store_icon("gems_120"), 128, 128))
+    items.append(("zte_store_wave2_gems_650_final.webp", "ui_static", "store icon: 650 gem hoard", lambda: paint_store_icon("gems_650"), 128, 128))
+    items.append(("zte_store_wave2_ad_shield_final.webp", "ui_static", "store icon: remove-ads shield", lambda: paint_store_icon("ad_shield"), 128, 128))
     return items
 
 

@@ -4,10 +4,11 @@ Deterministic, offline sprite generator for ZERO → EMPIRE. It paints authored 
 assets directly into `app/src/main/res/drawable-nodpi/` and writes provenance to
 `art/production/visual-wave-02/manifest.json` plus a flattened contact sheet.
 
-## Contents (45 assets)
+## Contents (48 assets)
 
 - 22 painted era skylines: `zte_skyline_{far,near}_era00..10_final.webp`
   (1024×280 far, 1024×360 near, RGBA, transparent sky).
+- 3 store icons (128×128): `zte_store_wave2_{gems_120,gems_650,ad_shield}_final.webp`.
 - 11 era landmarks: `zte_landmark_era00..10_final.webp` (512×512 RGBA, bottom-anchored, one iconic silhouette per era).
 - 5 vehicle drive sheets: `zte_vehicle_wave2_{van,taxi,truck,scooter,bus}_final.webp`
   (4 columns × 2 rows, 8 frames, 128 px cells).
@@ -42,7 +43,7 @@ is produced.
 
 ## Runtime integration
 
-- `VisualWaveArt.kt`: `PaintedSkylineLayer` (far/near skyline + era landmark), `Wave2ChestIcon`, `Wave2CelebrationSprite`,
+- `VisualWaveArt.kt`: `PaintedSkylineLayer`, `Wave2StoreIcon` (far/near skyline + era landmark), `Wave2ChestIcon`, `Wave2CelebrationSprite`,
   `Wave2BoostFlameIcon`, sheet helpers.
 - `WorldTrafficArt.kt`: vehicle actors now draw 8-frame sheets with headlight road pools.
 - `AscendantCityWorld.kt`: painted skyline inserted before `CityGroundLayer`.
