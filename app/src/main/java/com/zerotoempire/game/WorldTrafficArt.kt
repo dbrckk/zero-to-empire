@@ -72,9 +72,9 @@ private fun vehicleActors(specs: List<Pair<Int, Float>>): List<VehicleActor> =
             placement = TrafficPlacement(
                 x = slot.x,
                 y = slot.y,
-                width = .086f + slot.scale * .048f,
-                travelX = if (lateral < .5f) .045f else -.045f,
-                travelY = .020f,
+                width = .062f + slot.scale * .028f,
+                travelX = if (lateral < .5f) .018f else -.018f,
+                travelY = .012f,
                 phaseFrames = (i * 47 + 11) % 180,
             ),
         )
@@ -82,12 +82,12 @@ private fun vehicleActors(specs: List<Pair<Int, Float>>): List<VehicleActor> =
 
 private fun propsFor(indices: List<Int>): List<PropActor> {
     val spots = listOf(
-        Triple(.42f, .335f, .066f),
-        Triple(.58f, .335f, .066f),
-        Triple(.30f, .468f, .066f),
-        Triple(.70f, .468f, .066f),
-        Triple(.09f, .87f, .072f),
-        Triple(.91f, .87f, .072f),
+        Triple(.27f, .355f, .048f),
+        Triple(.73f, .355f, .048f),
+        Triple(.22f, .500f, .050f),
+        Triple(.78f, .500f, .046f),
+        Triple(.10f, .84f, .054f),
+        Triple(.90f, .84f, .054f),
     )
     return indices.zip(spots).map { (sprite, spot) ->
         PropActor(sprite, spot.first, spot.second, spot.third)
@@ -149,14 +149,25 @@ internal fun ReviewedWorldTraffic(
                 val frameRate = if (lowPower) .35f else .7f
                 val frame = if (reducedMotion) 1 else ((smooth * frameRate).toInt() + i * 3).mod(WAVE2_SHEET_FRAMES)
                 val sheetIndex = i % vehicles.size
-                val bob = if (reducedMotion) 0f else sin(smooth * .18f + i) * .0045f
+                val bob = if (reducedMotion) 0f else sin(smooth * .18f + i) * .0032f
+                val depth = ((sample.y - .36f) / .40f).coerceIn(0f, 1f)
+                val perspective = .50f + .22f * depth
+                val kindScale = when (sheetIndex) {
+                    3 -> .68f
+                    4 -> .88f
+                    else -> 1f
+                }
+                val widthFraction = (.050f + .026f * depth) * (perspective / .61f) * kindScale
+                val edges = CitySceneLayout.roadEdges(sample.y)
+                val lanePad = widthFraction * .52f + .012f
+                val laneX = sample.x.coerceIn(edges.start + lanePad, edges.endInclusive - lanePad)
                 drawVehicleSheet(
                     image = vehicles[sheetIndex],
                     frame = frame,
-                    xFraction = sample.x,
+                    xFraction = laneX,
                     yFraction = sample.y + bob,
-                    widthFraction = placement.width * if (sheetIndex == 4) 1.42f else 1.10f,
-                    pivot = .70f,
+                    widthFraction = widthFraction,
+                    pivot = .78f,
                     shadow = true,
                     alpha = sample.alpha * .94f,
                     facingLeft = placement.travelX < 0f,
@@ -173,9 +184,9 @@ internal fun ReviewedWorldTraffic(
                     xFraction = prop.x + sway,
                     yFraction = prop.y + bob,
                     widthFraction = prop.width,
-                    pivot = .78f,
+                    pivot = .86f,
                     shadow = true,
-                    alpha = .88f,
+                    alpha = .92f,
                     facingLeft = false,
                 )
             }
@@ -294,21 +305,11 @@ private fun DrawScope.drawVehicleSheet(
         )
     }
     val direction = if (facingLeft) -1f else 1f
+    // Soft warm headlight pool on the asphalt, kept as a low oval rather than a stick.
     drawOval(
-        Color(0xFF1A2430).copy(alpha = .10f * alpha),
-        Offset(x + targetWidth * .22f - direction * targetWidth * .18f, y + targetHeight * .74f),
-        Size(targetWidth * .42f, targetHeight * .08f),
-    )
-    drawOval(
-        Color(0xFFFFD68A).copy(alpha = .10f * alpha),
-        Offset(x + targetWidth * .5f - direction * targetWidth * .42f, y + targetHeight * .62f),
-        Size(targetWidth * .34f, targetHeight * .08f),
-    )
-    // Warm headlight pool painted on the asphalt ahead of the vehicle.
-    drawOval(
-        Color(0xFFFFD68A).copy(alpha = .20f * alpha),
-        Offset(x + targetWidth * .5f + direction * targetWidth * .36f, y + targetHeight * .70f),
-        Size(targetWidth * .56f, targetHeight * .14f),
+        Color(0xFFFFD68A).copy(alpha = .16f * alpha),
+        Offset(x + targetWidth * .22f + direction * targetWidth * .18f, y + targetHeight * .74f),
+        Size(targetWidth * .56f, targetHeight * .12f),
     )
     val safeFrame = frame.mod(WAVE2_SHEET_FRAMES)
     val srcOffset = IntOffset((safeFrame % WAVE2_SHEET_COLUMNS) * cellW, (safeFrame / WAVE2_SHEET_COLUMNS) * cellH)

@@ -75,13 +75,13 @@ fun PremiumGoalsCenter(
 
     LazyColumn(
         modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 10.dp, 16.dp, 168.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        contentPadding = PaddingValues(16.dp, 6.dp, 16.dp, 168.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.goals_title), color = EmpireColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                    Text(stringResource(R.string.goals_title), color = EmpireColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Black)
                     Text(stringResource(R.string.goals_subtitle), color = EmpireColors.TextSecondary, fontSize = 11.sp)
                 }
                 ViralShareChip(state, meta, compact = true)
@@ -97,7 +97,7 @@ fun PremiumGoalsCenter(
                 accent = EmpireColors.Cyan,
                 strong = true,
             ) {
-                Column(Modifier.padding(14.dp)) {
+                Column(Modifier.padding(10.dp)) {
                     Row(verticalAlignment = Alignment.Top) {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.goals_campaign_status), color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
@@ -150,19 +150,19 @@ fun PremiumGoalsCenter(
                 strong = claimable,
                 shimmer = claimable,
             ) {
-                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                Column(Modifier.fillMaxWidth().padding(10.dp)) {
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Wave2ChestIcon(size = 46.dp)
+                        Wave2ChestIcon(size = 36.dp)
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.goals_daily_drop), color = EmpireColors.Gold, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 if (meta.streakDays <= 0) stringResource(R.string.goals_start_streak) else stringResource(R.string.goals_day_streak, meta.streakDays),
                                 color = EmpireColors.TextPrimary,
-                                fontSize = 18.sp,
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Black,
                             )
                             Text(
@@ -192,9 +192,7 @@ fun PremiumGoalsCenter(
             }
         }
 
-        item { ChallengeDock(vm, Modifier.fillMaxWidth()) }
-
-        item { Spacer(Modifier.height(6.dp)) }
+        item { Spacer(Modifier.height(4.dp)) }
         item {
             GoalSectionHeader(stringResource(R.string.goals_missions), if (missionReady > 0) stringResource(if (missionReady == 1) R.string.goals_missions_ready else R.string.goals_missions_ready_plural, missionReady) else stringResource(R.string.goals_missions_short))
         }
@@ -253,6 +251,8 @@ fun PremiumGoalsCenter(
                 }
             )
         }
+
+        item { ChallengeDock(vm, Modifier.fillMaxWidth()) }
 
         item {
             GoalSectionHeader(
@@ -360,9 +360,9 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
                         else -> Color(0xFFC1CFE0)
                     }
                     if (reward.multiplierMinutes > 0) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(1.dp),
                         ) {
                             Text(
                                 "+${reward.gems}",
@@ -376,7 +376,7 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
                                 Modifier
                                     .background(EmpireColors.Cyan.copy(alpha = .34f), RoundedCornerShape(5.dp))
                                     .border(1.dp, EmpireColors.Cyan.copy(alpha = .72f), RoundedCornerShape(5.dp))
-                                    .padding(horizontal = 5.dp, vertical = 2.dp),
+                                    .padding(horizontal = 4.dp, vertical = 1.dp),
                             ) {
                                 Text(
                                     "×2",

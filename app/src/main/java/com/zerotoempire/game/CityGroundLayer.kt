@@ -161,11 +161,12 @@ internal fun CityGroundLayer(
             val y = CitySceneLayout.HORIZON_Y + .12f + .42f * t
             val edges = CitySceneLayout.roadEdges(y)
             val cx = (edges.start + edges.endInclusive) / 2f
+            val dash = .010f + .008f * t
             drawLine(
-                color = Color(0xFFFFE2A6).copy(alpha = .88f),
+                color = Color(0xFFFFE2A6).copy(alpha = .42f),
                 start = Offset(w * cx, h * y),
-                end = Offset(w * (cx - .018f), h * y + h * .024f),
-                strokeWidth = 6.5f,
+                end = Offset(w * cx, h * (y + dash)),
+                strokeWidth = 3.2f,
                 cap = StrokeCap.Round,
             )
         }

@@ -161,7 +161,14 @@ private fun OnboardingOverlay(onTapSound: () -> Unit, onComplete: () -> Unit) {
     )
     val artSteps = listOf(0, 2, 4)
     val current = steps[step]
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(EmpireColors.Void, EmpireColors.DeepSpace))), contentAlignment = Alignment.Center) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(EmpireColors.Void, EmpireColors.DeepSpace)))
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+        contentAlignment = Alignment.Center,
+    ) {
         Column(
             Modifier
                 .fillMaxWidth()

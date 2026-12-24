@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-24",
-  "task": "Living idle city pass 4: smoke 51661242788 SUCCESS on 8f4dbc39. Pass 4 hardens canvas frame budget, adds idle juice/milestone clarity, FR copy cleanup and Goals mission anchoring. Local test/lint/assemble PASS.",
+  "task": "Living idle city pass 5: fix real emulator screenshot defects from e8c79365 and 8f4dbc39 \u2014 hero card overlap, status-bar clipping, oversized traffic, Goals fold, onboarding dock. Local test/lint/assemble PASS. Hosted smoke visual re-check pending.",
   "branch": "cursor/living-idle-city-ae6e",
-  "last_observed_head": "8f4dbc39",
+  "last_observed_head": "e8c79365",
   "premium_polish_2026_12_22": {
     "completed": [
       "Nocturne gold HUD panels/dock/nav and modal surfaces",
@@ -389,5 +389,27 @@
     "Playtest and tune prestige/dynasty economy before changing formulas.",
     "Review remaining 16 CHR art actions.",
     "Profile 250ms state tick on a real device and consider 1Hz HUD ticker."
-  ]
+  ],
+  "pass5": {
+    "source_screenshots": [
+      "smoke-e8c79365-01-empire.png",
+      "smoke-e8c79365-03-upgrades.png",
+      "smoke-e8c79365-04-goals.png",
+      "smoke-8f4dbc39-initial.png"
+    ],
+    "fixes": [
+      "dynamic hero row spacing and compact cards",
+      "safeDrawing top inset",
+      "perspective vehicle scale and lane clamp",
+      "sidewalk pipe prop",
+      "road-aligned lane marks",
+      "manager badge under title",
+      "Power Core sprite lift",
+      "Goals missions above Weekly Command",
+      "Daily Drop x2 stacked",
+      "hide Store/Boost dock during onboarding"
+    ],
+    "local_gate": ":app:testDebugUnitTest 190/0, :app:lintDebug 0 errors, :app:assembleDebug PASS, character audit 24/24, economy probe PASS",
+    "blocked": "No /dev/kvm on this VM; Pass 5 visual confirmation depends on hosted emulator smoke screenshots"
+  }
 }

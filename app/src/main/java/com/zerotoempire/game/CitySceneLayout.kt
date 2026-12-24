@@ -58,5 +58,5 @@ internal object CitySceneLayout {
 
     /** Hauteur de scène : 620 dp max sur téléphone (préserve le Power Core visible), 540 dp min. */
     fun stageHeightDp(screenWidthDp: Int, screenHeightDp: Int): Dp =
-        minOf(screenWidthDp * 1.56f, screenHeightDp - 340f).coerceIn(400f, 560f).dp
+        minOf(screenWidthDp * 1.62f, screenHeightDp - 318f).coerceIn(430f, 572f).dp
 }
