@@ -220,18 +220,16 @@ dismiss_launcher_anr_if_present() {
       return 0
     fi
     echo "SYSTEM_FLAKE_DETECTED=launcher-or-quickstep-anr attempt=$attempt"
-    # Wait often leaves a hung Quickstep dialog in place. After the first Wait,
-    # close only the verified launcher/Quickstep ANR dialog; never the game.
-    local action="Wait"
-    if (( attempt >= 2 )); then
-      action="Close app"
-    fi
-    coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$probe" "$action" 2>/dev/null || true)
+    # Wait only hides a hung Quickstep briefly; the ANR returns and covers
+    # onboarding again. Close the verified launcher dialog, never the game.
+    coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$probe" "Close app" 2>/dev/null || true)
     if [[ -n "$coords" ]]; then
       read -r x y <<<"$coords"
       if [[ "$x" =~ ^[0-9]+$ && "$y" =~ ^[0-9]+$ ]]; then
         adb shell input tap "$x" "$y"
-        sleep 3
+        sleep 2
+        adb shell am start -W -n "$ACT" >/dev/null || true
+        sleep 2
         continue
       fi
     fi
@@ -264,6 +262,9 @@ check_no_fatal() {
 
 APK="app/build/outputs/apk/debug/app-debug.apk"
 test -s "$APK" || fail "apk-missing"
+# Hosted emulators frequently raise a Quickstep/Pixel Launcher ANR that covers
+# an otherwise healthy game. Hide those system dialogs; game assertions stay.
+adb shell settings put global hide_error_dialogs 1 >/dev/null || true
 adb install -r "$APK" >/dev/null
 adb shell pm clear "$PKG" >/dev/null
 adb logcat -c
