@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -228,6 +229,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                             value = moneyV2(state.cash),
                             valueColor = EmpireColors.GoldBright,
                             modifier = Modifier.weight(1f),
+                            leadingCash = true,
                         )
                         ManagerStat(
                             label = stringResource(R.string.managers_hired_label),
@@ -348,7 +350,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                             enabled = canHire,
                             textSize = 8,
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                            modifier = Modifier.width(122.dp),
+                            modifier = Modifier.widthIn(min = 112.dp, max = 136.dp),
                         )
                     } else {
                         EmpireGoldButton(
@@ -357,7 +359,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                             enabled = false,
                             textSize = 8,
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                            modifier = Modifier.width(122.dp),
+                            modifier = Modifier.widthIn(min = 112.dp, max = 136.dp),
                             leading = {
                                 UpgradeLockGlyph(
                                     Modifier.size(11.dp),
@@ -525,6 +527,7 @@ private fun ManagerStat(
     value: String,
     valueColor: Color,
     modifier: Modifier = Modifier,
+    leadingCash: Boolean = false,
 ) {
     Column(modifier) {
         Text(
@@ -536,14 +539,20 @@ private fun ManagerStat(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(
-            value,
-            color = valueColor,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Black,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (leadingCash) {
+                MetaSprite(MetaSpriteKind.CASH, 14.dp)
+                Spacer(Modifier.width(4.dp))
+            }
+            Text(
+                value,
+                color = valueColor,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Black,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -568,8 +577,8 @@ private fun PremiumListShell(
                 )
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(title, color = EmpireColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                    Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                    Text(title, color = EmpireColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

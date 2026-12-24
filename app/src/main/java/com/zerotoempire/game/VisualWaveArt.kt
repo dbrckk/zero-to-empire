@@ -136,9 +136,9 @@ internal fun PaintedSkylineLayer(
         val smooth = if (clock.reducedMotion) 0f else clock.smoothFrame.value
         // Very gentle horizontal parallax (max ~1.4 dp on compact widths), far moves less than near.
         val drift = sin(smooth * .011f)
-        val farW = (w * 1.035f).toInt()
+        val farW = w.toInt()
         val farH = (farW * (far.height.toFloat() / far.width.toFloat())).toInt()
-        val farX = -w * .0175f + drift * w * .005f
+        val farX = 0f
         val farY = horizon - farH - h * .012f
         drawImage(
             image = far,
@@ -148,9 +148,10 @@ internal fun PaintedSkylineLayer(
             dstSize = IntSize(farW, farH),
             filterQuality = FilterQuality.Medium,
         )
-        val nearW = (w * 1.06f).toInt()
+        // Keep the near skyline inside the stage so edge facades are not sliced by the screen.
+        val nearW = w.toInt()
         val nearH = (nearW * (near.height.toFloat() / near.width.toFloat())).toInt()
-        val nearX = -w * .03f - drift * w * .008f
+        val nearX = 0f
         val nearY = horizon - nearH - h * .004f
         drawImage(
             image = near,

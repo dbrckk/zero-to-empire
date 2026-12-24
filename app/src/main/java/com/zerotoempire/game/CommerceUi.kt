@@ -211,15 +211,25 @@ private fun StoreDialog(
         containerColor = EmpireColors.Void,
         shape = RoundedCornerShape(24.dp),
         title = {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                MetaSprite(MetaSpriteKind.STORE, 32.dp)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.store_title), color = EmpireColors.Gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
-                Spacer(Modifier.weight(1f))
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    MetaSprite(MetaSpriteKind.STORE, 32.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.store_title),
+                        color = EmpireColors.Gold,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 17.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 TextButton(
                     onClick = onRestore,
                     enabled = purchaseInFlight == null,
                     modifier = Modifier
+                        .align(Alignment.End)
                         .heightIn(min = 34.dp)
                         .border(1.dp, Color.White.copy(alpha = .30f), RoundedCornerShape(9.dp)),
                     shape = RoundedCornerShape(9.dp),
@@ -234,7 +244,7 @@ private fun StoreDialog(
                         fontWeight = FontWeight.Black,
                         fontSize = 8.5.sp,
                         maxLines = 1,
-                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -283,7 +293,7 @@ private fun StoreDialog(
                             shape = RoundedCornerShape(8.dp),
                             contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp),
                             colors = linkColors,
-                        ) { Text(stringResource(R.string.privacy_policy), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                        ) { Text(stringResource(R.string.privacy_policy), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                         if (onPrivacyOptions != null) {
                             TextButton(
                                 onClick = onPrivacyOptions,
@@ -291,7 +301,7 @@ private fun StoreDialog(
                                 shape = RoundedCornerShape(8.dp),
                                 contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp),
                                 colors = linkColors,
-                            ) { Text(stringResource(R.string.privacy), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                            ) { Text(stringResource(R.string.privacy), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                         }
                     }
                     TextButton(
@@ -362,7 +372,7 @@ private fun StoreRow(
                             .border(1.dp, EmpireColors.Gold.copy(alpha = .45f), RoundedCornerShape(6.dp))
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
-                        Text(badge, color = EmpireColors.GoldBright, fontSize = 7.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
+                        Text(badge, color = EmpireColors.GoldBright, fontSize = 7.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     Spacer(Modifier.height(2.dp))
                 }

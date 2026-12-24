@@ -179,9 +179,10 @@ internal fun ReviewedWorldTraffic(
             traffic.props.forEachIndexed { i, prop ->
                 val sway = if (reducedMotion) 0f else sin(smooth * .035f + i * 1.1f) * .006f
                 val bob = if (reducedMotion) 0f else sin(smooth * .05f + i) * .003f
+                val half = prop.width * .5f
                 drawSprite(
                     image = props[i],
-                    xFraction = prop.x + sway,
+                    xFraction = (prop.x + sway).coerceIn(half + .02f, 1f - half - .02f),
                     yFraction = prop.y + bob,
                     widthFraction = prop.width,
                     pivot = .86f,

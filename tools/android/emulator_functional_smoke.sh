@@ -308,6 +308,7 @@ done
 cat > "$EVIDENCE/play-store-preview/README.txt" <<'EOF'
 ZERO -> EMPIRE. Unmodified Android emulator screenshots.
 Captured from the real game in debug emulator smoke (Pixel 6, API 35).
+Core screens: 01-empire.png, 02-managers.png, 03-upgrades.png, 04-goals.png, 05-store.png.
 These are Play listing composition candidates, not production-AAB images.
 Review text readability, margins, Google Play policy and final version
 before uploading screenshots to the Play Console.
@@ -369,6 +370,8 @@ assert_ui_contains "READY TO HIRE" "manager-affordable"
 click_node "HIRE" "before-manager-hire-action"
 sleep 2
 assert_ui_contains "HIRED" "after-manager-hire"
+adb exec-out screencap -p > "$EVIDENCE/play-store-preview/02-managers.png" || fail "screenshot-capture-failed:managers-progressed"
+test -s "$EVIDENCE/play-store-preview/02-managers.png" || fail "empty-screenshot:managers-progressed"
 click_node "EMPIRE" "return-empire-after-manager"
 click_node "Corner Shop" "before-corner-shop-buy"
 sleep 2

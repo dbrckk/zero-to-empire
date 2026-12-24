@@ -115,9 +115,10 @@ internal fun characterSecondaryMotion(
 ): CharacterSecondaryMotion {
     if (reducedMotion) return CharacterSecondaryMotion(0f, 1f, 1f, 0f)
     val phase = phaseFrames * .73f
+    val breathRate = .095f + (phaseFrames % 5) * .009f
     return when (action) {
         ReviewedCharacterAction.IDLE -> {
-            val breath = sin(smoothFrame * .11f + phase)
+            val breath = sin(smoothFrame * breathRate + phase)
             val look = sin(smoothFrame * .035f + phase * 1.4f)
             val stretchWindow = ((smoothFrame + phaseFrames * 9f) % 56f)
             val stretch = if (stretchWindow < 7f) sin(stretchWindow / 7f * Math.PI.toFloat()) else 0f
@@ -398,13 +399,13 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAtlasCell(
     }
     drawOval(
         color = Color(0xFF1A2430).copy(alpha = .08f * alpha),
-        topLeft = Offset(size.width * .14f, size.height * .76f),
-        size = Size(size.width * .72f, size.height * .14f),
+        topLeft = Offset(size.width * .16f, size.height * .82f),
+        size = Size(size.width * .68f, size.height * .12f),
     )
     drawOval(
         color = Color(0xFF121820).copy(alpha = .13f * alpha),
-        topLeft = Offset(size.width * .26f, size.height * .80f),
-        size = Size(size.width * .48f, size.height * .09f),
+        topLeft = Offset(size.width * .28f, size.height * .86f),
+        size = Size(size.width * .44f, size.height * .08f),
     )
     drawImage(
         image = atlas,

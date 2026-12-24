@@ -177,7 +177,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                         modifier = Modifier.offset(x = position.x, y = position.y),
                     )
                 }
-                AscendantCorePlaza(state = state, tap = vm::tap, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
+                AscendantCorePlaza(state = state, tap = vm::tap, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp))
                 val orb by vm.goldenOrb.collectAsStateWithLifecycle()
                 val orbReward by vm.goldenOrbReward.collectAsStateWithLifecycle()
                 GoldenOrbOverlay(
@@ -548,7 +548,7 @@ private fun heroLotOffset(
     val x = (stageWidth * slot.x - HERO_LOT_WIDTH / 2)
         .coerceIn(4.dp, (stageWidth - HERO_LOT_WIDTH - 4.dp).coerceAtLeast(4.dp))
     val topInset = if (stageHeight < 470.dp) 64.dp else 74.dp
-    val coreReserve = if (stageHeight < 470.dp) 112.dp else 126.dp
+    val coreReserve = if (stageHeight < 470.dp) 128.dp else 150.dp
     val rowGap = 8.dp
     val usable = (stageHeight - topInset - coreReserve).coerceAtLeast(208.dp)
     val rowStep = ((usable - rowGap) / 2f).coerceAtLeast(100.dp)
@@ -994,98 +994,104 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
             }
         }
     }
-    Box(modifier.fillMaxWidth().height(132.dp), contentAlignment = Alignment.TopCenter) {
-        Box(
-            Modifier.size(96.dp).background(
-                Brush.radialGradient(
-                    listOf(EmpireColors.GoldBright.copy(alpha = .32f), EmpireColors.Cyan.copy(alpha = .10f), Color.Transparent)
-                ),
-                CircleShape,
-            )
-        )
-        Canvas(Modifier.size(90.dp)) {
-            val frame = cyanFrame.coerceIn(0, 7)
-            val side = minOf(size.width, size.height).toInt()
-            drawImage(
-                image = cyanPulseSheet,
-                srcOffset = IntOffset((frame % 4) * 128, (frame / 4) * 128),
-                srcSize = IntSize(128, 128),
-                dstOffset = IntOffset(((size.width - side) / 2f).toInt(), ((size.height - side) / 2f).toInt()),
-                dstSize = IntSize(side, side),
-            )
-        }
-        PowerCoreTapImpact(
-            serial = tapSerial,
-            eraIndex = coreIndex,
-            modifier = Modifier.size(118.dp),
-        )
-        Box(
-            Modifier
-                .size(88.dp)
-                .border(
-                    width = 1.4.dp,
-                    brush = Brush.sweepGradient(
-                        listOf(EmpireColors.GoldBright, EmpireColors.Cyan, EmpireColors.Gold.copy(alpha = .55f), EmpireColors.GoldBright)
+    Column(
+        modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(100.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(92.dp).background(
+                    Brush.radialGradient(
+                        listOf(EmpireColors.GoldBright.copy(alpha = .32f), EmpireColors.Cyan.copy(alpha = .10f), Color.Transparent)
                     ),
-                    shape = CircleShape,
+                    CircleShape,
                 )
-        )
-        val coreInteraction = remember { MutableInteractionSource() }
-        val corePressed by coreInteraction.collectIsPressedAsState()
-        val corePressScale by animateFloatAsState(
-            if (corePressed && motionEnabled) .94f else 1f,
-            label = "powerCorePress",
-        )
-        EmpirePanel(
-            modifier = Modifier
-                .size(82.dp)
-                .graphicsLayer {
-                    scaleX = corePressScale
-                    scaleY = corePressScale
-                }
-                .semantics { contentDescription = coreLabel }
-                .clickable(
-                    interactionSource = coreInteraction,
-                    indication = null,
-                    role = Role.Button,
-                ) {
-                    haptic(HapticFeedbackType.TextHandleMove)
-                    tapSerial += 1
-                    tap()
-                },
-            shape = CircleShape,
-            accent = EmpireColors.GoldBright,
-        ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.size(68.dp).offset(y = (-3).dp)) {
-                    val side = minOf(size.width, size.height).toInt()
-                    drawImage(
-                        image = coreSprite,
-                        srcOffset = IntOffset.Zero,
-                        srcSize = IntSize(coreSprite.width, coreSprite.height),
-                        dstOffset = IntOffset(((size.width - side) / 2f).toInt(), ((size.height - side) / 2f).toInt()),
-                        dstSize = IntSize(side, side),
+            )
+            Canvas(Modifier.size(86.dp)) {
+                val frame = cyanFrame.coerceIn(0, 7)
+                val side = minOf(size.width, size.height).toInt()
+                drawImage(
+                    image = cyanPulseSheet,
+                    srcOffset = IntOffset((frame % 4) * 128, (frame / 4) * 128),
+                    srcSize = IntSize(128, 128),
+                    dstOffset = IntOffset(((size.width - side) / 2f).toInt(), ((size.height - side) / 2f).toInt()),
+                    dstSize = IntSize(side, side),
+                )
+            }
+            PowerCoreTapImpact(
+                serial = tapSerial,
+                eraIndex = coreIndex,
+                modifier = Modifier.size(108.dp),
+            )
+            Box(
+                Modifier
+                    .size(82.dp)
+                    .border(
+                        width = 1.4.dp,
+                        brush = Brush.sweepGradient(
+                            listOf(EmpireColors.GoldBright, EmpireColors.Cyan, EmpireColors.Gold.copy(alpha = .55f), EmpireColors.GoldBright)
+                        ),
+                        shape = CircleShape,
                     )
+            )
+            val coreInteraction = remember { MutableInteractionSource() }
+            val corePressed by coreInteraction.collectIsPressedAsState()
+            val corePressScale by animateFloatAsState(
+                if (corePressed && motionEnabled) .94f else 1f,
+                label = "powerCorePress",
+            )
+            EmpirePanel(
+                modifier = Modifier
+                    .size(76.dp)
+                    .graphicsLayer {
+                        scaleX = corePressScale
+                        scaleY = corePressScale
+                    }
+                    .semantics { contentDescription = coreLabel }
+                    .clickable(
+                        interactionSource = coreInteraction,
+                        indication = null,
+                        role = Role.Button,
+                    ) {
+                        haptic(HapticFeedbackType.TextHandleMove)
+                        tapSerial += 1
+                        tap()
+                    },
+                shape = CircleShape,
+                accent = EmpireColors.GoldBright,
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.size(62.dp).offset(y = (-2).dp)) {
+                        val side = minOf(size.width, size.height).toInt()
+                        drawImage(
+                            image = coreSprite,
+                            srcOffset = IntOffset.Zero,
+                            srcSize = IntSize(coreSprite.width, coreSprite.height),
+                            dstOffset = IntOffset(((size.width - side) / 2f).toInt(), ((size.height - side) / 2f).toInt()),
+                            dstSize = IntSize(side, side),
+                        )
+                    }
                 }
             }
+            EmpireTapBurst(
+                serial = tapSerial,
+                text = "+${moneyV2(state.tapValue)}",
+                accent = EmpireColors.GoldBright,
+                modifier = Modifier.align(Alignment.TopCenter).size(108.dp),
+            )
         }
-        EmpireTapBurst(
-            serial = tapSerial,
-            text = "+${moneyV2(state.tapValue)}",
-            accent = EmpireColors.GoldBright,
-            modifier = Modifier.align(Alignment.TopCenter).size(120.dp),
-        )
+        Spacer(Modifier.height(4.dp))
         EmpirePanel(
-            modifier = Modifier.align(Alignment.BottomCenter),
             shape = RoundedCornerShape(10.dp),
             accent = EmpireColors.GoldBright,
         ) {
             Text(
                 stringResource(R.string.power_core_label, moneyV2(state.tapValue)),
-                Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
                 color = EmpireColors.GoldBright,
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.Black,
+                maxLines = 1,
             )
         }
     }

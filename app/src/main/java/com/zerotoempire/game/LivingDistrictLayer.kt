@@ -133,7 +133,8 @@ private fun DrawScope.drawDistrictBuilding(
     val pop = if (!reduced && popping) 1f + .045f * (0.5f + 0.5f * sin(frame * .22f + phase)) else 1f
     val targetW = size.width * slot.sizeFraction * (1f + tier.coerceAtMost(6) * .022f) * breathe * pop
     val targetH = targetW * (image.height.toFloat() / image.width.toFloat())
-    val x = size.width * slot.x - targetW / 2f
+    val half = targetW / 2f
+    val x = (size.width * slot.x - half).coerceIn(2f, (size.width - targetW - 2f).coerceAtLeast(2f))
     val y = size.height * slot.y - targetH * .92f + bob
     val alpha = if (owned) .96f else .42f
 
@@ -245,8 +246,8 @@ private fun DrawScope.drawDistrictBuilding(
         }
     }
 
-    if (owned && tier >= 2 && !reduced) {
-        val glimmer = .35f + .45f * (0.5f + 0.5f * sin(frame * .07f + phase))
+    if (owned && !reduced) {
+        val glimmer = .28f + .36f * (0.5f + 0.5f * sin(frame * .07f + phase))
         repeat(3) { window ->
             drawCircle(
                 color = Color(0xFFFFE1AA).copy(alpha = .22f * glimmer),

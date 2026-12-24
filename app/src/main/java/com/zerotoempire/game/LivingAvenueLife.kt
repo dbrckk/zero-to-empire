@@ -78,33 +78,56 @@ internal fun LivingAvenueLife(
         }
 
         if (!lowPower) {
-            val banners = listOf(.27f to .39f, .73f to .39f)
+            // Hanging sidewalk banners. A thick horizontal stroke read as a loose yellow pill.
+            val banners = listOf(.255f to .40f, .745f to .40f)
             banners.forEachIndexed { i, (xFrac, yFrac) ->
-                val flap = if (reduced) 0f else sin(frame * .045f + i) * w * .012f
+                val flap = if (reduced) 0f else sin(frame * .045f + i) * w * .006f
                 val x = w * xFrac
                 val y = h * yFrac
+                val clothW = w * .028f
+                val clothH = h * .046f
                 drawLine(
                     color = Color(0xFF1A2430),
                     start = Offset(x, y),
-                    end = Offset(x, y + h * .055f),
+                    end = Offset(x, y + clothH + h * .012f),
                     strokeWidth = 2.2f,
                     cap = StrokeCap.Round,
                 )
-                drawLine(
-                    color = atmosphere.accent.copy(alpha = .62f),
-                    start = Offset(x, y + h * .018f),
-                    end = Offset(x + w * .044f + flap, y + h * .028f),
-                    strokeWidth = h * .018f,
-                    cap = StrokeCap.Round,
+                drawRoundRect(
+                    color = atmosphere.accent.copy(alpha = .78f),
+                    topLeft = Offset(x - clothW * .15f + flap, y + h * .008f),
+                    size = Size(clothW, clothH),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(clothW * .18f, clothW * .18f),
                 )
-                drawLine(
-                    color = Color(0xFFFFE1AA).copy(alpha = .28f),
-                    start = Offset(x, y + h * .016f),
-                    end = Offset(x + w * .040f + flap * .6f, y + h * .024f),
-                    strokeWidth = h * .008f,
-                    cap = StrokeCap.Round,
+                drawRoundRect(
+                    color = Color(0xFFFFE1AA).copy(alpha = .34f),
+                    topLeft = Offset(x + clothW * .18f + flap, y + h * .014f),
+                    size = Size(clothW * .28f, clothH * .62f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(clothW * .10f, clothW * .10f),
                 )
             }
+        }
+
+        // Small corner lamps keep the lower sidewalks inhabited without crowding the Power Core.
+        listOf(.07f to .86f, .93f to .86f).forEachIndexed { i, (xFrac, yFrac) ->
+            val pulse = if (reduced) .55f else .42f + .18f * (0.5f + 0.5f * sin(frame * .05f + i))
+            val x = w * xFrac
+            val y = h * yFrac
+            drawOval(
+                Color(0xFF1A2430).copy(alpha = .16f),
+                Offset(x - w * .018f, y),
+                Size(w * .036f, h * .010f),
+            )
+            drawCircle(
+                atmosphere.warmLight.copy(alpha = .22f * pulse),
+                radius = w * .016f,
+                center = Offset(x, y - h * .012f),
+            )
+            drawCircle(
+                Color(0xFFFFF1CE).copy(alpha = .55f * pulse),
+                radius = w * .005f,
+                center = Offset(x, y - h * .012f),
+            )
         }
 
         if (!reduced) {
