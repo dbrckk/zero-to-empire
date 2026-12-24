@@ -21,8 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      SOURCE_RUN_ID: '51520767093'
-      SOURCE_SHA: 'f6aa1386048e0c7d03076bcaf3490bc94c8e6286'
+      SOURCE_RUN_ID: '51524873780'
+      SOURCE_SHA: 'c017f4ccfaf0def4fc0ce097a785714453591dd8'
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,7 +44,7 @@ jobs:
           assert sum(a['strict_status']=='DONE' for a in q['assets'])==235
           print('CANONICAL_235_ASSETS_PASS=1')
           wave=json.loads(Path('art/production/visual-wave-02/manifest.json').read_text())
-          assert wave['asset_count']==len(wave['assets'])==48
+          assert wave['asset_count']==len(wave['assets'])==49
           for a in wave['assets']:
               p=Path(a['runtime'])
               assert p.exists() and p.stat().st_size>0, a['runtime']
