@@ -1,6 +1,6 @@
 # Visual wave 02 manifest — authored skylines, traffic, UI sprites and FX
 
-Status: shipped and verified on hosted emulator smoke run **51480928567** (`success`, head `e0bd2d48`), Play gallery refreshed by workflow run **51483587548** (`success`, archive commit `f79cbd91`, `VISUAL_WAVE_02_MANIFEST_PASS=1`).
+Status: shipped and verified on hosted emulator smoke run **51508308796** (`success` on attempt 3 after launcher/Quickstep flakes, head `ba954f16`), Play gallery refreshed by workflow run **51512633909** (`success`, archive commit `0fa5a98e`, `VISUAL_WAVE_02_MANIFEST_PASS=1`, source run `51508308796`). Local gate `:app:testDebugUnitTest :app:lintDebug :app:assembleDebug` PASS (2m35s).
 
 ## Provenance
 
@@ -48,4 +48,4 @@ Sheet layout: 4 columns × 2 rows, 8 frames, 128 px cells (512×256 WebP). Skyli
   screenshot QA still reads them as too flat, the next iteration should thicken
   architecture/rim light and/or use lane B provider art for hero eras.
 - Emulator performance (`gfxinfo`) and APK size delta have not been measured for this wave; the debug APK built locally is ~94 MB (debug, includes existing assets).
-- Visual QA after the runs: Empire stage **8.4/10** on the bloom skyline comparison (up from ~7.1 before bloom; traffic 8/10), Goals Daily Drop **8.5/10** (no orphan wrap, chest readable), Store boost icon consistency **8/10**; Managers/Upgrades were untouched by this wave. The overall 9.5 target is not yet reached: remaining critique is mostly massive side cards / layout on Empire, generic silhouette architecture, and untestable motion in still captures.
+- Vision QA after the final run: Empire **8.5/10** (enlarged era landmark backlit by the sun, scaled bus, brighter Power Core CTA and `UNLOCK AT 6.00K` locked lot), Store **8.5/10** (clean two-line copy wraps, chip affordances), Managers **9/10** (locked portrait badge/cost states), Upgrades **~8.7/10** (four tiers clear of dock; no blocking clip). Goals peaked around **8.5/10** earlier in the wave; the 9.5 target is still not reached across every domain. Remaining critique: massive side cards still squeeze the Empire stage, vehicle profile vs perspective road, landmark base-horizon blend, footer/legal-chip asymmetry and debug diagnostics label in Store, plus motion unverifiable in still captures.
