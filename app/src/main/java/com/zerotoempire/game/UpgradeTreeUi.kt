@@ -133,27 +133,27 @@ fun PremiumUpgradeTree(
 
 @Composable
 private fun UpgradeConnector(active: Boolean) {
-    Box(Modifier.fillMaxWidth().height(15.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(40.dp, 15.dp)) {
-            val color = if (active) EmpireColors.Cyan else Color(0xFFC7D5E8)
+    Box(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(48.dp, 16.dp)) {
+            val color = if (active) EmpireColors.Cyan else Color(0xFF8FE4F0)
             drawLine(
-                color = color.copy(alpha = if (active) .95f else .92f),
+                color = color.copy(alpha = if (active) .98f else .95f),
                 start = Offset(size.width / 2f, 0f),
                 end = Offset(size.width / 2f, size.height),
-                strokeWidth = if (active) 6f else 4.5f,
-                pathEffect = if (active) null else PathEffect.dashPathEffect(floatArrayOf(8f, 4f), 0f),
+                strokeWidth = if (active) 6.5f else 5.5f,
+                pathEffect = if (active) null else PathEffect.dashPathEffect(floatArrayOf(9f, 4f), 0f),
             )
             drawCircle(
                 color = if (active) EmpireColors.GoldBright else color,
-                radius = if (active) 7f else 5.5f,
+                radius = if (active) 7.5f else 6.5f,
                 center = Offset(size.width / 2f, size.height / 2f)
             )
             // Downward chevron makes the unlock direction explicit on both states.
             val cx = size.width / 2f
-            val cy = if (active) size.height * .80f else size.height * .78f
-            val chevron = if (active) EmpireColors.Void else Color(0xFF0A1627)
-            drawLine(chevron, Offset(cx - 6f, cy - 3.5f), Offset(cx, cy + 2.5f), strokeWidth = 3f, cap = StrokeCap.Round)
-            drawLine(chevron, Offset(cx + 6f, cy - 3.5f), Offset(cx, cy + 2.5f), strokeWidth = 3f, cap = StrokeCap.Round)
+            val cy = size.height * .82f
+            val chevron = Color(0xFF0A1627)
+            drawLine(chevron, Offset(cx - 7f, cy - 4f), Offset(cx, cy + 3f), strokeWidth = 3.4f, cap = StrokeCap.Round)
+            drawLine(chevron, Offset(cx + 7f, cy - 4f), Offset(cx, cy + 3f), strokeWidth = 3.4f, cap = StrokeCap.Round)
         }
     }
 }

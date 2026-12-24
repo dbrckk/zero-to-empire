@@ -33,8 +33,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -347,13 +350,14 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
                             )
                             Box(
                                 Modifier
-                                    .background(EmpireColors.Cyan.copy(alpha = .16f), RoundedCornerShape(4.dp))
-                                    .padding(horizontal = 2.dp, vertical = .5.dp),
+                                    .background(EmpireColors.Cyan.copy(alpha = .22f), RoundedCornerShape(4.dp))
+                                    .border(.6.dp, EmpireColors.Cyan.copy(alpha = .38f), RoundedCornerShape(4.dp))
+                                    .padding(horizontal = 3.dp, vertical = 1.dp),
                             ) {
                                 Text(
                                     "×2",
                                     color = EmpireColors.Cyan,
-                                    fontSize = 7.sp,
+                                    fontSize = 7.5.sp,
                                     fontWeight = FontWeight.Black,
                                     maxLines = 1,
                                     softWrap = false,
@@ -373,8 +377,18 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
                 }
             }
         }
+        val hint = stringResource(R.string.goals_daily_strip_hint, currentDay)
         Text(
-            stringResource(R.string.goals_daily_strip_hint, currentDay),
+            buildAnnotatedString {
+                val marker = hint.indexOf("×2")
+                if (marker >= 0) {
+                    append(hint.substring(0, marker))
+                    withStyle(SpanStyle(color = EmpireColors.Cyan, fontWeight = FontWeight.Black)) { append("×2") }
+                    append(hint.substring(marker + 2))
+                } else {
+                    append(hint)
+                }
+            },
             color = Color(0xFFE6EFF9),
             fontSize = 10.sp,
             fontWeight = FontWeight.Medium,
