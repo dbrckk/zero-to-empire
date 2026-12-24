@@ -251,13 +251,13 @@ internal fun EmpireBuyTag(
                 if (enabled) Color.White.copy(alpha = .35f) else Color.White.copy(alpha = .06f),
                 RoundedCornerShape(10.dp),
             )
-            .padding(horizontal = 7.dp, vertical = 5.dp),
+            .padding(horizontal = 5.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextSecondary,
-            fontSize = 9.sp,
+            fontSize = 8.5.sp,
             fontWeight = FontWeight.Black,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

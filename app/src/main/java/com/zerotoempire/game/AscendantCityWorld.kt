@@ -439,7 +439,7 @@ private fun heroLotOffset(
     stageWidth: Dp,
     stageHeight: Dp,
 ): DpOffset {
-    val lotWidth = 94.dp
+    val lotWidth = 88.dp
     val x = (stageWidth * slot.x - lotWidth / 2)
         .coerceIn(6.dp, (stageWidth - lotWidth - 6.dp).coerceAtLeast(6.dp))
     val y = (stageHeight * slot.y - 74.dp)
@@ -466,7 +466,7 @@ private fun AscendantHeroLot(
     val haptic = rememberHapticPlayer()
     EmpirePanel(
         modifier = modifier
-            .width(94.dp)
+            .width(88.dp)
             .clickable(enabled = affordable, role = Role.Button) {
                 haptic(HapticFeedbackType.LongPress)
                 vm.buyBulk(business.id, mode)
@@ -480,7 +480,7 @@ private fun AscendantHeroLot(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.size(54.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
                     val baseY = size.height * .82f
                     drawOval(
@@ -509,7 +509,7 @@ private fun AscendantHeroLot(
                     )
                 }
                 Box(Modifier.alpha(if (active) 1f else .66f)) {
-                    WorldBusinessVisual(business.id, business.level, if (active) 50.dp else 45.dp)
+                    WorldBusinessVisual(business.id, business.level, if (active) 46.dp else 42.dp)
                 }
                 if (business.id in state.hiredManagerIds) {
                     val managerName = Managers.catalog.firstOrNull { it.businessId == business.id }?.name.orEmpty()
@@ -522,7 +522,7 @@ private fun AscendantHeroLot(
                             .padding(start = 1.dp, end = 4.dp, top = 1.dp, bottom = 1.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        ManagerPortrait(business.id, 20.dp)
+                        ManagerPortrait(business.id, 18.dp)
                         Spacer(Modifier.width(4.dp))
                         Text(
                             managerName,
@@ -642,7 +642,7 @@ private fun AscendantLockedLot(
     val threshold = ContentUnlocks.thresholdForBusiness(business.id)
     val unlockProgress = if (threshold.isFinite() && threshold > 0.0) (eraLifetimeCash / threshold).toFloat().coerceIn(0f, 1f) else 0f
     EmpirePanel(
-        modifier = modifier.width(94.dp),
+        modifier = modifier.width(88.dp),
         shape = RoundedCornerShape(16.dp),
         accent = EmpireColors.Gold.copy(alpha = .72f),
     ) {
@@ -650,9 +650,9 @@ private fun AscendantLockedLot(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.size(54.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(50.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.alpha(.52f)) {
-                    WorldBusinessVisual(business.id, 0, 45.dp)
+                    WorldBusinessVisual(business.id, 0, 42.dp)
                 }
                 HeroLotLockBadge(Modifier.align(Alignment.TopEnd))
             }
