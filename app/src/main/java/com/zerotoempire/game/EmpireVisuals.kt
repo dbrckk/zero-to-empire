@@ -168,6 +168,7 @@ internal fun EmpireGoldButton(
     enabled: Boolean = true,
     textSize: Int = 13,
     contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -179,7 +180,7 @@ internal fun EmpireGoldButton(
             .background(if (enabled) EmpireGradients.Gold else EmpireGradients.GoldDisabled)
             .border(
                 1.dp,
-                if (enabled) Color(0xFFFFF4D2).copy(alpha = .75f) else Color.White.copy(alpha = .18f),
+                if (enabled) Color(0xFFFFF4D2).copy(alpha = .75f) else Color.White.copy(alpha = .30f),
                 RoundedCornerShape(15.dp),
             )
             .clickable(
@@ -193,14 +194,31 @@ internal fun EmpireGoldButton(
             .padding(contentPadding),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = text,
-            color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextSecondary.copy(alpha = .86f),
-            fontWeight = FontWeight.Black,
-            fontSize = textSize.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (leading != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                leading()
+                Text(
+                    text = text,
+                    color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .92f),
+                    fontWeight = FontWeight.Black,
+                    fontSize = textSize.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } else {
+            Text(
+                text = text,
+                color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .92f),
+                fontWeight = FontWeight.Black,
+                fontSize = textSize.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

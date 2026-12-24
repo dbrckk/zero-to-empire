@@ -26,8 +26,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -125,21 +130,53 @@ fun PremiumUpgradeTree(
 
 @Composable
 private fun UpgradeConnector(active: Boolean) {
-    Box(Modifier.fillMaxWidth().height(18.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(18.dp, 18.dp)) {
-            val color = if (active) EmpireColors.Violet else EmpireColors.TextSecondary.copy(alpha = .20f)
+    Box(Modifier.fillMaxWidth().height(20.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(22.dp, 20.dp)) {
+            val color = if (active) EmpireColors.Violet else Color(0xFF8FA6C2)
             drawLine(
-                color = color.copy(alpha = if (active) .65f else .22f),
+                color = color.copy(alpha = if (active) .90f else .80f),
                 start = Offset(size.width / 2f, 0f),
                 end = Offset(size.width / 2f, size.height),
-                strokeWidth = if (active) 4f else 2f
+                strokeWidth = if (active) 4.5f else 3f,
+                pathEffect = if (active) null else PathEffect.dashPathEffect(floatArrayOf(7f, 5f), 0f),
             )
             drawCircle(
-                color = color,
-                radius = if (active) 5f else 3f,
+                color = if (active) EmpireColors.GoldBright else color,
+                radius = if (active) 5.5f else 4f,
                 center = Offset(size.width / 2f, size.height / 2f)
             )
+            if (!active) {
+                // Small downward chevron reads as a locked path rather than an empty gap.
+                val cx = size.width / 2f
+                val cy = size.height * .78f
+                drawLine(color, Offset(cx - 5f, cy - 3f), Offset(cx, cy + 2f), strokeWidth = 2.4f, cap = StrokeCap.Round)
+                drawLine(color, Offset(cx + 5f, cy - 3f), Offset(cx, cy + 2f), strokeWidth = 2.4f, cap = StrokeCap.Round)
+            }
         }
+    }
+}
+
+@Composable
+internal fun UpgradeLockGlyph(modifier: Modifier = Modifier, color: Color = Color(0xFFC7D5E8)) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(w * .16f, h * .44f),
+            size = Size(w * .68f, h * .46f),
+            cornerRadius = CornerRadius(w * .12f),
+        )
+        drawArc(
+            color = color,
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(w * .29f, h * .10f),
+            size = Size(w * .42f, h * .56f),
+            style = Stroke(width = w * .12f, cap = StrokeCap.Round),
+        )
+        drawCircle(Color(0xFF0D192B), w * .075f, Offset(w * .5f, h * .64f))
     }
 }
 
@@ -156,52 +193,63 @@ private fun UpgradeTreeNode(
     val locked = node.state == UpgradeNodeState.LOCKED
     val canBuy = !mastered && !locked && gems >= gemCost
     val shortfall = (gemCost - gems).coerceAtLeast(0)
+    val lockedInk = Color(0xFFC7D5E8)
     val accent = when (node.state) {
         UpgradeNodeState.MASTERED -> EmpireColors.Cyan
         UpgradeNodeState.IN_PROGRESS -> EmpireColors.Violet
         UpgradeNodeState.AVAILABLE -> EmpireColors.Gold
-        UpgradeNodeState.LOCKED -> EmpireColors.TextSecondary
+        UpgradeNodeState.LOCKED -> lockedInk
     }
     val status = when (node.state) {
         UpgradeNodeState.MASTERED -> stringResource(R.string.upgrades_mastered)
         UpgradeNodeState.IN_PROGRESS -> stringResource(R.string.upgrades_in_development)
-        UpgradeNodeState.AVAILABLE -> stringResource(R.string.upgrades_available)
+        UpgradeNodeState.AVAILABLE -> if (shortfall > 0) {
+            stringResource(R.string.upgrades_unlocked_need_gems, shortfall)
+        } else {
+            stringResource(R.string.upgrades_available)
+        }
         UpgradeNodeState.LOCKED -> stringResource(R.string.upgrades_locked)
     }
 
     EmpirePanel(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        accent = if (locked) accent.copy(alpha = .25f) else accent,
+        accent = if (locked) accent.copy(alpha = .62f) else accent,
         strong = canBuy,
     ) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(38.dp)
-                        .background(accent.copy(alpha = .14f), CircleShape)
-                        .border(1.dp, accent.copy(alpha = .45f), CircleShape),
+                        .background(accent.copy(alpha = if (locked) .16f else .14f), CircleShape)
+                        .border(if (locked) 1.5.dp else 1.dp, accent.copy(alpha = if (locked) .78f else .45f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        if (mastered) "✓" else "${node.tier}",
-                        color = accent,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Black
-                    )
+                    if (locked) {
+                        UpgradeLockGlyph(Modifier.size(19.dp), color = lockedInk)
+                    } else {
+                        Text(
+                            if (mastered) "✓" else "${node.tier}",
+                            color = accent,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                    }
                 }
                 Spacer(Modifier.size(11.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         stringResource(R.string.upgrades_node_tier, node.tier, status),
-                        color = accent,
-                        fontSize = 10.sp,
+                        color = if (locked) lockedInk else accent,
+                        fontSize = if (node.state == UpgradeNodeState.AVAILABLE && shortfall > 0) 9.5.sp else 10.sp,
                         fontWeight = FontWeight.Black,
-                        letterSpacing = .8.sp
+                        letterSpacing = .7.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         upgradeName,
-                        color = if (locked) EmpireColors.TextPrimary.copy(alpha = .84f) else EmpireColors.TextPrimary,
+                        color = if (locked) Color(0xFFE4ECF7) else EmpireColors.TextPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
@@ -209,20 +257,28 @@ private fun UpgradeTreeNode(
                     )
                     Text(
                         description,
-                        color = if (locked) EmpireColors.TextSecondary.copy(alpha = .96f) else EmpireColors.TextSecondary,
-                        fontSize = 11.sp,
-                        maxLines = if (locked) 1 else 2,
+                        color = if (locked) Color(0xFFD0DCEB) else EmpireColors.TextSecondary,
+                        fontSize = if (locked) 11.5.sp else 11.sp,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                if (locked) {
-                    Spacer(Modifier.width(8.dp))
+            }
+            if (locked) {
+                Spacer(Modifier.height(7.dp))
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 1.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    UpgradeLockGlyph(Modifier.size(13.dp), color = lockedInk)
+                    Spacer(Modifier.width(6.dp))
                     Text(
-                        stringResource(R.string.upgrades_invest_tier, (node.tier - 1).coerceAtLeast(1)),
-                        color = EmpireColors.TextPrimary.copy(alpha = .82f),
-                        fontSize = 8.5.sp,
-                        fontWeight = FontWeight.Black,
+                        stringResource(R.string.upgrades_requires_tier, (node.tier - 1).coerceAtLeast(1)),
+                        color = lockedInk,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -254,7 +310,7 @@ private fun UpgradeTreeNode(
                     Text(
                         when {
                             mastered -> stringResource(R.string.upgrades_complete)
-                            shortfall > 0 -> stringResource(R.string.upgrades_need_gems, shortfall)
+                            shortfall > 0 -> stringResource(R.string.upgrades_gems_progress, gems.coerceAtMost(gemCost), gemCost)
                             else -> stringResource(R.string.upgrades_cost_gems, gemCost)
                         },
                         color = when {
@@ -262,7 +318,7 @@ private fun UpgradeTreeNode(
                             mastered -> EmpireColors.TextSecondary
                             else -> EmpireColors.Warning
                         },
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Black
                     )
                 }
@@ -270,6 +326,7 @@ private fun UpgradeTreeNode(
                 EmpireGoldButton(
                     text = when {
                         mastered -> stringResource(R.string.upgrades_mastered)
+                        shortfall > 0 -> stringResource(R.string.upgrades_need_gems, shortfall)
                         else -> stringResource(R.string.upgrades_invest, gemCost)
                     },
                     onClick = onUpgrade,

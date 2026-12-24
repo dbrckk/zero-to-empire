@@ -337,6 +337,12 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                             textSize = 8,
                             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                             modifier = Modifier.width(122.dp),
+                            leading = {
+                                UpgradeLockGlyph(
+                                    Modifier.size(11.dp),
+                                    color = EmpireColors.TextPrimary.copy(alpha = .92f),
+                                )
+                            },
                         )
                     }
                 }
@@ -376,13 +382,20 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            Text(
-                                stringResource(R.string.goals_locked),
-                                color = EmpireColors.TextSecondary,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = .8.sp,
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                UpgradeLockGlyph(
+                                    Modifier.size(11.dp),
+                                    color = Color(0xFFC7D5E8),
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    stringResource(R.string.goals_locked),
+                                    color = Color(0xFFC7D5E8),
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = .8.sp,
+                                )
+                            }
                         }
                         Spacer(Modifier.height(8.dp))
                         val unlockProgress = ContentUnlocks.progressToNextUnlock(state)

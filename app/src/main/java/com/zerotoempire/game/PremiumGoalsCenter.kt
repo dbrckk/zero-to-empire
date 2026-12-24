@@ -299,7 +299,7 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(24.dp)
+                            .height(26.dp)
                             .background(
                                 when {
                                     active -> EmpireColors.Gold.copy(alpha = .20f)
@@ -336,9 +336,9 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
                             active -> EmpireColors.GoldBright
                             claimed -> EmpireColors.Success
                             reward.multiplierMinutes > 0 -> EmpireColors.Cyan
-                            else -> EmpireColors.TextSecondary
+                            else -> Color(0xFFC1CFE0)
                         },
-                        fontSize = if (reward.multiplierMinutes > 0) 7.5.sp else 8.sp,
+                        fontSize = if (reward.multiplierMinutes > 0) 8.5.sp else 9.sp,
                         fontWeight = FontWeight.Black,
                         maxLines = 1,
                         softWrap = false,
@@ -348,8 +348,8 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
         }
         Text(
             stringResource(R.string.goals_daily_strip_hint, currentDay),
-            color = EmpireColors.TextSecondary.copy(alpha = .98f),
-            fontSize = 9.sp,
+            color = Color(0xFFC1CFE0),
+            fontSize = 9.5.sp,
         )
     }
 }
