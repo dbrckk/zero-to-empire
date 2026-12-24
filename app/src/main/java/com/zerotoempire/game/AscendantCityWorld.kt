@@ -149,8 +149,8 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                         .background(
                             Brush.verticalGradient(
                                 0f to Color.Transparent,
-                                .52f to Color(0xA6081120),
-                                1f to Color(0xE6081120),
+                                .52f to Color(0x96081120),
+                                1f to Color(0xDC081120),
                             )
                         )
                 )
@@ -523,7 +523,7 @@ private fun AscendantHeroLot(
                         size = Size(size.width * .96f, size.height * .76f),
                     )
                 }
-                Box(Modifier.alpha(if (active) 1f else .66f)) {
+                Box(Modifier.alpha(if (active) 1f else .78f)) {
                     WorldBusinessVisual(business.id, business.level, if (active) 46.dp else 42.dp)
                 }
                 if (business.id in state.hiredManagerIds) {
@@ -579,7 +579,7 @@ private fun AscendantHeroLot(
             ) {
                 Text(
                     "LV ${business.level}",
-                    color = if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary,
+                    color = if (unlocked) EmpireColors.Cyan else Color(0xFFC9D7E8),
                     fontSize = 8.5.sp,
                     fontWeight = FontWeight.Bold,
                 )
@@ -666,7 +666,7 @@ private fun AscendantLockedLot(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.size(45.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.alpha(.56f)) {
+                Box(Modifier.alpha(.68f)) {
                     WorldBusinessVisual(business.id, 0, 42.dp)
                 }
                 HeroLotLockBadge(Modifier.align(Alignment.TopEnd))

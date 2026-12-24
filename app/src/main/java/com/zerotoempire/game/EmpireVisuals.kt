@@ -335,7 +335,7 @@ internal fun EmpireDockButton(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed && enabled) .97f else 1f, label = "dockButtonPress")
-    val activeAccent = if (highlighted) accent else EmpireColors.TextPrimary
+    val activeAccent = if (highlighted) accent else Color(0xFFFFE7B0)
     Row(
         modifier = modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
@@ -344,12 +344,12 @@ internal fun EmpireDockButton(
                 if (highlighted) {
                     Brush.verticalGradient(listOf(activeAccent.copy(alpha = .16f), Color(0xFF101A28)))
                 } else {
-                    EmpireGradients.Dock
+                    Brush.verticalGradient(listOf(Color(0x16FFD68A), Color(0xFF101A28)))
                 }
             )
             .border(
                 1.dp,
-                if (highlighted) activeAccent.copy(alpha = .55f) else Color.White.copy(alpha = .08f),
+                if (highlighted) activeAccent.copy(alpha = .55f) else activeAccent.copy(alpha = .32f),
                 RoundedCornerShape(14.dp),
             )
             .clickable(

@@ -367,7 +367,7 @@ private fun StoreRow(
                     Spacer(Modifier.height(2.dp))
                 }
                 Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, color = Color(0xFFD6E1EF), fontSize = 10.sp, lineHeight = 12.5.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, color = Color(0xFFD6E1EF), fontSize = 10.5.sp, lineHeight = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 if (!owned && !price.isNullOrBlank()) {
                     Spacer(Modifier.height(4.dp))
                     EmpireBuyTag(text = price, enabled = enabled)
