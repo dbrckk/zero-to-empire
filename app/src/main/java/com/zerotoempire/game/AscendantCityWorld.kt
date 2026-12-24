@@ -139,21 +139,22 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                         accent = EmpireColors.Cyan,
                     )
                 }
-                // Soft pedestal scrim: turns the Power Core's road overlap into an intentional
-                // foreground stage and calms the busiest strip of avenue behind the tap target.
-                Box(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(150.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color.Transparent,
-                                .52f to Color(0x96081120),
-                                1f to Color(0xDC081120),
-                            )
-                        )
-                )
+                // Local oval pedestal vignette under the Power Core: calms the busiest
+                // center strip while leaving the side cards and flanking street readable.
+                Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(146.dp)) {
+                    val cx = size.width * .5f
+                    val cy = size.height * .72f
+                    val radius = size.width * .52f
+                    drawOval(
+                        brush = Brush.radialGradient(
+                            colors = listOf(Color(0xE0081120), Color(0x8C081120), Color.Transparent),
+                            center = Offset(cx, cy),
+                            radius = radius,
+                        ),
+                        topLeft = Offset(size.width * .10f, size.height * .04f),
+                        size = Size(size.width * .80f, size.height * .96f),
+                    )
+                }
                 visible.take(4).forEachIndexed { index, business ->
                     val slot = CitySceneLayout.heroLots[index]
                     val position = heroLotOffset(slot, maxWidth, maxHeight)
@@ -523,7 +524,7 @@ private fun AscendantHeroLot(
                         size = Size(size.width * .96f, size.height * .76f),
                     )
                 }
-                Box(Modifier.alpha(if (active) 1f else .78f)) {
+                Box(Modifier.alpha(if (active) 1f else .86f)) {
                     WorldBusinessVisual(business.id, business.level, if (active) 46.dp else 42.dp)
                 }
                 if (business.id in state.hiredManagerIds) {
@@ -666,7 +667,7 @@ private fun AscendantLockedLot(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.size(45.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.alpha(.68f)) {
+                Box(Modifier.alpha(.80f)) {
                     WorldBusinessVisual(business.id, 0, 42.dp)
                 }
                 HeroLotLockBadge(Modifier.align(Alignment.TopEnd))
