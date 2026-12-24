@@ -1066,11 +1066,388 @@ def paint_manager_portrait(index: int):
 # Orchestration
 # ---------------------------------------------------------------------------
 
+
+# ---------------------------------------------------------------------------
+# Authored era landmarks (512x512, transparent, bottom-anchored at 90.8%)
+# One recognizable icon per era layered between skyline glow and street.
+# ---------------------------------------------------------------------------
+
+LM_W = 512
+LM_H = 512
+_LM_BASE = 930  # in 1024x1024 working space
+
+
+def _lm_rim(d, pts, color, w=10):
+    d.line(pts, fill=rgba(color, 235), width=w, joint="curve")
+
+
+def render_landmark(era: int) -> Image.Image:
+    era = era % 11
+    W = H = 1024
+    S = 1024 / 512.0
+    base = _LM_BASE
+    accent = ERA_ART[era][2]
+    warm = ERA_ART[era][3]
+    ink = mix(ERA_ART[era][1], accent, .10)
+    dark = mix(ink, (4, 8, 18), .34)
+    mid = mix(ink, accent, .26)
+    rim = mix(accent, warm, .30)
+    lit = rgba(warm, 255)
+    canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+
+    # soft atmospheric halo behind the landmark
+    canvas.alpha_composite(radial_glow((W, H), (W * .5, H * .56), W * .42, accent, 74 if era in (5, 9, 10) else 56, 9))
+    d = ImageDraw.Draw(canvas, "RGBA")
+
+    def body(box, r=14, fill=None, outline=None, width=6):
+        rrect(d, box, r, fill=fill or rgba(ink, 252), outline=outline or rgba(dark, 240), width=width)
+
+    def window(x, y, w, h, col=None, r=4):
+        rrect(d, [x, y, x + w, y + h], r, fill=rgba(col or warm, 222))
+
+    def base_plinth(x0, x1, y=base):
+        body([x0, y - 62, x1, y + 8], 16, fill=rgba(dark, 252))
+        _lm_rim(d, [(x0 + 8, y - 56), (x1 - 8, y - 56)], rgba(accent, 170), 8)
+
+    if era == 0:
+        # water tower + brick chimney
+        base_plinth(170, 760)
+        for lx in (250, 420, 610, 735):
+            d.line([(lx, 560), (lx, base)], fill=rgba(dark, 250), width=26)
+        d.line([(230, 720), (760, 610)], fill=rgba(dark, 238), width=12)
+        d.line([(760, 720), (230, 610)], fill=rgba(dark, 238), width=12)
+        body([248, 300, 770, 600], 48, fill=rgba(ink, 252))
+        d.rectangle([248, 512, 770, 546], fill=rgba(mid, 250))
+        d.rectangle([248, 430, 770, 456], fill=rgba(mid, 240))
+        poly(d, [(248, 312), (509, 190), (770, 312)], fill=rgba(dark, 252))
+        poly(d, [(248, 312), (509, 190), (770, 312)], fill=None, outline=rgba(rim, 210))
+        _lm_rim(d, [(260, 300), (509, 205), (758, 300)], rgba(rim, 220), 10)
+        d.line([(509, 188), (509, 108)], fill=rgba(dark, 250), width=12)
+        d.ellipse([489, 84, 529, 124], fill=rgba((255, 107, 92), 245))
+        for wx in range(300, 740, 58):
+            window(wx, 470, 30, 32, warm if (wx // 58) % 3 else (140, 220, 255))
+        # chimney
+        body([790, 470, 906, base], 10, fill=rgba(mix(ink, (120, 74, 55), .35), 252))
+        for by in range(520, 900, 74):
+            d.rectangle([790, by, 906, by + 9], fill=rgba(dark, 235))
+        d.rectangle([784, 456, 912, 486], fill=rgba(dark, 252))
+        for i, (sx, sy, rr) in enumerate(((820, 395, 44), (862, 330, 56), (910, 268, 64))):
+            d.ellipse([sx - rr, sy - rr * .72, sx + rr, sy + rr * .72], fill=rgba((205, 220, 235), 56 - i * 8))
+        # pipes + valve
+        d.line([(770, 590), (850, 640), (850, base)], fill=rgba(mid, 245), width=16)
+        d.ellipse([336, 654, 388, 706], fill=rgba(warm, 200), outline=rgba(dark, 230), width=6)
+
+    elif era == 1:
+        # factory with sawtooth roof and brick clock tower
+        body([120, 700, 900, base], 16, fill=rgba(ink, 252))
+        for i in range(4):
+            x0 = 120 + i * 195
+            poly(d, [(x0, 700), (x0 + 120, 610), (x0 + 195, 700)], fill=rgba(dark, 250))
+            _lm_rim(d, [(x0 + 18, 692), (x0 + 120, 628), (x0 + 178, 692)], rgba(rim, 160), 8)
+            for gx in range(x0 + 34, x0 + 166, 44):
+                window(gx, 730, 24, 52, warm if (gx // 44) % 2 else (255, 180, 96), 8)
+        body([410, 300, 610, base], 10, fill=rgba(mix(ink, (90, 66, 62), .36), 252))
+        for by in range(350, base, 66):
+            d.line([(414, by), (606, by)], fill=rgba(dark, 190), width=8)
+        body([390, 280, 630, 326], 8, fill=rgba(dark, 252))
+        poly(d, [(410, 286), (510, 150), (610, 286)], fill=rgba(dark, 252))
+        _lm_rim(d, [(420, 278), (510, 168), (600, 278)], rgba(rim, 230), 10)
+        d.line([(510, 152), (510, 92)], fill=rgba(dark, 245), width=10)
+        d.ellipse([489, 276, 531, 318], fill=rgba((255, 214, 140), 245))
+        # clock face
+        d.ellipse([446, 362, 574, 490], fill=rgba((14, 24, 34), 250), outline=rgba(warm, 240), width=12)
+        d.ellipse([464, 380, 556, 472], fill=rgba((255, 236, 190), 246))
+        d.line([(510, 426), (510, 398)], fill=rgba((42, 27, 18), 245), width=9)
+        d.line([(510, 426), (542, 444)], fill=rgba((42, 27, 18), 245), width=9)
+        d.ellipse([502, 418, 518, 434], fill=rgba((42, 27, 18), 245))
+        window(468, 600, 36, 72, (255, 204, 132), 12)
+        window(518, 600, 36, 72, (255, 204, 132), 12)
+        # chimney
+        body([744, 400, 824, base], 8, fill=rgba(mix(ink, (100, 64, 54), .40), 252))
+        body([732, 380, 836, 414], 8, fill=rgba(dark, 252))
+        for i in range(3):
+            d.ellipse([744 - i * 8, 300 - i * 46, 852 + i * 12, 394 - i * 46], fill=rgba((215, 228, 240), 46 - i * 9))
+        base_plinth(96, 920)
+
+    elif era == 2:
+        # commercial radio mast over a stepped emporium
+        base_plinth(150, 840)
+        body([210, 650, 790, base], 18)
+        body([270, 560, 730, 660], 16, fill=rgba(mid, 252))
+        body([340, 480, 660, 566], 14, fill=rgba(ink, 252))
+        # radio mast
+        _lm_rim(d, [(512, 500), (512, 118)], rgba(dark, 250), 26)
+        _lm_rim(d, [(512, 486), (512, 126)], rgba(rim, 210), 8)
+        for i, yy in enumerate((400, 326, 252, 184)):
+            half = 82 - i * 14
+            d.line([(512 - half, yy), (512 + half, yy)], fill=rgba(dark, 248), width=14)
+            d.line([(512 - half, yy), (512, yy - 44)], fill=rgba(mid, 220), width=7)
+            d.line([(512 + half, yy), (512, yy - 44)], fill=rgba(mid, 220), width=7)
+            d.ellipse([512 - 10, yy - 10, 512 + 10, yy + 10], fill=rgba((255, 112, 96), 245))
+        # signal arcs
+        for rr, al in ((120, 120), (180, 86), (246, 52)):
+            d.arc([512 - rr, 176 - rr, 512 + rr, 176 + rr], 205, 335, fill=rgba(accent, al), width=10)
+        d.ellipse([488, 92, 536, 140], fill=rgba((255, 232, 170), 250))
+        # marquee sign + windows
+        body([300, 590, 724, 672], 12, fill=rgba(dark, 252), outline=rgba(warm, 190), width=7)
+        for i in range(9):
+            xx = 324 + i * 43
+            d.rectangle([xx, 612, xx + 24, 650], fill=rgba(warm if i % 2 else accent, 230))
+        for gx in (250, 340, 430, 520, 610, 700):
+            window(gx, 704, 48, 86, warm if gx in (340, 520, 700) else (120, 208, 238), 12)
+        body([150, base - 76, 840, base + 8], 24, fill=rgba(dark, 252))
+        _lm_rim(d, [(176, base - 64), (814, base - 64)], rgba(accent, 170), 8)
+
+    elif era == 3:
+        # art-deco neon department tower
+        base_plinth(170, 850)
+        body([220, 660, 804, base], 16)
+        body([286, 540, 738, 676], 16, fill=rgba(ink, 252))
+        body([348, 430, 676, 558], 16, fill=rgba(mid, 250))
+        body([408, 326, 616, 446], 14, fill=rgba(ink, 252))
+        body([462, 232, 562, 342], 12, fill=rgba(mid, 250))
+        _lm_rim(d, [(512, 242), (512, 92)], rgba(rim, 250), 18)
+        d.ellipse([492, 70, 532, 110], fill=rgba((255, 225, 160), 250))
+        for i in range(3):
+            yy = 470 + i * 118
+            d.line([(512, 310 - i * 18), (512, 300)], fill=rgba(accent, 180), width=8)
+        # neon vertical blade sign (abstract glyphs)
+        body([246, 420, 326, 690], 14, fill=rgba(dark, 250), outline=rgba(accent, 205), width=8)
+        for i in range(5):
+            yy = 448 + i * 44
+            rrect(d, [268, yy, 304, yy + 24], 4, fill=rgba((255, 110, 160) if i % 2 else accent, 238))
+            d.line([(274, yy + 12), (298, yy + 12)], fill=rgba((20, 24, 44), 180), width=5)
+        # crown arches and marquee
+        for k in range(3):
+            rr = 70 + k * 26
+            d.arc([512 - rr, 360 - rr, 512 + rr, 360 + rr], 198, 342, fill=rgba(accent, 150 - k * 28), width=9)
+        for gx in range(270, 770, 62):
+            window(gx, 600, 34, 58, warm if (gx // 62) % 2 else (255, 138, 178), 10)
+        for gx in range(250, 800, 86):
+            window(gx, 716, 40, 96, (255, 214, 160) if (gx // 86) % 3 else (120, 224, 255), 12)
+        body([190, base - 70, 834, base + 8], 22, fill=rgba(dark, 252), outline=rgba(rim, 155), width=7)
+
+    elif era == 4:
+        # hyperloop arch gateway with pods
+        base_plinth(160, 870)
+        body([176, 520, 292, base], 18, fill=rgba(ink, 252))
+        body([732, 520, 848, base], 18, fill=rgba(ink, 252))
+        for pxl in (188, 764):
+            for yy in range(570, base - 50, 78):
+                window(pxl, yy, 20, 40, accent, 6)
+        # sweeping arch tube
+        d.arc([150, 286, 874, 1010], 188, 352, fill=rgba(dark, 250), width=88)
+        d.arc([150, 286, 874, 1010], 188, 352, fill=rgba(accent, 190), width=16)
+        d.arc([216, 352, 808, 944], 196, 344, fill=rgba(mid, 235), width=26)
+        # glass tube highlights
+        d.arc([178, 316, 846, 984], 202, 338, fill=rgba((190, 246, 255), 135), width=9)
+        # maglev pods
+        for px, py, col in ((366, 404, warm), (612, 404, accent)):
+            rrect(d, [px - 52, py - 22, px + 52, py + 22], 16, fill=rgba(mix(col, ink, .24), 252), outline=rgba(rim, 225), width=6)
+            rrect(d, [px - 32, py - 10, px + 26, py + 6], 6, fill=rgba((214, 248, 255), 230))
+            d.ellipse([px + 30, py - 6, px + 42, py + 6], fill=rgba((255, 242, 196), 255))
+        # crown turbine + energy arc
+        body([430, 470, 594, 574], 22, fill=rgba(dark, 252), outline=rgba(accent, 180), width=7)
+        for i in range(3):
+            rr = 32 + i * 26
+            d.arc([512 - rr, 520 - rr, 512 + rr, 520 + rr], 0, 360, fill=rgba(accent, 170 - i * 38), width=8)
+        for i in range(5):
+            d.line([(512, 520), (512 + 44, 520 - 18 if i % 2 else 520 + 18)], fill=rgba(mid, 150), width=10)
+        d.ellipse([494, 502, 530, 538], fill=rgba((225, 250, 255), 250))
+        # base flow strips
+        for yy in (base - 46, base - 30):
+            _lm_rim(d, [(190, yy), (844, yy)], rgba(accent, 150), 7)
+
+    elif era == 5:
+        # neon megapylon with holo rings
+        base_plinth(190, 834)
+        body([366, 250, 658, base], 28, fill=rgba(ink, 252))
+        body([300, 640, 724, base], 24, fill=rgba(dark, 252))
+        body([418, 160, 606, 270], 22, fill=rgba(mid, 250))
+        _lm_rim(d, [(512, 168), (512, 68)], rgba(accent, 250), 20)
+        d.ellipse([486, 40, 538, 92], fill=rgba((255, 155, 236), 250))
+        # vertical neon channels
+        for xx, col in ((392, accent), (458, (255, 126, 190)), (566, accent), (632, (140, 235, 255))):
+            _lm_rim(d, [(xx, 300), (xx, base - 88)], rgba(col, 235), 14)
+            d.line([(xx, 306), (xx, base - 96)], fill=rgba((255, 255, 255), 120), width=4)
+        # floating holographic rings
+        for i, (yy, rw, rh, col) in enumerate(((360, 196, 58, accent), (474, 242, 70, (255, 113, 196)), (596, 286, 82, (140, 235, 255)))):
+            d.ellipse([512 - rw, yy - rh, 512 + rw, yy + rh], outline=rgba(col, 205 - i * 26), width=11)
+            d.arc([512 - rw + 14, yy - rh + 8, 512 + rw - 14, yy + rh - 8], 190, 330, fill=rgba((255, 255, 255), 130), width=5)
+        # central holo core diamond
+        poly(d, [(512, 680), (580, 780), (512, 880), (444, 780)], fill=rgba(mix(accent, (255, 255, 255), .22), 225), outline=rgba((255, 255, 255), 180))
+        poly(d, [(512, 722), (548, 780), (512, 838), (476, 780)], fill=rgba((255, 240, 255), 220))
+        # side kiosks
+        for xx in (214, 752):
+            body([xx, 660, xx + 58, base], 14, fill=rgba(mid, 250))
+            window(xx + 12, 690, 34, 56, accent if xx == 214 else warm, 8)
+        _lm_rim(d, [(210, base - 46), (814, base - 46)], rgba((255, 124, 216), 210), 9)
+
+    elif era == 6:
+        # hypercity orbital elevator spire
+        base_plinth(150, 874)
+        body([210, 720, 814, base], 22, fill=rgba(ink, 252))
+        body([300, 620, 724, 730], 20, fill=rgba(mid, 250))
+        body([390, 500, 634, 630], 18, fill=rgba(ink, 252))
+        for i, gx in enumerate(range(252, 790, 74)):
+            window(gx, 760, 42, 74, warm if i % 2 else (126, 228, 255), 12)
+        for i, gx in enumerate(range(330, 700, 62)):
+            window(gx, 648, 34, 46, (190, 240, 255) if i % 2 else warm, 9)
+        # spire / tether
+        poly(d, [(452, 510), (512, 300), (572, 510)], fill=rgba(dark, 252))
+        _lm_rim(d, [(512, 300), (512, 46)], rgba(accent, 245), 16)
+        _lm_rim(d, [(512, 304), (512, 54)], rgba((238, 250, 255), 170), 5)
+        # climber capsules
+        for yy, col in ((370, warm), (212, accent), (120, (236, 250, 255))):
+            rrect(d, [486, yy - 16, 538, yy + 16], 10, fill=rgba(mix(col, ink, .16), 250), outline=rgba((255, 255, 255), 185), width=4)
+        # upper orbit ring
+        d.ellipse([250, 70, 774, 162], outline=rgba(accent, 205), width=16)
+        d.ellipse([304, 88, 720, 144], outline=rgba((217, 247, 255), 160), width=7)
+        d.ellipse([478, 180, 546, 248], fill=rgba(mix(accent, (255, 255, 255), .3), 225), outline=rgba((255, 255, 255), 170), width=5)
+        # side buttresses
+        _lm_rim(d, [(300, 650), (246, base - 70), (210, base)], rgba(mid, 235), 30)
+        _lm_rim(d, [(724, 650), (778, base - 70), (814, base)], rgba(mid, 235), 30)
+        _lm_rim(d, [(178, base - 44), (846, base - 44)], rgba(accent, 180), 8)
+
+    elif era == 7:
+        # orbital ring station + docking spire
+        base_plinth(190, 834)
+        body([330, 560, 694, base], 26, fill=rgba(ink, 252))
+        body([270, 690, 754, base], 24, fill=rgba(dark, 252))
+        poly(d, [(388, 566), (512, 370), (636, 566)], fill=rgba(mid, 250))
+        for i, gx in enumerate(range(300, 730, 62)):
+            window(gx, 732, 36, 72, warm if i % 3 else (150, 232, 255), 11)
+        for i in range(4):
+            yy = 600 + i * 26
+            d.line([(388 + i * 16, yy), (636 - i * 16, yy)], fill=rgba(accent if i % 2 else rim, 165), width=8)
+        # orbital halo tilted ellipse + station pods
+        ring = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        rd = ImageDraw.Draw(ring, "RGBA")
+        rd.ellipse([106, 208, 918, 424], outline=rgba(mid, 250), width=32)
+        rd.ellipse([106, 208, 918, 424], outline=rgba(accent, 220), width=10)
+        rd.arc([96, 200, 928, 432], 200, 342, fill=rgba((226, 244, 255), 165), width=8)
+        for ang in (0, 68, 142, 218, 292):
+            import math
+            ex = 512 + 406 * math.cos(math.radians(ang))
+            ey = 316 + 108 * math.sin(math.radians(ang))
+            rd.ellipse([ex - 24, ey - 24, ex + 24, ey + 24], fill=rgba(mix(accent, warm, .35), 248), outline=rgba((252, 249, 233), 192), width=5)
+        ring = ring.rotate(-18, resample=Image.Resampling.BICUBIC, center=(512, 316))
+        canvas.alpha_composite(ring)
+        d = ImageDraw.Draw(canvas, "RGBA")
+        # central docking core
+        body([456, 286, 568, 430], 18, fill=rgba(dark, 252), outline=rgba((255, 238, 194), 185), width=7)
+        d.ellipse([478, 318, 546, 386], fill=rgba((255, 238, 190), 235), outline=rgba(dark, 225), width=6)
+        _lm_rim(d, [(512, 300), (512, 130)], rgba(accent, 235), 12)
+        d.ellipse([490, 102, 534, 146], fill=rgba((255, 244, 208), 245))
+        # stars
+        for sx, sy, rr in ((170, 520, 5), (840, 560, 6), (250, 320, 4), (780, 260, 4), (112, 690, 5), (900, 740, 5)):
+            d.ellipse([sx - rr, sy - rr, sx + rr, sy + rr], fill=rgba((236, 248, 255), 200))
+
+    elif era == 8:
+        # terraformed planetary spire in a ringed biodome
+        base_plinth(140, 884)
+        # planet crest behind dome
+        d.ellipse([146, 320, 878, 1052], fill=rgba(mix(mid, accent, .22), 245), outline=rgba(rim, 180), width=10)
+        d.arc([90, 360, 934, 760], 196, 344, fill=rgba((255, 238, 190), 205), width=18)
+        d.arc([150, 340, 874, 700], 190, 352, fill=rgba((225, 247, 255), 120), width=7)
+        # dome
+        d.pieslice([230, 430, 794, 1020], 180, 360, fill=rgba((9, 30, 40), 220), outline=rgba(accent, 225), width=12)
+        d.arc([266, 468, 758, 984], 186, 354, fill=rgba((160, 240, 230), 120), width=6)
+        for ang in (-58, -29, 0, 29, 58):
+            import math
+            ex = 512 + 282 * math.sin(math.radians(ang))
+            d.line([(512, 470), (ex, 818)], fill=rgba(accent, 95), width=5)
+        # central organic tree-spire
+        _lm_rim(d, [(512, 702), (504, 430), (512, 274)], rgba(dark, 250), 34)
+        _lm_rim(d, [(512, 690), (506, 438), (512, 286)], rgba(rim, 180), 8)
+        for bx, by, rr in ((512, 292, 74), (448, 360, 54), (576, 360, 54), (476, 460, 46), (552, 474, 42)):
+            d.ellipse([bx - rr, by - rr * .74, bx + rr, by + rr * .74], fill=rgba(mix(accent, (150, 246, 214), .45), 215), outline=rgba((230, 255, 245), 155), width=5)
+        # dome ring base lights
+        for gx in range(286, 760, 52):
+            window(gx, 862, 26, 34, warm if (gx // 52) % 2 else accent, 9)
+        # floating orbital rocks / seeds
+        for sx, sy, rr in ((182, 540, 14), (842, 570, 16), (216, 720, 9), (818, 712, 10)):
+            d.ellipse([sx - rr, sy - rr, sx + rr, sy + rr], fill=rgba(mix(rim, accent, .35), 220))
+        _lm_rim(d, [(196, base - 50), (828, base - 50)], rgba(accent, 185), 8)
+
+    elif era == 9:
+        # quantum monolith with gyroscopic rings and floating lattice
+        base_plinth(190, 834)
+        # gyro rings behind
+        for rw, rh, tilt, col, al, wd in ((236, 88, -24, accent, 195, 12), (206, 126, 34, (255, 132, 226), 170, 10), (282, 56, 12, (132, 235, 255), 150, 8)):
+            layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            ld = ImageDraw.Draw(layer, "RGBA")
+            ld.ellipse([512 - rw, 468 - rh, 512 + rw, 468 + rh], outline=rgba(col, al), width=wd)
+            ld.arc([512 - rw + 12, 468 - rh + 8, 512 + rw - 12, 468 + rh - 8], 188, 328, fill=rgba((255, 255, 255), 150), width=5)
+            layer = layer.rotate(tilt, resample=Image.Resampling.BICUBIC, center=(512, 468))
+            canvas.alpha_composite(layer)
+        d = ImageDraw.Draw(canvas, "RGBA")
+        # monolith
+        poly(d, [(438, 900), (462, 300), (512, 220), (562, 300), (586, 900)], fill=rgba(ink, 252), outline=rgba(dark, 245))
+        _lm_rim(d, [(462, 300), (512, 220), (562, 300)], rgba(rim, 230), 10)
+        _lm_rim(d, [(486, 372), (478, 844)], rgba(accent, 195), 9)
+        _lm_rim(d, [(538, 372), (546, 844)], rgba((255, 132, 226), 185), 9)
+        # inner quantum core
+        poly(d, [(512, 356), (556, 468), (512, 580), (468, 468)], fill=rgba(mix((148, 234, 255), accent, .3), 238), outline=rgba((255, 255, 255), 180))
+        poly(d, [(512, 402), (538, 468), (512, 534), (486, 468)], fill=rgba((247, 248, 255), 242))
+        add = radial_glow((W, H), (512, 468), 190, (190, 240, 255), 120, 8)
+        canvas.alpha_composite(add)
+        d = ImageDraw.Draw(canvas, "RGBA")
+        # lattice windows
+        for i in range(4):
+            window(494 if i % 2 else 520, 660 + i * 46, 16, 28, (255, 170, 236) if i % 2 else (150, 238, 255), 5)
+        # floating mini cubes
+        for cx, cy, ss in ((300, 300, 20), (720, 320, 24), (344, 642, 16), (686, 650, 18)):
+            poly(d, [(cx, cy - ss), (cx + ss, cy), (cx, cy + ss), (cx - ss, cy)], fill=rgba(accent, 200), outline=rgba((255, 255, 255), 160))
+        _lm_rim(d, [(210, base - 46), (814, base - 46)], rgba((255, 132, 226), 200), 8)
+
+    else:
+        # transcendent luminous gateway / lotus halo
+        base_plinth(160, 864)
+        # halo rings
+        for i, (rw, rh, col) in enumerate(((292, 292, accent), (238, 238, (255, 240, 190)), (180, 190, (216, 170, 255)))):
+            d.ellipse([512 - rw, 436 - rh, 512 + rw, 436 + rh], outline=rgba(col, 185 - i * 30), width=12)
+        add = radial_glow((W, H), (512, 436), 260, warm, 120, 9)
+        canvas.alpha_composite(add)
+        d = ImageDraw.Draw(canvas, "RGBA")
+        # ascending lotus wings / spires
+        for side in (-1, 1):
+            for k in range(4):
+                bx = 512 + side * (60 + k * 64)
+                topy = 420 - 80 + k * 44
+                poly(d, [(bx, base), (bx + side * 36, 480), (bx + side * 12, topy), (bx - side * 26, 560)], fill=rgba(mix(ink, accent, k * .08), 250))
+                _lm_rim(d, [(bx + side * 12, topy), (bx, base)], rgba(rim, 195 - k * 22), 8)
+            # wing filaments
+            for k in range(3):
+                d.arc([512 - 300, 250 + k * 44, 512 + 300, 760 + k * 44], 200 if side < 0 else 260, 252 if side < 0 else 340, fill=rgba(accent, 135 - k * 28), width=8)
+        # central spire + halo portal
+        poly(d, [(470, base), (488, 560), (512, 300), (536, 560), (554, base)], fill=rgba(mid, 252))
+        _lm_rim(d, [(512, 300), (512, 120)], rgba(warm, 240), 18)
+        d.ellipse([484, 92, 540, 148], fill=rgba((255, 248, 222), 252))
+        d.ellipse([434, 358, 590, 514], fill=rgba((14, 20, 44), 245), outline=rgba(warm, 235), width=14)
+        d.ellipse([464, 388, 560, 484], fill=rgba(mix((255, 245, 220), accent, .25), 240))
+        d.ellipse([492, 416, 532, 456], fill=rgba((255, 255, 255), 245))
+        # ascending orbs
+        for ox, oy, rr in ((330, 250, 14), (700, 262, 16), (380, 172, 9), (646, 166, 10), (512, 210, 12)):
+            d.ellipse([ox - rr, oy - rr, ox + rr, oy + rr], fill=rgba(mix(warm, (255, 255, 255), .35), 238), outline=rgba(accent, 180), width=4)
+        # stair runes
+        for i, gx in enumerate(range(286, 750, 52)):
+            window(gx, 870, 24, 30, accent if i % 2 else warm, 8)
+        _lm_rim(d, [(196, base - 44), (828, base - 44)], rgba((255, 231, 172), 200), 8)
+
+    # contact ground glow, subtle grain and downsample to 512 for crisp webp
+    canvas.alpha_composite(radial_glow((W, H), (512, base - 20), 380, accent, 70, 8))
+    add_grain(canvas, strength=7, seed=700 + era)
+    return canvas.resize((LM_W, LM_H), Image.Resampling.LANCZOS)
+
+
 def asset_defs():
     items = []
     for era in range(11):
         items.append((f"zte_skyline_far_era{era:02d}_final.webp", "skyline_far", f"painted far skyline era {era}", lambda e=era: render_skyline(e, True), 1024, 280))
         items.append((f"zte_skyline_near_era{era:02d}_final.webp", "skyline_near", f"painted near skyline era {era}", lambda e=era: render_skyline(e, False), 1024, 360))
+    for era in range(11):
+        items.append((f"zte_landmark_era{era:02d}_final.webp", "landmark", f"authored era {era} landmark", lambda e=era: render_landmark(e), 512, 512))
     for kind in ("van", "taxi", "truck", "scooter", "bus"):
         items.append((f"zte_vehicle_wave2_{kind}_final.webp", "vehicle_sheet", f"{kind} 8-frame drive sheet", lambda k=kind: paint_vehicle(k), 512, 256))
     items.append(("zte_fx_wave2_coin_fountain_final.webp", "fx_sheet", "8-frame coin fountain", lambda: paint_fx("coin_fountain"), 512, 256))

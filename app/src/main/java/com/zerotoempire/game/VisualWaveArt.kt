@@ -35,6 +35,21 @@ internal val wave2VehicleSheets = intArrayOf(
     R.drawable.zte_vehicle_wave2_bus_final,
 )
 
+private val wave2Landmarks = intArrayOf(
+    R.drawable.zte_landmark_era00_final, R.drawable.zte_landmark_era01_final,
+    R.drawable.zte_landmark_era02_final, R.drawable.zte_landmark_era03_final,
+    R.drawable.zte_landmark_era04_final, R.drawable.zte_landmark_era05_final,
+    R.drawable.zte_landmark_era06_final, R.drawable.zte_landmark_era07_final,
+    R.drawable.zte_landmark_era08_final, R.drawable.zte_landmark_era09_final,
+    R.drawable.zte_landmark_era10_final,
+)
+
+private val wave2LandmarkGlow = intArrayOf(
+    0xFFFFB060.toInt(), 0xFFFFB96E.toInt(), 0xFFFFC478.toInt(), 0xFFFFB775.toInt(),
+    0xFF68DCFF.toInt(), 0xFFEC75FF.toInt(), 0xFF6CB4FF.toInt(), 0xFFFFC570.toInt(),
+    0xFF77EEDD.toInt(), 0xFFB794FF.toInt(), 0xFFFFE08A.toInt(),
+)
+
 private val wave2SkylineFar = intArrayOf(
     R.drawable.zte_skyline_far_era00_final, R.drawable.zte_skyline_far_era01_final,
     R.drawable.zte_skyline_far_era02_final, R.drawable.zte_skyline_far_era03_final,
@@ -100,6 +115,7 @@ internal fun PaintedSkylineLayer(
     val era = eraIndex.coerceIn(0, 10)
     val far = remember(era) { ImageBitmap.imageResource(context.resources, wave2SkylineFar[era]) }
     val near = remember(era) { ImageBitmap.imageResource(context.resources, wave2SkylineNear[era]) }
+    val landmark = remember(era) { ImageBitmap.imageResource(context.resources, wave2Landmarks[era]) }
     Canvas(modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
@@ -130,6 +146,33 @@ internal fun PaintedSkylineLayer(
             dstOffset = IntOffset(nearX.roundToInt(), nearY.roundToInt()),
             dstSize = IntSize(nearW, nearH),
             filterQuality = FilterQuality.Medium,
+        )
+        // Era landmark (authored silhouette) rising above the near skyline; gentle glow pulse only.
+        val lmW = w * .42f
+        val lmH = lmW
+        val lmX = w * .64f - lmW * .5f + drift * w * .004f
+        val lmBaseY = horizon - h * .004f
+        val lmY = lmBaseY - lmH * .9082f
+        val glowColor = Color(wave2LandmarkGlow[era])
+        val pulse = if (clock.reducedMotion) 1f else .86f + .14f * sin(smooth * .018f + era).toFloat()
+        val glowCenter = Offset(lmX + lmW * .5f, lmY + lmH * .60f)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(glowColor.copy(alpha = .22f * pulse), glowColor.copy(alpha = .08f * pulse), Color.Transparent),
+                center = glowCenter,
+                radius = lmW * .60f,
+            ),
+            radius = lmW * .60f,
+            center = glowCenter,
+        )
+        drawImage(
+            image = landmark,
+            srcOffset = IntOffset.Zero,
+            srcSize = IntSize(landmark.width, landmark.height),
+            dstOffset = IntOffset(lmX.roundToInt(), lmY.roundToInt()),
+            dstSize = IntSize(lmW.roundToInt().coerceAtLeast(1), lmH.roundToInt().coerceAtLeast(1)),
+            alpha = .96f,
+            filterQuality = FilterQuality.High,
         )
         // Warm horizon seam so the skylines sit in the avenue haze instead of floating above it.
         drawRect(
