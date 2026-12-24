@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-24",
-  "task": "Visual wave 02 expanded: 45 authored assets (skylines, era landmarks, 5 vehicle sheets incl. bus, boost flame, chest, FX); managers/upgrades/store/Power Core clarity pass; smoke 51508308796 green on ba954f16; Play gallery refreshed (workflow 51512633909, archive 0fa5a98e)",
+  "task": "Visual wave 02 expanded (45 authored assets incl. era landmarks + bus, managers/upgrades/store clarity passes); latest smoke 51513864581 green on e000eea2; gallery refreshed (workflow 51516470346, archive 8054772c); QA ~8.5 across Empire/Store/Goals, Managers 9, Upgrades 8.7; 9.5 not reached",
   "branch": "main",
-  "last_observed_head": "0fa5a98e",
+  "last_observed_head": "8054772c",
   "premium_polish_2026_12_22": {
     "completed": [
       "Nocturne gold HUD panels/dock/nav and modal surfaces",
@@ -26,9 +26,9 @@
     "generator": "tools/art/visual_wave_02/generate_sprites.py (--check PASS, deterministic)",
     "rejected_lane": "14 exploratory manager portraits scored ~5.8/10 vs existing 9.2 and were not shipped",
     "local_gate": ":app:testDebugUnitTest :app:lintDebug :app:assembleDebug PASS (2m35s) on final landmark/UI head; no new unit tests; compile/test PASS after each commit",
-    "smoke": "51508308796 success on ba954f16 (attempt 3; attempts 1-2 launcher/Quickstep system-dialog flakes); earlier 51504802771 success on f1fe8e1c; 51501514406 success on 965ebc05; 51488738698 success on attempt 5 after adb/autosave flakes",
-    "gallery": "workflow 51512633909 success, archive 0fa5a98e, SOURCE_RUN_ID 51508308796, SOURCE_SHA ba954f16dcf4511f3b6e52cc7af402f79a51724c",
-    "vision_scores": "Empire 8.5/10 (backlit landmark, bus, bright Power Core, UNLOCK AT 6.00K), Store 8.5/10 (clean wraps, footer chips), Managers 9/10, Upgrades ~8.7/10 (4 tiers clear of dock), Goals ~8.5 earlier; target 9.5 not yet reached across all domains",
+    "smoke": "51513864581 success on e000eea2 (first attempt); 51508308796 success on ba954f16 (attempt 3); 51504802771 success on f1fe8e1c; 51501514406 success on 965ebc05; 51488738698 success on attempt 5",
+    "gallery": "workflow 51516470346 success, archive 8054772c, SOURCE_RUN_ID 51513864581, SOURCE_SHA e000eea25e0501ee76442fa53ca57ea67ee51226",
+    "vision_scores": "Empire 8.5/10 (landmark+base mist, bus, power core sweep ring, locked lot gold badge), Store 8.5/10 (footer simplified, diagnostics moved to privacy dialog, 2-line notice), Goals 8.5/10 (day numbers with star/check), Managers 9/10, Upgrades ~8.7/10; 9.5 target not reached (side cards, vehicle perspective, price transparency, dense daily strip)",
     "motion_policy": "sprites sampled from CityWorldClock inside Canvas draw lambda; reducedMotion static frame; lowPower slower frame rates",
     "landmarks": "11 era landmarks generated in generate_sprites.py (render_landmark), integrated in VisualWaveArt.PaintedSkylineLayer; contact-sheet concept QA 7/10, in-scene Empire QA 8.5/10"
   },
