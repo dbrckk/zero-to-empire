@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-24",
-  "task": "Wave 02 expanded to 48 authored assets (skylines, era landmarks, 5 vehicle sheets incl. bus, 3 store icons, flame/chest/FX); store footer + hero translucency + locked-lot gauge; smoke 51520767093 green on f6aa1386; gallery workflow 51523330943 archived 38a789f3; QA ~8.5, 9.5 not reached",
+  "task": "Wave 02 at 49 authored assets incl. 4 store icons (starter crate added) and clarified starter copy; smoke 51524873780 green on c017f4cc; gallery 51527353524 archived fd4a4af7; QA Store 8.5, 9.5 not reached",
   "branch": "main",
-  "last_observed_head": "38a789f3",
+  "last_observed_head": "fd4a4af7",
   "premium_polish_2026_12_22": {
     "completed": [
       "Nocturne gold HUD panels/dock/nav and modal surfaces",
@@ -20,15 +20,15 @@
     "blocked": "No emulator/KVM/device: in-game visual/audio smoke and fresh Play Store screenshots not captured; production signing secrets not configured"
   },
   "visual_wave_02_2026_12_24": {
-    "assets": 48,
-    "families": "22 painted skylines (11 eras far/near), 11 era landmarks, 5 vehicle sheets (incl. bus), 5 FX sheets, 1 boost flame sheet, 1 daily chest icon, 3 store icons (gems_120, gems_650, ad_shield)",
+    "assets": 49,
+    "families": "22 painted skylines, 11 era landmarks, 5 vehicle sheets, 5 FX sheets, 1 boost flame sheet, 1 daily chest icon, 4 store icons (gems_120, gems_650, ad_shield, starter_pack)",
     "manifest": "art/production/visual-wave-02/manifest.json",
     "generator": "tools/art/visual_wave_02/generate_sprites.py (--check PASS, deterministic)",
     "rejected_lane": "14 exploratory manager portraits scored ~5.8/10 vs existing 9.2 and were not shipped",
-    "local_gate": ":app:testDebugUnitTest :app:lintDebug :app:assembleDebug PASS (2m26s) on final head; compile/test PASS after each change; no new unit tests",
-    "smoke": "51520767093 success on f6aa1386 (first attempt); 51517788503 success on 0bf48f69; 51513864581 success on e000eea2; earlier 51508308796 success on attempt 3, 51504802771 success, 51501514406 success",
-    "gallery": "workflow 51523330943 success, archive 38a789f3, SOURCE_RUN_ID 51520767093, SOURCE_SHA f6aa1386048e0c7d03076bcaf3490bc94c8e6286",
-    "vision_scores": "Store 8.5/10 (authored icons distinct; footer clean), Empire 7.5-8/10 (translucent panels gain modest depth; locked gauge present; QA volatile), Goals 8.5/10 (\u2605day/\u2713day), Managers 9/10, Upgrades ~8.7/10; remaining: card footprint/lower density, vehicle perspective, SEE PRICE transparency, starter-pack copy/icon, progress-bar wording; 9.5 not reached",
+    "local_gate": ":app:testDebugUnitTest :app:lintDebug :app:assembleDebug PASS (2m21s) on final head; no new unit tests",
+    "smoke": "51524873780 success on c017f4cc (first attempt); 51520767093 success on f6aa1386; 51517788503 success on 0bf48f69; 51513864581 success on e000eea2",
+    "gallery": "workflow 51527353524 success, archive fd4a4af7, SOURCE_RUN_ID 51524873780, SOURCE_SHA c017f4ccfaf0def4fc0ce097a785714453591dd8",
+    "vision_scores": "Store 8.5/10 (4 authored icons including starter crate; clear starter copy, brighter subtitle), Empire 7.5-8/10, Goals 8.5/10, Managers 9/10, Upgrades ~8.7/10; remaining: card footprint/lower density, vehicle perspective, SEE PRICE transparency, One-time formatting, gauge wording; 9.5 not reached",
     "motion_policy": "sprites sampled from CityWorldClock inside Canvas draw lambda; reducedMotion static frame; lowPower slower frame rates",
     "landmarks": "11 era landmarks generated in generate_sprites.py (render_landmark), integrated in VisualWaveArt.PaintedSkylineLayer; contact-sheet concept QA 7/10, in-scene Empire QA 8.5/10"
   },
