@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23",
-  "task": "Living city UX/UI polish delivered: semantic colors, living atmosphere layers, affordable lot pulse, per-tap Power Core copy, richer Managers/Store/Upgrade framing, refreshed Play gallery, smoke 51421563159 green",
+  "updated_at": "2026-12-24",
+  "task": "Visual wave 02 delivered: painted era skylines, animated vehicle sheets, authored boost flame + daily chest, reward FX sprites; smoke 51480928567 green on e0bd2d48; Play gallery refreshed (workflow 51483587548, archive f79cbd91)",
   "branch": "main",
-  "last_observed_head": "29568922",
+  "last_observed_head": "f79cbd91",
   "premium_polish_2026_12_22": {
     "completed": [
       "Nocturne gold HUD panels/dock/nav and modal surfaces",
@@ -18,6 +18,18 @@
     ],
     "validation": "Local :app:testDebugUnitTest, :app:lintDebug, :app:assembleDebug PASS after passes; no new unit tests per AGENTS.md",
     "blocked": "No emulator/KVM/device: in-game visual/audio smoke and fresh Play Store screenshots not captured; production signing secrets not configured"
+  },
+  "visual_wave_02_2026_12_24": {
+    "assets": 33,
+    "families": "22 painted skylines (11 eras far/near), 4 animated vehicle sheets, 5 reward FX sheets, 1 boost flame sheet, 1 daily chest icon",
+    "manifest": "art/production/visual-wave-02/manifest.json",
+    "generator": "tools/art/visual_wave_02/generate_sprites.py (--check PASS, deterministic)",
+    "rejected_lane": "14 exploratory manager portraits scored ~5.8/10 vs existing 9.2 and were not shipped",
+    "local_gate": ":app:testDebugUnitTest :app:lintDebug :app:assembleDebug PASS on e0bd2d48 (no new unit tests)",
+    "smoke": "51480928567 success on e0bd2d48; earlier 51477047793 failed on launcher/Quickstep system dialog flake (not app); 51477909906 success on 0f6e2598",
+    "gallery": "workflow 51483587548 success, archive f79cbd91, SOURCE_RUN_ID 51480928567, SOURCE_SHA e0bd2d48da80d4c5b4870c2b4741caec002701e8",
+    "vision_scores": "Empire 8.4/10 bloom compare (7.1 before), Goals Daily Drop 8.5/10, Store boost consistency 8/10; Managers/Upgrades untouched; target 9.5 not yet reached",
+    "motion_policy": "sprites sampled from CityWorldClock inside Canvas draw lambda; reducedMotion static frame; lowPower slower frame rates"
   },
   "state": {
     "strict_done": 219,

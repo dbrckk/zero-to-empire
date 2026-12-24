@@ -1,6 +1,6 @@
 # Visual wave 02 manifest — authored skylines, traffic, UI sprites and FX
 
-Status: integrated in code, awaiting emulator screenshots + gallery refresh.
+Status: shipped and verified on hosted emulator smoke run **51480928567** (`success`, head `e0bd2d48`), Play gallery refreshed by workflow run **51483587548** (`success`, archive commit `f79cbd91`, `VISUAL_WAVE_02_MANIFEST_PASS=1`).
 
 ## Provenance
 
@@ -36,6 +36,8 @@ Sheet layout: 4 columns × 2 rows, 8 frames, 128 px cells (512×256 WebP). Skyli
   readable frame; `lowPowerMode` keeps density/actor counts unchanged from the existing
   scene, and no new per-frame recomposition loops were added.
 - Reward FX honour reduced motion by drawing the final readable frame statically.
+- Vehicle sheets sample at ~7.5 fps (slowed to ~3.5 fps in low-power) from the shared `CityWorldClock`; the boost flame samples at 8 fps (3 fps in low-power).
+- Painted skylines add era-tinted silhouette volume plus a baked bright-pixel bloom pass; QA found this improves depth without becoming noisy at mobile scale.
 
 ## Known limits / deferred
 
@@ -44,4 +46,5 @@ Sheet layout: 4 columns × 2 rows, 8 frames, 128 px cells (512×256 WebP). Skyli
 - Skylines are stylised painted silhouettes, not provider-rendered illustrations; if
   screenshot QA still reads them as too flat, the next iteration should thicken
   architecture/rim light and/or use lane B provider art for hero eras.
-- Emulator performance (`gfxinfo`) and APK size delta have not yet been measured locally.
+- Emulator performance (`gfxinfo`) and APK size delta have not been measured for this wave; the debug APK built locally is ~94 MB (debug, includes existing assets).
+- Visual QA after the runs: Empire stage **8.4/10** on the bloom skyline comparison (up from ~7.1 before bloom; traffic 8/10), Goals Daily Drop **8.5/10** (no orphan wrap, chest readable), Store boost icon consistency **8/10**; Managers/Upgrades were untouched by this wave. The overall 9.5 target is not yet reached: remaining critique is mostly massive side cards / layout on Empire, generic silhouette architecture, and untestable motion in still captures.
