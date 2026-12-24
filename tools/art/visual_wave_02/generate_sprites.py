@@ -536,6 +536,27 @@ def render_skyline(era: int, far: bool) -> Image.Image:
     draw_fn(d, SW, SH, base_y, rng, era, far, s=s)
     if far:
         img = img.filter(ImageFilter.GaussianBlur(0.8 * s))
+    else:
+        # Tint the silhouette faces with the era accent (top lighter, base deeper) for volume.
+        mask = img.getchannel("A")
+        tint = linear_gradient_layer((SW, SH), rgba(ERA_ART[era][2], 56), rgba(ERA_ART[era][1], 26), 0.45, 1.0)
+        tint.putalpha(ImageChops.multiply(tint.getchannel("A"), mask))
+        img.alpha_composite(tint)
+        # Soft bloom around windows, beacon tips and roof rims (only bright pixels emit light).
+        glow = Image.new("RGBA", (SW, SH), (0, 0, 0, 0))
+        src_px = img.load()
+        glow_px = glow.load()
+        for y in range(0, SH, 2):
+            for x in range(0, SW, 2):
+                r, g, b, a = src_px[x, y]
+                lum = r * .32 + g * .5 + b * .18
+                if a > 140 and lum > 150:
+                    glow_px[x, y] = (r, g, b, int(min(190, (lum - 140) * 2.1)))
+        glow = glow.filter(ImageFilter.GaussianBlur(3.2 * s))
+        composed = Image.new("RGBA", (SW, SH), (0, 0, 0, 0))
+        composed.alpha_composite(glow)
+        composed.alpha_composite(img)
+        img = composed
     # atmospheric grounding gradient at the base
     base = Image.new("RGBA", (SW, SH), (0, 0, 0, 0))
     bd = ImageDraw.Draw(base, "RGBA")
