@@ -36,7 +36,7 @@ fun MetaSprite(kind: MetaSpriteKind, size: Dp = 42.dp, active: Boolean = true, p
     val lowPower = MotionQuality.lowPowerMode(context)
     val boostClock = LocalCityClock.current
     // Authored flame sheet replaces the bolt glyph on store/large boost icons; dock uses the compact glyph.
-    val boostFlame = if (kind == MetaSpriteKind.BOOST && active && size >= 28.dp) {
+    val boostFlame = if (kind == MetaSpriteKind.BOOST) {
         remember { ImageBitmap.imageResource(context.resources, R.drawable.zte_ui_wave2_boost_flame_final) }
     } else null
     // Orbiting pixels are not legible on compact navigation/action icons. Keeping those sprites
@@ -75,7 +75,7 @@ fun MetaSprite(kind: MetaSpriteKind, size: Dp = 42.dp, active: Boolean = true, p
         drawCircle(EmpireColors.SurfaceHigh.copy(alpha = .96f), s * .39f, c)
         drawCircle(accent.copy(alpha = .80f * alpha), s * .39f, c, style = Stroke(s * .035f))
         if (boostFlame != null) {
-            val frame = wave2FrameIndex(boostClock, fps = 8f)
+            val frame = wave2FrameIndex(boostClock, fps = if (lowPower) 3f else 8f)
             val iconSize = s * .66f
             drawWave2SheetFrame(
                 image = boostFlame,

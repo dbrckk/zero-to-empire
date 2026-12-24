@@ -224,9 +224,10 @@ internal fun Wave2CelebrationSprite(copyId: String, size: Dp, modifier: Modifier
 internal fun Wave2BoostFlameIcon(active: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val clock = LocalCityClock.current
+    val lowPower = MotionQuality.lowPowerMode(context)
     val bitmap = remember { ImageBitmap.imageResource(context.resources, R.drawable.zte_ui_wave2_boost_flame_final) }
     Canvas(modifier.fillMaxSize()) {
-        val frame = wave2FrameIndex(clock, fps = 8f)
+        val frame = wave2FrameIndex(clock, fps = if (lowPower) 3f else 8f)
         drawWave2SheetFrame(
             image = bitmap,
             frame = frame,

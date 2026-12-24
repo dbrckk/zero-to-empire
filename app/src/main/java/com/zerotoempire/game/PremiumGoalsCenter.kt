@@ -151,9 +151,9 @@ fun PremiumGoalsCenter(
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Wave2ChestIcon(size = 44.dp)
+                        Wave2ChestIcon(size = 46.dp)
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.goals_daily_drop), color = EmpireColors.Gold, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
@@ -178,7 +178,7 @@ fun PremiumGoalsCenter(
                                 vm.claimDaily()
                             },
                             enabled = claimable,
-                            modifier = Modifier.width(118.dp),
+                            modifier = Modifier.width(100.dp),
                             textSize = 9,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                         )

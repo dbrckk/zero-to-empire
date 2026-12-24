@@ -126,6 +126,7 @@ internal fun ReviewedWorldTraffic(
     eraIndex: Int = 0,
 ) {
     val context = LocalContext.current
+    val lowPower = MotionQuality.lowPowerMode(context)
     val traffic = remember(eraIndex) { eraTraffic(eraIndex) }
     val vehicles = remember {
         wave2VehicleSheets.map { ImageBitmap.imageResource(context.resources, it) }
@@ -147,7 +148,8 @@ internal fun ReviewedWorldTraffic(
                     reducedMotion = reducedMotion,
                 )
                 // Sheets run at ~7.5 fps; each actor gets a phase offset so the avenue never marches in sync.
-                val frame = if (reducedMotion) 1 else ((smooth * .7f).toInt() + i * 3).mod(WAVE2_SHEET_FRAMES)
+                val frameRate = if (lowPower) .35f else .7f
+                val frame = if (reducedMotion) 1 else ((smooth * frameRate).toInt() + i * 3).mod(WAVE2_SHEET_FRAMES)
                 drawVehicleSheet(
                     image = vehicles[i % vehicles.size],
                     frame = frame,
