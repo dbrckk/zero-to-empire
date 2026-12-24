@@ -594,19 +594,25 @@ private fun AscendantHeroLot(
                 } else {
                     val nextCost = business.nextCost.coerceAtLeast(0.0)
                     val shortfall = (nextCost - state.cash).coerceAtLeast(0.0)
-                    Text(
-                        when {
-                            nextCost <= 0.0 -> stringResource(R.string.goals_locked)
-                            shortfall > 0.0 -> stringResource(R.string.lot_need_cash, moneyV2(shortfall))
-                            else -> moneyV2(nextCost)
-                        },
-                        color = EmpireColors.Warning,
-                        fontSize = 8.sp,
-                        fontWeight = FontWeight.Black,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    Row(
                         modifier = Modifier.weight(1f),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        if (shortfall > 0.0) MetaSprite(MetaSpriteKind.CASH, 10.dp)
+                        Text(
+                            when {
+                                nextCost <= 0.0 -> stringResource(R.string.goals_locked)
+                                shortfall > 0.0 -> stringResource(R.string.lot_need_cash, moneyV2(shortfall))
+                                else -> moneyV2(nextCost)
+                            },
+                            color = EmpireColors.Warning,
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
@@ -637,17 +643,20 @@ private fun HeroBuyTag(
         Text(
             text = stringResource(R.string.hero_buy_level, count),
             color = if (enabled) Color(0xFF2A1A06) else EmpireColors.TextSecondary,
-            fontSize = 6.5.sp,
+            fontSize = 7.sp,
             fontWeight = FontWeight.Black,
             maxLines = 1,
         )
-        Text(
-            text = stringResource(R.string.hero_buy_cost, cost),
-            color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextSecondary,
-            fontSize = 8.sp,
-            fontWeight = FontWeight.Black,
-            maxLines = 1,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            MetaSprite(MetaSpriteKind.CASH, 11.dp)
+            Text(
+                text = cost,
+                color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextSecondary,
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Black,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -716,14 +725,17 @@ private fun AscendantLockedLot(
                 modifier = Modifier.padding(horizontal = 2.dp),
             )
             Spacer(Modifier.height(3.dp))
-            Text(
-                stringResource(R.string.lot_unlock_requirement, moneyV2(threshold)),
-                color = EmpireColors.GoldBright,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Black,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                MetaSprite(MetaSpriteKind.CASH, 10.dp)
+                Text(
+                    stringResource(R.string.lot_unlock_requirement, moneyV2(threshold)),
+                    color = EmpireColors.GoldBright,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Black,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Spacer(Modifier.height(3.dp))
             EmpireProgressBar(
                 progress = unlockProgress,
@@ -736,7 +748,7 @@ private fun AscendantLockedLot(
             Text(
                 stringResource(R.string.lot_unlock_lifetime),
                 color = EmpireColors.GoldBright.copy(alpha = .94f),
-                fontSize = 7.sp,
+                fontSize = 7.5.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = .5.sp,
             )
