@@ -825,21 +825,21 @@ def paint_chest_icon():
     W = H = 128 * S
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img, "RGBA")
-    cx, base = W * .5, H * .80
-    cw, ch = W * .62, H * .16
+    cx, base = W * .5, H * .86
+    cw, ch = W * .74, H * .17
     # glow
     img.alpha_composite(radial_glow((W, H), (cx, base - ch * 2.2), W * .38, GOLD, 70, 6))
     d = ImageDraw.Draw(img, "RGBA")
     # base
-    rrect(d, [cx - cw / 2, base - ch * 1.4, cx + cw / 2, base], 8 * S, fill=rgba((43, 76, 104), 252), outline=rgba(GOLD, 240), width=3 * S)
+    rrect(d, [cx - cw / 2, base - ch * 1.4, cx + cw / 2, base], 8 * S, fill=rgba((34, 65, 94), 255), outline=rgba(GOLD, 255), width=4 * S)
     d.rectangle([cx - cw * .4, base - ch * 1.15, cx + cw * .4, base - ch * .92], fill=rgba((24, 45, 66), 240))
     # lid
-    rrect(d, [cx - cw / 2, base - ch * 2.25, cx + cw / 2, base - ch * 1.65], 10 * S, fill=rgba((58, 94, 126), 252), outline=rgba(GOLD_BRIGHT, 245), width=3 * S)
+    rrect(d, [cx - cw / 2, base - ch * 2.25, cx + cw / 2, base - ch * 1.65], 10 * S, fill=rgba((44, 79, 112), 255), outline=rgba(GOLD_BRIGHT, 255), width=4 * S)
     # gold bands and lock
     for bx in (-cw * .30, cw * .30):
-        d.rectangle([cx + bx - 4 * S, base - ch * 2.23, cx + bx + 4 * S, base - 3 * S], fill=rgba(GOLD, 235))
-    rrect(d, [cx - 11 * S, base - ch * 1.55, cx + 11 * S, base - ch * .98], 4 * S, fill=rgba(GOLD_BRIGHT, 250), outline=rgba((90, 52, 12), 230), width=2 * S)
-    ellipse(d, [cx - 4 * S, base - ch * 1.34, cx + 4 * S, base - ch * 1.18], fill=rgba((77, 46, 12), 240))
+        d.rectangle([cx + bx - 5 * S, base - ch * 2.25, cx + bx + 5 * S, base - 3 * S], fill=rgba(GOLD, 245))
+    rrect(d, [cx - 13 * S, base - ch * 1.62, cx + 13 * S, base - ch * .96], 4 * S, fill=rgba(GOLD_BRIGHT, 255), outline=rgba((66, 36, 8), 245), width=3 * S)
+    ellipse(d, [cx - 5 * S, base - ch * 1.38, cx + 5 * S, base - ch * 1.20], fill=rgba((70, 40, 10), 250))
     # corner rivets and shine
     for sx in (-1, 1):
         ellipse(d, [cx + sx * cw * .42 - 3 * S, base - ch * 1.25 - 3 * S, cx + sx * cw * .42 + 3 * S, base - ch * 1.25 + 3 * S], fill=rgba(GOLD_BRIGHT, 240))
