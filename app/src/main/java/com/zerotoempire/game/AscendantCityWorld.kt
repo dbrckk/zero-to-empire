@@ -593,19 +593,38 @@ private fun AscendantHeroLot(
                     )
                 } else {
                     val nextCost = business.nextCost.coerceAtLeast(0.0)
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        if (nextCost > 0.0) MetaSprite(MetaSpriteKind.CASH, 10.dp)
+                    if (nextCost > 0.0) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                stringResource(R.string.lot_cost_threshold),
+                                color = EmpireColors.Warning,
+                                fontSize = 7.5.sp,
+                                fontWeight = FontWeight.Black,
+                                maxLines = 1,
+                            )
+                            MetaSprite(MetaSpriteKind.CASH, 10.dp)
+                            Text(
+                                moneyV2(nextCost),
+                                color = EmpireColors.Warning,
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Black,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    } else {
                         Text(
-                            if (nextCost <= 0.0) stringResource(R.string.goals_locked) else moneyV2(nextCost),
-                            color = Color(0xFFE4ECF7),
+                            stringResource(R.string.goals_locked),
+                            color = EmpireColors.Warning,
                             fontSize = 8.sp,
                             fontWeight = FontWeight.Black,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
@@ -747,14 +766,17 @@ private fun AscendantLockedLot(
                 fontWeight = FontWeight.Black,
                 letterSpacing = .5.sp,
             )
-            Text(
-                stringResource(R.string.lot_unlock_progress, moneyV2(eraLifetimeCash), moneyV2(threshold)),
-                color = Color(0xFFEEF4FB),
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                softWrap = false,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                MetaSprite(MetaSpriteKind.CASH, 9.dp)
+                Text(
+                    stringResource(R.string.lot_unlock_progress, moneyV2(eraLifetimeCash), moneyV2(threshold)),
+                    color = Color(0xFFEEF4FB),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
         }
     }
 }
