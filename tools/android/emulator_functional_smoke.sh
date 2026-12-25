@@ -597,8 +597,9 @@ dismiss_offline_dialog_if_present "era2-offline"
 click_node "EMPIRE" "era2-empire-tab"
 sleep 1
 assert_ui_contains "INDUSTRIAL AGE" "era2-era-label"
-# The ascension banner pushes the stage fold down at this era; scroll once to reveal the core.
-adb shell input swipe 540 1700 540 800 300
+# The ascension banner pushes the stage fold down at this era. A longer swipe
+# clears that banner and leaves the Next Investment price above the Store dock.
+adb shell input swipe 540 1850 540 520 420
 sleep 1
 assert_ui_contains "Power Core" "era2-power-core"
 adb exec-out screencap -p > "$EVIDENCE/stage-era2.png"
