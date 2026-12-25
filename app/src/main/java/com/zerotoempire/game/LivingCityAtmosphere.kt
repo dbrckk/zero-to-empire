@@ -113,6 +113,7 @@ internal fun StreetLampGlow(
     eraIndex: Int,
     clock: CityWorldClock?,
     modifier: Modifier = Modifier,
+    boosted: Boolean = false,
 ) {
     val context = LocalContext.current
     val reduced = MotionQuality.reducedMotion(context)
@@ -130,7 +131,7 @@ internal fun StreetLampGlow(
             val xs = listOf(edges.start + .070f to 1f, edges.endInclusive - .070f to -1f)
             xs.forEachIndexed { side, (xFrac, inwardSign) ->
                 val x = w * xFrac
-                val pulse = if (reduced) 1f else .78f + .22f * sin(frame * .031f + row * .9f + side * 1.3f)
+                val pulse = (if (reduced) 1f else .78f + .22f * sin(frame * .031f + row * .9f + side * 1.3f)) + if (boosted) .18f else 0f
                 val topY = y - h * .082f
                 val armX = x + w * .016f * inwardSign
                 drawLine(

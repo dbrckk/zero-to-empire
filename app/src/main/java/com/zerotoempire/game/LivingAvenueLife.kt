@@ -31,6 +31,7 @@ internal fun LivingAvenueLife(
     eraIndex: Int,
     clock: CityWorldClock?,
     modifier: Modifier = Modifier,
+    boosted: Boolean = false,
 ) {
     val context = LocalContext.current
     val reduced = MotionQuality.reducedMotion(context)
@@ -42,11 +43,16 @@ internal fun LivingAvenueLife(
         val frame = if (reduced || clock == null) 0f else clock.smoothFrame.value
         val horizon = h * CitySceneLayout.HORIZON_Y
 
+        val boostWash = if (boosted) {
+            if (reduced) .10f else .07f + .06f * (0.5f + 0.5f * sin(frame * .05f))
+        } else {
+            0f
+        }
         drawRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    atmosphere.warmLight.copy(alpha = .10f),
-                    atmosphere.accent.copy(alpha = .04f),
+                    atmosphere.warmLight.copy(alpha = .10f + boostWash),
+                    atmosphere.accent.copy(alpha = .04f + boostWash * .4f),
                     Color.Transparent,
                 ),
                 startY = horizon - h * .04f,
@@ -55,6 +61,21 @@ internal fun LivingAvenueLife(
             topLeft = Offset(0f, horizon - h * .04f),
             size = Size(w, h * .14f),
         )
+        if (boosted) {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        Color(0xFFFFE08A).copy(alpha = .08f + boostWash),
+                        Color.Transparent,
+                    ),
+                    startY = h * .46f,
+                    endY = h * .88f,
+                ),
+                topLeft = Offset(0f, h * .46f),
+                size = Size(w, h * .42f),
+            )
+        }
 
         val planters = listOf(
             Triple(.11f, .63f, true),
@@ -123,7 +144,7 @@ internal fun LivingAvenueLife(
 
         // Small corner lamps keep the lower sidewalks inhabited without crowding the Power Core.
         listOf(.07f to .86f, .93f to .86f).forEachIndexed { i, (xFrac, yFrac) ->
-            val pulse = if (reduced) .55f else .42f + .18f * (0.5f + 0.5f * sin(frame * .05f + i))
+            val pulse = (if (reduced) .55f else .42f + .18f * (0.5f + 0.5f * sin(frame * .05f + i))) + if (boosted) .16f else 0f
             val x = w * xFrac
             val y = h * yFrac
             drawOval(

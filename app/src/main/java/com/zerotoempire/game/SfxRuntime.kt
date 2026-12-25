@@ -33,6 +33,11 @@ fun SfxRuntime(vm: GameViewModel) {
         if (tracker.initialized && state.hiredManagerIds.size > tracker.managers) GameSfxBus.play(PremiumSfxCue.HIRE, .95f)
         tracker.managers = state.hiredManagerIds.size
     }
+    val visibleDistricts = ContentUnlocks.visibleBusinesses(state).size
+    LaunchedEffect(visibleDistricts) {
+        if (tracker.initialized && visibleDistricts > tracker.districts) GameSfxBus.play(PremiumSfxCue.MILESTONE, .92f)
+        tracker.districts = visibleDistricts
+    }
     LaunchedEffect(meta.streakDays, meta.claimedMissionIds.size, meta.claimedAchievementIds.size, meta.claimedChallengeIds.size) {
         val rewardScore = meta.claimedMissionIds.size + meta.claimedAchievementIds.size + meta.claimedChallengeIds.size
         if (tracker.initialized && rewardScore > tracker.rewardScore) GameSfxBus.play(PremiumSfxCue.REWARD, .90f)
@@ -61,6 +66,7 @@ private class SfxTracker {
     var taps = 0L
     var purchaseCue = 0L
     var managers = 0
+    var districts = 0
     var rewardScore = 0
     var prestiges = 0
     var celebrationTitle: String? = null

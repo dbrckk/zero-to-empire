@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalContext
@@ -19,6 +20,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.min
 import kotlin.math.sin
+
+private val HEADLIGHT_CONE = Path()
+private val HEADLIGHT_WARM = Color(0xFFFFD68A)
+private val HEADLIGHT_CORE = Color(0xFFFFF1CE)
 
 /** Semantically reviewed FLUX assets used as physical scenery in the active city stage. */
 private val worldTrafficSprites = intArrayOf(
@@ -175,6 +180,7 @@ internal fun ReviewedWorldTraffic(
                     shadow = true,
                     alpha = sample.alpha * .94f,
                     facingLeft = placement.travelX < 0f,
+                    reducedMotion = reducedMotion,
                 )
                 if (!reducedMotion && sample.alpha > .35f) {
                     val widthPx = size.width * widthFraction
@@ -304,6 +310,7 @@ private fun DrawScope.drawVehicleSheet(
     shadow: Boolean,
     alpha: Float,
     facingLeft: Boolean,
+    reducedMotion: Boolean,
 ) {
     val cellW = image.width / WAVE2_SHEET_COLUMNS
     val cellH = image.height / WAVE2_SHEET_ROWS
@@ -332,10 +339,29 @@ private fun DrawScope.drawVehicleSheet(
     val direction = if (facingLeft) -1f else 1f
     // Soft warm headlight pool on the asphalt, kept as a low oval rather than a stick.
     drawOval(
-        Color(0xFFFFD68A).copy(alpha = .16f * alpha),
+        HEADLIGHT_WARM.copy(alpha = .16f * alpha),
         Offset(x + targetWidth * .22f + direction * targetWidth * .18f, y + targetHeight * .74f),
         Size(targetWidth * .56f, targetHeight * .12f),
     )
+    if (!reducedMotion && alpha > .35f) {
+        val noseX = x + targetWidth * (.50f + direction * .34f)
+        val noseY = y + targetHeight * .70f
+        val reach = targetWidth * .78f
+        HEADLIGHT_CONE.reset()
+        HEADLIGHT_CONE.moveTo(noseX, noseY - targetHeight * .03f)
+        HEADLIGHT_CONE.lineTo(noseX + direction * reach, noseY + targetHeight * .08f)
+        HEADLIGHT_CONE.lineTo(noseX + direction * reach * .42f, noseY + targetHeight * .16f)
+        HEADLIGHT_CONE.close()
+        drawPath(HEADLIGHT_CONE, HEADLIGHT_WARM.copy(alpha = .20f * alpha))
+        drawOval(
+            HEADLIGHT_CORE.copy(alpha = .14f * alpha),
+            Offset(
+                noseX + direction * reach * .28f - targetWidth * .16f,
+                noseY + targetHeight * .04f,
+            ),
+            Size(targetWidth * .42f, targetHeight * .10f),
+        )
+    }
     val safeFrame = frame.mod(WAVE2_SHEET_FRAMES)
     val srcOffset = IntOffset((safeFrame % WAVE2_SHEET_COLUMNS) * cellW, (safeFrame / WAVE2_SHEET_COLUMNS) * cellH)
     if (facingLeft) {

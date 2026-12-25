@@ -288,6 +288,17 @@ private fun PremiumManagersTab(vm: GameViewModel) {
         }
         items(visible, key = { it.businessId }) { manager ->
             val hired = manager.businessId in state.hiredManagerIds
+            var previousHired by remember { mutableStateOf(hired) }
+            var hirePulse by remember { mutableStateOf(false) }
+            val hireMotionReduced = MotionQuality.reducedMotion(LocalContext.current)
+            LaunchedEffect(hired) {
+                if (hired && !previousHired) {
+                    hirePulse = true
+                    delay(if (hireMotionReduced) 80L else 640L)
+                    hirePulse = false
+                }
+                previousHired = hired
+            }
             val business = state.businesses.firstOrNull { it.id == manager.businessId }
             val autoOff = hired && !settings.autoInvestEnabled
             val autoPaused = hired && business != null &&
@@ -314,10 +325,16 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 else -> EmpireColors.Warning
             }
             EmpirePanel(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        val pulse = if (hirePulse && !hireMotionReduced) 1.025f else 1f
+                        scaleX = pulse
+                        scaleY = pulse
+                    },
                 shape = RoundedCornerShape(22.dp),
-                accent = accent,
-                strong = canHire,
+                accent = if (hirePulse) EmpireColors.GoldBright else accent,
+                strong = canHire || hirePulse,
             ) {
                 Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(50.dp), contentAlignment = Alignment.BottomEnd) {

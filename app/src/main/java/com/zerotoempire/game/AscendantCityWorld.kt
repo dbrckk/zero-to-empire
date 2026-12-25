@@ -82,6 +82,8 @@ private val CORE_ERA_SPRITES = intArrayOf(
 internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
     val state by vm.state.collectAsStateWithLifecycle()
     val visible = remember(state.businesses, state.eraLifetimeCash) { ContentUnlocks.visibleBusinesses(state) }
+    var previousDistricts by remember { mutableIntStateOf(visible.size) }
+    var districtUnlockPulse by remember { mutableStateOf(false) }
     val nextLocked = remember(visible, state.businesses, state.eraLifetimeCash) {
         if (visible.size < 4) ContentUnlocks.nextHiddenBusiness(state) else null
     }
@@ -91,6 +93,15 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
     val scope = rememberCoroutineScope()
     val ascensionReady = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
     val context = LocalContext.current
+    val districtMotionReduced = MotionQuality.reducedMotion(context)
+    LaunchedEffect(visible.size) {
+        if (visible.size > previousDistricts) {
+            districtUnlockPulse = true
+            delay(if (districtMotionReduced) 80L else 720L)
+            districtUnlockPulse = false
+        }
+        previousDistricts = visible.size
+    }
     val cityClock = rememberCityWorldClock(MotionQuality.reducedMotion(context))
     CompositionLocalProvider(LocalCityClock provides cityClock) {
     val orbReward by vm.goldenOrbReward.collectAsStateWithLifecycle()
@@ -258,6 +269,20 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                             waitLabel?.let {
                                 Text(it, color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             }
+                            if (GameEconomy.isOneBuyFromMilestone(business.level)) {
+                                val nextMilestone = GameEconomy.nextMilestoneLevel(business.level) ?: (business.level + 1)
+                                Text(
+                                    stringResource(
+                                        R.string.lot_milestone_next,
+                                        GameEconomy.milestoneMultiplier(nextMilestone).toInt().coerceAtLeast(2),
+                                        nextMilestone,
+                                    ),
+                                    color = EmpireColors.Cyan,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 1,
+                                )
+                            }
                         }
                         Spacer(Modifier.width(10.dp))
                         Text(
@@ -305,6 +330,13 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
             .align(Alignment.TopCenter)
             .padding(top = if (listState.firstVisibleItemIndex == 0) 210.dp else 12.dp),
     )
+    if (districtUnlockPulse) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(EmpireColors.GoldBright.copy(alpha = if (districtMotionReduced) .05f else .11f)),
+        )
+    }
     }
     }
     if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })
@@ -374,10 +406,23 @@ private fun MilestoneHint(level: Int, compact: Boolean = false) {
     val progress = ((level - previous).toFloat() / span).coerceIn(0f, 1f)
     val multiplier = GameEconomy.milestoneMultiplier(next)
     val nearSpike = progress >= .80f
+    val oneAway = GameEconomy.isOneBuyFromMilestone(level)
+    val context = LocalContext.current
+    val reduced = MotionQuality.reducedMotion(context)
+    val clock = LocalCityClock.current
+    val shimmer = if (oneAway && !reduced && clock != null) {
+        .62f + .38f * (0.5f + 0.5f * sin(clock.smoothFrame.value * .11f))
+    } else {
+        1f
+    }
     Column(Modifier.fillMaxWidth().padding(horizontal = 2.dp)) {
         Text(
-            stringResource(R.string.lot_milestone_next, multiplier.toInt().coerceAtLeast(2), next),
-            color = if (nearSpike) EmpireColors.Cyan else EmpireColors.GoldBright,
+            stringResource(
+                R.string.lot_milestone_next,
+                multiplier.toInt().coerceAtLeast(2),
+                next,
+            ),
+            color = (if (oneAway || nearSpike) EmpireColors.Cyan else EmpireColors.GoldBright).copy(alpha = shimmer),
             fontSize = if (compact) 8.sp else 8.5.sp,
             fontWeight = FontWeight.Black,
             maxLines = 1,
@@ -486,11 +531,12 @@ internal fun AscendantCityStage(
             front = false,
             modifier = Modifier.fillMaxSize(),
         )
+        val boosted = (state?.boostMultiplier ?: 1.0) > 1.01 || (state?.eventMultiplier ?: 1.0) > 1.01
         PaintedSkylineLayer(
             eraIndex = eraIndex,
             clock = activeClock,
             modifier = Modifier.fillMaxSize(),
-            boosted = (state?.boostMultiplier ?: 1.0) > 1.01,
+            boosted = boosted,
         )
         Canvas(Modifier.fillMaxSize()) {
             val horizon = size.height * CitySceneLayout.HORIZON_Y
@@ -521,6 +567,7 @@ internal fun AscendantCityStage(
             eraIndex = eraIndex,
             clock = activeClock,
             modifier = Modifier.fillMaxSize(),
+            boosted = boosted,
         )
         ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize(), visibleLotCount = heroLotCount)
         LivingDistrictLayer(
@@ -529,7 +576,7 @@ internal fun AscendantCityStage(
             mood = mood,
             modifier = Modifier.fillMaxSize(),
         )
-        StreetLampGlow(eraIndex, activeClock, Modifier.fillMaxSize())
+        StreetLampGlow(eraIndex, activeClock, Modifier.fillMaxSize(), boosted = boosted)
         ReviewedMachineLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedCharacterLayer(
             eraIndex = eraIndex,
@@ -638,6 +685,12 @@ private fun AscendantHeroLot(
         targetValue = if (purchaseBounce) 1.035f else 1f,
         label = "heroPurchaseBounce",
     )
+    val oneAway = GameEconomy.isOneBuyFromMilestone(business.level)
+    val milestonePulse = if (oneAway && !motionReduced && clock != null) {
+        .55f + .45f * (0.5f + 0.5f * sin(clock.smoothFrame.value * .10f))
+    } else {
+        1f
+    }
     EmpirePanel(
         modifier = modifier
             .width(HERO_LOT_WIDTH)
@@ -655,15 +708,20 @@ private fun AscendantHeroLot(
                 vm.buyBulk(business.id, mode)
             },
         shape = RoundedCornerShape(16.dp),
-        accent = if (milestoneFlash) EmpireColors.GoldBright else accent,
+        accent = if (milestoneFlash || oneAway) EmpireColors.GoldBright else accent,
         strong = true,
         translucent = active,
+        shimmer = oneAway && affordable,
     ) {
-        if (milestoneFlash) {
+        if (milestoneFlash || oneAway) {
             Box(
                 Modifier
                     .matchParentSize()
-                    .border(2.dp, EmpireColors.GoldBright.copy(alpha = .92f), RoundedCornerShape(16.dp)),
+                    .border(
+                        if (oneAway) 1.6.dp else 2.dp,
+                        EmpireColors.GoldBright.copy(alpha = if (oneAway) .55f + .40f * milestonePulse else .92f),
+                        RoundedCornerShape(16.dp),
+                    ),
             )
         }
         Column(
@@ -968,6 +1026,15 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
     val income = state.businessIncome(business) * state.permanentIncomeMultiplier * state.boostMultiplier * state.eventMultiplier
     val alignRight = row % 2 != 0
     val haptic = rememberHapticPlayer()
+    val unlocked = business.level > 0
+    val oneAway = GameEconomy.isOneBuyFromMilestone(business.level)
+    val motionReduced = MotionQuality.reducedMotion(LocalContext.current)
+    val clock = LocalCityClock.current
+    val milestonePulse = if (oneAway && !motionReduced && clock != null) {
+        .55f + .45f * (0.5f + 0.5f * sin(clock.smoothFrame.value * .10f))
+    } else {
+        1f
+    }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 14.dp),
         horizontalArrangement = if (alignRight) Arrangement.End else Arrangement.Start,
@@ -981,12 +1048,37 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
                     vm.buyBulk(business.id, mode)
                 },
             shape = RoundedCornerShape(18.dp),
-            accent = if (affordable) EmpireColors.Gold else Color.White,
-            strong = affordable,
+            accent = if (oneAway || affordable) EmpireColors.Gold else Color.White,
+            strong = affordable || oneAway,
+            shimmer = oneAway && affordable,
         ) {
+            if (oneAway) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .border(
+                            1.6.dp,
+                            EmpireColors.GoldBright.copy(alpha = .50f + .42f * milestonePulse),
+                            RoundedCornerShape(18.dp),
+                        ),
+                )
+            }
             Row(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
-                    WorldBusinessVisual(business.id, business.level, 68.dp)
+                    Box(
+                        Modifier
+                            .size(68.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(EmpireColors.Void.copy(alpha = .28f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(Modifier.alpha(if (unlocked || affordable) 1f else .72f)) {
+                            WorldBusinessVisual(business.id, business.level, 64.dp)
+                        }
+                    }
+                    if (!unlocked && !affordable) {
+                        HeroLotLockBadge(Modifier.align(Alignment.TopEnd).size(18.dp))
+                    }
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
@@ -1003,6 +1095,8 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
                         color = EmpireColors.Cyan,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     MilestoneHint(level = business.level)
                 }
@@ -1015,14 +1109,15 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
                             color = EmpireColors.TextSecondary,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
+                            maxLines = 1,
                         )
                     } else {
-                        Text("—", color = EmpireColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Black)
                         Text(
-                            stringResource(R.string.goals_locked),
+                            stringResource(if (business.nextCost > 0.0) R.string.goals_locked else R.string.lot_maxed),
                             color = EmpireColors.TextSecondary,
                             fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1,
                         )
                     }
                 }
@@ -1095,16 +1190,21 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
                     radius = size.minDimension * (.38f + .02f * breath),
                     style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * .012f),
                 )
-                if (state.boostMultiplier > 1.01) {
+                if (state.boostMultiplier > 1.01 || state.eventMultiplier > 1.01) {
                     val ripple = if (motionEnabled) (live * .045f) % 1f else .35f
                     drawCircle(
-                        color = EmpireColors.GoldBright.copy(alpha = .34f * (1f - ripple) * breath),
+                        color = EmpireColors.GoldBright.copy(alpha = .42f * (1f - ripple) * breath),
                         radius = size.minDimension * (.28f + ripple * .22f),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * .016f),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * .018f),
                     )
                     drawCircle(
-                        color = Color(0xFFFFE08A).copy(alpha = .18f * breath),
-                        radius = size.minDimension * .42f,
+                        color = Color(0xFFFFE08A).copy(alpha = .24f * breath),
+                        radius = size.minDimension * .44f,
+                    )
+                    drawCircle(
+                        color = EmpireColors.Gold.copy(alpha = .16f * breath),
+                        radius = size.minDimension * (.50f + .02f * breath),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * .010f),
                     )
                 }
                 if (motionEnabled && combo >= 2) {
