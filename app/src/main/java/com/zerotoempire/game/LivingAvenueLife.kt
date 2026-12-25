@@ -143,6 +143,20 @@ internal fun LivingAvenueLife(
             )
         }
 
+        if (eraIndex >= 2) {
+            val driftCount = if (lowPower) 3 else 7
+            repeat(driftCount) { i ->
+                val travel = if (reduced) (i * .17f) % 1f else ((frame * (.006f + i * .0011f) + i * .19f) % 1.15f)
+                val mx = travel * w - w * .08f
+                val my = h * (.16f + (i % 4) * .035f) + if (reduced) 0f else sin(frame * .03f + i) * h * .008f
+                drawCircle(
+                    color = atmosphere.warmLight.copy(alpha = if (eraIndex >= 5) .16f else .11f),
+                    radius = w * (.004f + (i % 3) * .0015f),
+                    center = Offset(mx, my),
+                )
+            }
+        }
+
         if (!reduced) {
             val grateXs = listOf(.34f, .66f)
             grateXs.forEachIndexed { grate, xFrac ->

@@ -342,7 +342,7 @@ internal fun EmpireDockButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed && enabled) .97f else 1f, label = "dockButtonPress")
+    val scale by animateFloatAsState(if (pressed && enabled) .94f else 1f, label = "dockButtonPress")
     val activeAccent = if (highlighted) accent else Color(0xFFFFF0C8)
     Row(
         modifier = modifier

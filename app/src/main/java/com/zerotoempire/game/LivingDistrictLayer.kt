@@ -49,6 +49,8 @@ private val DISTRICT_GLINT = Color(0xFFFFE08A)
 private val DISTRICT_GLINT_CORE = Color(0xFFFFF6D2)
 private val DISTRICT_COIN = Color(0xFFFFD36A)
 private val DISTRICT_COIN_CORE = Color(0xFFFFF1C2)
+private val DISTRICT_BEACON = Color(0xFFFF6A4A)
+private val DISTRICT_BEACON_CORE = Color(0xFFFFE1C8)
 
 private val DISTRICT_SLOTS = listOf(
     DistrictSlot(.372f, .418f, .128f),
@@ -209,6 +211,32 @@ private fun DrawScope.drawDistrictBuilding(
         alpha = alpha,
         filterQuality = FilterQuality.High,
     )
+
+    if (owned && tier >= 1) {
+        val signPulse = if (reduced) .62f else .48f + .28f * (0.5f + 0.5f * sin(frame * .045f + phase))
+        val signAlpha = (.18f + tier.coerceAtMost(6) * .05f) * signPulse
+        drawRoundRect(
+            color = DISTRICT_DOOR.copy(alpha = signAlpha),
+            topLeft = Offset(x + targetW * .22f, y + targetH * .58f),
+            size = Size(targetW * .56f, targetH * .055f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(targetW * .03f, targetH * .02f),
+        )
+    }
+    if (owned && tier >= 2) {
+        val beacon = if (reduced) .55f else .28f + .72f * (0.5f + 0.5f * sin(frame * .09f + phase))
+        val bx = x + targetW * .50f
+        val by = y + targetH * .08f
+        drawCircle(
+            color = DISTRICT_BEACON.copy(alpha = .22f * beacon),
+            radius = targetW * .07f,
+            center = Offset(bx, by),
+        )
+        drawCircle(
+            color = DISTRICT_BEACON_CORE.copy(alpha = .85f * beacon),
+            radius = targetW * .022f,
+            center = Offset(bx, by),
+        )
+    }
 
     if (!owned || reduced) return
 

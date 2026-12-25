@@ -248,7 +248,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    "LV ${business.level} → ${business.level + quote.count}",
+                                    stringResource(R.string.lot_level_range, business.level, business.level + quote.count),
                                     color = EmpireColors.Cyan,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
@@ -756,7 +756,7 @@ private fun AscendantHeroLot(
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Text(
-                    "LV ${business.level}",
+                    stringResource(R.string.lot_level, business.level),
                     color = if (unlocked) EmpireColors.Cyan else Color(0xFFE4EEF8),
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Black,
@@ -787,9 +787,9 @@ private fun AscendantHeroLot(
                     if (needCost > 0.0) {
                         stringResource(R.string.lot_need_cash, moneyV2(needCost))
                     } else {
-                        stringResource(R.string.goals_locked)
+                        stringResource(R.string.lot_maxed)
                     },
-                    color = EmpireColors.Warning,
+                    color = if (needCost > 0.0) EmpireColors.Warning else EmpireColors.Cyan,
                     fontSize = 8.5.sp,
                     fontWeight = FontWeight.Black,
                     maxLines = 1,
@@ -801,7 +801,7 @@ private fun AscendantHeroLot(
         PurchaseDeltaBurst(
             level = business.level,
             enabled = true,
-            milestoneOnly = business.id in state.hiredManagerIds,
+            milestoneOnly = false,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp),
         )
     }
@@ -992,7 +992,7 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        "LV ${business.level} • ${moneyV2(income)}/s",
+                        stringResource(R.string.lot_level_income, business.level, moneyV2(income)),
                         color = EmpireColors.Cyan,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
@@ -1022,7 +1022,8 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
             }
             PurchaseDeltaBurst(
                 level = business.level,
-                enabled = business.id !in state.hiredManagerIds,
+                enabled = true,
+                milestoneOnly = business.id in state.hiredManagerIds,
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 2.dp),
             )
         }

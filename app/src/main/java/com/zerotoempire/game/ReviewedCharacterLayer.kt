@@ -415,12 +415,12 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAtlasCell(
         }
     }
     drawOval(
-        color = CHARACTER_SHADOW.copy(alpha = .08f * alpha),
+        color = CHARACTER_SHADOW.copy(alpha = .16f * alpha),
         topLeft = Offset(size.width * .16f, size.height * .82f),
         size = Size(size.width * .68f, size.height * .12f),
     )
     drawOval(
-        color = CHARACTER_SHADOW_DEEP.copy(alpha = .13f * alpha),
+        color = CHARACTER_SHADOW_DEEP.copy(alpha = .22f * alpha),
         topLeft = Offset(size.width * .28f, size.height * .86f),
         size = Size(size.width * .44f, size.height * .08f),
     )
