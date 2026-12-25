@@ -56,7 +56,6 @@ data class GoldenOrbReward(
 @Composable
 internal fun GoldenOrbOverlay(
     orb: GoldenOrb?,
-    reward: GoldenOrbReward?,
     onClaim: () -> Unit,
     modifier: Modifier = Modifier,
 ) {

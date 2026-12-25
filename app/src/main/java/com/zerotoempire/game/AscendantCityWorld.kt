@@ -187,7 +187,6 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                 val orb by vm.goldenOrb.collectAsStateWithLifecycle()
                 GoldenOrbOverlay(
                     orb = orb,
-                    reward = null,
                     onClaim = vm::claimGoldenOrb,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -304,7 +303,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
         reward = orbReward,
         modifier = Modifier
             .align(Alignment.TopCenter)
-            .padding(top = 10.dp),
+            .padding(top = if (listState.firstVisibleItemIndex == 0) 210.dp else 12.dp),
     )
     }
     }
