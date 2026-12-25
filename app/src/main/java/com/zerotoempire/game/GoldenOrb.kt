@@ -177,37 +177,33 @@ internal fun GoldenOrbOverlay(
             }
         }
 
-        val rewardText = when (reward?.kind) {
-            GoldenOrbKind.CASH_SURGE -> stringResource(R.string.golden_orb_cash, moneyV2(reward.amount))
-            GoldenOrbKind.PROFIT_BOOST -> stringResource(R.string.golden_orb_boost, reward.minutes)
-            GoldenOrbKind.GEM_DROP -> stringResource(R.string.golden_orb_gems, reward.gems)
-            null -> null
-        }
-        if (rewardText != null) {
-            Canvas(Modifier.fillMaxSize()) {
-                val pulse = .5f + .5f * kotlin.math.sin((clock?.worldFrame?.value ?: 0) * .22f)
-                drawCircle(
-                    color = EmpireColors.GoldBright.copy(alpha = .18f + .10f * pulse),
-                    radius = size.minDimension * .16f,
-                    center = Offset(size.width * .5f, size.height * .22f),
-                )
-            }
-            EmpirePanel(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 78.dp),
-                shape = RoundedCornerShape(12.dp),
-                accent = EmpireColors.Gold,
-                strong = true,
-            ) {
-                Text(
-                    rewardText,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                    color = EmpireColors.GoldBright,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Black,
-                )
-            }
-        }
+    }
+}
+
+/** Reward banner stays on the Empire screen so a scrolled stage cannot clip it. */
+@Composable
+internal fun GoldenOrbRewardBanner(
+    reward: GoldenOrbReward?,
+    modifier: Modifier = Modifier,
+) {
+    val rewardText = when (reward?.kind) {
+        GoldenOrbKind.CASH_SURGE -> stringResource(R.string.golden_orb_cash, moneyV2(reward.amount))
+        GoldenOrbKind.PROFIT_BOOST -> stringResource(R.string.golden_orb_boost, reward.minutes)
+        GoldenOrbKind.GEM_DROP -> stringResource(R.string.golden_orb_gems, reward.gems)
+        null -> null
+    } ?: return
+    EmpirePanel(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        accent = EmpireColors.Gold,
+        strong = true,
+    ) {
+        Text(
+            rewardText,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            color = EmpireColors.GoldBright,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Black,
+        )
     }
 }

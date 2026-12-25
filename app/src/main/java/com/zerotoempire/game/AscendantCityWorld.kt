@@ -93,6 +93,8 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
     val context = LocalContext.current
     val cityClock = rememberCityWorldClock(MotionQuality.reducedMotion(context))
     CompositionLocalProvider(LocalCityClock provides cityClock) {
+    val orbReward by vm.goldenOrbReward.collectAsStateWithLifecycle()
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { AscendantCompactHud(state, onOpenSettings = { showSettings = true }) }
         if (ascensionReady) {
@@ -183,10 +185,9 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (maxHeight < 470.dp) 32.dp else 44.dp),
                 )
                 val orb by vm.goldenOrb.collectAsStateWithLifecycle()
-                val orbReward by vm.goldenOrbReward.collectAsStateWithLifecycle()
                 GoldenOrbOverlay(
                     orb = orb,
-                    reward = orbReward,
+                    reward = null,
                     onClaim = vm::claimGoldenOrb,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -298,6 +299,13 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
         item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
         item { Box(Modifier.padding(horizontal = 14.dp)) { PremiumAscensionCard(vm, state) } }
         item { Spacer(Modifier.height(268.dp)) }
+    }
+    GoldenOrbRewardBanner(
+        reward = orbReward,
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .padding(top = 10.dp),
+    )
     }
     }
     if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })
