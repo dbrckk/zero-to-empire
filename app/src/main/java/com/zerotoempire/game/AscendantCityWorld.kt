@@ -296,16 +296,16 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
         }
         // Keep the live-event bar below the fold after the era-2 reveal swipe,
         // so the Next Investment card is not followed by a sliced banner.
-        item { Spacer(Modifier.height(28.dp)) }
+        item { Spacer(Modifier.height(8.dp)) }
         item { EmpirePulseBar(state, showBoost = false) }
         item { PurchaseModeRailWorld(vm, buyMode) }
         item {
             EmpireSectionHeader(
                 title = stringResource(R.string.district_network),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
             )
         }
-        visible.drop(4).forEach { business -> item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) } }
+        visible.drop(4).forEach { business -> item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode) } }
         item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
         item { Box(Modifier.padding(horizontal = 14.dp)) { PremiumAscensionCard(vm, state) } }
         item { Spacer(Modifier.height(268.dp)) }
@@ -529,14 +529,24 @@ internal fun AscendantCityStage(
             drawRect(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        atmosphere.skyBottom.copy(alpha = .28f),
+                        Color(0x66FFB46B),
+                        atmosphere.skyBottom.copy(alpha = .18f),
                         Color.Transparent,
                     ),
-                    startY = horizon - size.height * .04f,
-                    endY = horizon + size.height * .16f,
+                    startY = horizon - size.height * .06f,
+                    endY = horizon + size.height * .14f,
                 ),
-                topLeft = Offset(0f, horizon - size.height * .04f),
+                topLeft = Offset(0f, horizon - size.height * .06f),
                 size = Size(size.width, size.height * .20f),
+            )
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color(0xFF071018).copy(alpha = .22f), Color.Transparent),
+                    startY = 0f,
+                    endY = horizon * .72f,
+                ),
+                topLeft = Offset.Zero,
+                size = Size(size.width, horizon * .72f),
             )
             drawRect(
                 brush = Brush.verticalGradient(
@@ -601,7 +611,7 @@ internal fun AscendantCityStage(
     }
 }
 
-private val HERO_LOT_WIDTH = 90.dp
+private val HERO_LOT_WIDTH = 76.dp
 
 private fun heroLotOffset(
     index: Int,
@@ -610,7 +620,7 @@ private fun heroLotOffset(
 ): DpOffset {
     val slot = CitySceneLayout.heroLots[index.coerceIn(0, CitySceneLayout.heroLots.lastIndex)]
     val x = (stageWidth * slot.x - HERO_LOT_WIDTH / 2)
-        .coerceIn(4.dp, (stageWidth - HERO_LOT_WIDTH - 4.dp).coerceAtLeast(4.dp))
+        .coerceIn(3.dp, (stageWidth - HERO_LOT_WIDTH - 3.dp).coerceAtLeast(3.dp))
     val topInset = if (stageHeight < 470.dp) 72.dp else 84.dp
     val coreReserve = if (stageHeight < 470.dp) 160.dp else 176.dp
     val rowGap = 10.dp
@@ -711,10 +721,10 @@ private fun AscendantHeroLot(
             )
         }
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
                     val baseY = size.height * .82f
                     drawOval(
@@ -743,80 +753,50 @@ private fun AscendantHeroLot(
                     )
                 }
                 Box(Modifier.alpha(if (active) 1f else .92f)) {
-                    WorldBusinessVisual(business.id, business.level, if (active) 34.dp else 30.dp)
-                }
-                if (business.id in state.hiredManagerIds) {
-                    val managerName = Managers.catalog.firstOrNull { it.businessId == business.id }?.name.orEmpty()
-                    Row(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .background(EmpireColors.Void.copy(alpha = .92f), RoundedCornerShape(50))
-                            .border(1.dp, EmpireColors.Gold.copy(alpha = .68f), RoundedCornerShape(50))
-                            .padding(start = 2.dp, end = 3.dp, top = 0.dp, bottom = 0.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ManagerPortrait(business.id, 10.dp)
-                        Spacer(Modifier.width(2.dp))
-                        Text(
-                            managerName,
-                            color = EmpireColors.GoldBright,
-                            fontSize = 6.5.sp,
-                            fontWeight = FontWeight.Black,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(Modifier.width(2.dp))
-                        Text(
-                            stringResource(R.string.lot_auto_badge),
-                            color = EmpireColors.Cyan,
-                            fontSize = 6.sp,
-                            fontWeight = FontWeight.Black,
-                            maxLines = 1,
-                        )
-                    }
+                    WorldBusinessVisual(business.id, business.level, if (active) 30.dp else 26.dp)
                 }
                 if (!active && quote.count > 0) {
                     Box(
                         Modifier
                             .align(Alignment.TopEnd)
-                            .size(16.dp)
+                            .size(14.dp)
                             .clip(CircleShape)
                             .background(EmpireColors.Gold.copy(alpha = .16f))
                             .border(1.dp, EmpireColors.Gold.copy(alpha = .62f), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("+", color = EmpireColors.GoldBright, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                        Text("+", color = EmpireColors.GoldBright, fontSize = 11.sp, fontWeight = FontWeight.Black)
                     }
                 }
             }
             Text(
                 businessName(business),
                 color = if (active) EmpireColors.TextPrimary else EmpireColors.TextPrimary.copy(alpha = .92f),
-                fontSize = 9.sp,
+                fontSize = 8.5.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 2.dp),
+                modifier = Modifier.padding(horizontal = 1.dp),
             )
             Spacer(Modifier.height(1.dp))
             MilestoneHint(level = business.level, compact = true)
-            Spacer(Modifier.height(1.dp))
+            Spacer(Modifier.height(2.dp))
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
                     stringResource(R.string.lot_level, business.level),
                     color = if (unlocked) EmpireColors.Cyan else Color(0xFFE4EEF8),
-                    fontSize = 9.sp,
+                    fontSize = 8.sp,
                     fontWeight = FontWeight.Black,
                     modifier = Modifier
                         .background(
                             if (unlocked) EmpireColors.Cyan.copy(alpha = .16f) else Color.White.copy(alpha = .08f),
                             RoundedCornerShape(6.dp),
                         )
-                        .padding(horizontal = 3.dp, vertical = 1.dp),
+                        .padding(horizontal = 3.dp, vertical = 2.dp),
                 )
                 if (affordable && quote.count > 0) {
                     HeroBuyTag(
@@ -849,6 +829,20 @@ private fun AscendantHeroLot(
                 )
             }
         }
+        if (business.id in state.hiredManagerIds) {
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 4.dp, end = 4.dp)
+                    .size(16.dp)
+                    .clip(CircleShape)
+                    .background(EmpireColors.Void.copy(alpha = .94f))
+                    .border(1.dp, EmpireColors.Gold.copy(alpha = .78f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                ManagerPortrait(business.id, 14.dp)
+            }
+        }
         PurchaseDeltaBurst(
             level = business.level,
             enabled = true,
@@ -866,19 +860,19 @@ private fun HeroBuyTag(
     modifier: Modifier = Modifier,
     shimmer: Boolean = false,
 ) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(9.dp)
     val clock = LocalCityClock.current
     val shine = if (shimmer && clock != null) {
-        .28f + .18f * (0.5f + 0.5f * sin(clock.smoothFrame.value * .06f))
+        .34f + .20f * (0.5f + 0.5f * sin(clock.smoothFrame.value * .06f))
     } else {
-        .35f
+        .42f
     }
     Column(
         modifier = modifier
             .clip(shape)
             .background(if (enabled) EmpireGradients.Gold else EmpireGradients.GoldDisabled)
             .border(1.dp, if (enabled) Color.White.copy(alpha = shine) else Color.White.copy(alpha = .06f), shape)
-            .padding(horizontal = 4.dp, vertical = 2.dp),
+            .padding(horizontal = 5.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -889,11 +883,11 @@ private fun HeroBuyTag(
             maxLines = 1,
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            MetaSprite(MetaSpriteKind.CASH, 11.dp)
+            MetaSprite(MetaSpriteKind.CASH, 10.dp)
             Text(
                 text = cost,
                 color = if (enabled) Color(0xFF1B1204) else EmpireColors.TextSecondary,
-                fontSize = 8.sp,
+                fontSize = 7.5.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,
             )
@@ -947,12 +941,12 @@ private fun AscendantLockedLot(
         accent = EmpireColors.Gold.copy(alpha = .72f),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 3.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.alpha(.80f)) {
-                    WorldBusinessVisual(business.id, 0, 34.dp)
+                    WorldBusinessVisual(business.id, 0, 28.dp)
                 }
                 HeroLotLockBadge(Modifier.align(Alignment.TopEnd).size(18.dp))
             }
@@ -1006,11 +1000,10 @@ private fun AscendantLockedLot(
 }
 
 @Composable
-private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: GameState, mode: BuyMode, row: Int) {
+private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: GameState, mode: BuyMode) {
     val quote = vm.bulkQuote(business.id, mode)
     val affordable = quote.count > 0 && state.cash >= quote.cost
     val income = state.businessIncome(business) * state.permanentIncomeMultiplier * state.boostMultiplier * state.eventMultiplier
-    val alignRight = row % 2 != 0
     val haptic = rememberHapticPlayer()
     val unlocked = business.level > 0
     val oneAway = GameEconomy.isOneBuyFromMilestone(business.level)
@@ -1023,12 +1016,11 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
     }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 14.dp),
-        horizontalArrangement = if (alignRight) Arrangement.End else Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically
     ) {
         EmpirePanel(
             modifier = Modifier
-                .fillMaxWidth(.96f)
+                .fillMaxWidth()
                 .clickable(enabled = affordable, role = Role.Button) {
                     haptic(if (quote.count >= 25) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
                     vm.buyBulk(business.id, mode)
@@ -1155,6 +1147,33 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(100.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(100.dp)) {
+                val live = if (motionEnabled) (cityClock?.smoothFrame?.value ?: 0f) else 0f
+                val breath = .55f + .45f * (0.5f + 0.5f * sin(live * .08f))
+                drawOval(
+                    color = Color.Black.copy(alpha = .38f),
+                    topLeft = Offset(size.width * .12f, size.height * .72f),
+                    size = Size(size.width * .76f, size.height * .18f),
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        listOf(Color(0xFF2C3C48), Color(0xFF172028), Color(0xFF0E161C)),
+                        center = Offset(size.width * .5f, size.height * .52f),
+                        radius = size.minDimension * .48f,
+                    ),
+                    radius = size.minDimension * .47f,
+                )
+                drawCircle(
+                    color = EmpireColors.GoldBright.copy(alpha = .42f + .18f * breath),
+                    radius = size.minDimension * .47f,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * .018f),
+                )
+                drawCircle(
+                    color = EmpireColors.Cyan.copy(alpha = .22f * breath),
+                    radius = size.minDimension * .40f,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * .010f),
+                )
+            }
             Box(
                 Modifier.size(92.dp).background(
                     Brush.radialGradient(

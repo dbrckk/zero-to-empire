@@ -173,7 +173,7 @@ internal fun PaintedSkylineLayer(
         val glowCenter = Offset(lmX + lmW * .5f, lmY + lmH * .60f)
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(glowColor.copy(alpha = .26f * pulse), glowColor.copy(alpha = .10f * pulse), Color.Transparent),
+                colors = listOf(glowColor.copy(alpha = .16f * pulse), glowColor.copy(alpha = .06f * pulse), Color.Transparent),
                 center = glowCenter,
                 radius = lmW * .60f,
             ),
@@ -235,7 +235,7 @@ internal fun PaintedSkylineLayer(
         )
         // Warm horizon seam so the skylines sit in the avenue haze instead of floating above it.
         val horizonWarmth = eraAtmosphere(era).warmLight
-        val horizonAlpha = (.09f + era * .005f).coerceAtMost(.15f)
+        val horizonAlpha = (.06f + era * .004f).coerceAtMost(.10f)
         drawRect(
             brush = Brush.verticalGradient(
                 listOf(Color.Transparent, horizonWarmth.copy(alpha = horizonAlpha), Color.Transparent),

@@ -7,7 +7,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -16,7 +15,6 @@ import kotlin.math.sin
 private val LAMP_POST = Color(0xFF0A131B)
 private val LAMP_CORE = Color(0xFFFFF1CE)
 private val LAMP_DUST = Color(0xFFFFE1AA)
-private val LAMP_CONE = Path()
 
 /** Petites lumières chaudes/froides sur la skyline ; statiques en mouvement réduit. */
 @Composable
@@ -150,35 +148,35 @@ internal fun StreetLampGlow(
                 )
                 val lampCenter = Offset(armX, topY - h * .012f)
                 val pool = Offset(armX, y + h * .008f)
+                val poolRadius = w * (.092f + if (boosted) .012f else 0f)
                 drawOval(
                     brush = Brush.radialGradient(
-                        colors = listOf(lamp.copy(alpha = .40f * pulse), Color.Transparent),
+                        colors = listOf(
+                            lamp.copy(alpha = .34f * pulse),
+                            lamp.copy(alpha = .12f * pulse),
+                            Color.Transparent,
+                        ),
                         center = pool,
-                        radius = w * .078f,
+                        radius = poolRadius,
                     ),
-                    topLeft = Offset(pool.x - w * .078f, pool.y - h * .017f),
-                    size = Size(w * .156f, h * .034f),
-                )
-                LAMP_CONE.reset()
-                LAMP_CONE.moveTo(lampCenter.x, lampCenter.y)
-                LAMP_CONE.lineTo(armX - w * .034f, y + h * .016f)
-                LAMP_CONE.lineTo(armX + w * .034f, y + h * .016f)
-                LAMP_CONE.close()
-                drawPath(
-                    path = LAMP_CONE,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(lamp.copy(alpha = .25f * pulse), Color.Transparent),
-                        startY = lampCenter.y,
-                        endY = y + h * .016f,
-                    ),
+                    topLeft = Offset(pool.x - poolRadius, pool.y - h * .028f),
+                    size = Size(poolRadius * 2f, h * .056f),
                 )
                 drawCircle(
-                    color = lamp.copy(alpha = .18f * pulse),
-                    radius = w * .028f,
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            lamp.copy(alpha = .28f * pulse),
+                            lamp.copy(alpha = .08f * pulse),
+                            Color.Transparent,
+                        ),
+                        center = lampCenter,
+                        radius = w * .046f,
+                    ),
+                    radius = w * .046f,
                     center = lampCenter,
                 )
                 drawCircle(
-                    color = lamp.copy(alpha = .36f * pulse),
+                    color = lamp.copy(alpha = .42f * pulse),
                     radius = w * .012f,
                     center = lampCenter,
                 )

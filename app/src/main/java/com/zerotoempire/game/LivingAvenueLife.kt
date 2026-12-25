@@ -78,10 +78,10 @@ internal fun LivingAvenueLife(
         }
 
         val planters = listOf(
-            Triple(.11f, .63f, true),
-            Triple(.89f, .63f, false),
-            Triple(.16f, .79f, false),
-            Triple(.84f, .79f, true),
+            Triple(.12f, .735f, true),
+            Triple(.88f, .735f, false),
+            Triple(.18f, .818f, false),
+            Triple(.82f, .818f, true),
         )
         planters.forEachIndexed { i, (xFrac, yFrac, warm) ->
             val sway = if (reduced) 0f else sin(frame * .031f + i * 1.2f) * w * .008f

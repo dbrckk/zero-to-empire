@@ -30,15 +30,15 @@ internal fun EmpireSkyMotion(
         val h = size.height
         val frame = if (reduced || clock == null) 0f else clock.smoothFrame.value
         val horizon = h * CitySceneLayout.HORIZON_Y
-        val rayPulse = if (reduced) .28f else .18f + .16f * (0.5f + 0.5f * sin(frame * .013f))
-        val rayOrigin = Offset(w * .58f, horizon * .92f)
+        val rayPulse = if (reduced) .16f else .10f + .08f * (0.5f + 0.5f * sin(frame * .013f))
+        val rayOrigin = Offset(w * .50f, horizon * .98f)
         repeat(if (lowPower) 3 else 5) { i ->
-            val spread = (i - 2) * w * .11f
+            val spread = (i - 2) * w * .13f
             drawLine(
-                color = Color(0xFFFFE1AA).copy(alpha = rayPulse * (.42f - i * .04f).coerceAtLeast(.16f)),
+                color = Color(0xFFFFE1AA).copy(alpha = rayPulse * (.28f - i * .03f).coerceAtLeast(.08f)),
                 start = rayOrigin,
-                end = Offset(rayOrigin.x + spread, horizon * (.18f + (i % 2) * .06f)),
-                strokeWidth = 10f - i,
+                end = Offset(rayOrigin.x + spread, horizon * (.22f + (i % 2) * .06f)),
+                strokeWidth = 7f - i * .4f,
                 cap = StrokeCap.Round,
             )
         }

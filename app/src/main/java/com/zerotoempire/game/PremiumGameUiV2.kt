@@ -693,7 +693,7 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                         .height(56.dp)
                         .background(
                             brush = if (active) {
-                                Brush.verticalGradient(listOf(Color(0xFF2B2415), Color(0xFF181C24)))
+                                Brush.verticalGradient(listOf(Color(0xFF4A3818), Color(0xFF241C10), Color(0xFF16140E)))
                             } else {
                                 Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
                             },
@@ -701,7 +701,7 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                         )
                         .border(
                             1.dp,
-                            if (active) EmpireColors.Gold.copy(alpha = .34f) else Color.Transparent,
+                            if (active) EmpireColors.GoldBright.copy(alpha = .62f) else Color.Transparent,
                             shape,
                         )
                         .clickable(role = Role.Tab) {
@@ -721,7 +721,7 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                         EmpireTabIcon(index, active)
                         Text(
                             stringResource(tab.labelRes),
-                            color = if (active) EmpireColors.GoldBright else EmpireColors.TextSecondary.copy(alpha = .88f),
+                            color = if (active) EmpireColors.GoldBright else Color(0xFFC5D4E4),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Black,
                         )
@@ -729,11 +729,12 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                     if (tab == PremiumTab.GOALS && dailyReady) {
                         Box(
                             Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(top = 2.dp, end = 10.dp)
-                                .size(8.dp)
+                                .align(Alignment.TopCenter)
+                                .padding(top = 7.dp)
+                                .offset(x = 12.dp)
+                                .size(9.dp)
                                 .background(EmpireColors.GoldBright, CircleShape)
-                                .border(1.5.dp, EmpireColors.Void, CircleShape)
+                                .border(1.5.dp, Color(0xFF1A1408), CircleShape)
                         )
                     }
                 }

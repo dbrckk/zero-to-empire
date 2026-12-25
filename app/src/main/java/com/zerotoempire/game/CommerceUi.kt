@@ -142,7 +142,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                     onClick = { GameSfxBus.play(PremiumSfxCue.UI, .7f); vm.requestProfitBoostAd() },
                     enabled = adsAllowed,
                     highlighted = true,
-                    accent = EmpireColors.Cyan,
+                    accent = EmpireColors.GoldBright,
                     modifier = Modifier.weight(1f),
                 ) {
                     MetaSprite(MetaSpriteKind.BOOST, 22.dp, active = adsAllowed)
