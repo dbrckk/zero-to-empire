@@ -599,9 +599,28 @@ sleep 1
 assert_ui_contains "INDUSTRIAL AGE" "era2-era-label"
 # The ascension banner pushes the stage fold down at this era. A longer swipe
 # clears that banner and leaves the Next Investment price above the Store dock.
-adb shell input swipe 540 1850 540 520 420
-sleep 1
+# One fling can stop short, so repeat until District Network is on screen.
+era2_revealed=0
+for era2_swipe in 1 2 3; do
+  adb shell input swipe 540 1850 540 520 420
+  sleep 1
+  dump_ui "era2-reveal-${era2_swipe}"
+  if python3 - "$EVIDENCE/era2-reveal-${era2_swipe}.xml" <<'PY_ERA2_REVEAL'
+import sys,xml.etree.ElementTree as ET
+labels=[]
+for node in ET.parse(sys.argv[1]).getroot().iter('node'):
+    labels.append((node.attrib.get('text','')+' '+node.attrib.get('content-desc','')).lower())
+blob=' '.join(labels)
+raise SystemExit(0 if 'district network' in blob and 'power core' in blob else 1)
+PY_ERA2_REVEAL
+  then
+    era2_revealed=1
+    break
+  fi
+done
+test "$era2_revealed" = 1 || fail "era2-district-network-not-revealed"
 assert_ui_contains "Power Core" "era2-power-core"
+assert_ui_contains "DISTRICT NETWORK" "era2-district-network"
 adb exec-out screencap -p > "$EVIDENCE/stage-era2.png"
 test -s "$EVIDENCE/stage-era2.png" || fail "era2-screenshot-empty"
 
