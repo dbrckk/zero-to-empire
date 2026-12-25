@@ -56,7 +56,7 @@ internal object CitySceneLayout {
         )
     }
 
-    /** Hauteur de scène plafonnée pour garder le Power Core et la carte Next Investment au-dessus du dock. */
+    /** Hauteur de scène plafonnée pour garder le Power Core, Next Investment et District Network au-dessus du dock. */
     fun stageHeightDp(screenWidthDp: Int, screenHeightDp: Int): Dp =
-        minOf(screenWidthDp * 1.62f, screenHeightDp - 332f).coerceIn(430f, 558f).dp
+        minOf(screenWidthDp * 1.52f, screenHeightDp - 356f).coerceIn(430f, 524f).dp
 }

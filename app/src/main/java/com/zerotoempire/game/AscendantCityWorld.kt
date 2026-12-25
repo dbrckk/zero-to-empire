@@ -296,7 +296,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
         }
         // Keep the live-event bar below the fold after the era-2 reveal swipe,
         // so the Next Investment card is not followed by a sliced banner.
-        item { Spacer(Modifier.height(8.dp)) }
+        item { Spacer(Modifier.height(4.dp)) }
         item { EmpirePulseBar(state, showBoost = false) }
         item { PurchaseModeRailWorld(vm, buyMode) }
         item {
@@ -621,14 +621,14 @@ private fun heroLotOffset(
     val slot = CitySceneLayout.heroLots[index.coerceIn(0, CitySceneLayout.heroLots.lastIndex)]
     val x = (stageWidth * slot.x - HERO_LOT_WIDTH / 2)
         .coerceIn(3.dp, (stageWidth - HERO_LOT_WIDTH - 3.dp).coerceAtLeast(3.dp))
-    val topInset = if (stageHeight < 470.dp) 72.dp else 84.dp
-    val coreReserve = if (stageHeight < 470.dp) 160.dp else 176.dp
-    val rowGap = 10.dp
-    val usable = (stageHeight - topInset - coreReserve).coerceAtLeast(208.dp)
-    val rowStep = ((usable - rowGap) / 2f).coerceAtLeast(108.dp)
+    val topInset = if (stageHeight < 470.dp) 68.dp else 76.dp
+    val coreReserve = if (stageHeight < 470.dp) 148.dp else 158.dp
+    val rowGap = 8.dp
+    val usable = (stageHeight - topInset - coreReserve).coerceAtLeast(220.dp)
+    val rowStep = ((usable - rowGap) / 2f).coerceAtLeast(118.dp)
     val row = if (index < 2) 0 else 1
     val y = (topInset + rowStep * row + rowGap * row)
-        .coerceAtMost((stageHeight - coreReserve - 104.dp).coerceAtLeast(topInset))
+        .coerceAtMost((stageHeight - coreReserve - 112.dp).coerceAtLeast(topInset))
     return DpOffset(x, y)
 }
 
@@ -721,10 +721,10 @@ private fun AscendantHeroLot(
             )
         }
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 5.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
                     val baseY = size.height * .82f
                     drawOval(
@@ -753,7 +753,7 @@ private fun AscendantHeroLot(
                     )
                 }
                 Box(Modifier.alpha(if (active) 1f else .92f)) {
-                    WorldBusinessVisual(business.id, business.level, if (active) 30.dp else 26.dp)
+                    WorldBusinessVisual(business.id, business.level, if (active) 26.dp else 24.dp)
                 }
                 if (!active && quote.count > 0) {
                     Box(
@@ -794,7 +794,7 @@ private fun AscendantHeroLot(
                     .padding(horizontal = 4.dp, vertical = 1.dp),
             )
             if (affordable && quote.count > 0) {
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(2.dp))
                 HeroBuyTag(
                     count = quote.count,
                     cost = moneyV2(quote.cost),
@@ -867,7 +867,7 @@ private fun HeroBuyTag(
             .clip(shape)
             .background(if (enabled) EmpireGradients.Gold else EmpireGradients.GoldDisabled)
             .border(1.dp, if (enabled) Color.White.copy(alpha = shine) else Color.White.copy(alpha = .06f), shape)
-            .padding(horizontal = 5.dp, vertical = 4.dp),
+            .padding(horizontal = 5.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -937,12 +937,12 @@ private fun AscendantLockedLot(
         accent = EmpireColors.Gold.copy(alpha = .72f),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 5.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.alpha(.80f)) {
-                    WorldBusinessVisual(business.id, 0, 28.dp)
+                    WorldBusinessVisual(business.id, 0, 26.dp)
                 }
                 HeroLotLockBadge(Modifier.align(Alignment.TopEnd).size(18.dp))
             }
@@ -1038,17 +1038,17 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
                         ),
                 )
             }
-            Row(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+            Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(60.dp), contentAlignment = Alignment.Center) {
                     Box(
                         Modifier
-                            .size(68.dp)
+                            .size(56.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .background(EmpireColors.Void.copy(alpha = .28f)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(Modifier.alpha(if (unlocked || affordable) 1f else .72f)) {
-                            WorldBusinessVisual(business.id, business.level, 64.dp)
+                            WorldBusinessVisual(business.id, business.level, 52.dp)
                         }
                     }
                     if (!unlocked && !affordable) {
