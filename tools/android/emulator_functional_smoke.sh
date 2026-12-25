@@ -599,46 +599,76 @@ sleep 1
 assert_ui_contains "INDUSTRIAL AGE" "era2-era-label"
 # The ascension banner pushes the stage fold down at this era. A longer swipe
 # clears that banner and leaves the Next Investment price above the Store dock.
-# One fling can stop short, so repeat until District Network is on screen.
-# A second full fling can overshoot and slice ASCENSION READY under the dock.
+# Label presence is not enough: Tech Company can sit under STORE, and a later
+# fling can slice ASCENSION READY. Settle until the district card is fully
+# above the dock, then nudge back if Ascension is only partly on screen.
+era2_state() {
+  python3 - "$1" <<'PY_ERA2_STATE'
+import re,sys,xml.etree.ElementTree as ET
+
+def bounds(node):
+    match=re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.attrib.get('bounds',''))
+    return tuple(map(int, match.groups())) if match else None
+
+nodes=list(ET.parse(sys.argv[1]).getroot().iter('node'))
+def find_text(exact=None, prefix=None):
+    for node in nodes:
+        text=node.attrib.get('text','')
+        if exact is not None and text==exact:
+            return node
+        if prefix is not None and text.startswith(prefix):
+            return node
+    return None
+
+def full(node):
+    box=bounds(node) if node is not None else None
+    return bool(box and box[3]-box[1] >= 56)
+
+def clear_of_dock(node, store_top):
+    box=bounds(node) if node is not None else None
+    return bool(box and box[3] <= min(1890, store_top-80))
+
+store=find_text(exact='STORE')
+tech=find_text(exact='Tech Company')
+price=find_text(exact='$500K')
+income=find_text(exact='LV 0 • $0.00/s')
+ascension=find_text(exact='ASCENSION READY')
+legacy=find_text(prefix='×1.00')
+store_box=bounds(store) if store is not None else None
+if store_box is None or not full(tech) or not full(price) or not full(income) or not clear_of_dock(price, store_box[1]):
+    print('NEED_MORE')
+elif ascension is None:
+    print('OK')
+elif full(ascension) and full(legacy) and clear_of_dock(legacy, store_box[1]):
+    print('OK')
+else:
+    print('ASCENSION_SLICED')
+PY_ERA2_STATE
+}
+
 era2_revealed=0
-for era2_swipe in 1 2 3; do
+era2_last=NEED_MORE
+for era2_swipe in 1 2 3 4 5 6; do
   if [ "$era2_swipe" = 1 ]; then
     adb shell input swipe 540 1850 540 520 420
+  elif [ "$era2_last" = ASCENSION_SLICED ]; then
+    adb shell input swipe 540 980 540 1140 260
   else
     adb shell input swipe 540 1500 540 1180 280
   fi
   sleep 1
   dump_ui "era2-reveal-${era2_swipe}"
-  if python3 - "$EVIDENCE/era2-reveal-${era2_swipe}.xml" <<'PY_ERA2_REVEAL'
-import sys,xml.etree.ElementTree as ET
-labels=[]
-for node in ET.parse(sys.argv[1]).getroot().iter('node'):
-    labels.append((node.attrib.get('text','')+' '+node.attrib.get('content-desc','')).lower())
-blob=' '.join(labels)
-raise SystemExit(0 if 'district network' in blob and 'power core' in blob else 1)
-PY_ERA2_REVEAL
-  then
+  era2_last="$(era2_state "$EVIDENCE/era2-reveal-${era2_swipe}.xml")"
+  if [ "$era2_last" = OK ]; then
     era2_revealed=1
     break
   fi
 done
-test "$era2_revealed" = 1 || fail "era2-district-network-not-revealed"
-dump_ui "era2-ascension-check"
-if python3 - "$EVIDENCE/era2-ascension-check.xml" <<'PY_ERA2_ASCENSION'
-import sys,xml.etree.ElementTree as ET
-for node in ET.parse(sys.argv[1]).getroot().iter('node'):
-    text=(node.attrib.get('text','')+' '+node.attrib.get('content-desc','')).lower()
-    if 'ascension ready' in text:
-        raise SystemExit(0)
-raise SystemExit(1)
-PY_ERA2_ASCENSION
-then
-  adb shell input swipe 540 980 540 1120 240
-  sleep 1
-fi
+test "$era2_revealed" = 1 || fail "era2-district-network-not-revealed:${era2_last}"
 assert_ui_contains "Power Core" "era2-power-core"
 assert_ui_contains "DISTRICT NETWORK" "era2-district-network"
+assert_ui_contains "Tech Company" "era2-tech-company"
+assert_ui_contains "\$500K" "era2-tech-company-price"
 adb exec-out screencap -p > "$EVIDENCE/stage-era2.png"
 test -s "$EVIDENCE/stage-era2.png" || fail "era2-screenshot-empty"
 
