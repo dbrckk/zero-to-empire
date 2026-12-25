@@ -7,7 +7,7 @@
     <string name="tab_goals">OBJECTIFS</string>
 
     <!-- Empire HUD / world -->
-    <string name="hud_capital">CAPITAL</string>
+    <string name="hud_capital">TRÉSORERIE</string>
     <string name="hud_settings">RÉGLAGES</string>
     <string name="next_investment">PROCHAIN INVESTISSEMENT</string>
     <string name="buy_plus">ACHETER +%1$d</string>
@@ -33,24 +33,31 @@
     <string name="lot_unlock_requirement">SEUIL %1$s</string>
     <string name="lot_unlock_progress">%1$s / %2$s</string>
     <string name="lot_unlock_lifetime">CAPITAL CUMULÉ</string>
+    <string name="lot_auto_badge">AUTO</string>
     <string name="lot_cost_threshold">SEUIL</string>
     <string name="hero_buy_level">NIV +%1$d</string>
+    <string name="lot_level">NIV %1$d</string>
+    <string name="lot_level_range">NIV %1$d → %2$d</string>
+    <string name="lot_level_income">NIV %1$d • %2$s/s</string>
+    <string name="lot_maxed">MAX</string>
+    <string name="lot_milestone_next">PALIER ×%1$d · NIV %2$d</string>
     <string name="lot_need_cash">MANQUE %1$s</string>
     <string name="district_network">RÉSEAU DE QUARTIERS</string>
     <string name="ascension_ready">ASCENSION PRÊTE</string>
-    <string name="ascension_ready_hint">Réinitialisez cette partie pour un pouvoir Legacy permanent</string>
+    <string name="ascension_ready_hint">Réinitialisez cette partie pour un pouvoir d\'Héritage permanent</string>
     <string name="ascension_charging">ASCENSION EN CHARGE</string>
-    <string name="ascension_advisor_gain">+%1$d LEGACY  •  +%2$s%% de puissance permanente</string>
+    <string name="ascension_advisor_gain">+%1$d HÉRITAGE  •  +%2$s%% de puissance permanente</string>
     <string name="view_arrow">VOIR →</string>
     <string name="buy_mode_next">PALIER</string>
+    <string name="buy_mode_max">MAX</string>
     <string name="power_core_label">CŒUR +%1$s/APPUI</string>
     <string name="power_core_desc">Cœur de puissance : collecter %1$s par appui</string>
-    <string name="pulse_boost">⚡ BOOST ×2</string>
+    <string name="pulse_boost">⚡ BONUS ×2</string>
     <string name="event_friday_rush_name">Ruée du vendredi</string>
     <string name="event_friday_rush_desc">Les profits mondiaux sont doublés aujourd\'hui.</string>
     <string name="event_golden_saturday_name">Samedi doré</string>
     <string name="event_golden_saturday_desc">Bâtissez votre empire avec +50 % de production.</string>
-    <string name="event_legacy_sunday_name">Dimanche Legacy</string>
+    <string name="event_legacy_sunday_name">Dimanche Héritage</string>
     <string name="event_legacy_sunday_desc">Les parties de prestige progressent plus vite.</string>
 
     <!-- Onboarding -->
@@ -62,11 +69,12 @@
     <string name="onboarding_build_text">Achetez des actifs. Chaque niveau ajoute des revenus, et les paliers de puissance les multiplient.</string>
     <string name="onboarding_build_chip">GAGNER → INVESTIR</string>
     <string name="onboarding_ascend_title">ASCENSION</string>
-    <string name="onboarding_ascend_text">Recrutez des gérants, cumulez les améliorations, puis montez en puissance pour un Legacy permanent.</string>
+    <string name="onboarding_ascend_text">Recrutez des gérants, cumulez les améliorations, puis montez en puissance pour un Héritage permanent.</string>
     <string name="onboarding_ascend_chip">RÉINITIALISER → REVENIR PLUS FORT</string>
     <string name="onboarding_continue">CONTINUER</string>
     <string name="onboarding_build_empire">BÂTIR MON EMPIRE</string>
     <string name="onboarding_skip">PASSER L\'INTRO</string>
+    <string name="onboarding_step_a11y">Étape d\'intro %1$d sur %2$d : %3$s</string>
 
     <!-- Offline return dialog -->
     <string name="offline_title">BON RETOUR</string>
@@ -81,8 +89,8 @@
     <string name="ascension_tagline">Reconstruisez. Revenez plus fort.</string>
     <string name="ascension_build_more">BÂTISSEZ PLUS DE CAPITAL</string>
     <string name="ascension_confirm_title">CONFIRMER L\'ASCENSION</string>
-    <string name="ascension_confirm_body">L\'ascension réinitialise le cash, le capital cumulé, les niveaux d\'actifs et les gérants. Les gemmes, améliorations permanentes, le Legacy et votre boost actif sont conservés. Vous gagnerez +%1$d Legacy.</string>
-    <string name="ascension_confirm_cta">ASCENDRE +%1$d LEGACY</string>
+    <string name="ascension_confirm_body">L\'ascension réinitialise le capital, le capital cumulé, les niveaux d\'actifs et les gérants. Les gemmes, améliorations permanentes, l\'Héritage et votre bonus actif sont conservés. Vous gagnerez +%1$d Héritage.</string>
+    <string name="ascension_confirm_cta">ASCENDRE +%1$d HÉRITAGE</string>
     <string name="cancel">ANNULER</string>
 
     <!-- Managers tab -->
@@ -91,17 +99,17 @@
     <string name="managers_network_kicker">VUE DU RÉSEAU</string>
     <string name="managers_cash_label">TRÉSORERIE</string>
     <string name="managers_hired_label">GÉRANTS</string>
-    <string name="managers_auto_label">AUTO-INVEST.</string>
+    <string name="managers_auto_label">AUTO-INVESTIR</string>
     <string name="managers_auto_on_value">ACTIF</string>
     <string name="managers_auto_standby">VEILLE</string>
     <string name="managers_auto_off_value">COUPÉ</string>
     <string name="managers_next_unlock">PROCHAIN DÉBLOCAGE</string>
     <string name="managers_next_unlock_hint">Atteignez %1$s de capital cumulé</string>
     <string name="managers_upcoming_crew">PROCHAIN GÉRANT</string>
-    <string name="managers_briefing_kicker">BRIEFING AUTOMATISATION</string>
+    <string name="managers_briefing_kicker">CONSIGNES D\'AUTOMATISATION</string>
     <string name="managers_briefing_title">Réinvestissement de l\'excédent</string>
     <string name="managers_briefing_rule_1">• Achète un niveau dès que la trésorerie couvre deux fois son coût.</string>
-    <string name="managers_briefing_rule_2">• Garde du cash pour le prochain commerce non possédé.</string>
+    <string name="managers_briefing_rule_2">• Garde du capital pour le prochain commerce non possédé.</string>
     <string name="managers_briefing_rule_3">• S\'arrête avant chaque coffre de palier.</string>
     <string name="managers_briefing_off">L\'auto-investissement est désactivé. Activez-le dans les Paramètres pour laisser agir les gérants.</string>
     <string name="manager_auto_active">INVESTIT L\'EXCÉDENT</string>
@@ -125,8 +133,8 @@
     <string name="goals_ready">%1$d PRÊT(S)</string>
     <string name="goals_daily_drop">RÉCOMPENSE QUOTIDIENNE</string>
     <string name="goals_day_streak">série de %1$d jours</string>
-    <string name="goals_start_streak">Lancez votre série</string>
-    <string name="goals_daily_ready">Récompense prête. Récupérez le butin du jour.</string>
+    <string name="goals_start_streak">Récompense du jour</string>
+    <string name="goals_daily_ready">Récupérez le butin du jour.</string>
     <string name="goals_daily_done">Récompense du jour récupérée.</string>
     <string name="goals_daily_strip_hint">Jour %1$d/7 · ×2 = bonus temporaire · Jour 7 : coffre légendaire</string>
     <string name="goals_claimed_short">RÉCUPÉRÉ</string>
@@ -154,7 +162,7 @@
 
     <!-- Weekly challenges / dynasty dock -->
     <string name="goals_renown_progress">%1$s / %2$s RENOMMÉE</string>
-    <string name="goals_renown_apex">RENOMMÉE MAX</string>
+    <string name="goals_renown_apex">RENOMMÉE MAXIMALE</string>
     <string name="weekly_command">COMMANDE HEBDOMADAIRE</string>
     <string name="weekly_complete_count">%1$d/%2$d objectifs terminés</string>
     <string name="weekly_claim_count">%1$d À RÉCUPÉRER</string>
@@ -179,7 +187,7 @@
     <string name="upgrades_cost_gems">%1$d GEMMES</string>
     <string name="upgrades_invest">INVESTIR  •  %1$d GEMMES</string>
     <string name="upgrade_tap_name">Touche dorée</string>
-    <string name="upgrade_tap_desc" formatted="false">+25 % de valeur du tap par rang</string>
+    <string name="upgrade_tap_desc" formatted="false">+25 % de valeur du toucher par rang</string>
     <string name="upgrade_income_name">Moteur composé</string>
     <string name="upgrade_income_desc" formatted="false">+10 % de revenus globaux par rang</string>
     <string name="upgrade_offline_name">Automatisation profonde</string>
@@ -189,7 +197,8 @@
 
     <!-- Store -->
     <string name="store">BOUTIQUE</string>
-    <string name="boost_cta">BOOST ×2</string>
+    <string name="boost_cta">BONUS ×2</string>
+    <string name="boost_active_countdown">×2 · %1$s</string>
     <string name="privacy">OPTIONS DE CONFIDENTIALITÉ</string>
     <string name="store_title">BOUTIQUE DE L\'EMPIRE</string>
     <string name="store_legal">Les achats sont gérés par Google Play. La confirmation finale s\'affiche dans Google Play.</string>
@@ -197,7 +206,7 @@
     <string name="store_remove_ads">SANS PUBLICITÉ</string>
     <string name="store_remove_ads_desc">Sans pubs forcées.\nVidéos bonus optionnelles.</string>
     <string name="store_starter_pack">PACK DE DÉMARRAGE</string>
-    <string name="store_starter_pack_desc">250 gemmes + boost ×2\n30 min.</string>
+    <string name="store_starter_pack_desc">250 gemmes + bonus ×2\n30 min.</string>
     <string name="store_120_gems">120 GEMMES</string>
     <string name="store_650_gems">650 GEMMES</string>
     <string name="store_120_gems_desc">Recharge rapide pour\nune amélioration.</string>
@@ -223,7 +232,7 @@
     <!-- Settings -->
     <string name="settings_title">RÉGLAGES</string>
     <string name="settings_subtitle">Contrôles de l\'empire</string>
-    <string name="settings_audio">AUDIO</string>
+    <string name="settings_audio">SON</string>
     <string name="settings_music">MUSIQUE</string>
     <string name="settings_volume">VOLUME MUSIQUE %1$d%%</string>
     <string name="settings_sfx">EFFETS SONORES</string>
@@ -233,7 +242,7 @@
     <string name="settings_off">NON</string>
     <string name="settings_automation">AUTOMATISATION</string>
     <string name="settings_auto_invest">RÉINVESTIR L\'EXCÉDENT</string>
-    <string name="manager_auto_off">AUTO-INVEST DÉSACTIVÉ</string>
+    <string name="manager_auto_off">AUTO-INVESTISSEMENT DÉSACTIVÉ</string>
     <string name="settings_visuals">VISUELS</string>
     <string name="settings_reduce_motion">RÉDUIRE LES ANIMATIONS</string>
     <string name="settings_language">LANGUE</string>
@@ -246,10 +255,10 @@
     <string name="settings_reset">RÉINITIALISER L\'EMPIRE</string>
     <string name="settings_stats">STATISTIQUES</string>
     <string name="settings_community">COMMUNAUTÉ</string>
-    <string name="settings_rate">NOTER SUR LE PLAY STORE</string>
+    <string name="settings_rate">NOTER SUR GOOGLE PLAY</string>
     <string name="settings_share_card">PARTAGER MA CARTE D\'EMPIRE</string>
     <string name="settings_share_app">PARTAGER LE JEU</string>
-    <string name="settings_share_app_message">Bâtissez votre propre empire idle dans ZÉRO → EMPIRE. Bâtir. Automatiser. Ascendre. %1$s</string>
+    <string name="settings_share_app_message">Bâtissez votre propre empire dans ZÉRO → EMPIRE. Bâtir. Automatiser. Ascendre. %1$s</string>
     <string name="settings_all_time">CAPITAL HISTORIQUE</string>
     <string name="settings_era">ÈRE</string>
     <string name="settings_ascensions">ASCENSIONS</string>
@@ -258,19 +267,27 @@
     <string name="settings_dynasty">DYNASTIE</string>
     <string name="settings_dynasty_rank">RANG %1$d</string>
     <string name="settings_reset_title">RÉINITIALISER L\'EMPIRE ?</string>
-    <string name="settings_reset_body">Cette action supprime définitivement toute la progression locale de cet appareil : capital, entreprises, gérants, Legacy, gemmes, améliorations, objectifs et statistiques. Elle est irréversible.</string>
+    <string name="settings_reset_body">Cette action supprime définitivement toute la progression locale de cet appareil : capital, entreprises, gérants, Héritage, gemmes, améliorations, objectifs et statistiques. Elle est irréversible.</string>
     <string name="settings_reset_confirm">OUI, RÉINITIALISER</string>
     <string name="upgrades_node_tier">PALIER %1$d  •  %2$s</string>
     <string name="upgrades_rank">RANG %1$d/%2$d</string>
-    <string name="ascension_power_line">Legacy actuel ×%1$s  •  Prochain +%2$d points</string>
+    <string name="ascension_power_line">Héritage actuel ×%1$s  •  Prochain +%2$d points</string>
     <string name="offline_collected_line">%1$s de production automatique récupérés (absent %2$s).</string>
+    <string name="offline_paid_label">AUTOMATISÉ</string>
+    <string name="offline_away_label">ABSENCE</string>
+    <string name="offline_double_preview">Regardez une pub pour récupérer +%1$s</string>
+    <string name="offline_duration_hm">%1$d h %2$02d min</string>
+    <string name="offline_duration_m">%1$d min</string>
+    <string name="offline_duration_s">%1$d s</string>
+    <string name="privacy_version">Version %1$s</string>
+    <string name="ascension_gain_label">GAIN D\'HÉRITAGE</string>
     <string name="share_milestone">PARTAGER</string>
     <string name="share_chooser_title">Partager mon empire</string>
     <string name="share_empire_signature">Ère : %1$s · Rang de dynastie %2$d · %3$s de capital cumulé</string>
     <string name="share_million_headline">MON PREMIER MILLION</string>
     <string name="share_million_body">Premier million atteint. Mon empire commence.</string>
     <string name="share_billion_headline">EMPIRE MILLIARDAIRE</string>
-    <string name="share_billion_body">Mon empire idle vient de dépasser 1 milliard $.</string>
+    <string name="share_billion_body">Mon empire vient de dépasser 1 milliard $.</string>
     <string name="share_trillion_headline">LE CLUB DES BILLIONS</string>
     <string name="share_trillion_body">Cette économie est officiellement incontrôlable.</string>
     <string name="share_planet_headline">TYCOON PLANÉTAIRE</string>
@@ -278,7 +295,7 @@
     <string name="share_galaxy_headline">ÉCONOMIE GALACTIQUE</string>
     <string name="share_galaxy_body">De rien à un empire galactique.</string>
     <string name="share_early_headline">MON EMPIRE EST EN MARCHE</string>
-    <string name="share_early_body">Parti de 10 $. Je bâtis un empire idle, un clic à la fois.</string>
+    <string name="share_early_body">Parti de 10 $. Je bâtis un empire, un clic à la fois.</string>
     <string name="share_empire_card">PARTAGER MA CARTE</string>
     <string name="share_card_kicker">BÂTISSEUR DE VILLE IDLE</string>
     <string name="share_card_era">ÈRE</string>
@@ -294,7 +311,7 @@
     <string name="golden_orb_desc">Orbe dorée : touchez pour un bonus</string>
     <string name="golden_orb_tap">TOUCHER</string>
     <string name="golden_orb_cash">PIC DORÉ · +%1$s</string>
-    <string name="golden_orb_boost">BOOST DORÉ · ×2 pendant %1$d min</string>
+    <string name="golden_orb_boost">BONUS DORÉ · ×2 pendant %1$d min</string>
     <string name="golden_orb_gems">CACHE DORÉE · +%1$d gemmes</string>
     <string name="goal_mission_tap_50">Touchez le Cœur d\'Énergie 50 fois</string>
     <string name="goal_mission_buy_25">Achetez 25 niveaux d\'actifs</string>
@@ -435,7 +452,7 @@
     <string name="celebration_purchase_complete_subtitle">Votre empire a été amélioré.</string>
     <string name="celebration_offline_double_title">PROFITS HORS-LIGNE ×2</string>
     <string name="celebration_offline_double_subtitle">+%1$s liquidités bonus</string>
-    <string name="celebration_overdrive_title">OVERDRIVE ACTIVÉ</string>
+    <string name="celebration_overdrive_title">SURCHARGE ACTIVÉE</string>
     <string name="celebration_overdrive_subtitle">Tous les profits sont doublés pendant 10 minutes.</string>
     <string name="celebration_ascension_title">ASCENSION TERMINÉE</string>
     <string name="celebration_ascension_subtitle">La puissance d\'héritage a augmenté définitivement.</string>
@@ -444,4 +461,14 @@
     <string name="celebration_daily_title">RÉCOMPENSE DU JOUR</string>
     <string name="celebration_daily_subtitle">+%1$s gemmes</string>
     <string name="celebration_daily_subtitle_boost">+%1$s gemmes · ×2 revenus pendant %2$s min</string>
+    <string name="celebration_accent_milestone">PALIER</string>
+    <string name="celebration_accent_era">NOUVELLE ÈRE</string>
+    <string name="celebration_accent_daily">QUOTIDIEN</string>
+    <string name="celebration_accent_weekly">HEBDO</string>
+    <string name="celebration_accent_store">BOUTIQUE</string>
+    <string name="celebration_accent_rewarded">BONUS</string>
+    <string name="celebration_accent_expansion">EXPANSION</string>
+    <string name="celebration_accent_prestige">PRESTIGE</string>
+    <string name="celebration_accent_save">SAUVEGARDE</string>
+    <string name="celebration_accent_reward">RÉCOMPENSE</string>
 </resources>

@@ -123,6 +123,7 @@ internal fun PaintedSkylineLayer(
     eraIndex: Int,
     clock: CityWorldClock,
     modifier: Modifier = Modifier,
+    boosted: Boolean = false,
 ) {
     val context = LocalContext.current
     val era = eraIndex.coerceIn(0, 10)
@@ -136,9 +137,9 @@ internal fun PaintedSkylineLayer(
         val smooth = if (clock.reducedMotion) 0f else clock.smoothFrame.value
         // Very gentle horizontal parallax (max ~1.4 dp on compact widths), far moves less than near.
         val drift = sin(smooth * .011f)
-        val farW = (w * 1.035f).toInt()
+        val farW = w.toInt()
         val farH = (farW * (far.height.toFloat() / far.width.toFloat())).toInt()
-        val farX = -w * .0175f + drift * w * .005f
+        val farX = 0f
         val farY = horizon - farH - h * .012f
         drawImage(
             image = far,
@@ -148,9 +149,10 @@ internal fun PaintedSkylineLayer(
             dstSize = IntSize(farW, farH),
             filterQuality = FilterQuality.Medium,
         )
-        val nearW = (w * 1.06f).toInt()
+        // Keep the near skyline inside the stage so edge facades are not sliced by the screen.
+        val nearW = w.toInt()
         val nearH = (nearW * (near.height.toFloat() / near.width.toFloat())).toInt()
-        val nearX = -w * .03f - drift * w * .008f
+        val nearX = 0f
         val nearY = horizon - nearH - h * .004f
         drawImage(
             image = near,
@@ -171,7 +173,7 @@ internal fun PaintedSkylineLayer(
         val glowCenter = Offset(lmX + lmW * .5f, lmY + lmH * .60f)
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(glowColor.copy(alpha = .26f * pulse), glowColor.copy(alpha = .10f * pulse), Color.Transparent),
+                colors = listOf(glowColor.copy(alpha = .16f * pulse), glowColor.copy(alpha = .06f * pulse), Color.Transparent),
                 center = glowCenter,
                 radius = lmW * .60f,
             ),
@@ -187,6 +189,40 @@ internal fun PaintedSkylineLayer(
             alpha = .96f,
             filterQuality = FilterQuality.High,
         )
+        val clockBreath = if (clock.reducedMotion) .55f else .42f + .28f * (0.5f + 0.5f * sin(smooth * .03f))
+        drawCircle(
+            color = Color(0xFFFFF1CE).copy(alpha = .28f * clockBreath),
+            radius = lmW * .045f,
+            center = Offset(lmX + lmW * .50f, lmY + lmH * .42f),
+        )
+        drawCircle(
+            color = Color(0xFFB9D7FF).copy(alpha = .16f * clockBreath),
+            radius = lmW * .09f,
+            center = Offset(lmX + lmW * .62f, lmY + lmH * .18f),
+        )
+        if (!clock.reducedMotion) {
+            val chimneyX = lmX + lmW * .78f
+            val chimneyY = lmY + lmH * .22f
+            repeat(6) { puff ->
+                val life = ((smooth * .013f + puff * .16f) % 1f)
+                val px = chimneyX + sin(smooth * .028f + puff) * lmW * (.018f + life * .03f)
+                val py = chimneyY - life * lmH * .20f
+                val rx = lmW * (.016f + life * .038f)
+                val ry = lmH * (.012f + life * .028f)
+                drawOval(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFFE4EEF6).copy(alpha = (1f - life) * .24f),
+                            Color.Transparent,
+                        ),
+                        center = Offset(px, py),
+                        radius = rx * 1.5f,
+                    ),
+                    topLeft = Offset(px - rx, py - ry),
+                    size = Size(rx * 2f, ry * 2f),
+                )
+            }
+        }
         // Low warm mist at the landmark foot fuses the silhouette into the avenue horizon.
         drawRect(
             brush = Brush.verticalGradient(
@@ -198,15 +234,33 @@ internal fun PaintedSkylineLayer(
             size = Size(lmW * 1.08f, h * .052f),
         )
         // Warm horizon seam so the skylines sit in the avenue haze instead of floating above it.
+        val horizonWarmth = eraAtmosphere(era).warmLight
+        val horizonAlpha = (.06f + era * .004f).coerceAtMost(.10f)
         drawRect(
             brush = Brush.verticalGradient(
-                listOf(Color.Transparent, Color(0xFFFFD68A).copy(alpha = .10f), Color.Transparent),
+                listOf(Color.Transparent, horizonWarmth.copy(alpha = horizonAlpha), Color.Transparent),
                 startY = horizon - h * .035f,
                 endY = horizon + h * .022f,
             ),
             topLeft = Offset(0f, horizon - h * .035f),
             size = Size(w, h * .057f),
         )
+        if (boosted) {
+            val aura = if (clock.reducedMotion) .55f else .42f + .28f * (0.5f + 0.5f * sin(smooth * .07f))
+            drawRect(
+                brush = Brush.verticalGradient(
+                    listOf(
+                        Color(0xFFFFE08A).copy(alpha = .16f * aura),
+                        Color(0xFFFFC978).copy(alpha = .08f * aura),
+                        Color.Transparent,
+                    ),
+                    startY = 0f,
+                    endY = horizon + h * .08f,
+                ),
+                topLeft = Offset.Zero,
+                size = Size(w, horizon + h * .08f),
+            )
+        }
     }
 }
 

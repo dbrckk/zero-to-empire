@@ -185,8 +185,8 @@ fun SettingsDialog(
                 SettingsStatRow(stringResource(R.string.settings_all_time), EmpireNumberFormat.money(state.eraLifetimeCash))
                 SettingsStatRow(stringResource(R.string.settings_era), eraName(EmpireEras.current(state.eraLifetimeCash)))
                 SettingsStatRow(stringResource(R.string.settings_ascensions), meta.prestigeCount.toString())
-                SettingsStatRow(stringResource(R.string.settings_taps), meta.totalTaps.toString())
-                SettingsStatRow(stringResource(R.string.settings_purchases), meta.totalPurchases.toString())
+                SettingsStatRow(stringResource(R.string.settings_taps), EmpireNumberFormat.compact(meta.totalTaps.toDouble()))
+                SettingsStatRow(stringResource(R.string.settings_purchases), EmpireNumberFormat.compact(meta.totalPurchases.toDouble()))
                 SettingsStatRow(stringResource(R.string.settings_dynasty), stringResource(R.string.settings_dynasty_rank, DynastyProgression.status(state, meta).rank.level))
 
                 SettingsSection(stringResource(R.string.settings_community))

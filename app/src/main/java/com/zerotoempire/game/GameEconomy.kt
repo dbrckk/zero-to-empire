@@ -36,6 +36,11 @@ object GameEconomy {
      * Single source of truth for the next rewarding level. Used by the business model,
      * bulk-purchase "next milestone" quoting and UI gauges so none of them can drift.
      */
+    fun isOneBuyFromMilestone(level: Int): Boolean {
+        val next = nextMilestoneLevel(level) ?: return false
+        return next == level + 1
+    }
+
     fun nextMilestoneLevel(level: Int): Int? {
         if (level < 0) return 10
         baseMilestones.firstOrNull { it.first > level }?.let { return it.first }

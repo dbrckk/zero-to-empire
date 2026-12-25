@@ -71,7 +71,15 @@ internal fun EmpireProgressBar(
     trackColor: Color = EmpireColors.TrackEmpty,
     height: androidx.compose.ui.unit.Dp = 6.dp,
 ) {
-    val clamped = progress.coerceIn(0f, 1f)
+    val context = LocalContext.current
+    val reduced = MotionQuality.reducedMotion(context)
+    val target = progress.coerceIn(0f, 1f)
+    val animated by animateFloatAsState(
+        targetValue = target,
+        animationSpec = tween(if (reduced) 0 else 420),
+        label = "empireProgress",
+    )
+    val clamped = if (reduced) target else animated
     Canvas(
         modifier
             .fillMaxWidth()
@@ -272,12 +280,23 @@ internal fun EmpireStatChip(
     modifier: Modifier = Modifier,
     leading: @Composable (() -> Unit)? = null,
 ) {
+    val shape = RoundedCornerShape(14.dp)
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xB30A1627))
-            .border(1.dp, accent.copy(alpha = .24f), RoundedCornerShape(12.dp))
-            .padding(horizontal = 9.dp, vertical = 7.dp),
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF24384E), Color(0xFF132232), Color(0xFF0C1826)),
+                ),
+            )
+            .border(
+                1.dp,
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = .28f), accent.copy(alpha = .38f)),
+                ),
+                shape,
+            )
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
@@ -285,7 +304,7 @@ internal fun EmpireStatChip(
         Text(
             text = label,
             color = accent,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Black,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -334,23 +353,36 @@ internal fun EmpireDockButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed && enabled) .97f else 1f, label = "dockButtonPress")
-    val activeAccent = if (highlighted) accent else Color(0xFFFFF0C8)
+    val scale by animateFloatAsState(if (pressed && enabled) .94f else 1f, label = "dockButtonPress")
+    val shape = RoundedCornerShape(16.dp)
+    val labelColor = when {
+        !enabled -> EmpireColors.TextSecondary.copy(alpha = .55f)
+        highlighted -> Color(0xFF2A1604)
+        else -> Color(0xFFFFF0C8)
+    }
     Row(
         modifier = modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(RoundedCornerShape(14.dp))
+            .clip(shape)
             .background(
                 if (highlighted) {
-                    Brush.verticalGradient(listOf(activeAccent.copy(alpha = .16f), Color(0xFF101A28)))
+                    Brush.verticalGradient(
+                        listOf(
+                            Color(0xFFFFE7A0),
+                            Color(0xFFF0B43A),
+                            Color(0xFFC47A18),
+                        ),
+                    )
                 } else {
-                    Brush.verticalGradient(listOf(Color(0x30FFD68A), Color(0xFF101A28)))
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF24384C), Color(0xFF142230), Color(0xFF0E1824)),
+                    )
                 }
             )
             .border(
                 1.dp,
-                if (highlighted) activeAccent.copy(alpha = .48f) else activeAccent.copy(alpha = .72f),
-                RoundedCornerShape(14.dp),
+                if (highlighted) Color(0xFFFFF4D2).copy(alpha = .82f) else accent.copy(alpha = .42f),
+                shape,
             )
             .clickable(
                 interactionSource = interaction,
@@ -359,7 +391,7 @@ internal fun EmpireDockButton(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .heightIn(min = 48.dp)
+            .heightIn(min = 50.dp)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -368,8 +400,8 @@ internal fun EmpireDockButton(
         Spacer(Modifier.width(6.dp))
         Text(
             text = label,
-            color = if (enabled) activeAccent else EmpireColors.TextSecondary.copy(alpha = .55f),
-            fontSize = 11.sp,
+            color = labelColor,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Black,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -416,7 +448,7 @@ internal fun EmpireTabIcon(
     active: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val color = if (active) EmpireColors.GoldBright else EmpireColors.TextSecondary.copy(alpha = .82f)
+    val color = if (active) EmpireColors.GoldBright else Color(0xFFC5D4E4)
     Canvas(modifier.size(23.dp)) {
         val s = size.minDimension
         val stroke = 2.1.dp.toPx()

@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -27,6 +26,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -55,7 +56,6 @@ data class GoldenOrbReward(
 @Composable
 internal fun GoldenOrbOverlay(
     orb: GoldenOrb?,
-    reward: GoldenOrbReward?,
     onClaim: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -80,18 +80,26 @@ internal fun GoldenOrbOverlay(
                 GoldenOrbKind.GEM_DROP -> EmpireColors.Cyan
             }
             val sheet = remember(effect) { SpriteSheets.bitmap(context, canonicalFxRasterRes(effect)) }
+            val claimOrb = {
+                haptic(HapticFeedbackType.LongPress)
+                GameSfxBus.play(PremiumSfxCue.REWARD, .9f)
+                onClaim()
+            }
             Column(
                 modifier = Modifier
                     .offset(
                         x = (maxWidth * spot.first - orbSize / 2).coerceIn(0.dp, (maxWidth - orbSize).coerceAtLeast(0.dp)),
                         y = (maxHeight * spot.second - orbSize / 2).coerceIn(0.dp, (maxHeight - orbSize).coerceAtLeast(0.dp)),
                     )
-                    .semantics { contentDescription = desc }
-                    .clickable(role = Role.Button) {
-                        haptic(HapticFeedbackType.LongPress)
-                        GameSfxBus.play(PremiumSfxCue.REWARD, .9f)
-                        onClaim()
-                    },
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = desc
+                        role = Role.Button
+                        onClick {
+                            claimOrb()
+                            true
+                        }
+                    }
+                    .clickable(role = Role.Button, onClick = claimOrb),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.size(orbSize), contentAlignment = Alignment.Center) {
@@ -99,16 +107,13 @@ internal fun GoldenOrbOverlay(
                         val frame = clock?.worldFrame?.value ?: 0
                         val pulse = .5f + .5f * kotlin.math.sin(frame * .16f)
                         drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    accent.copy(alpha = .50f + .25f * pulse),
-                                    accent.copy(alpha = .14f),
-                                    Color.Transparent,
-                                ),
-                                center = center,
-                                radius = size.minDimension * .55f,
-                            ),
-                            radius = size.minDimension * .55f,
+                            color = accent.copy(alpha = .16f + .10f * pulse),
+                            radius = size.minDimension * (.62f + .06f * pulse),
+                            center = center,
+                        )
+                        drawCircle(
+                            color = accent.copy(alpha = .28f + .12f * pulse),
+                            radius = size.minDimension * .42f,
                             center = center,
                         )
                         drawCircle(
@@ -121,6 +126,19 @@ internal fun GoldenOrbOverlay(
                             color = Color.White.copy(alpha = .55f + .25f * pulse),
                             radius = size.minDimension * .07f,
                             center = center,
+                        )
+                        val glint = size.minDimension * .16f
+                        drawLine(
+                            color = Color.White.copy(alpha = .55f + .30f * pulse),
+                            start = Offset(center.x - glint, center.y),
+                            end = Offset(center.x + glint, center.y),
+                            strokeWidth = 2.2f,
+                        )
+                        drawLine(
+                            color = Color.White.copy(alpha = .45f + .25f * pulse),
+                            start = Offset(center.x, center.y - glint),
+                            end = Offset(center.x, center.y + glint),
+                            strokeWidth = 2.2f,
                         )
                         val progress = (frame % 32) / 32f
                         val frameIndex = canonicalFxFrameIndex(progress)
@@ -158,29 +176,33 @@ internal fun GoldenOrbOverlay(
             }
         }
 
-        val rewardText = when (reward?.kind) {
-            GoldenOrbKind.CASH_SURGE -> stringResource(R.string.golden_orb_cash, moneyV2(reward.amount))
-            GoldenOrbKind.PROFIT_BOOST -> stringResource(R.string.golden_orb_boost, reward.minutes)
-            GoldenOrbKind.GEM_DROP -> stringResource(R.string.golden_orb_gems, reward.gems)
-            null -> null
-        }
-        if (rewardText != null) {
-            EmpirePanel(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 78.dp),
-                shape = RoundedCornerShape(12.dp),
-                accent = EmpireColors.Gold,
-                strong = true,
-            ) {
-                Text(
-                    rewardText,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                    color = EmpireColors.GoldBright,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Black,
-                )
-            }
-        }
+    }
+}
+
+/** Reward banner stays on the Empire screen so a scrolled stage cannot clip it. */
+@Composable
+internal fun GoldenOrbRewardBanner(
+    reward: GoldenOrbReward?,
+    modifier: Modifier = Modifier,
+) {
+    val rewardText = when (reward?.kind) {
+        GoldenOrbKind.CASH_SURGE -> stringResource(R.string.golden_orb_cash, moneyV2(reward.amount))
+        GoldenOrbKind.PROFIT_BOOST -> stringResource(R.string.golden_orb_boost, reward.minutes)
+        GoldenOrbKind.GEM_DROP -> stringResource(R.string.golden_orb_gems, reward.gems)
+        null -> null
+    } ?: return
+    EmpirePanel(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        accent = EmpireColors.Gold,
+        strong = true,
+    ) {
+        Text(
+            rewardText,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            color = EmpireColors.GoldBright,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Black,
+        )
     }
 }

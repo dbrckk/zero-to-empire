@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,6 +37,7 @@ internal fun PurchaseDeltaBurst(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     color: Color = EmpireColors.GoldBright,
+    milestoneOnly: Boolean = false,
 ) {
     if (!enabled) return
     val context = LocalContext.current
@@ -43,16 +45,25 @@ internal fun PurchaseDeltaBurst(
     var previous by remember { mutableIntStateOf(level) }
     var delta by remember { mutableIntStateOf(0) }
     var serial by remember { mutableIntStateOf(0) }
+    var milestoneLabel by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(level) {
         if (level > previous) {
             delta = level - previous
+            val crossed = GameEconomy.milestoneLevelsUpTo(level).any { it in (previous + 1)..level }
+            milestoneLabel = if (crossed) {
+                val mult = GameEconomy.milestoneMultiplier(level)
+                if (mult >= 2.0) "×${mult.toInt()}" else null
+            } else {
+                null
+            }
             serial += 1
         }
         previous = level
     }
 
     if (delta <= 0 || reduced) return
+    if (milestoneOnly && milestoneLabel == null) return
     val progress = remember(serial) { Animatable(0f) }
     LaunchedEffect(serial) {
         progress.animateTo(1f, tween(durationMillis = 760, easing = FastOutSlowInEasing))
@@ -80,9 +91,9 @@ internal fun PurchaseDeltaBurst(
             )
         }
         Text(
-            text = "+$delta",
-            color = color.copy(alpha = fade),
-            fontSize = 17.sp,
+            text = milestoneLabel ?: "+$delta",
+            color = (if (milestoneLabel != null) EmpireColors.GoldBright else color).copy(alpha = fade),
+            fontSize = if (milestoneLabel != null) 22.sp else 17.sp,
             fontWeight = FontWeight.Black,
         )
     }

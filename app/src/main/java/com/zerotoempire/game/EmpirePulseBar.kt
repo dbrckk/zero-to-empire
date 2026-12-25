@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,7 +31,7 @@ import kotlinx.coroutines.delay
  * Both multipliers were already applied by the economy but were invisible to players.
  */
 @Composable
-fun EmpirePulseBar(state: GameState, modifier: Modifier = Modifier) {
+fun EmpirePulseBar(state: GameState, modifier: Modifier = Modifier, showBoost: Boolean = true) {
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(state.boostEndsAtMillis) {
         while (true) {
@@ -39,7 +41,8 @@ fun EmpirePulseBar(state: GameState, modifier: Modifier = Modifier) {
     }
     val event = LiveOps.currentEvent()
     val boostRemaining = (state.boostEndsAtMillis - nowMillis).coerceAtLeast(0L)
-    if (event == null && boostRemaining <= 0L) return
+    val showBoostCard = showBoost && boostRemaining > 0L
+    if (event == null && !showBoostCard) return
 
     Row(
         modifier.fillMaxWidth().padding(horizontal = 14.dp),
@@ -55,13 +58,30 @@ fun EmpirePulseBar(state: GameState, modifier: Modifier = Modifier) {
                 shape = RoundedCornerShape(14.dp),
                 accent = EmpireColors.Gold,
             ) {
-                Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp)) {
-                    Text("${event.icon} ${eventName.uppercase()}  ×${event.incomeMultiplier}", color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = .8.sp)
-                    Text(eventDescription, color = EmpireColors.TextSecondary, fontSize = 10.sp)
+                Row(
+                    Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "${event.icon} ${eventName.uppercase()}  ×${event.incomeMultiplier}",
+                        color = EmpireColors.GoldBright,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = .8.sp,
+                        maxLines = 1,
+                    )
+                    Text(
+                        eventDescription,
+                        color = EmpireColors.TextSecondary,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 8.dp).weight(1f),
+                    )
                 }
             }
         }
-        if (boostRemaining > 0L) {
+        if (showBoostCard) {
             val boostLabel = stringResource(R.string.pulse_boost)
             val boostRemainingLabel = formatBoostRemaining(boostRemaining)
             EmpirePanel(

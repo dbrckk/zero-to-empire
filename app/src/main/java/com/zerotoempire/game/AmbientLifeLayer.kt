@@ -54,7 +54,7 @@ internal fun AmbientLifeLayer(
                 )
             }
         } else {
-            if (eraIndex in 2..5) {
+            if (eraIndex <= 5) {
                 drawAmbientFrame(steam, frame, 0f, .27f, .54f, .20f, .36f)
                 if (!lowPower) drawAmbientFrame(steam, frame, 31f, .73f, .46f, .17f, .30f)
             }

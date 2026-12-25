@@ -16,17 +16,17 @@ internal data class SceneSlot(
  */
 internal object CitySceneLayout {
     const val HORIZON_Y = .30f
-    const val ROAD_TOP_LEFT = .38f
-    const val ROAD_TOP_RIGHT = .57f
-    const val ROAD_BOTTOM_LEFT = .24f
-    const val ROAD_BOTTOM_RIGHT = .78f
+    const val ROAD_TOP_LEFT = .34f
+    const val ROAD_TOP_RIGHT = .66f
+    const val ROAD_BOTTOM_LEFT = .20f
+    const val ROAD_BOTTOM_RIGHT = .80f
 
-    /** Grille 2×2 de lots héros compacts autour d'une route centrale dégagée. */
+    /** Grille 2×2 de lots héros compacts sur les flancs, avenue centrale dégagée. */
     val heroLots = listOf(
-        SceneSlot(.13f, .36f),
-        SceneSlot(.87f, .36f),
-        SceneSlot(.13f, .62f),
-        SceneSlot(.87f, .62f),
+        SceneSlot(.095f, .36f),
+        SceneSlot(.905f, .36f),
+        SceneSlot(.095f, .62f),
+        SceneSlot(.905f, .62f),
     )
 
     val corePlaza = SceneSlot(.50f, .93f)
@@ -56,7 +56,7 @@ internal object CitySceneLayout {
         )
     }
 
-    /** Hauteur de scène : 620 dp max sur téléphone (préserve le Power Core visible), 540 dp min. */
+    /** Hauteur de scène plafonnée pour garder le Power Core, Next Investment et District Network au-dessus du dock. */
     fun stageHeightDp(screenWidthDp: Int, screenHeightDp: Int): Dp =
-        minOf(screenWidthDp * 1.56f, screenHeightDp - 340f).coerceIn(400f, 560f).dp
+        minOf(screenWidthDp * 1.52f, screenHeightDp - 356f).coerceIn(430f, 524f).dp
 }

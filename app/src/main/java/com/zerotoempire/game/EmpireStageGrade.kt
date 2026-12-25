@@ -7,9 +7,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -88,22 +86,9 @@ internal fun EmpireStageGrade(
         )
         drawRect(
             brush = Brush.horizontalGradient(
-                listOf(EmpireColors.Void.copy(alpha = .18f), Color.Transparent, EmpireColors.Void.copy(alpha = .18f))
+                listOf(EmpireColors.Void.copy(alpha = .22f), Color.Transparent, EmpireColors.Void.copy(alpha = .22f))
             ),
             size = Size(w, h),
         )
-
-        val inset = 12.dp.toPx()
-        val arm = 22.dp.toPx()
-        val corner = EmpireColors.Gold.copy(alpha = .36f)
-        val sw = 1.5.dp.toPx()
-        drawLine(corner, Offset(inset, inset + arm), Offset(inset, inset), sw, cap = StrokeCap.Round)
-        drawLine(corner, Offset(inset, inset), Offset(inset + arm, inset), sw, cap = StrokeCap.Round)
-        drawLine(corner, Offset(w - inset - arm, inset), Offset(w - inset, inset), sw, cap = StrokeCap.Round)
-        drawLine(corner, Offset(w - inset, inset), Offset(w - inset, inset + arm), sw, cap = StrokeCap.Round)
-        drawLine(corner, Offset(inset, h - inset - arm), Offset(inset, h - inset), sw, cap = StrokeCap.Round)
-        drawLine(corner, Offset(inset, h - inset), Offset(inset + arm, h - inset), sw, cap = StrokeCap.Round)
-        drawLine(corner, Offset(w - inset - arm, h - inset), Offset(w - inset, h - inset), sw, cap = StrokeCap.Round)
-        drawLine(corner, Offset(w - inset, h - inset), Offset(w - inset, h - inset - arm), sw, cap = StrokeCap.Round)
     }
 }

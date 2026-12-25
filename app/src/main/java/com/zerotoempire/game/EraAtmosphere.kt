@@ -14,7 +14,7 @@ internal data class EraAtmosphere(
 
 internal fun eraAtmosphere(eraIndex: Int): EraAtmosphere = when (eraIndex.coerceIn(0, 10)) {
     0 -> EraAtmosphere(Color(0xFF07101C), Color(0xFF101B24), Color(0xFF080D13), EmpireColors.Gold, EmpireColors.WindowWarm, .055f, 10)
-    1 -> EraAtmosphere(Color(0xFF100F1C), Color(0xFF192029), Color(0xFF090D13), EmpireColors.Gold, Color(0xFFFFB46B), .065f, 12)
+    1 -> EraAtmosphere(Color(0xFF070B16), Color(0xFF1A2434), Color(0xFF0C121A), EmpireColors.Gold, Color(0xFFFFB46B), .065f, 12)
     2 -> EraAtmosphere(Color(0xFF07141E), Color(0xFF102734), Color(0xFF071017), EmpireColors.Cyan, Color(0xFFFFC27A), .075f, 14)
     3 -> EraAtmosphere(Color(0xFF0B0B20), Color(0xFF171A3A), Color(0xFF080812), EmpireColors.Violet, Color(0xFFFFD68A), .080f, 16)
     4 -> EraAtmosphere(Color(0xFF080F1F), Color(0xFF15233D), Color(0xFF070C16), EmpireColors.Cyan, Color(0xFFDCEBFF), .070f, 12)

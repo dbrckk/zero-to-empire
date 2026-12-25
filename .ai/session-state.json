@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24",
-  "task": "Wave 02 at 49 assets; Goals x2 badges + cyan legend, cyan tier connectors; QA Upgrades 8.5, Goals 6-8, Store 9, Empire volatile 6.5-7.5; smoke 51642323384 green on 1bbabaf4 (attempt 2); gallery 51645693576 archived f67cdcbf; 9.5 not reached",
-  "branch": "main",
-  "last_observed_head": "f67cdcbf",
+  "updated_at": "2026-12-25",
+  "task": "Smoke on b0b2f976 passed labels, but era-2 frames clipped Tech Company under STORE. Follow-up settles the swipe on full district-card bounds and only nudges back when Ascension Ready is sliced. Hosted re-check pending.",
+  "branch": "cursor/living-idle-city-ae6e",
+  "last_observed_head": "b0b2f976",
   "premium_polish_2026_12_22": {
     "completed": [
       "Nocturne gold HUD panels/dock/nav and modal surfaces",
@@ -389,5 +389,54 @@
     "Playtest and tune prestige/dynasty economy before changing formulas.",
     "Review remaining 16 CHR art actions.",
     "Profile 250ms state tick on a real device and consider 1Hz HUD ticker."
-  ]
+  ],
+  "pass5": {
+    "source_screenshots": [
+      "smoke-e8c79365-01-empire.png",
+      "smoke-e8c79365-03-upgrades.png",
+      "smoke-e8c79365-04-goals.png",
+      "smoke-8f4dbc39-initial.png"
+    ],
+    "fixes": [
+      "dynamic hero row spacing and compact cards",
+      "safeDrawing top inset",
+      "perspective vehicle scale and lane clamp",
+      "sidewalk pipe prop",
+      "road-aligned lane marks",
+      "manager badge under title",
+      "Power Core sprite lift",
+      "Goals missions above Weekly Command",
+      "Daily Drop x2 stacked",
+      "hide Store/Boost dock during onboarding"
+    ],
+    "local_gate": ":app:testDebugUnitTest 190/0, :app:lintDebug 0 errors, :app:assembleDebug PASS, character audit 24/24, economy probe PASS",
+    "blocked": "No /dev/kvm on this VM; Pass 5 visual confirmation depends on hosted emulator smoke screenshots"
+  },
+  "pass10": {
+    "smoke_run": 51682507651,
+    "smoke_sha": "f664d0f50522ccf106648fe351f1ecfdbb79d39c",
+    "inspected": [
+      "01-empire.png: Street Stand $35.2 fully visible; POWER CORE label clears dock",
+      "02-managers.png: NEXT UNLOCK Factory progress clears dock",
+      "03-upgrades.png: Tier 4 clears dock",
+      "04-goals.png: first mission progress bar clipped by Store dock",
+      "05-store.png: header/footer readable",
+      "golden-orb-reward.png: boost banner and countdown visible; buy-mode rail clipped by dock",
+      "stage-era2.png: buy-mode rail clipped by dock"
+    ],
+    "fixes": [
+      "Empire LazyColumn bottom spacer 178.dp -> 236.dp",
+      "Goals bottom padding 168.dp -> 220.dp and compact first-mission stack"
+    ],
+    "smoke_followup": {
+      "run": 51684769548,
+      "sha": "641586ab30917e6700fadf7490a851a832a4f75c",
+      "verified": [
+        "04-goals.png: first mission progress bar clears the dock",
+        "performance-scene.png: buy-mode rail fully above STORE",
+        "01-empire.png: Street Stand $35.2 visible"
+      ],
+      "residual": "golden-orb-reward.png and stage-era2.png fade LV 9 \u2192 10 in the dock scrim"
+    }
+  }
 }

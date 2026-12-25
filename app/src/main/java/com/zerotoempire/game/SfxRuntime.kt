@@ -14,7 +14,14 @@ fun SfxRuntime(vm: GameViewModel) {
     val tracker = remember { SfxTracker() }
 
     LaunchedEffect(meta.totalTaps) {
-        if (tracker.initialized && meta.totalTaps > tracker.taps) GameSfxBus.play(PremiumSfxCue.TAP, .72f)
+        if (tracker.initialized && meta.totalTaps > tracker.taps) {
+            val burst = (meta.totalTaps - tracker.taps).coerceAtMost(4L).toInt()
+            tracker.combo = if (burst > 1) (tracker.combo + burst).coerceAtMost(6) else (tracker.combo + 1).coerceAtMost(6)
+            val volume = (.68f + tracker.combo * .035f).coerceAtMost(.92f)
+            GameSfxBus.play(PremiumSfxCue.TAP, volume, tracker.combo)
+        } else if (tracker.initialized) {
+            tracker.combo = 0
+        }
         tracker.taps = meta.totalTaps
     }
     val manualPurchaseCue = vm.manualPurchaseCue.collectAsStateWithLifecycle().value
@@ -25,6 +32,11 @@ fun SfxRuntime(vm: GameViewModel) {
     LaunchedEffect(state.hiredManagerIds.size) {
         if (tracker.initialized && state.hiredManagerIds.size > tracker.managers) GameSfxBus.play(PremiumSfxCue.HIRE, .95f)
         tracker.managers = state.hiredManagerIds.size
+    }
+    val visibleDistricts = ContentUnlocks.visibleBusinesses(state).size
+    LaunchedEffect(visibleDistricts) {
+        if (tracker.initialized && visibleDistricts > tracker.districts) GameSfxBus.play(PremiumSfxCue.MILESTONE, .92f)
+        tracker.districts = visibleDistricts
     }
     LaunchedEffect(meta.streakDays, meta.claimedMissionIds.size, meta.claimedAchievementIds.size, meta.claimedChallengeIds.size) {
         val rewardScore = meta.claimedMissionIds.size + meta.claimedAchievementIds.size + meta.claimedChallengeIds.size
@@ -54,7 +66,9 @@ private class SfxTracker {
     var taps = 0L
     var purchaseCue = 0L
     var managers = 0
+    var districts = 0
     var rewardScore = 0
     var prestiges = 0
     var celebrationTitle: String? = null
+    var combo = 0
 }

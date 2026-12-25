@@ -23,8 +23,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -78,12 +84,15 @@ fun PremiumUpgradeTree(
                             fontWeight = FontWeight.Black
                         )
                     }
-                    Text(
-                        stringResource(R.string.upgrades_gems, state.gems),
-                        color = EmpireColors.GoldBright,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Black
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        MetaSprite(MetaSpriteKind.GEM, 16.dp)
+                        Text(
+                            stringResource(R.string.upgrades_gems, state.gems),
+                            color = EmpireColors.Violet,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                    }
                 }
                 Spacer(Modifier.height(5.dp))
                 EmpireProgressBar(
@@ -112,6 +121,12 @@ fun PremiumUpgradeTree(
             }
         }
 
+        val firstStoreIndex = nodes.indexOfFirst { node ->
+            val upgrade = Upgrades.catalog.first { it.id == node.id }
+            node.state != UpgradeNodeState.LOCKED &&
+                node.state != UpgradeNodeState.MASTERED &&
+                state.gems < upgrade.gemCost
+        }
         nodes.forEachIndexed { index, node ->
             if (index > 0) UpgradeConnector(active = node.state != UpgradeNodeState.LOCKED)
             val upgrade = Upgrades.catalog.first { it.id == node.id }
@@ -121,6 +136,7 @@ fun PremiumUpgradeTree(
                 gemCost = upgrade.gemCost,
                 node = node,
                 gems = state.gems,
+                showStoreCta = index == firstStoreIndex,
                 onUpgrade = {
                     haptic(HapticFeedbackType.LongPress)
                     vm.buyUpgrade(node.id)
@@ -136,6 +152,14 @@ private fun UpgradeConnector(active: Boolean) {
     Box(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(48.dp, 16.dp)) {
             val color = if (active) EmpireColors.Cyan else Color(0xFF8FE4F0)
+            if (active) {
+                drawLine(
+                    color = EmpireColors.Cyan.copy(alpha = .28f),
+                    start = Offset(size.width / 2f, 0f),
+                    end = Offset(size.width / 2f, size.height),
+                    strokeWidth = 11f,
+                )
+            }
             drawLine(
                 color = color.copy(alpha = if (active) .98f else .95f),
                 start = Offset(size.width / 2f, 0f),
@@ -189,6 +213,7 @@ private fun UpgradeTreeNode(
     gemCost: Int,
     node: UpgradeProgressNode,
     gems: Int,
+    showStoreCta: Boolean,
     onUpgrade: () -> Unit,
     onOpenStore: () -> Unit,
 ) {
@@ -197,6 +222,19 @@ private fun UpgradeTreeNode(
     val canBuy = !mastered && !locked && gems >= gemCost
     val shortfall = (gemCost - gems).coerceAtLeast(0)
     val lockedInk = Color(0xFFDCE6F2)
+    val reduced = MotionQuality.reducedMotion(LocalContext.current)
+    val pulse = if (canBuy && !reduced) {
+        val transition = rememberInfiniteTransition(label = "upgrade-afford-pulse")
+        val value by transition.animateFloat(
+            initialValue = .96f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse),
+            label = "upgrade-afford",
+        )
+        value
+    } else {
+        1f
+    }
     val accent = when (node.state) {
         UpgradeNodeState.MASTERED -> EmpireColors.Cyan
         UpgradeNodeState.IN_PROGRESS -> EmpireColors.Violet
@@ -211,10 +249,15 @@ private fun UpgradeTreeNode(
     }
 
     EmpirePanel(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = pulse
+                scaleY = pulse
+            },
         shape = RoundedCornerShape(20.dp),
-        accent = if (locked) accent.copy(alpha = .62f) else accent,
-        strong = canBuy,
+        accent = if (locked) accent.copy(alpha = .62f) else if (canBuy) EmpireColors.GoldBright else accent,
+        strong = canBuy || mastered,
     ) {
         Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -301,42 +344,47 @@ private fun UpgradeTreeNode(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         stringResource(R.string.upgrades_rank, node.rank, node.maxRank),
-                        color = EmpireColors.TextSecondary,
+                        color = EmpireColors.Cyan,
                         fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        when {
-                            mastered -> stringResource(R.string.upgrades_complete)
-                            shortfall > 0 -> stringResource(R.string.upgrades_gems_progress, gems.coerceAtMost(gemCost), gemCost)
-                            else -> stringResource(R.string.upgrades_cost_gems, gemCost)
-                        },
-                        color = when {
-                            canBuy -> EmpireColors.GoldBright
-                            mastered -> EmpireColors.TextSecondary
-                            else -> EmpireColors.Warning
-                        },
-                        fontSize = 11.sp,
                         fontWeight = FontWeight.Black
                     )
+                    Spacer(Modifier.weight(1f))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (!mastered) MetaSprite(MetaSpriteKind.GEM, 14.dp)
+                        Text(
+                            when {
+                                mastered -> stringResource(R.string.upgrades_complete)
+                                shortfall > 0 -> stringResource(R.string.upgrades_need_gems, gemCost)
+                                else -> stringResource(R.string.upgrades_cost_gems, gemCost)
+                            },
+                            color = when {
+                                canBuy -> EmpireColors.GoldBright
+                                mastered -> EmpireColors.TextSecondary
+                                else -> EmpireColors.Warning
+                            },
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                    }
                 }
                 Spacer(Modifier.height(5.dp))
                 val needsGems = !mastered && shortfall > 0
+                val openStore = needsGems && showStoreCta
                 EmpireGoldButton(
                     text = when {
                         mastered -> stringResource(R.string.upgrades_mastered)
-                        needsGems -> stringResource(R.string.upgrades_open_store)
+                        openStore -> stringResource(R.string.upgrades_open_store)
+                        needsGems -> stringResource(R.string.upgrades_need_gems, gemCost)
                         else -> stringResource(R.string.upgrades_invest, gemCost)
                     },
-                    onClick = if (needsGems) onOpenStore else onUpgrade,
-                    enabled = canBuy || needsGems,
+                    onClick = if (openStore) onOpenStore else onUpgrade,
+                    enabled = canBuy || openStore,
                     modifier = Modifier.fillMaxWidth(),
                     textSize = 10,
                     minHeight = 38.dp,
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
                     textColor = null,
-                    leading = if (needsGems) {
+                    leading = if (openStore) {
                         { MetaSprite(MetaSpriteKind.STORE, 14.dp) }
                     } else null,
                 )

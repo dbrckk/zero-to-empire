@@ -12,13 +12,18 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.min
+import kotlin.math.sin
+
+private val HEADLIGHT_CONE = Path()
+private val HEADLIGHT_WARM = Color(0xFFFFD68A)
+private val HEADLIGHT_CORE = Color(0xFFFFF1CE)
 
 /** Semantically reviewed FLUX assets used as physical scenery in the active city stage. */
 private val worldTrafficSprites = intArrayOf(
@@ -58,6 +63,7 @@ private data class TrafficPlacement(
     val travelX: Float,
     val travelY: Float,
     val phaseFrames: Int,
+    val cycleFrames: Int,
 )
 
 private data class VehicleActor(val spriteIndex: Int, val placement: TrafficPlacement)
@@ -72,22 +78,23 @@ private fun vehicleActors(specs: List<Pair<Int, Float>>): List<VehicleActor> =
             placement = TrafficPlacement(
                 x = slot.x,
                 y = slot.y,
-                width = .075f + slot.scale * .045f,
-                travelX = if (lateral < .5f) .045f else -.045f,
-                travelY = .020f,
-                phaseFrames = (i * 47 + 11) % 180,
+                width = .062f + slot.scale * .028f,
+                travelX = (if (lateral < .5f) .014f else -.014f) * (0.82f + (i % 4) * .11f),
+                travelY = .009f + (i % 3) * .0024f,
+                phaseFrames = (i * 53 + 17) % (168 + (i % 5) * 14),
+                cycleFrames = 156 + (i % 5) * 18,
             ),
         )
     }
 
 private fun propsFor(indices: List<Int>): List<PropActor> {
     val spots = listOf(
-        Triple(.42f, .335f, .060f),
-        Triple(.58f, .335f, .060f),
-        Triple(.30f, .468f, .060f),
-        Triple(.70f, .468f, .060f),
-        Triple(.09f, .87f, .066f),
-        Triple(.91f, .87f, .066f),
+        Triple(.27f, .355f, .048f),
+        Triple(.73f, .355f, .048f),
+        Triple(.22f, .500f, .050f),
+        Triple(.78f, .500f, .046f),
+        Triple(.10f, .84f, .054f),
+        Triple(.90f, .84f, .054f),
     )
     return indices.zip(spots).map { (sprite, spot) ->
         PropActor(sprite, spot.first, spot.second, spot.third)
@@ -122,22 +129,24 @@ internal fun ReviewedWorldTraffic(
     modifier: Modifier = Modifier,
     smoothFrame: State<Float>? = null,
     eraIndex: Int = 0,
+    activeDistricts: Int = 4,
 ) {
     val context = LocalContext.current
     val lowPower = MotionQuality.lowPowerMode(context)
     val traffic = remember(eraIndex) { eraTraffic(eraIndex) }
     val vehicles = remember {
-        wave2VehicleSheets.map { ImageBitmap.imageResource(context.resources, it) }
+        wave2VehicleSheets.map { SpriteSheets.bitmap(context, it) }
     }
     val props = remember(traffic) {
-        traffic.props.map { ImageBitmap.imageResource(context.resources, worldPropSprites[it.spriteIndex]) }
+        traffic.props.map { SpriteSheets.bitmap(context, worldPropSprites[it.spriteIndex]) }
     }
 
     Box(modifier) {
         Canvas(Modifier.fillMaxSize()) {
             val smooth = smoothFrame?.value ?: worldFrame.toFloat()
             val subFrame = (smooth - worldFrame).coerceIn(0f, 1f)
-            traffic.vehicles.forEachIndexed { i, actor ->
+            val vehicleBudget = (2 + activeDistricts.coerceAtLeast(0)).coerceIn(2, traffic.vehicles.size)
+            traffic.vehicles.take(vehicleBudget).forEachIndexed { i, actor ->
                 val placement = actor.placement
                 val sample = trafficSample(
                     placement = placement,
@@ -149,30 +158,63 @@ internal fun ReviewedWorldTraffic(
                 val frameRate = if (lowPower) .35f else .7f
                 val frame = if (reducedMotion) 1 else ((smooth * frameRate).toInt() + i * 3).mod(WAVE2_SHEET_FRAMES)
                 val sheetIndex = i % vehicles.size
+                val bob = if (reducedMotion) 0f else sin(smooth * .18f + i) * .0032f
+                val depth = ((sample.y - .36f) / .40f).coerceIn(0f, 1f)
+                val perspective = .50f + .22f * depth
+                val kindScale = when (sheetIndex) {
+                    3 -> .68f
+                    4 -> .88f
+                    else -> 1f
+                }
+                val widthFraction = (.050f + .026f * depth) * (perspective / .61f) * kindScale
+                val edges = CitySceneLayout.roadEdges(sample.y)
+                val lanePad = widthFraction * .52f + .012f
+                val laneX = sample.x.coerceIn(edges.start + lanePad, edges.endInclusive - lanePad)
                 drawVehicleSheet(
                     image = vehicles[sheetIndex],
                     frame = frame,
-                    xFraction = sample.x,
-                    yFraction = sample.y,
-                    widthFraction = placement.width * if (sheetIndex == 4) 1.42f else 1.10f,
-                    pivot = .70f,
+                    xFraction = laneX,
+                    yFraction = sample.y + bob,
+                    widthFraction = widthFraction,
+                    pivot = .78f,
                     shadow = true,
                     alpha = sample.alpha * .94f,
                     facingLeft = placement.travelX < 0f,
+                    reducedMotion = reducedMotion,
                 )
+                if (!reducedMotion && sample.alpha > .35f) {
+                    val widthPx = size.width * widthFraction
+                    val cx = size.width * laneX
+                    val cy = size.height * (sample.y + bob) - widthPx * .18f
+                    val rear = if (placement.travelX < 0f) widthPx * .28f else -widthPx * .28f
+                    val glow = .55f + .45f * (0.5f + 0.5f * sin(smooth * .22f + i))
+                    drawCircle(
+                        color = Color(0xFFFF3B3B).copy(alpha = .78f * sample.alpha * glow),
+                        radius = widthPx * .045f,
+                        center = Offset(cx + rear, cy + widthPx * .10f),
+                    )
+                    drawCircle(
+                        color = Color(0xFFFF8A6A).copy(alpha = .42f * sample.alpha),
+                        radius = widthPx * .028f,
+                        center = Offset(cx + rear * .72f, cy + widthPx * .08f),
+                    )
+                }
             }
         }
-        // Static props live in a separate Canvas so 60fps vehicle frames never redraw them.
         Canvas(Modifier.fillMaxSize()) {
+            val smooth = if (reducedMotion) 0f else (smoothFrame?.value ?: worldFrame.toFloat())
             traffic.props.forEachIndexed { i, prop ->
+                val sway = if (reducedMotion) 0f else sin(smooth * .035f + i * 1.1f) * .006f
+                val bob = if (reducedMotion) 0f else sin(smooth * .05f + i) * .003f
+                val half = prop.width * .5f
                 drawSprite(
                     image = props[i],
-                    xFraction = prop.x,
-                    yFraction = prop.y,
+                    xFraction = (prop.x + sway).coerceIn(half + .02f, 1f - half - .02f),
+                    yFraction = prop.y + bob,
                     widthFraction = prop.width,
-                    pivot = .78f,
-                    shadow = false,
-                    alpha = .82f,
+                    pivot = .86f,
+                    shadow = true,
+                    alpha = .92f,
                     facingLeft = false,
                 )
             }
@@ -192,12 +234,13 @@ internal fun ambientTrafficMotion(
     travelX: Float,
     travelY: Float,
     reducedMotion: Boolean,
+    cycleFrames: Int = 180,
 ): AmbientTrafficMotion {
     if (reducedMotion || (travelX == 0f && travelY == 0f)) {
         return AmbientTrafficMotion(0f, 0f, .92f)
     }
 
-    val cycleFrames = 180
+    val cycleFrames = cycleFrames.coerceAtLeast(90)
     val normalizedFrame = Math.floorMod(worldFrame + phaseFrames, cycleFrames)
     val cycle = normalizedFrame.toFloat() / cycleFrames
     val centered = cycle - .5f
@@ -217,10 +260,11 @@ internal fun smoothAmbientTrafficMotion(
     travelX: Float,
     travelY: Float,
     reducedMotion: Boolean,
+    cycleFrames: Int = 180,
 ): AmbientTrafficMotion {
-    if (reducedMotion) return ambientTrafficMotion(0, phaseFrames, travelX, travelY, true)
-    val a = ambientTrafficMotion(worldFrame, phaseFrames, travelX, travelY, false)
-    val b = ambientTrafficMotion(worldFrame + 1, phaseFrames, travelX, travelY, false)
+    if (reducedMotion) return ambientTrafficMotion(0, phaseFrames, travelX, travelY, true, cycleFrames)
+    val a = ambientTrafficMotion(worldFrame, phaseFrames, travelX, travelY, false, cycleFrames)
+    val b = ambientTrafficMotion(worldFrame + 1, phaseFrames, travelX, travelY, false, cycleFrames)
     return AmbientTrafficMotion(
         deltaX = a.deltaX + (b.deltaX - a.deltaX) * subFrame,
         deltaY = a.deltaY + (b.deltaY - a.deltaY) * subFrame,
@@ -247,6 +291,7 @@ private fun trafficSample(
         travelX = placement.travelX,
         travelY = placement.travelY,
         reducedMotion = reducedMotion,
+        cycleFrames = placement.cycleFrames,
     )
     return TrafficSample(
         x = placement.x + motion.deltaX,
@@ -265,6 +310,7 @@ private fun DrawScope.drawVehicleSheet(
     shadow: Boolean,
     alpha: Float,
     facingLeft: Boolean,
+    reducedMotion: Boolean,
 ) {
     val cellW = image.width / WAVE2_SHEET_COLUMNS
     val cellH = image.height / WAVE2_SHEET_ROWS
@@ -275,18 +321,47 @@ private fun DrawScope.drawVehicleSheet(
     val y = (size.height * yFraction - targetHeight * pivot).toInt()
     if (shadow) {
         drawOval(
-            Color.Black.copy(alpha = .30f * alpha),
-            Offset(x + targetWidth * .12f, y + targetHeight * .68f),
-            Size(targetWidth * .76f, targetHeight * .16f),
+            Color(0xFF1A2430).copy(alpha = .16f * alpha),
+            Offset(x + targetWidth * .06f, y + targetHeight * .66f),
+            Size(targetWidth * .88f, targetHeight * .20f),
+        )
+        drawOval(
+            Color(0xFF121820).copy(alpha = .24f * alpha),
+            Offset(x + targetWidth * .16f, y + targetHeight * .70f),
+            Size(targetWidth * .68f, targetHeight * .12f),
+        )
+        drawOval(
+            Color(0xFFFFE1AA).copy(alpha = .08f * alpha),
+            Offset(x + targetWidth * .18f, y + targetHeight * .78f),
+            Size(targetWidth * .64f, targetHeight * .10f),
         )
     }
     val direction = if (facingLeft) -1f else 1f
-    // Warm headlight pool painted on the asphalt ahead of the vehicle.
+    // Soft warm headlight pool on the asphalt, kept as a low oval rather than a stick.
     drawOval(
-        Color(0xFFFFD68A).copy(alpha = .16f * alpha),
-        Offset(x + targetWidth * .5f + direction * targetWidth * .36f, y + targetHeight * .70f),
-        Size(targetWidth * .56f, targetHeight * .14f),
+        HEADLIGHT_WARM.copy(alpha = .16f * alpha),
+        Offset(x + targetWidth * .22f + direction * targetWidth * .18f, y + targetHeight * .74f),
+        Size(targetWidth * .56f, targetHeight * .12f),
     )
+    if (!reducedMotion && alpha > .35f) {
+        val noseX = x + targetWidth * (.50f + direction * .34f)
+        val noseY = y + targetHeight * .70f
+        val reach = targetWidth * .78f
+        HEADLIGHT_CONE.reset()
+        HEADLIGHT_CONE.moveTo(noseX, noseY - targetHeight * .03f)
+        HEADLIGHT_CONE.lineTo(noseX + direction * reach, noseY + targetHeight * .08f)
+        HEADLIGHT_CONE.lineTo(noseX + direction * reach * .42f, noseY + targetHeight * .16f)
+        HEADLIGHT_CONE.close()
+        drawPath(HEADLIGHT_CONE, HEADLIGHT_WARM.copy(alpha = .20f * alpha))
+        drawOval(
+            HEADLIGHT_CORE.copy(alpha = .14f * alpha),
+            Offset(
+                noseX + direction * reach * .28f - targetWidth * .16f,
+                noseY + targetHeight * .04f,
+            ),
+            Size(targetWidth * .42f, targetHeight * .10f),
+        )
+    }
     val safeFrame = frame.mod(WAVE2_SHEET_FRAMES)
     val srcOffset = IntOffset((safeFrame % WAVE2_SHEET_COLUMNS) * cellW, (safeFrame / WAVE2_SHEET_COLUMNS) * cellH)
     if (facingLeft) {
@@ -331,9 +406,14 @@ private fun DrawScope.drawSprite(
     val y=(size.height*yFraction-targetHeight*pivot).toInt()
     if(shadow) {
         drawOval(
-            Color.Black.copy(alpha=.28f * alpha),
-            Offset(x+targetWidth*.12f,y+targetHeight*.73f),
-            Size(targetWidth*.76f,targetHeight*.14f),
+            Color(0xFF1A2430).copy(alpha=.16f * alpha),
+            Offset(x+targetWidth*.08f,y+targetHeight*.70f),
+            Size(targetWidth*.84f,targetHeight*.18f),
+        )
+        drawOval(
+            Color(0xFF121820).copy(alpha=.22f * alpha),
+            Offset(x+targetWidth*.16f,y+targetHeight*.74f),
+            Size(targetWidth*.68f,targetHeight*.12f),
         )
     }
     if (facingLeft) {

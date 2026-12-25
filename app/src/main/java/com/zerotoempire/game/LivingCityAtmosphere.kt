@@ -7,11 +7,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlin.math.sin
+
+private val LAMP_POST = Color(0xFF0A131B)
+private val LAMP_CORE = Color(0xFFFFF1CE)
+private val LAMP_DUST = Color(0xFFFFE1AA)
 
 /** Petites lumières chaudes/froides sur la skyline ; statiques en mouvement réduit. */
 @Composable
@@ -38,15 +41,23 @@ internal fun TwilightWindowLights(
             val seed = i * 37 + 11
             val x = w * (((seed * 73) % 1000) / 1000f)
             val y = horizon * (.42f + ((seed * 19) % 100) / 100f * .42f)
+            val distant = i % 3 == 0
             val twinkle = if (reduced) {
-                .24f * lit
+                .28f * lit
+            } else if (distant) {
+                (.10f + .16f * (0.5f + 0.5f * sin(frame * (.009f + (i % 4) * .002f) + i * 2.3f))) * lit
             } else {
-                (.16f + .22f * (0.5f + 0.5f * sin(frame * (.018f + (i % 5) * .004f) + i * 1.7f))) * lit
+                (.18f + .30f * (0.5f + 0.5f * sin(frame * (.022f + (i % 5) * .005f) + i * 1.7f))) * lit
             }
             val dotColor = if (i % 4 == 0) accent else atmosphere.warmLight
             drawCircle(
+                color = dotColor.copy(alpha = twinkle * .35f),
+                radius = (3.4f + (i % 3) * .7f).dp.toPx(),
+                center = Offset(x, y),
+            )
+            drawCircle(
                 color = dotColor.copy(alpha = twinkle),
-                radius = (1.8f + (i % 3) * .55f).dp.toPx(),
+                radius = (1.7f + (i % 3) * .45f).dp.toPx(),
                 center = Offset(x, y),
             )
         }
@@ -69,7 +80,7 @@ internal fun StreetEmberDrift(
         val w = size.width
         val h = size.height
         val frame = if (reduced || clock == null) 0f else clock.smoothFrame.value
-        val count = if (lowPower) 4 else 10
+        val count = if (lowPower) 6 else 18
         repeat(count) { i ->
             val seed = i * 53 + 7
             val phase = if (reduced) {
@@ -77,12 +88,12 @@ internal fun StreetEmberDrift(
             } else {
                 ((frame * (.012f + (i % 3) * .004f) + i * .19f) % 1f)
             }
-            val x = w * (((seed * 41) % 1000) / 1000f) + sin(frame * .008f + i) * w * .012f
-            val y = h * (.58f + .27f * phase)
-            val alpha = if (reduced) .10f else (.18f * (1f - phase))
+            val x = w * (((seed * 41) % 1000) / 1000f) + sin(frame * .008f + i) * w * .018f
+            val y = h * (.50f + .34f * phase)
+            val alpha = if (reduced) .10f else (.26f * (1f - phase))
             drawCircle(
                 color = (if (i % 3 == 0) accent else atmosphere.warmLight).copy(alpha = alpha),
-                radius = (1.2f + (i % 2) * .5f).dp.toPx(),
+                radius = (1.4f + (i % 3) * .55f).dp.toPx(),
                 center = Offset(x, y),
             )
         }
@@ -100,6 +111,7 @@ internal fun StreetLampGlow(
     eraIndex: Int,
     clock: CityWorldClock?,
     modifier: Modifier = Modifier,
+    boosted: Boolean = false,
 ) {
     val context = LocalContext.current
     val reduced = MotionQuality.reducedMotion(context)
@@ -117,18 +129,18 @@ internal fun StreetLampGlow(
             val xs = listOf(edges.start + .070f to 1f, edges.endInclusive - .070f to -1f)
             xs.forEachIndexed { side, (xFrac, inwardSign) ->
                 val x = w * xFrac
-                val pulse = if (reduced) 1f else .86f + .14f * sin(frame * .024f + row * .9f + side * 1.3f)
+                val pulse = (if (reduced) 1f else .78f + .22f * sin(frame * .031f + row * .9f + side * 1.3f)) + if (boosted) .18f else 0f
                 val topY = y - h * .082f
                 val armX = x + w * .016f * inwardSign
                 drawLine(
-                    color = Color(0xFF0A131B).copy(alpha = .88f),
+                    color = LAMP_POST.copy(alpha = .88f),
                     start = Offset(x, y),
                     end = Offset(x, topY),
                     strokeWidth = 2.8f,
                     cap = StrokeCap.Round,
                 )
                 drawLine(
-                    color = Color(0xFF0A131B).copy(alpha = .88f),
+                    color = LAMP_POST.copy(alpha = .88f),
                     start = Offset(x, topY),
                     end = Offset(armX, topY - h * .012f),
                     strokeWidth = 2f,
@@ -136,39 +148,57 @@ internal fun StreetLampGlow(
                 )
                 val lampCenter = Offset(armX, topY - h * .012f)
                 val pool = Offset(armX, y + h * .008f)
+                val poolRadius = w * (.092f + if (boosted) .012f else 0f)
                 drawOval(
                     brush = Brush.radialGradient(
-                        colors = listOf(lamp.copy(alpha = .40f * pulse), Color.Transparent),
+                        colors = listOf(
+                            lamp.copy(alpha = .34f * pulse),
+                            lamp.copy(alpha = .12f * pulse),
+                            Color.Transparent,
+                        ),
                         center = pool,
-                        radius = w * .078f,
+                        radius = poolRadius,
                     ),
-                    topLeft = Offset(pool.x - w * .078f, pool.y - h * .017f),
-                    size = Size(w * .156f, h * .034f),
-                )
-                val cone = Path().apply {
-                    moveTo(lampCenter.x, lampCenter.y)
-                    lineTo(armX - w * .034f, y + h * .016f)
-                    lineTo(armX + w * .034f, y + h * .016f)
-                    close()
-                }
-                drawPath(
-                    path = cone,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(lamp.copy(alpha = .25f * pulse), Color.Transparent),
-                        startY = lampCenter.y,
-                        endY = y + h * .016f,
-                    ),
+                    topLeft = Offset(pool.x - poolRadius, pool.y - h * .028f),
+                    size = Size(poolRadius * 2f, h * .056f),
                 )
                 drawCircle(
-                    color = lamp.copy(alpha = .30f * pulse),
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            lamp.copy(alpha = .28f * pulse),
+                            lamp.copy(alpha = .08f * pulse),
+                            Color.Transparent,
+                        ),
+                        center = lampCenter,
+                        radius = w * .046f,
+                    ),
+                    radius = w * .046f,
+                    center = lampCenter,
+                )
+                drawCircle(
+                    color = lamp.copy(alpha = .42f * pulse),
                     radius = w * .012f,
                     center = lampCenter,
                 )
                 drawCircle(
-                    color = Color(0xFFFFF1CE).copy(alpha = .96f),
+                    color = LAMP_CORE.copy(alpha = .96f),
                     radius = w * .0042f,
                     center = lampCenter,
                 )
+                if (!reduced && !lowPower) {
+                    repeat(4) { mote ->
+                        val life = ((frame * (.011f + mote * .002f) + row * .17f + side * .31f + mote * .23f) % 1f)
+                        val drift = sin(frame * .027f + mote * 1.4f + row) * w * .018f
+                        val mx = lampCenter.x + drift + (mote - 1.5f) * w * .008f
+                        val my = lampCenter.y + h * .012f + life * h * .046f
+                        val fade = (1f - life) * (.18f + .10f * pulse)
+                        drawCircle(
+                            color = LAMP_DUST.copy(alpha = fade),
+                            radius = w * (.0034f + (mote % 2) * .0012f),
+                            center = Offset(mx, my),
+                        )
+                    }
+                }
             }
         }
         // Wet reflections down the middle of the avenue.

@@ -46,13 +46,13 @@ fun AscensionAdvisor(state: GameState, modifier: Modifier = Modifier) {
                     if (recommended) stringResource(R.string.ascension_ready) else stringResource(R.string.ascension_charging),
                     color = if (recommended) EmpireColors.Gold else EmpireColors.TextSecondary,
                     fontWeight = FontWeight.Black,
-                    fontSize = 10.sp
+                    fontSize = 11.sp
                 )
                 Text(
                     stringResource(R.string.ascension_advisor_gain, gain, String.format(Locale.US, "%.0f", improvement * 100)),
                     color = EmpireColors.TextPrimary,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp
+                    fontSize = 12.sp
                 )
             }
             Spacer(Modifier.width(10.dp))

@@ -115,6 +115,22 @@ internal fun eraSubtitle(era: EmpireEra): String {
 }
 
 @Composable
+internal fun celebrationAccent(accent: String): String = stringResource(
+    when (accent) {
+        "MILESTONE" -> R.string.celebration_accent_milestone
+        "NEW ERA", "ERA" -> R.string.celebration_accent_era
+        "DAILY" -> R.string.celebration_accent_daily
+        "WEEKLY" -> R.string.celebration_accent_weekly
+        "STORE" -> R.string.celebration_accent_store
+        "REWARDED" -> R.string.celebration_accent_rewarded
+        "EXPANSION" -> R.string.celebration_accent_expansion
+        "PRESTIGE" -> R.string.celebration_accent_prestige
+        "SAVE" -> R.string.celebration_accent_save
+        else -> R.string.celebration_accent_reward
+    }
+)
+
+@Composable
 internal fun celebrationTitle(item: MajorCelebration): String {
     if (item.copyId == "new_era" && item.eraIndex != null) {
         EmpireEras.catalog.getOrNull(item.eraIndex)?.let { return eraName(it) }

@@ -39,18 +39,20 @@ class PremiumSfxEngine(context: Context) {
         }
     }
 
-    fun play(cue: PremiumSfxCue, volume: Float = 1f) {
+    fun play(cue: PremiumSfxCue, volume: Float = 1f, combo: Int = 0) {
         val id = sounds[cue] ?: return
         if (synchronized(loaded) { id !in loaded }) return
         val v = volume.coerceIn(0f, 1f)
         val rate = when (cue) {
             PremiumSfxCue.TAP -> {
-                tapVariant = (tapVariant + 1) % 3
-                when (tapVariant) {
-                    0 -> 1f
-                    1 -> 1.035f
-                    else -> 1.07f
+                tapVariant = (tapVariant + 1) % 4
+                val base = when (tapVariant) {
+                    0 -> .98f
+                    1 -> 1.04f
+                    2 -> 1.09f
+                    else -> 1.14f
                 }
+                (base + combo.coerceIn(0, 6) * .018f).coerceAtMost(1.28f)
             }
             PremiumSfxCue.UI -> 1.025f
             else -> 1f
@@ -161,9 +163,9 @@ object GameSfxBus {
         this.engine = engine
     }
 
-    fun play(cue: PremiumSfxCue, volume: Float = 1f) {
+    fun play(cue: PremiumSfxCue, volume: Float = 1f, combo: Int = 0) {
         if (!enabled) return
-        engine?.play(cue, (volume * masterVolume).coerceIn(0f, 1f)) ?: Unit
+        engine?.play(cue, (volume * masterVolume).coerceIn(0f, 1f), combo) ?: Unit
     }
 
     fun setEnabled(value: Boolean) { enabled = value }

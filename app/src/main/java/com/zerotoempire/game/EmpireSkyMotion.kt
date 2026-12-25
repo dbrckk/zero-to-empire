@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
@@ -31,44 +30,83 @@ internal fun EmpireSkyMotion(
         val h = size.height
         val frame = if (reduced || clock == null) 0f else clock.smoothFrame.value
         val horizon = h * CitySceneLayout.HORIZON_Y
-
-        repeat(if (lowPower) 2 else 3) { i ->
-            val speed = .018f + i * .007f
-            val x = ((frame * speed + i * .31f) % 1f) * w
-            val y = horizon * (.82f + i * .05f)
-            val radius = w * (.42f + i * .08f)
-            drawOval(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = .035f),
-                        accent.copy(alpha = .025f),
-                        Color.Transparent,
-                    ),
-                    center = Offset(x, y),
-                    radius = radius,
-                ),
-                topLeft = Offset(x - radius, y - h * .055f),
-                size = Size(radius * 2f, h * .11f),
+        val rayPulse = if (reduced) .16f else .10f + .08f * (0.5f + 0.5f * sin(frame * .013f))
+        val rayOrigin = Offset(w * .50f, horizon * .98f)
+        repeat(if (lowPower) 3 else 5) { i ->
+            val spread = (i - 2) * w * .13f
+            drawLine(
+                color = Color(0xFFFFE1AA).copy(alpha = rayPulse * (.28f - i * .03f).coerceAtLeast(.08f)),
+                start = rayOrigin,
+                end = Offset(rayOrigin.x + spread, horizon * (.22f + (i % 2) * .06f)),
+                strokeWidth = 7f - i * .4f,
+                cap = StrokeCap.Round,
             )
+        }
+
+        repeat(if (lowPower) 2 else 4) { i ->
+            val speed = .010f + i * .004f
+            val x = ((frame * speed + i * .27f) % 1.18f) * w - w * .10f
+            val y = horizon * (.26f + i * .11f)
+            val puff = w * (.055f + i * .012f)
+            // Soft multi-lobe cloud silhouette instead of a single oval blob.
+            listOf(
+                Offset(x, y) to puff,
+                Offset(x - puff * .72f, y + puff * .12f) to puff * .72f,
+                Offset(x + puff * .78f, y + puff * .08f) to puff * .68f,
+                Offset(x + puff * .18f, y - puff * .28f) to puff * .58f,
+            ).forEach { (center, radius) ->
+                drawOval(
+                    color = Color.White.copy(alpha = .08f),
+                    topLeft = Offset(center.x - radius * 1.35f, center.y - radius * .72f),
+                    size = Size(radius * 2.7f, radius * 1.44f),
+                )
+                drawOval(
+                    color = Color.White.copy(alpha = .10f),
+                    topLeft = Offset(center.x - radius, center.y - radius * .52f),
+                    size = Size(radius * 2f, radius * 1.04f),
+                )
+            }
+        }
+
+        if (!reduced && !lowPower) {
+            repeat(4) { i ->
+                val cycle = ((frame * (.010f + i * .0025f) + i * .31f) % 1.25f)
+                val bx = cycle * w - w * .10f
+                val by = h * (.09f + i * .028f) + sin(frame * .07f + i) * h * .014f
+                val flap = sin(frame * .55f + i * 1.4f)
+                val wing = w * .016f
+                val body = Color(0xFFE8F1FA).copy(alpha = .62f)
+                drawOval(
+                    color = body,
+                    topLeft = Offset(bx - w * .006f, by - h * .004f),
+                    size = Size(w * .012f, h * .008f),
+                )
+                drawLine(
+                    color = body,
+                    start = Offset(bx - wing, by + flap * h * .010f),
+                    end = Offset(bx, by),
+                    strokeWidth = 2.0f,
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color = body,
+                    start = Offset(bx, by),
+                    end = Offset(bx + wing, by - flap * h * .010f),
+                    strokeWidth = 2.0f,
+                    cap = StrokeCap.Round,
+                )
+            }
         }
 
         if (eraIndex >= 6 && !lowPower) {
             val drift = sin(frame * .012f) * w * .06f
             drawOval(
-                brush = Brush.radialGradient(
-                    colors = listOf(accent.copy(alpha = .12f), Color.Transparent),
-                    center = Offset(w * .30f + drift, h * .18f),
-                    radius = w * .42f,
-                ),
+                color = accent.copy(alpha = .08f),
                 topLeft = Offset(w * .08f + drift, h * .09f),
                 size = Size(w * .45f, h * .18f),
             )
             drawOval(
-                brush = Brush.radialGradient(
-                    colors = listOf(accent.copy(alpha = .08f), Color.Transparent),
-                    center = Offset(w * .72f - drift, h * .24f),
-                    radius = w * .34f,
-                ),
+                color = accent.copy(alpha = .06f),
                 topLeft = Offset(w * .52f - drift, h * .16f),
                 size = Size(w * .40f, h * .16f),
             )
