@@ -71,7 +71,15 @@ internal fun EmpireProgressBar(
     trackColor: Color = EmpireColors.TrackEmpty,
     height: androidx.compose.ui.unit.Dp = 6.dp,
 ) {
-    val clamped = progress.coerceIn(0f, 1f)
+    val context = LocalContext.current
+    val reduced = MotionQuality.reducedMotion(context)
+    val target = progress.coerceIn(0f, 1f)
+    val animated by animateFloatAsState(
+        targetValue = target,
+        animationSpec = tween(if (reduced) 0 else 420),
+        label = "empireProgress",
+    )
+    val clamped = if (reduced) target else animated
     Canvas(
         modifier
             .fillMaxWidth()

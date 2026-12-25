@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -167,7 +168,14 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
         Column(Modifier.padding(18.dp)) {
             Text(stringResource(R.string.ascension_label), color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
             Text(stringResource(R.string.ascension_tagline),color=EmpireColors.TextPrimary,fontSize=21.sp,fontWeight=FontWeight.Black)
-            Text(stringResource(R.string.ascension_power_line, String.format(java.util.Locale.US, "%.2f", state.prestigeMultiplier), gain),color=EmpireColors.TextSecondary,fontSize=11.sp)
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.ascension_gain_label), color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.1.sp)
+            Text(
+                stringResource(R.string.ascension_power_line, String.format(java.util.Locale.US, "%.2f", state.prestigeMultiplier), gain),
+                color = EmpireColors.TextPrimary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+            )
             Spacer(Modifier.height(12.dp))
             EmpireGoldButton(
                 text = if (gain > 0) stringResource(R.string.ascension_confirm_cta, gain) else stringResource(R.string.ascension_build_more),
@@ -178,13 +186,31 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
         }
     }
     if(confirmAscension&&gain>0){
+        val haptic = rememberHapticPlayer()
         AlertDialog(
             onDismissRequest={confirmAscension=false},
             containerColor = EmpireColors.Void,
             shape = RoundedCornerShape(24.dp),
-            title={Text(stringResource(R.string.ascension_confirm_title), color = EmpireColors.Gold, fontWeight=FontWeight.Black)},
-            text={Text(stringResource(R.string.ascension_confirm_body, gain), color = EmpireColors.TextPrimary)},
-            confirmButton={TextButton(onClick={confirmAscension=false;vm.prestige()},modifier=Modifier.height(48.dp)){Text(stringResource(R.string.ascension_confirm_cta, gain), color = EmpireColors.GoldBright, fontWeight=FontWeight.Black)}},
+            title={
+                Column {
+                    Text(stringResource(R.string.ascension_confirm_title), color = EmpireColors.Gold, fontWeight=FontWeight.Black, letterSpacing = 1.2.sp)
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(R.string.ascension_confirm_cta, gain), color = EmpireColors.GoldBright, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                }
+            },
+            text={Text(stringResource(R.string.ascension_confirm_body, gain), color = EmpireColors.TextPrimary, fontSize = 13.sp)},
+            confirmButton={
+                EmpireGoldButton(
+                    text = stringResource(R.string.ascension_confirm_cta, gain),
+                    onClick = {
+                        haptic(HapticFeedbackType.LongPress)
+                        confirmAscension = false
+                        vm.prestige()
+                    },
+                    textSize = 12,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
+            },
             dismissButton={TextButton(onClick={confirmAscension=false},modifier=Modifier.height(48.dp)){Text(stringResource(R.string.cancel), color = EmpireColors.TextSecondary, fontWeight=FontWeight.Black)}}
         )
     }
@@ -486,7 +512,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                                     Text(
                                         stringResource(R.string.managers_upcoming_crew),
                                         color = EmpireColors.Cyan,
-                                        fontSize = 8.sp,
+                                        fontSize = 9.sp,
                                         fontWeight = FontWeight.Black,
                                         letterSpacing = 1.1.sp,
                                     )
@@ -565,7 +591,7 @@ private fun ManagerStat(
         Text(
             label,
             color = EmpireColors.TextSecondary,
-            fontSize = 8.sp,
+            fontSize = 9.sp,
             fontWeight = FontWeight.Black,
             letterSpacing = .7.sp,
             maxLines = 1,

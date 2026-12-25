@@ -234,9 +234,11 @@ internal fun PaintedSkylineLayer(
             size = Size(lmW * 1.08f, h * .052f),
         )
         // Warm horizon seam so the skylines sit in the avenue haze instead of floating above it.
+        val horizonWarmth = eraAtmosphere(era).warmLight
+        val horizonAlpha = (.09f + era * .005f).coerceAtMost(.15f)
         drawRect(
             brush = Brush.verticalGradient(
-                listOf(Color.Transparent, Color(0xFFFFD68A).copy(alpha = .10f), Color.Transparent),
+                listOf(Color.Transparent, horizonWarmth.copy(alpha = horizonAlpha), Color.Transparent),
                 startY = horizon - h * .035f,
                 endY = horizon + h * .022f,
             ),

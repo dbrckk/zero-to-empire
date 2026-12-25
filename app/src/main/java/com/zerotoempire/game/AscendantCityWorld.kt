@@ -537,6 +537,7 @@ internal fun AscendantCityStage(
             modifier = Modifier.fillMaxSize(),
             smoothFrame = activeClock.smoothFrame,
             eraIndex = eraIndex,
+            activeDistricts = state?.let { ContentUnlocks.visibleBusinesses(it).size } ?: heroLotCount,
         )
         AmbientLifeLayer(
             eraIndex = eraIndex,
@@ -605,23 +606,34 @@ private fun AscendantHeroLot(
     val pressScale = if (lotPressed && affordable && !motionReduced) .96f else 1f
     var previousLevel by remember { mutableIntStateOf(business.level) }
     var milestoneFlash by remember { mutableStateOf(false) }
+    var purchaseBounce by remember { mutableStateOf(false) }
     LaunchedEffect(business.level) {
         if (business.level > previousLevel) {
+            if (!motionReduced) {
+                purchaseBounce = true
+            }
             val crossed = GameEconomy.milestoneLevelsUpTo(business.level).any { it in (previousLevel + 1)..business.level }
             if (crossed) {
                 milestoneFlash = true
                 delay(720)
                 milestoneFlash = false
+            } else if (purchaseBounce) {
+                delay(180)
             }
+            purchaseBounce = false
         }
         previousLevel = business.level
     }
+    val bounceScale by animateFloatAsState(
+        targetValue = if (purchaseBounce) 1.035f else 1f,
+        label = "heroPurchaseBounce",
+    )
     EmpirePanel(
         modifier = modifier
             .width(HERO_LOT_WIDTH)
             .graphicsLayer {
-                scaleX = invitePulse * pressScale
-                scaleY = invitePulse * pressScale
+                scaleX = invitePulse * pressScale * bounceScale
+                scaleY = invitePulse * pressScale * bounceScale
             }
             .clickable(
                 enabled = affordable,

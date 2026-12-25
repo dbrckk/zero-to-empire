@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
@@ -33,19 +34,43 @@ internal val PRIVACY_POLICY_SECTIONS: List<Pair<String, String>> = listOf(
         "This policy applies to the current ZERO → EMPIRE Android release candidate. Material changes to data handling should be reflected here before a new production release. Privacy questions can be raised through the public ZERO → EMPIRE GitHub repository issue tracker."
 )
 
+internal val PRIVACY_POLICY_SECTIONS_FR: List<Pair<String, String>> = listOf(
+    "Présentation" to
+        "ZERO → EMPIRE conserve la progression et les préférences sur votre appareil. Le jeu ne demande pas de compte développeur et n'envoie pas de télémétrie de partie vers un serveur d'analyse du développeur.",
+    "Publicité et consentement" to
+        "Le jeu utilise Google User Messaging Platform pour demander et gérer le consentement publicitaire lorsque c'est requis. Google Mobile Ads peut traiter des données d'appareil, de publicité, de diagnostic et d'interaction selon les conditions de Google et vos choix de consentement. Les demandes de publicité restent désactivées tant que le système de consentement n'indique pas que les pubs peuvent être demandées. Les pubs récompensées sont facultatives. Les interstitiels, lorsqu'ils sont activés, sont limités aux pauses naturelles de progression et peuvent être désactivés par l'achat à vie de suppression des pubs.",
+    "Achats" to
+        "Les achats intégrés sont traités par Google Play Billing. ZERO → EMPIRE reçoit les identifiants de produit et les jetons de transaction nécessaires pour livrer et restaurer les droits. Le jeu ne reçoit pas les détails complets de votre carte de paiement.",
+    "Données locales" to
+        "La progression, les réglages, les marqueurs de livraison d'achat et quelques jalons locaux sont stockés sur l'appareil. La sauvegarde Android ou le transfert d'appareil peuvent copier les données de sauvegarde locales éligibles selon vos réglages Android et Google.",
+    "Diagnostics" to
+        "La version actuelle utilise la journalisation Android locale et des préférences locales pour le développement et le diagnostic de jeu. Elle n'inclut pas de SDK d'analyse tiers du développeur.",
+    "Vos choix" to
+        "Vous pouvez utiliser les options de confidentialité du jeu lorsque Google exige un choix publicitaire. Vous pouvez aussi effacer les données locales de l'application dans les réglages Android. La suppression de l'application peut effacer les données locales, tandis que les sauvegardes de la plateforme peuvent persister selon vos réglages de sauvegarde Android.",
+    "Services tiers" to
+        "Google Play Billing, Google Mobile Ads et Google User Messaging Platform sont des services Google et peuvent traiter des données selon leurs propres conditions de confidentialité. Leur comportement peut varier selon la région, l'état du consentement et la configuration du service.",
+    "Contact et mises à jour" to
+        "Cette politique s'applique à la version candidate Android actuelle de ZERO → EMPIRE. Les changements importants de traitement des données doivent y figurer avant une nouvelle version de production. Les questions de confidentialité peuvent être posées via le suivi des tickets du dépôt GitHub public ZERO → EMPIRE."
+)
+
 @Composable
 internal fun PrivacyPolicyDialog(onDismiss: () -> Unit, onDiagnostics: (() -> Unit)? = null) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("PRIVACY POLICY") },
+        title = { Text(stringResource(R.string.privacy_policy)) },
         text = {
             Column(
                 modifier = Modifier
                     .heightIn(max = 520.dp)
                     .verticalScroll(rememberScrollState())
             ) {
-                Text("Version: $PRIVACY_POLICY_VERSION")
-                PRIVACY_POLICY_SECTIONS.forEach { (heading, body) ->
+                Text(stringResource(R.string.privacy_version, PRIVACY_POLICY_VERSION))
+                val sections = if (LocalConfiguration.current.locales[0].language == "fr") {
+                    PRIVACY_POLICY_SECTIONS_FR
+                } else {
+                    PRIVACY_POLICY_SECTIONS
+                }
+                sections.forEach { (heading, body) ->
                     Text("\n$heading\n$body")
                 }
                 if (onDiagnostics != null) {
@@ -56,7 +81,7 @@ internal fun PrivacyPolicyDialog(onDismiss: () -> Unit, onDiagnostics: (() -> Un
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("CLOSE") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
         }
     )
 }
