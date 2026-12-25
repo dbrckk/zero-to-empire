@@ -283,6 +283,9 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                 }
             }
         }
+        // Keep the live-event bar below the fold after the era-2 reveal swipe,
+        // so the Next Investment card is not followed by a sliced banner.
+        item { Spacer(Modifier.height(28.dp)) }
         item { EmpirePulseBar(state, showBoost = false) }
         item { PurchaseModeRailWorld(vm, buyMode) }
         item {
@@ -294,7 +297,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
         visible.drop(4).forEach { business -> item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) } }
         item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
         item { Box(Modifier.padding(horizontal = 14.dp)) { PremiumAscensionCard(vm, state) } }
-        item { Spacer(Modifier.height(236.dp)) }
+        item { Spacer(Modifier.height(268.dp)) }
     }
     }
     if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })
