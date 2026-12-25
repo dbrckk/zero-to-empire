@@ -233,7 +233,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                     shape = RoundedCornerShape(18.dp),
                     accent = if (canBuy) EmpireColors.Gold else EmpireColors.Cyan,
                     strong = canBuy,
-                    shimmer = canBuy,
+                    shimmer = canBuy || GameEconomy.isOneBuyFromMilestone(business.level),
                 ) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
@@ -268,20 +268,6 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                             }
                             waitLabel?.let {
                                 Text(it, color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                            }
-                            if (GameEconomy.isOneBuyFromMilestone(business.level)) {
-                                val nextMilestone = GameEconomy.nextMilestoneLevel(business.level) ?: (business.level + 1)
-                                Text(
-                                    stringResource(
-                                        R.string.lot_milestone_next,
-                                        GameEconomy.milestoneMultiplier(nextMilestone).toInt().coerceAtLeast(2),
-                                        nextMilestone,
-                                    ),
-                                    color = EmpireColors.Cyan,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Black,
-                                    maxLines = 1,
-                                )
                             }
                         }
                         Spacer(Modifier.width(10.dp))
