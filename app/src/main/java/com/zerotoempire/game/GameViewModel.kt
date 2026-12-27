@@ -2,6 +2,7 @@ package com.zerotoempire.game
 
 import android.app.Application
 import android.os.SystemClock
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.io.IOException
 import kotlin.random.Random
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
@@ -40,7 +42,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var orbSequence = 0
     private var orbRewardJob: Job? = null
 
-    private var loaded = false
+    private val _ready = MutableStateFlow(false)
+    val ready: StateFlow<Boolean> = _ready.asStateFlow()
+    private val loaded get() = _ready.value
     private var saveJob: Job? = null
     private var saveDirty = false
     @Volatile private var appForeground = true
@@ -66,7 +70,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             _state.value = restored
             val eraIndex = EmpireEras.current(restored.eraLifetimeCash).index
             _meta.value = save.meta.copy(gems = restored.gems, boostEndsAtMillis = restored.boostEndsAtMillis, highestEraSeen = maxOf(save.meta.highestEraSeen, eraIndex))
-            loaded = true
+            _ready.value = true
             if (appForeground) persistNow()
 
             launch {
@@ -171,16 +175,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         appForeground = false
         resetTickClock = true
         backgroundedAtMillis = nowMillis
-        if (loaded) {
-            val stateSnapshot = _state.value
-            val metaSnapshot = _meta.value
-            viewModelScope.launch {
-                repository.save(stateSnapshot, metaSnapshot, purchaseCreditLedger.snapshot(), nowMillis)
-                // Do not clear saveDirty here: a foreground mutation may have arrived
-                // while this background snapshot was being written. The foreground
-                // coalescing worker owns that flag and will persist the newer state.
-            }
-        }
+        if (loaded) viewModelScope.launch { persistNow(nowMillis) }
     }
 
     fun onAppForegrounded(nowMillis: Long = System.currentTimeMillis()) {
@@ -198,14 +193,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 lifetimeCash = EconomyMath.safeAdd(_state.value.lifetimeCash, reward.cash)
             )
             _state.value = updated
-            _offlineReward.value = reward
+            // A fullscreen ad can stop and restart the Activity. Do not bind its
+            // callback to a newer reward, but still credit the new base income.
+            if (!offlineRewardAdGate.isPending()) _offlineReward.value = reward
             checkEraUnlock(updated)
-            scheduleSave()
+            // Commit the credited balance and its checkpoint together, without waiting
+            // for the periodic save or for the player to dismiss the reward dialog.
+            viewModelScope.launch { persistNow(nowMillis) }
         }
     }
 
     fun setBuyMode(mode: BuyMode) { _buyMode.value = mode }
-    fun completeOnboarding() { if (!_meta.value.onboardingCompleted) { _meta.value = _meta.value.copy(onboardingCompleted = true); scheduleSave() } }
+    fun completeOnboarding() { if (loaded && !_meta.value.onboardingCompleted) { _meta.value = _meta.value.copy(onboardingCompleted = true); scheduleSave() } }
     fun dismissCelebration() { _celebration.value = null }
     fun dismissOfflineReward() {
         offlineRewardAdGate.release()
@@ -316,7 +315,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         scheduleSave()
     }
 
-    fun applyPurchase(product: StoreProduct, transactionId: String) {
+    /** Play must keep a consumable recoverable until both credit and receipt are on disk. */
+    internal suspend fun persistConsumablePurchase(product: StoreProduct, transactionId: String): Boolean {
+        if (!loaded || !product.consumable || transactionId.isBlank()) return false
+        applyPurchase(product, transactionId, announce = false)
+        // If a previous attempt credited this token in memory but failed to save,
+        // the ledger skips the credit and this call retries the same durable snapshot.
+        return persistNow(requireBackup = true)
+    }
+
+    fun applyPurchase(product: StoreProduct, transactionId: String, announce: Boolean = true) {
         if (!purchaseCreditLedger.claim(transactionId)) return
         when (product) {
             StoreProduct.REMOVE_ADS -> _meta.value = _meta.value.copy(adsRemoved = true)
@@ -324,7 +332,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             StoreProduct.GEM_PACK_SMALL -> grantGems(120)
             StoreProduct.GEM_PACK_MEDIUM -> grantGems(650)
         }
-        _celebration.value = MajorCelebration("PURCHASE COMPLETE", "Your empire has been upgraded.", "◆", "STORE", copyId = "purchase_complete")
+        if (announce) _celebration.value = MajorCelebration("PURCHASE COMPLETE", "Your empire has been upgraded.", "◆", "STORE", copyId = "purchase_complete")
         scheduleSave()
     }
 
@@ -347,6 +355,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun tap() {
+        if (!loaded) return
         ensureChallengeWeek()
         val s=_state.value
         val u=s.copy(
@@ -360,6 +369,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun bulkQuote(id: Int, mode: BuyMode = _buyMode.value): BulkQuote { val s = _state.value; val b = s.businesses.firstOrNull { it.id == id } ?: return BulkQuote(0, 0.0); return BulkPurchase.quote(b, s.cash, mode) }
 
     fun buyBulk(id: Int, mode: BuyMode): BulkQuote {
+        if (!loaded) return BulkQuote(0, 0.0)
         ensureChallengeWeek()
         val s = _state.value; val b = s.businesses.firstOrNull { it.id == id } ?: return BulkQuote(0, 0.0)
         val quote = BulkPurchase.quote(b, s.cash, mode); if (!quote.valid || quote.totalCost > s.cash) return BulkQuote(0, 0.0)
@@ -434,7 +444,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         scheduleSave()
     }
 
-    fun hireManager(businessId:Int):Boolean{val s=_state.value;val m=Managers.catalog.firstOrNull{it.businessId==businessId}?:return false;if(businessId in s.hiredManagerIds||s.cash<m.cost)return false;_state.value=s.copy(cash=s.cash-m.cost,hiredManagerIds=s.hiredManagerIds+businessId);scheduleSave();return true}
+    fun hireManager(businessId: Int): Boolean {
+        if (!loaded) return false
+        val s = _state.value
+        val manager = Managers.catalog.firstOrNull { it.businessId == businessId } ?: return false
+        if (businessId in s.hiredManagerIds || s.cash < manager.cost) return false
+        val updated = s.copy(cash = s.cash - manager.cost, hiredManagerIds = s.hiredManagerIds + businessId)
+        _state.value = updated
+        if (businessId == 0 && !_meta.value.onboardingCompleted) {
+            completeOnboarding()
+            val oneMinuteAtBaseRate = EconomyMath.finite(updated.automatedBaseIncomePerSecond * 45.0)
+            _celebration.value = MajorCelebration(
+                "MAYA HIRED", "Your stand now earns while you're away.", "★", "GUIDE",
+                copyId = "first_manager",
+                copyParams = listOf(EmpireNumberFormat.compact(oneMinuteAtBaseRate))
+            )
+        }
+        scheduleSave()
+        return true
+    }
     fun buyUpgrade(id:String):Boolean{val s=_state.value;val u=Upgrades.catalog.firstOrNull{it.id==id}?:return false;val r=s.upgradeRanks[id]?:0;if(r>=u.maxRank||s.gems<u.gemCost)return false;_state.value=s.copy(gems=s.gems-u.gemCost,upgradeRanks=s.upgradeRanks+(id to r+1));syncMetaCurrency();scheduleSave();return true}
     fun grantGems(amount:Int){if(amount>0){_state.value=_state.value.copy(gems=safeGemAdd(_state.value.gems,amount));syncMetaCurrency();scheduleSave()}}
     fun activateProfitBoost(){requestProfitBoostAd()}
@@ -460,7 +488,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             gems = importedState.gems,
             boostEndsAtMillis = importedState.boostEndsAtMillis,
             highestEraSeen = maxOf(importedMeta.highestEraSeen, EmpireEras.current(importedState.eraLifetimeCash).index),
-            onboardingCompleted = true
+            onboardingCompleted = true,
+            adsRemoved = _meta.value.adsRemoved,
+            starterPackOwned = _meta.value.starterPackOwned
         )
         _state.value = importedState
         _meta.value = sanitizedMeta
@@ -477,10 +507,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             saveJob?.cancel()
             saveJob = null
             saveDirty = false
-            repository.clear()
-            purchaseCreditLedger = PurchaseCreditLedger()
+            // Reset the empire, not Play's delivery history. Persist both in one write.
+            offlineRewardAdGate.release()
+            profitBoostAdGate.release()
+            val previousMeta = _meta.value
             _state.value = GameState()
-            _meta.value = PlayerMeta()
+            _meta.value = PlayerMeta(
+                adsRemoved = previousMeta.adsRemoved,
+                starterPackOwned = previousMeta.starterPackOwned
+            )
             _offlineReward.value = null
             _celebration.value = null
             _buyMode.value = BuyMode.X1
@@ -499,22 +534,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         saveJob = viewModelScope.launch {
             delay(350L)
             while (appForeground && saveDirty) {
-                saveDirty = false
-                persistNow()
+                if (!persistNow()) break
                 if (saveDirty) delay(350L)
             }
         }
     }
-    private suspend fun persistNow(){
-        if (!loaded) return
-        // Clear before taking the snapshot. Mutations that arrive while DataStore writes
-        // will set the flag again and force the coalescing worker to perform another pass.
+    private suspend fun persistNow(
+        nowMillis: Long = System.currentTimeMillis(),
+        requireBackup: Boolean = false
+    ): Boolean {
+        if (!loaded) return false
+        // Capture the economy and delivery ledger together on the ViewModel dispatcher.
         saveDirty = false
-        val stateSnapshot = _state.value
-        val metaSnapshot = _meta.value
-        repository.save(stateSnapshot, metaSnapshot)
+        return try {
+            repository.save(_state.value, _meta.value, purchaseCreditLedger.snapshot(), nowMillis, requireBackup)
+            true
+        } catch (_: IOException) {
+            saveDirty = true
+            Log.w("ZeroEmpireSave", "Save unavailable; will retry")
+            false
+        }
     }
     private fun safeGemAdd(current:Int, amount:Int):Int = if(amount<=0) current else if(current>Int.MAX_VALUE-amount) Int.MAX_VALUE else current+amount
     private fun safeLongAdd(current:Long, amount:Long):Long = if(amount<=0) current else if(current>Long.MAX_VALUE-amount) Long.MAX_VALUE else current+amount
-    override fun onCleared(){if(loaded&&appForeground){val s=_state.value;val m=_meta.value;viewModelScope.launch{repository.save(s,m)}};super.onCleared()}
 }

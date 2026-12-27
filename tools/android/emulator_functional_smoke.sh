@@ -138,48 +138,6 @@ print(f'UI_ASSERT_ABSENT_PASS={needle}')
 PY
 }
 
-complete_onboarding_if_present() {
-  local step probe
-  for step in 0 1 2 3 4 5; do
-    probe="onboarding-step-$step"
-    dump_ui "$probe"
-    # An emulator-side Quickstep / Pixel Launcher ANR can cover the app.
-    # Never misreport onboarding success merely because the game is hidden.
-    if grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$EVIDENCE/$probe.xml"; then
-      dismiss_launcher_anr_if_present
-      sleep 2
-      dump_ui "$probe"
-      if grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$EVIDENCE/$probe.xml"; then
-        dismiss_launcher_anr_if_present
-        sleep 3
-        dump_ui "$probe"
-      fi
-      if grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$EVIDENCE/$probe.xml"; then
-        fail "system-dialog-obscures-onboarding:step=$step"
-      fi
-    fi
-    if ! grep -Fq 'ZERO → EMPIRE' "$EVIDENCE/$probe.xml"; then
-      # Require a real game navigation target, not just absence of a label:
-      # a crash, lock screen or opaque system dialog must never pass here.
-      grep -Fq 'MANAGERS' "$EVIDENCE/$probe.xml" ||
-        fail "onboarding-ended-without-game-navigation:step=$step"
-      echo "FUNCTIONAL_ONBOARDING_PASS=steps-$step"
-      return 0
-    fi
-    if (( step >= 5 )); then
-      fail "onboarding-exceeded-max-steps:5"
-    fi
-    if grep -Fq 'CONTINUE' "$EVIDENCE/$probe.xml"; then
-      click_node "CONTINUE" "onboarding-before-continue-$step"
-    elif grep -Fq 'BUILD MY EMPIRE' "$EVIDENCE/$probe.xml"; then
-      click_resolved_node "BUILD MY EMPIRE" "onboarding-before-build-$step"
-    else
-      fail "onboarding-action-missing:step=$step"
-    fi
-  done
-  fail "onboarding-unexpected-loop-exit"
-}
-
 check_alive() {
   adb shell pidof "$PKG" | tr -d '\r\n' | grep -Eq '^[0-9]+' || fail "process-not-alive"
 }
@@ -263,11 +221,11 @@ check_alive
 dump_ui "initial"
 adb exec-out screencap -p > "$EVIDENCE/initial.png"
 
-# A fresh or restored emulator can enter the onboarding at different persisted
-# points. Intermediate pages expose CONTINUE, while the final page exposes the
-# explicit BUILD MY EMPIRE CTA. Accept only those known actions and keep the
-# whole flow bounded to the few visual onboarding steps.
-complete_onboarding_if_present
+# Fresh install enters the live city with the first purchase available immediately.
+assert_ui_contains "MANAGERS" "first-steps-live-city"
+assert_ui_contains "Open your first stand" "first-steps-action-visible"
+assert_ui_not_contains "BUILD MY EMPIRE" "first-steps-no-intro"
+echo "FUNCTIONAL_ONBOARDING_PASS=direct-city"
 
 # Real screenshots from the running Android app. Keep them unaltered;
 # debug-emulator previews are NOT a substitute for final production-AAB review.
@@ -310,9 +268,12 @@ fi
 echo "POWER_CORE_TAP_PASS=before=$CAPITAL_BEFORE after=$CAPITAL_AFTER"
 check_alive
 
-click_node "Street Stand" "before-street-stand-buy"
+click_node "Open your first stand" "before-street-stand-buy"
 sleep 2
 assert_ui_owned_level_present "after-street-stand-buy"
+assert_ui_contains "Stand: 1/10" "first-steps-milestone-progress"
+timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/first-stand.png" || fail "first-stand-screenshot-unavailable"
+test -s "$EVIDENCE/first-stand.png" || fail "first-stand-screenshot-empty"
 
 # The remaining smoke validates manager automation, offline earnings and durable
 # persistence; it does not need to spend minutes grinding 2,500 synthetic taps.

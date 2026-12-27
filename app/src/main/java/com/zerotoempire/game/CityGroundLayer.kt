@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 
@@ -23,7 +24,10 @@ internal fun CityGroundLayer(
     eraIndex: Int,
     modifier: Modifier = Modifier,
 ) {
-    val accent = eraSceneAccent(eraIndex)
+    val atmosphere = eraAtmosphere(eraIndex)
+    val accent = atmosphere.accent
+    val pavementTop = lerp(Color(0xFF4C626F), atmosphere.skyMid, .26f)
+    val pavementBottom = lerp(Color(0xFF354751), atmosphere.skyTop, .22f)
     Canvas(modifier) {
         val w = size.width
         val h = size.height
@@ -36,15 +40,15 @@ internal fun CityGroundLayer(
         val road = Path().apply {
             moveTo(w * CitySceneLayout.ROAD_TOP_LEFT, h * CitySceneLayout.HORIZON_Y)
             lineTo(w * CitySceneLayout.ROAD_TOP_RIGHT, h * CitySceneLayout.HORIZON_Y)
-            lineTo(w * CitySceneLayout.ROAD_BOTTOM_RIGHT, h * .86f)
-            lineTo(w * CitySceneLayout.ROAD_BOTTOM_LEFT, h * .86f); close()
+            lineTo(w * CitySceneLayout.ROAD_BOTTOM_RIGHT, h * CitySceneLayout.ROAD_END_Y)
+            lineTo(w * CitySceneLayout.ROAD_BOTTOM_LEFT, h * CitySceneLayout.ROAD_END_Y); close()
         }
         drawPath(
             path = road,
             brush = Brush.verticalGradient(
-                colors = listOf(Color(0xFF4C626F), Color(0xFF354751)),
+                colors = listOf(pavementTop, pavementBottom),
                 startY = h * CitySceneLayout.HORIZON_Y,
-                endY = h * .86f,
+                endY = h * CitySceneLayout.ROAD_END_Y,
             ),
         )
         drawPath(road, accent.copy(alpha = .36f), style = Stroke(width = 2.5f))
@@ -53,18 +57,18 @@ internal fun CityGroundLayer(
             brush = Brush.verticalGradient(
                 colors = listOf(Color.Transparent, Color(0xFFFFD68A).copy(alpha = .30f)),
                 startY = h * .50f,
-                endY = h * .86f,
+                endY = h * CitySceneLayout.ROAD_END_Y,
             ),
         )
         // Sidewalk bands framing the avenue with warm lantern spill.
         fun edgePath(sideLeft: Boolean): Path = Path().apply {
             val top = CitySceneLayout.roadEdges(CitySceneLayout.HORIZON_Y)
-            val bottom = CitySceneLayout.roadEdges(.86f)
+            val bottom = CitySceneLayout.roadEdges(CitySceneLayout.ROAD_END_Y)
             val topX = if (sideLeft) top.start else top.endInclusive
             val bottomX = if (sideLeft) bottom.start else bottom.endInclusive
             val outward = if (sideLeft) -.075f else .075f
             moveTo(w * topX, h * CitySceneLayout.HORIZON_Y)
-            lineTo(w * bottomX, h * .86f)
+            lineTo(w * bottomX, h * CitySceneLayout.ROAD_END_Y)
             lineTo(w * (bottomX + outward), h * .90f)
             lineTo(w * (topX + outward * .30f), h * CitySceneLayout.HORIZON_Y)
             close()
@@ -120,13 +124,13 @@ internal fun CityGroundLayer(
         drawLine(
             color = accent.copy(alpha = .20f),
             start = Offset(w * CitySceneLayout.ROAD_TOP_LEFT, h * CitySceneLayout.HORIZON_Y),
-            end = Offset(w * CitySceneLayout.ROAD_BOTTOM_LEFT, h * .86f),
+            end = Offset(w * CitySceneLayout.ROAD_BOTTOM_LEFT, h * CitySceneLayout.ROAD_END_Y),
             strokeWidth = 2f,
         )
         drawLine(
             color = accent.copy(alpha = .30f),
             start = Offset(w * CitySceneLayout.ROAD_TOP_RIGHT, h * CitySceneLayout.HORIZON_Y),
-            end = Offset(w * CitySceneLayout.ROAD_BOTTOM_RIGHT, h * .86f),
+            end = Offset(w * CitySceneLayout.ROAD_BOTTOM_RIGHT, h * CitySceneLayout.ROAD_END_Y),
             strokeWidth = 2f,
         )
         repeat(5) { i ->
@@ -134,10 +138,12 @@ internal fun CityGroundLayer(
             val y = CitySceneLayout.HORIZON_Y + .12f + .42f * t
             val edges = CitySceneLayout.roadEdges(y)
             val cx = (edges.start + edges.endInclusive) / 2f
+            val lower = CitySceneLayout.roadEdges(y + .024f)
+            val lowerX = (lower.start + lower.endInclusive) / 2f
             drawLine(
                 color = Color(0xFFFFE2A6).copy(alpha = .88f),
                 start = Offset(w * cx, h * y),
-                end = Offset(w * (cx - .018f), h * y + h * .024f),
+                end = Offset(w * lowerX, h * y + h * .024f),
                 strokeWidth = 6.5f,
                 cap = StrokeCap.Round,
             )

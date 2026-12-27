@@ -20,18 +20,16 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.min
 
-/** Semantically reviewed FLUX assets used as physical scenery in the active city stage. */
-private val worldTrafficSprites = intArrayOf(
-    R.drawable.zte_vehicle_00_final, R.drawable.zte_vehicle_01_final,
-    R.drawable.zte_vehicle_02_final, R.drawable.zte_vehicle_03_final,
-    R.drawable.zte_vehicle_04_final, R.drawable.zte_vehicle_05_final,
-    R.drawable.zte_vehicle_06_final, R.drawable.zte_vehicle_07_final,
-    R.drawable.zte_vehicle_08_final, R.drawable.zte_vehicle_09_final,
-    R.drawable.zte_vehicle_10_final,
-    R.drawable.zte_vehicle_11_final, R.drawable.zte_vehicle_12_final,
-    R.drawable.zte_vehicle_13_final, R.drawable.zte_vehicle_14_final,
-    R.drawable.zte_vehicle_15_final, R.drawable.zte_vehicle_16_final,
-    R.drawable.zte_vehicle_17_final,
+/** Approved fleet silhouettes for the industrial, metropolitan and orbital streets. */
+private val industryFleet = intArrayOf(
+    R.drawable.zte_vehicle_07_final, R.drawable.zte_vehicle_11_final, R.drawable.zte_vehicle_12_final
+)
+private val metroFleet = intArrayOf(
+    R.drawable.zte_vehicle_09_final, R.drawable.zte_vehicle_13_final, R.drawable.zte_vehicle_16_final
+)
+private val orbitalFleet = intArrayOf(
+    R.drawable.zte_vehicle_14_final, R.drawable.zte_vehicle_15_final, R.drawable.zte_vehicle_17_final,
+    R.drawable.zte_vehicle_10_final
 )
 
 private val worldPropSprites = intArrayOf(
@@ -62,7 +60,12 @@ private data class TrafficPlacement(
 
 private data class VehicleActor(val spriteIndex: Int, val placement: TrafficPlacement)
 private data class PropActor(val spriteIndex: Int, val x: Float, val y: Float, val width: Float)
-private data class EraTraffic(val vehicles: List<VehicleActor>, val props: List<PropActor>)
+private data class EraTraffic(
+    val vehicles: List<VehicleActor>,
+    val props: List<PropActor>,
+    val spriteIds: IntArray,
+    val animatedSheet: Boolean = false,
+)
 
 private fun vehicleActors(specs: List<Pair<Int, Float>>): List<VehicleActor> =
     specs.mapIndexed { i, (sprite, lateral) ->
@@ -95,24 +98,36 @@ private fun propsFor(indices: List<Int>): List<PropActor> {
 }
 
 private val earlyTraffic = EraTraffic(
-    vehicles = vehicleActors(listOf(2 to .28f, 3 to .72f, 6 to .34f, 8 to .66f, 0 to .24f)),
+    // Scooter → van → taxi → truck → bus. Sprite indices are into the Wave 2 sheet roster.
+    vehicles = vehicleActors(listOf(3 to .34f, 0 to .66f, 1 to .28f, 2 to .72f, 4 to .24f)),
     props = propsFor(listOf(20, 23, 21, 0, 22, 24)),
+    spriteIds = wave2VehicleSheets,
+    animatedSheet = true,
 )
 
-private val midTraffic = EraTraffic(
-    vehicles = vehicleActors(listOf(7 to .28f, 9 to .72f, 10 to .34f, 11 to .66f, 13 to .26f, 16 to .74f)),
+private val industrialTraffic = EraTraffic(
+    vehicles = vehicleActors(listOf(0 to .28f, 1 to .72f, 2 to .34f, 0 to .66f, 2 to .26f)),
     props = propsFor(listOf(25, 26, 5, 27, 1, 9)),
+    spriteIds = industryFleet,
 )
 
-private val lateTraffic = EraTraffic(
-    vehicles = vehicleActors(listOf(12 to .28f, 14 to .72f, 15 to .34f, 17 to .66f, 16 to .26f)),
+private val metroTraffic = EraTraffic(
+    vehicles = vehicleActors(listOf(2 to .34f, 0 to .66f, 1 to .26f, 2 to .74f, 0 to .42f)),
+    props = propsFor(listOf(25, 26, 5, 27, 1, 9)),
+    spriteIds = metroFleet,
+)
+
+private val orbitalTraffic = EraTraffic(
+    vehicles = vehicleActors(listOf(0 to .28f, 1 to .72f, 2 to .34f, 3 to .66f, 0 to .26f)),
     props = propsFor(listOf(6, 7, 10, 11, 14, 15)),
+    spriteIds = orbitalFleet,
 )
 
-private fun eraTraffic(eraIndex: Int): EraTraffic = when {
-    eraIndex <= 2 -> earlyTraffic
-    eraIndex <= 5 -> midTraffic
-    else -> lateTraffic
+private fun eraTraffic(eraIndex: Int): EraTraffic = when (districtArchitecture(eraIndex)) {
+    DistrictArchitecture.STREET -> earlyTraffic
+    DistrictArchitecture.INDUSTRIAL -> industrialTraffic
+    DistrictArchitecture.TOWER -> metroTraffic
+    DistrictArchitecture.ORBITAL -> orbitalTraffic
 }
 
 @Composable
@@ -122,44 +137,42 @@ internal fun ReviewedWorldTraffic(
     modifier: Modifier = Modifier,
     smoothFrame: State<Float>? = null,
     eraIndex: Int = 0,
+    actorBudget: Int = 5,
 ) {
     val context = LocalContext.current
     val lowPower = MotionQuality.lowPowerMode(context)
     val traffic = remember(eraIndex) { eraTraffic(eraIndex) }
-    val vehicles = remember {
-        wave2VehicleSheets.map { ImageBitmap.imageResource(context.resources, it) }
+    val visibleCount = actorBudget.coerceIn(0, traffic.vehicles.size)
+        .coerceAtMost(if (lowPower || reducedMotion) 2 else traffic.vehicles.size)
+    val actors = remember(traffic, visibleCount) { traffic.vehicles.take(visibleCount) }
+    val vehicles = remember(context.resources, traffic, actors) {
+        actors.map { it.spriteIndex }.distinct().associateWith { index ->
+            ImageBitmap.imageResource(context.resources, traffic.spriteIds[index])
+        }
     }
-    val props = remember(traffic) {
+    val props = remember(context.resources, traffic) {
         traffic.props.map { ImageBitmap.imageResource(context.resources, worldPropSprites[it.spriteIndex]) }
     }
 
     Box(modifier) {
-        Canvas(Modifier.fillMaxSize()) {
-            val smooth = smoothFrame?.value ?: worldFrame.toFloat()
+        if (actors.isNotEmpty()) Canvas(Modifier.fillMaxSize()) {
+            val smooth = if (reducedMotion) worldFrame.toFloat() else smoothFrame?.value ?: worldFrame.toFloat()
             val subFrame = (smooth - worldFrame).coerceIn(0f, 1f)
-            traffic.vehicles.forEachIndexed { i, actor ->
+            actors.forEachIndexed { i, actor ->
                 val placement = actor.placement
-                val sample = trafficSample(
-                    placement = placement,
-                    worldFrame = worldFrame,
-                    subFrame = subFrame,
-                    reducedMotion = reducedMotion,
-                )
-                // Sheets run at ~7.5 fps; each actor gets a phase offset so the avenue never marches in sync.
-                val frameRate = if (lowPower) .35f else .7f
-                val frame = if (reducedMotion) 1 else ((smooth * frameRate).toInt() + i * 3).mod(WAVE2_SHEET_FRAMES)
-                val sheetIndex = i % vehicles.size
-                drawVehicleSheet(
-                    image = vehicles[sheetIndex],
-                    frame = frame,
-                    xFraction = sample.x,
-                    yFraction = sample.y,
-                    widthFraction = placement.width * if (sheetIndex == 4) 1.42f else 1.10f,
-                    pivot = .70f,
-                    shadow = true,
-                    alpha = sample.alpha * .94f,
-                    facingLeft = placement.travelX < 0f,
-                )
+                val sample = trafficSample(placement, worldFrame, subFrame, reducedMotion)
+                val image = vehicles.getValue(actor.spriteIndex)
+                val facingLeft = placement.travelX < 0f
+                if (traffic.animatedSheet) {
+                    val frameRate = if (lowPower) .35f else .7f
+                    val frame = if (reducedMotion) 1 else ((smooth * frameRate).toInt() + i * 3).mod(WAVE2_SHEET_FRAMES)
+                    drawVehicleSheet(image, frame, sample.x, sample.y,
+                        placement.width * if (actor.spriteIndex == 4) 1.34f else 1.08f,
+                        pivot = .70f, shadow = true, alpha = sample.alpha * .94f, facingLeft = facingLeft)
+                } else {
+                    drawSprite(image, sample.x, sample.y, placement.width * 1.11f,
+                        pivot = .76f, shadow = true, alpha = sample.alpha * .93f, facingLeft = facingLeft)
+                }
             }
         }
         // Static props live in a separate Canvas so 60fps vehicle frames never redraw them.
