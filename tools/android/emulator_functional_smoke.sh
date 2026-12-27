@@ -368,7 +368,23 @@ assert_ui_owned_level_present "after-corner-shop-buy"
 # Settings sheet: audio, haptics, language, save export/import and reset.
 click_node "SETTINGS" "before-settings"
 assert_ui_contains "MUSIC" "settings-audio"
-assert_ui_contains "EXPORT SAVE TO CLIPBOARD" "settings-save"
+click_node "EXPORT SAVE TO CLIPBOARD" "settings-export-current"
+# Review the genuine clipboard export; cancel without replacing any progress.
+for attempt in 1 2 3; do
+  dump_ui "settings-import-lookup-$attempt"
+  if grep -Fqi 'IMPORT SAVE FROM CLIPBOARD' "$EVIDENCE/settings-import-lookup-$attempt.xml"; then
+    break
+  fi
+  (( attempt < 3 )) || fail "settings-import-not-visible"
+  adb shell input swipe 500 1250 500 950 350
+done
+click_node "IMPORT SAVE FROM CLIPBOARD" "settings-open-import-review"
+assert_ui_contains "Review the saved empire" "settings-import-review-title"
+assert_ui_contains "Replace local progress" "settings-import-review-actions"
+timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/save-import-review.png" || fail "save-import-review-screenshot"
+test -s "$EVIDENCE/save-import-review.png" || fail "save-import-review-screenshot-empty"
+click_node "CANCEL" "settings-import-cancel"
+assert_ui_contains "IMPORT SAVE FROM CLIPBOARD" "settings-return-after-cancel"
 click_node "CLOSE" "settings-before-close"
 sleep 2
 # Re-capture the Empire hero with the seeded purchase and hired manager visible;
@@ -689,5 +705,6 @@ echo "FUNCTIONAL_RESTART_STATE_PASS=1"
 echo "FUNCTIONAL_PERSISTENCE_PASS=1"
 echo "FUNCTIONAL_GOLDEN_ORB_PASS=1"
 echo "FUNCTIONAL_AUTOSAVE_DURABILITY_PASS=1"
+echo "FUNCTIONAL_SAVE_IMPORT_REVIEW_CANCEL_PASS=1"
 echo "FUNCTIONAL_SOAK_PASS=1"
 echo "FUNCTIONAL_SMOKE_PASS=1"
