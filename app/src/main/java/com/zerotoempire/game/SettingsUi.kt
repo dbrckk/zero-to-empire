@@ -40,9 +40,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -85,6 +87,19 @@ fun SettingsDialog(
     val musicVolumeLabel = stringResource(R.string.settings_volume, (settings.musicVolume * 100).toInt())
     val sfxVolumeLabel = stringResource(R.string.settings_sfx_volume, (settings.sfxVolume * 100).toInt())
     val sharePayload = rememberEmpireSharePayload(state, meta)
+    val copyCurrentSave: () -> String = {
+        val payload = vm.exportSave()
+        if (clipboard == null) {
+            noClipboardLabel
+        } else {
+            try {
+                clipboard.setPrimaryClip(ClipData.newPlainText("ZERO EMPIRE SAVE", payload))
+                copiedLabel
+            } catch (_: SecurityException) {
+                noClipboardLabel
+            }
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -146,9 +161,7 @@ fun SettingsDialog(
 
                 SettingsSection(stringResource(R.string.settings_save))
                 SettingsActionRow(stringResource(R.string.settings_export)) {
-                    val payload = vm.exportSave()
-                    clipboard?.setPrimaryClip(ClipData.newPlainText("ZERO EMPIRE SAVE", payload))
-                    status = if (clipboard != null) "$copiedLabel (${payload.length})" else noClipboardLabel
+                    status = copyCurrentSave()
                 }
                 SettingsActionRow(stringResource(R.string.settings_import)) {
                     // Only inspect text copied by the player. Never resolve a clipboard URI.
@@ -242,6 +255,7 @@ fun SettingsDialog(
         SaveImportReview(
             current = state,
             incoming = preview.state,
+            onCopyCurrent = copyCurrentSave,
             onCancel = { pendingImport = null },
             onReplace = {
                 pendingImport = null
@@ -354,9 +368,13 @@ private fun SaveImportReview(
     incoming: GameState,
     onCancel: () -> Unit,
     onReplace: () -> Unit,
+    onCopyCurrent: () -> String,
 ) {
-    val lowerProgress = incoming.eraLifetimeCash < current.eraLifetimeCash ||
-        incoming.prestigePoints < current.prestigePoints
+    var copyStatus by remember { mutableStateOf<String?>(null) }
+    val lowerProgress = incoming.allTimeCash < current.allTimeCash ||
+        incoming.eraLifetimeCash < current.eraLifetimeCash ||
+        incoming.prestigePoints < current.prestigePoints ||
+        incoming.hiredManagerIds.size < current.hiredManagerIds.size
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.settings_import_review_title), fontWeight = FontWeight.Black) },
@@ -374,12 +392,19 @@ private fun SaveImportReview(
                         current.businesses.count { it.level > 0 },
                         incoming.businesses.count { it.level > 0 },
                         current.prestigePoints, incoming.prestigePoints,
+                        current.hiredManagerIds.size, incoming.hiredManagerIds.size,
                     ),
                     color = EmpireColors.TextPrimary,
                     fontWeight = FontWeight.Bold,
                 )
                 if (lowerProgress) {
                     Text(stringResource(R.string.settings_import_less_progress), color = EmpireColors.GoldBright)
+                }
+                TextButton(onClick = { copyStatus = onCopyCurrent() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.settings_import_copy_current))
+                }
+                copyStatus?.let { message ->
+                    Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
             }
         },
