@@ -694,6 +694,28 @@ sleep 1
 assert_ui_contains "COMMAND CENTER" "goals-after-share-cancel"
 echo "FUNCTIONAL_CITY_SHARE_PASS=1"
 
+# Check the actual Managers tab with Android's enlarged system font.
+(
+  original_font_scale=$(adb shell settings get system font_scale | tr -d '\r')
+  restore_font_scale() {
+    if [[ -z "$original_font_scale" || "$original_font_scale" == "null" ]]; then
+      adb shell settings delete system font_scale >/dev/null
+    else
+      adb shell settings put system font_scale "$original_font_scale"
+    fi
+  }
+  trap restore_font_scale EXIT
+  adb shell settings put system font_scale 1.2
+  sleep 3
+  [[ "$(adb shell settings get system font_scale | tr -d '\r')" == "1.2" ]] || fail "large-font-scale-not-applied"
+  dismiss_offline_dialog_if_present "managers-large-font-offline"
+  click_node "MANAGERS" "managers-large-font-open"
+  assert_ui_contains "Base while away:" "managers-large-font-yield"
+  timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/managers-large-font.png" || fail "managers-large-font-screenshot"
+  test -s "$EVIDENCE/managers-large-font.png" || fail "managers-large-font-screenshot-empty"
+)
+echo "FUNCTIONAL_MANAGERS_LARGE_FONT_PASS=1"
+
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"
