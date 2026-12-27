@@ -445,6 +445,8 @@ assert_ui_contains "WELCOME BACK" "offline-welcome-dialog"
 assert_ui_contains "CONTINUE TO EMPIRE" "offline-collect-cta"
 assert_ui_contains "Already added to your capital" "offline-credited-copy"
 assert_ui_contains "Time paid:" "offline-paid-duration"
+assert_ui_contains "1 manager-run business" "offline-producing-businesses"
+echo "FUNCTIONAL_OFFLINE_SOURCE_PASS=1"
 timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/offline-return-receipt.png" || fail "offline-return-receipt-capture"
 test -s "$EVIDENCE/offline-return-receipt.png" || fail "offline-return-receipt-empty"
 python3 - "$EVIDENCE/before-offline.xml" "$EVIDENCE/after-offline-empire.xml" <<'PY'

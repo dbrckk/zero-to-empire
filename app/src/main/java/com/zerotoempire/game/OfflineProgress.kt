@@ -4,7 +4,13 @@ import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.min
 
-data class OfflineReward(val elapsedSeconds:Long,val paidSeconds:Long,val cash:Double) {
+data class OfflineReward(
+    val elapsedSeconds: Long,
+    val paidSeconds: Long,
+    val cash: Double,
+    val managerRunBusinesses: Int = 0,
+    val temporaryBonusCash: Double = 0.0,
+) {
     val eligible:Boolean get()=cash>0.0 && paidSeconds>=30
 }
 
@@ -25,7 +31,9 @@ object OfflineProgress {
         val extraHours = (state.upgradeRanks["offline"] ?: 0).coerceIn(0,8)
         val capSeconds = (8L+extraHours)*3600L
         val paid = min(elapsed,capSeconds)
-        if (paid <= 0 || state.automatedBaseIncomePerSecond <= 0.0) return OfflineReward(elapsed,paid,0.0)
+        if (paid <= 0) return OfflineReward(elapsed, paid, 0.0)
+        val automatedBase = state.automatedBaseIncomePerSecond
+        if (automatedBase <= 0.0) return OfflineReward(elapsed, paid, 0.0)
 
         val paidEndMillis = lastSeenMillis + paid * 1000L
         var cursor = lastSeenMillis
@@ -45,11 +53,14 @@ object OfflineProgress {
             val seconds = (segmentEnd - cursor) / 1000.0
             val boost = if (cursor < state.boostEndsAtMillis) 2.0 else 1.0
             val event = LiveOps.currentEvent(date)?.incomeMultiplier ?: 1.0
-            val segmentCash = cashAtRate(state.automatedBaseIncomePerSecond * boost * event, seconds)
+            val segmentCash = cashAtRate(automatedBase * boost * event, seconds)
             cash = EconomyMath.safeAdd(cash, segmentCash)
             cursor = segmentEnd
         }
 
-        return OfflineReward(elapsed,paid,EconomyMath.finite(cash))
+        val total = EconomyMath.finite(cash)
+        val baseCash = cashAtRate(automatedBase, paid.toDouble())
+        val managerRunBusinesses = state.businesses.count { it.level > 0 && it.id in state.hiredManagerIds }
+        return OfflineReward(elapsed, paid, total, managerRunBusinesses, (total - baseCash).coerceAtLeast(0.0))
     }
 }

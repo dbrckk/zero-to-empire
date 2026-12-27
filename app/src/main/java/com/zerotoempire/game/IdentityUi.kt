@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -120,10 +121,25 @@ private fun OfflineReturnDialog(reward: OfflineReward, canDouble: Boolean, offli
                     )
                 }
                 Text(
-                    stringResource(R.string.offline_manager_note),
+                    if (reward.managerRunBusinesses == 0) {
+                        stringResource(R.string.offline_manager_note)
+                    } else {
+                        pluralStringResource(
+                            R.plurals.offline_producing_businesses,
+                            reward.managerRunBusinesses,
+                            reward.managerRunBusinesses,
+                        )
+                    },
                     color = EmpireColors.TextSecondary,
                     fontSize = 11.sp
                 )
+                if (reward.temporaryBonusCash > reward.cash * 1e-8) {
+                    Text(
+                        stringResource(R.string.offline_temporary_bonus, EmpireNumberFormat.money(reward.temporaryBonusCash)),
+                        color = EmpireColors.Cyan,
+                        fontSize = 11.sp,
+                    )
+                }
                 Text(
                     stringResource(R.string.offline_already_credited),
                     color = EmpireColors.TextPrimary,
