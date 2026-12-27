@@ -183,6 +183,7 @@ internal fun EmpireGoldButton(
     leading: (@Composable () -> Unit)? = null,
     minHeight: Dp = 48.dp,
     textColor: Color? = null,
+    maxTextLines: Int = 1,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -219,7 +220,7 @@ internal fun EmpireGoldButton(
                     color = textColor ?: if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .82f),
                     fontWeight = FontWeight.Black,
                     fontSize = textSize.sp,
-                    maxLines = 1,
+                    maxLines = maxTextLines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -229,7 +230,7 @@ internal fun EmpireGoldButton(
                 color = textColor ?: if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .82f),
                 fontWeight = FontWeight.Black,
                 fontSize = textSize.sp,
-                maxLines = 1,
+                maxLines = maxTextLines,
                 overflow = TextOverflow.Ellipsis,
             )
         }

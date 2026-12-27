@@ -17,10 +17,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -341,6 +341,19 @@ private fun StoreRow(
     val pending = product in pendingPurchases
     val processing = purchaseInFlight == product && !pending
     val enabled = !owned && purchaseInFlight == null && !pending
+    val actionLabel = when {
+        owned -> stringResource(R.string.owned)
+        pending -> stringResource(R.string.pending)
+        processing -> stringResource(R.string.processing)
+        price.isNullOrBlank() -> stringResource(R.string.store_see_price)
+        else -> stringResource(R.string.buy)
+    }
+    val talkbackLabel = if (enabled && !price.isNullOrBlank()) {
+        stringResource(R.string.store_action_with_price, title, actionLabel, price)
+    } else {
+        stringResource(R.string.store_action_description, title, actionLabel)
+    }
+    val fontScale = LocalDensity.current.fontScale
 
     EmpirePanel(
         modifier = Modifier.fillMaxWidth(),
@@ -348,56 +361,56 @@ private fun StoreRow(
         accent = if (owned) EmpireColors.Cyan else EmpireColors.Gold,
         strong = enabled && badge != null,
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (iconRes != null) Wave2StoreIcon(iconRes, 38.dp) else MetaSprite(kind, 34.dp, active = !owned)
-            Spacer(Modifier.width(9.dp))
-            Column(Modifier.weight(1f)) {
-                if (badge != null) {
-                    Box(
-                        Modifier
-                            .background(EmpireColors.Gold.copy(alpha = .18f), RoundedCornerShape(6.dp))
-                            .border(1.dp, EmpireColors.Gold.copy(alpha = .45f), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text(badge, color = EmpireColors.GoldBright, fontSize = 7.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(10.dp)) {
+            val stacked = maxWidth < 276.dp || fontScale >= 1.20f
+            val details: @Composable (Modifier) -> Unit = { detailsModifier ->
+                Column(detailsModifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    if (badge != null) {
+                        Box(
+                            Modifier
+                                .background(EmpireColors.Gold.copy(alpha = .18f), RoundedCornerShape(6.dp))
+                                .border(1.dp, EmpireColors.Gold.copy(alpha = .45f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(badge, color = EmpireColors.GoldBright, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                        }
                     }
-                    Spacer(Modifier.height(2.dp))
-                }
-                Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, color = Color(0xFFD6E1EF), fontSize = 10.5.sp, lineHeight = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                if (!owned && !price.isNullOrBlank()) {
-                    Spacer(Modifier.height(4.dp))
-                    EmpireBuyTag(text = price, enabled = enabled)
+                    Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                    Text(subtitle, color = Color(0xFFD6E1EF), fontSize = 11.sp, lineHeight = 15.sp)
+                    if (!owned && !price.isNullOrBlank()) {
+                        Text(price, color = EmpireColors.GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                    }
                 }
             }
-            Spacer(Modifier.width(8.dp))
-            EmpireGoldButton(
-                text = when {
-                    owned -> stringResource(R.string.owned)
-                    pending -> stringResource(R.string.pending)
-                    processing -> stringResource(R.string.processing)
-                    price.isNullOrBlank() -> stringResource(R.string.store_see_price)
-                    else -> stringResource(R.string.buy)
-                },
-                onClick = purchase,
-                enabled = enabled,
-                textSize = 10,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                modifier = Modifier
-                    .widthIn(min = 86.dp)
-                    .semantics {
-                        contentDescription = when {
-                            owned -> "$title owned"
-                            pending -> "$title payment pending Google Play confirmation"
-                            processing -> "$title purchase processing"
-                            price.isNullOrBlank() -> "See price for $title"
-                            else -> "Buy $title"
-                        }
-                    },
-            )
+            val icon: @Composable () -> Unit = {
+                if (iconRes != null) Wave2StoreIcon(iconRes, 38.dp) else MetaSprite(kind, 34.dp, active = !owned)
+            }
+            val action: @Composable (Modifier) -> Unit = { actionModifier ->
+                EmpireGoldButton(
+                    text = actionLabel,
+                    onClick = purchase,
+                    enabled = enabled,
+                    textSize = 11,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = actionModifier.semantics { contentDescription = talkbackLabel },
+                    maxTextLines = 2,
+                )
+            }
+            if (stacked) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        icon()
+                        details(Modifier.weight(1f))
+                    }
+                    action(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    icon()
+                    details(Modifier.weight(1f))
+                    action(Modifier.widthIn(min = 88.dp, max = 118.dp))
+                }
+            }
         }
     }
 }
