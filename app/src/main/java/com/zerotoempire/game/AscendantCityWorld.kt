@@ -135,7 +135,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     EraChip(era.index + 1, eraName(era))
                     EmpireStatChip(
-                        label = stringResource(R.string.districts_count, visible.size, state.businesses.size),
+                        label = stringResource(R.string.city_districts_built, state.businesses.count { it.level > 0 }, state.businesses.size),
                         accent = EmpireColors.Cyan,
                     )
                 }
@@ -379,9 +379,14 @@ internal fun AscendantCityStage(
     val activeClock = clock ?: providedClock ?: rememberCityWorldClock(displayedReducedMotion, reviewWorldFrame)
     val displayedFrame = reviewWorldFrame ?: activeClock.worldFrame.value
     val mood = rememberCityMood(state)
-    val prosperity = state?.let { current ->
-        (current.businesses.count { it.level > 0 }.toFloat() / 14f).coerceIn(0f, 1f)
-    } ?: 0f
+    val structures = remember(state?.businesses, state?.hiredManagerIds) {
+        state?.businesses.orEmpty().map { business ->
+            districtTier(business.level, state?.hiredManagerIds?.contains(business.id) == true)
+        }
+    }
+    val occupiedCount = structures.count { it > 0 }
+    val prosperity = (occupiedCount.toFloat() / 14f).coerceIn(0f, 1f)
+    val trafficBudget = if (state == null) 5 else districtTrafficBudget(occupiedCount, structures.any { it == 3 })
 
     val atmosphere = eraAtmosphere(eraIndex)
     Box(
@@ -411,6 +416,7 @@ internal fun AscendantCityStage(
             modifier = Modifier.fillMaxSize(),
         )
         CityGroundLayer(eraIndex, Modifier.fillMaxSize())
+        BuiltDistrictLayer(eraIndex, structures, Modifier.fillMaxSize())
         ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize(), visibleLotCount = heroLotCount)
         StreetLampGlow(eraIndex, activeClock, Modifier.fillMaxSize())
         ReviewedMachineLayer(eraIndex, Modifier.fillMaxSize())
@@ -430,6 +436,7 @@ internal fun AscendantCityStage(
             modifier = Modifier.fillMaxSize(),
             smoothFrame = activeClock.smoothFrame,
             eraIndex = eraIndex,
+            actorBudget = trafficBudget,
         )
         AmbientLifeLayer(
             eraIndex = eraIndex,

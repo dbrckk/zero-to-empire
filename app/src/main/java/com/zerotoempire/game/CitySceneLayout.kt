@@ -16,6 +16,7 @@ internal data class SceneSlot(
  */
 internal object CitySceneLayout {
     const val HORIZON_Y = .30f
+    const val ROAD_END_Y = .86f
     const val ROAD_TOP_LEFT = .38f
     const val ROAD_TOP_RIGHT = .57f
     const val ROAD_BOTTOM_LEFT = .24f
@@ -33,7 +34,7 @@ internal object CitySceneLayout {
 
     /** Edges x (gauche..droite) de la route trapézoïdale à une hauteur donnée. */
     fun roadEdges(yFraction: Float): ClosedFloatingPointRange<Float> {
-        val t = ((yFraction - HORIZON_Y) / (1f - HORIZON_Y)).coerceIn(0f, 1f)
+        val t = ((yFraction - HORIZON_Y) / (ROAD_END_Y - HORIZON_Y)).coerceIn(0f, 1f)
         val left = ROAD_TOP_LEFT + (ROAD_BOTTOM_LEFT - ROAD_TOP_LEFT) * t
         val right = ROAD_TOP_RIGHT + (ROAD_BOTTOM_RIGHT - ROAD_TOP_RIGHT) * t
         return left..right
@@ -56,7 +57,7 @@ internal object CitySceneLayout {
         )
     }
 
-    /** Hauteur de scène : 620 dp max sur téléphone (préserve le Power Core visible), 540 dp min. */
+    /** Hauteur bornée pour préserver la place du Power Core sous la ville. */
     fun stageHeightDp(screenWidthDp: Int, screenHeightDp: Int): Dp =
         minOf(screenWidthDp * 1.56f, screenHeightDp - 340f).coerceIn(400f, 560f).dp
 }
