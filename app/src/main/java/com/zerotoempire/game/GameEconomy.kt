@@ -2,59 +2,47 @@ package com.zerotoempire.game
 
 /**
  * Central deterministic economy rules.
- * Keep balance formulas here so gameplay, offline progress and tests use the same model.
+ * Keep balance formulas here so gameplay and offline progress use the same model.
  */
 object GameEconomy {
-    /** Authored milestones, ascending. Beyond 1000, each doubling multiplies production again. */
-    private val baseMilestones = listOf(
-        10 to 2.0,
-        25 to 4.0,
-        50 to 8.0,
-        100 to 16.0,
-        250 to 32.0,
-        500 to 64.0,
-        1000 to 128.0
-    )
+    private val baseMilestoneLevels = intArrayOf(10, 25, 50, 100, 250, 500, 1000)
+    private val lateMilestoneBase = baseMilestoneLevels.last()
 
-    fun milestoneMultiplier(level: Int): Double {
-        if (level < 10) return 1.0
-        var multiplier = 1.0
-        for ((requiredLevel, value) in baseMilestones) {
-            if (level >= requiredLevel) multiplier = value
-        }
-        if (level < 2000) return multiplier
-        var threshold = 2000
-        while (threshold <= level) {
-            multiplier *= 2.0
-            if (threshold > Int.MAX_VALUE / 2) break
-            threshold *= 2
-        }
-        return EconomyMath.finite(multiplier)
+    private fun baseMilestonesReached(level: Int): Int {
+        val found = baseMilestoneLevels.binarySearch(level)
+        return if (found >= 0) found + 1 else -found - 1
     }
 
-    /**
-     * Single source of truth for the next rewarding level. Used by the business model,
-     * bulk-purchase "next milestone" quoting and UI gauges so none of them can drift.
-     */
-    fun nextMilestoneLevel(level: Int): Int? {
-        if (level < 0) return 10
-        baseMilestones.firstOrNull { it.first > level }?.let { return it.first }
-        var threshold = 2000L
-        while (threshold <= level.toLong()) {
-            threshold *= 2L
-            if (threshold > Int.MAX_VALUE.toLong()) return null
+    /** Each authored milestone doubles production; beyond 1000 the levels themselves double. */
+    fun milestoneMultiplier(level: Int): Double {
+        if (level < baseMilestoneLevels.first()) return 1.0
+        val exponent = if (level < lateMilestoneBase * 2) {
+            baseMilestonesReached(level)
+        } else {
+            // floor(log2(level / 1000)) counts the late doublings with integer arithmetic.
+            val lateSteps = Int.SIZE_BITS - 1 - Integer.numberOfLeadingZeros(level / lateMilestoneBase)
+            baseMilestoneLevels.size + lateSteps
         }
-        return threshold.toInt()
+        return Math.scalb(1.0, exponent)
+    }
+
+    /** Single source of truth for the next rewarding level. */
+    fun nextMilestoneLevel(level: Int): Int? {
+        val authored = baseMilestoneLevels.getOrNull(baseMilestonesReached(level))
+        if (authored != null) return authored
+        val currentLateTier = Integer.highestOneBit(level / lateMilestoneBase)
+        val next = currentLateTier.toLong() * 2L * lateMilestoneBase
+        return if (next <= Int.MAX_VALUE.toLong()) next.toInt() else null
     }
 
     /** Every milestone level at or below [level], ascending. */
-    fun milestoneLevelsUpTo(level: Int): List<Int> {
-        val result = baseMilestones.map { it.first }.filter { it <= level }.toMutableList()
-        var threshold = 2000L
-        while (threshold <= level.toLong() && threshold <= Int.MAX_VALUE.toLong()) {
-            result += threshold.toInt()
+    fun milestoneLevelsUpTo(level: Int): List<Int> = buildList {
+        val authoredCount = baseMilestonesReached(level)
+        for (index in 0 until authoredCount) add(baseMilestoneLevels[index])
+        var threshold = 2L * lateMilestoneBase
+        while (threshold <= level.toLong()) {
+            add(threshold.toInt())
             threshold *= 2L
         }
-        return result
     }
 }
