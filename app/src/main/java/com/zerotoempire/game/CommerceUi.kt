@@ -30,7 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
-fun CommerceRoot(vm: GameViewModel = viewModel()) {
+fun CommerceRoot(vm: GameViewModel = viewModel(), rewardedReady: Boolean = false) {
     // Restore must not deliver into default state while DataStore is still loading.
     val ready by vm.ready.collectAsStateWithLifecycle()
     if (!ready) return
@@ -39,7 +39,6 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val meta by vm.meta.collectAsStateWithLifecycle()
     val billing = remember(context, vm) { PlayBillingGateway(context.applicationContext, vm::persistConsumablePurchase) }
-    val rewarded = remember(context) { AdMobRewardedGateway(context.applicationContext) }
     val consent = remember(activity) { activity?.let(::PrivacyConsentManager) }
     var showStore by remember { mutableStateOf(false) }
     var showPrivacyPolicy by remember { mutableStateOf(false) }
@@ -53,10 +52,10 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
 
     DisposableEffect(billing, activity) {
         billing.connect()
-        if (activity != null && consent != null) consent.gather { canRequestAds, _ -> adsAllowed = canRequestAds; rewarded.setEnabled(canRequestAds); privacyOptionsRequired = consent.isPrivacyOptionsRequired(); if (canRequestAds) rewarded.preload() }
+        if (activity != null && consent != null) consent.gather { canRequestAds, _ -> adsAllowed = canRequestAds; privacyOptionsRequired = consent.isPrivacyOptionsRequired() }
         billing.restore { result -> val restored = result.products; if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }; if (purchaseInFlight == null) pendingPurchases = result.pendingProducts; vm.applyEntitlements(restored.filterNot { it.consumable }.toSet(), authoritativePermanentEntitlements = result is RestoreResult.Success); billing.queryPrices { found -> if (found.isNotEmpty()) prices = found } }
         billing.queryPrices { found -> if (found.isNotEmpty()) prices = found }
-        onDispose { rewarded.setEnabled(false); billing.disconnect() }
+        onDispose { billing.disconnect() }
     }
     DisposableEffect(lifecycleOwner, billing) {
         var leftForeground = false
@@ -82,15 +81,13 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
         {
             activeConsent.showPrivacyOptions { error ->
                 adsAllowed = activeConsent.canRequestAds()
-                rewarded.setEnabled(adsAllowed)
                 privacyOptionsRequired = activeConsent.isPrivacyOptionsRequired()
-                if (adsAllowed) rewarded.preload()
                 if (error != null) status = error
             }
         }
     } else null
     Box(Modifier.fillMaxSize()) {
-        EmpireRoot(vm, onOpenStore = { showStore = true })
+        EmpireRoot(vm, rewardedReady = rewardedReady, onOpenStore = { showStore = true })
         if (activity != null) {
             val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             Box(

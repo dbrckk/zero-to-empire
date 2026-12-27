@@ -26,7 +26,8 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                     lifetimeCash = maxOf(save.state.lifetimeCash, seededCash),
                     allTimeCash = maxOf(save.state.allTimeCash, seededCash),
                 ),
-                m = save.meta.copy(onboardingCompleted = true),
+                m = if (intent.getBooleanExtra(EXTRA_KEEP_GUIDE, false)) save.meta
+                    else save.meta.copy(onboardingCompleted = true),
                 creditedPurchaseTokens = save.creditedPurchaseTokens
             )
         }
@@ -34,6 +35,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_SEED = "com.zerotoempire.game.DEBUG_SMOKE_SEED"
+        private const val EXTRA_KEEP_GUIDE = "keepGuide"
         const val EXTRA_CASH = "cash"
         const val EXTRA_CASH_TEXT = "cashText"
         const val DEFAULT_CASH = 3_000L

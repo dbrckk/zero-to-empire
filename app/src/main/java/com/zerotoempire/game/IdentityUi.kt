@@ -22,7 +22,7 @@ import kotlinx.coroutines.delay
 
 /** Identity/gameplay presentation root. Persistent HUD controls live inside the scroll layout. */
 @Composable
-fun EmpireRoot(vm: GameViewModel = viewModel(), onOpenStore: () -> Unit = {}) {
+fun EmpireRoot(vm: GameViewModel = viewModel(), rewardedReady: Boolean = false, onOpenStore: () -> Unit = {}) {
     val state by vm.state.collectAsStateWithLifecycle()
     val celebration by vm.celebration.collectAsStateWithLifecycle()
     val offlineReward by vm.offlineReward.collectAsStateWithLifecycle()
@@ -42,6 +42,7 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), onOpenStore: () -> Unit = {}) {
         offlineReward?.let { reward ->
             OfflineReturnDialog(
                 reward = reward,
+                canDouble = rewardedReady && reward.eligible,
                 offlineRank = state.upgradeRanks["offline"] ?: 0,
                 onCollect = vm::dismissOfflineReward,
                 onDouble = vm::requestDoubleOfflineAd
@@ -51,9 +52,9 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), onOpenStore: () -> Unit = {}) {
 }
 
 @Composable
-private fun OfflineReturnDialog(reward: OfflineReward, offlineRank: Int, onCollect: () -> Unit, onDouble: () -> Unit) {
+private fun OfflineReturnDialog(reward: OfflineReward, canDouble: Boolean, offlineRank: Int, onCollect: () -> Unit, onDouble: () -> Unit) {
     AlertDialog(
-        onDismissRequest = {},
+        onDismissRequest = onCollect,
         containerColor = EmpireColors.Void,
         shape = RoundedCornerShape(24.dp),
         title = {
@@ -97,6 +98,11 @@ private fun OfflineReturnDialog(reward: OfflineReward, offlineRank: Int, onColle
                     color = EmpireColors.TextSecondary,
                     fontSize = 11.sp
                 )
+                Text(
+                    stringResource(R.string.offline_already_credited),
+                    color = EmpireColors.TextSecondary,
+                    fontSize = 11.sp
+                )
             }
         },
         confirmButton = {
@@ -108,8 +114,10 @@ private fun OfflineReturnDialog(reward: OfflineReward, offlineRank: Int, onColle
             )
         },
         dismissButton = {
-            TextButton(onClick = onDouble, enabled = reward.eligible, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.offline_double), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
+            if (canDouble) {
+                TextButton(onClick = onDouble, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.offline_double), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
+                }
             }
         },
     )

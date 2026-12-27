@@ -312,7 +312,7 @@ adb shell am broadcast \
   --include-stopped-packages \
   -a "$PKG.DEBUG_SMOKE_SEED" \
   -n "$PKG/.SmokeSeedReceiver" \
-  --el cash 3000 > "$EVIDENCE/debug-seed.txt"
+  --el cash 3000 --ez keepGuide true > "$EVIDENCE/debug-seed.txt"
 adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/debug-seed-restart.txt"
 sleep 3
@@ -390,6 +390,7 @@ dump_ui "after-offline-empire"
 # assert its copy and reward CTA, then collect it through the real button.
 assert_ui_contains "WELCOME BACK" "offline-welcome-dialog"
 assert_ui_contains "COLLECT PROFITS" "offline-collect-cta"
+assert_ui_contains "Already added to your capital" "offline-credited-copy"
 python3 - "$EVIDENCE/before-offline.xml" "$EVIDENCE/after-offline-empire.xml" <<'PY'
 import sys,xml.etree.ElementTree as ET
 def visible(path):

@@ -3,18 +3,19 @@ package com.zerotoempire.game
 import android.app.Activity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
 
 /** Bridges provider-neutral gameplay reward requests to the AdMob gateway. */
 @Composable
 fun RewardedController(
     activity: Activity,
     adsAllowed: Boolean,
-    vm: GameViewModel
+    vm: GameViewModel,
+    gateway: AdMobRewardedGateway
 ) {
-    val gateway = remember(activity) { AdMobRewardedGateway(activity.applicationContext) }
+    DisposableEffect(gateway) { onDispose { gateway.setEnabled(false) } }
 
-    LaunchedEffect(adsAllowed) {
+    LaunchedEffect(gateway, adsAllowed) {
         // Remove Ads only removes non-rewarded advertising. Optional rewarded
         // videos remain available, matching the Store description.
         val enabled = adsAllowed
