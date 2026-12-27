@@ -36,15 +36,26 @@ object BulkPurchase {
 
     fun quote(business: Business, cash: Double, mode: BuyMode): BulkQuote {
         val available = EconomyMath.finite(cash)
+        val remainingLevels = Int.MAX_VALUE - business.level.coerceAtLeast(0)
         val requested = when (mode) {
             BuyMode.MILESTONE -> levelsToNextMilestone(business)
             BuyMode.MAX -> affordableCount(business, available)
             else -> mode.fixedCount ?: 1
-        }
+        }.coerceAtMost(remainingLevels)
         if (requested <= 0) return BulkQuote(0, 0.0)
 
         val total = cost(business, requested)
-        if (total <= available * (1.0 + 1e-12)) return BulkQuote(requested, total)
+        if (total <= available) {
+            // At an exact price, floating-point log can round down by one.
+            // Verify that next level with the same price used by the purchase.
+            if (mode == BuyMode.MAX && requested < minOf(remainingLevels, MAX_SAFE_LEVELS)) {
+                val nextCost = cost(business, requested + 1)
+                if (nextCost < EconomyMath.MAX_VALUE && nextCost <= available) {
+                    return BulkQuote(requested + 1, nextCost)
+                }
+            }
+            return BulkQuote(requested, total)
+        }
         if (mode == BuyMode.MILESTONE) return BulkQuote(0, total)
 
         // The logarithmic estimate can overshoot near floating-point boundaries.
