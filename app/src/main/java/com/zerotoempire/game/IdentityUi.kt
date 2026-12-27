@@ -10,6 +10,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -56,6 +58,7 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), rewardedReady: Boolean = false, 
 @Composable
 private fun OfflineReturnDialog(reward: OfflineReward, canDouble: Boolean, offlineRank: Int, onCollect: () -> Unit, onDouble: () -> Unit) {
     val capped = reward.elapsedSeconds > reward.paidSeconds
+    val reducedMotion = MotionQuality.reducedMotion(LocalContext.current)
     AlertDialog(
         onDismissRequest = onCollect,
         containerColor = EmpireColors.Void,
@@ -78,13 +81,22 @@ private fun OfflineReturnDialog(reward: OfflineReward, canDouble: Boolean, offli
                     strong = true,
                 ) {
                     Column(Modifier.padding(14.dp)) {
-                        AnimatedMoneyText(
-                            value = reward.cash,
-                            prefix = "+",
-                            startFromZero = true,
-                            color = EmpireColors.GoldBright,
-                            fontSize = 30.sp,
-                        )
+                        if (reducedMotion) {
+                            Text(
+                                "+" + EmpireNumberFormat.money(reward.cash),
+                                color = EmpireColors.GoldBright,
+                                fontSize = 30.sp,
+                                fontWeight = FontWeight.Black,
+                            )
+                        } else {
+                            AnimatedMoneyText(
+                                value = reward.cash,
+                                prefix = "+",
+                                startFromZero = true,
+                                color = EmpireColors.GoldBright,
+                                fontSize = 30.sp,
+                            )
+                        }
                         Text(
                             if (capped) {
                                 stringResource(
@@ -151,11 +163,38 @@ private fun formatOfflineDuration(seconds: Long): String {
 
 @Composable
 private fun CelebrationOverlay(item: MajorCelebration, onDismiss: () -> Unit) {
-    var visible by remember(item) { mutableStateOf(true) }
-    LaunchedEffect(item) { delay(1500); visible = false; delay(220); onDismiss() }
+    val reducedMotion = MotionQuality.reducedMotion(LocalContext.current)
+    var visible by remember(item, reducedMotion) { mutableStateOf(true) }
+    LaunchedEffect(item, reducedMotion) {
+        delay(if (reducedMotion) 3200L else 1500L)
+        visible = false
+        if (!reducedMotion) delay(220L)
+        onDismiss()
+    }
     if (!visible) return
     val title = celebrationTitle(item)
     val subtitle = celebrationSubtitle(item)
+    if (reducedMotion) {
+        Box(
+            modifier = Modifier.fillMaxSize().statusBarsPadding().padding(top = 54.dp, start = 16.dp, end = 16.dp),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            EmpirePanel(
+                shape = RoundedCornerShape(14.dp),
+                accent = EmpireColors.Gold,
+                modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().clearAndSetSemantics {
+                    liveRegion = LiveRegionMode.Polite
+                    contentDescription = "$title. $subtitle"
+                },
+            ) {
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    Text(title, color = EmpireColors.GoldBright, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                    Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 12.sp)
+                }
+            }
+        }
+        return
+    }
     Box(Modifier.fillMaxSize().background(EmpireColors.Void.copy(alpha = .72f)), contentAlignment = Alignment.Center) {
         EmpirePanel(
             shape = RoundedCornerShape(28.dp),
