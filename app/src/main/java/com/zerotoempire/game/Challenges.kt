@@ -16,8 +16,10 @@ data class TimedChallenge(
     val progress: Double,
     val claimed: Boolean
 ) {
-    val completed: Boolean get() = progress >= target
-    val fraction: Float get() = min(1.0, progress / target).toFloat()
+    // A collected reward is historical completion, even if ascension resets run cash.
+    val completed: Boolean get() = claimed || progress >= target
+    val displayProgress: Double get() = if (completed) target else progress.coerceAtLeast(0.0)
+    val fraction: Float get() = min(1.0, displayProgress / target).toFloat()
 }
 
 object ChallengeRotation {
@@ -43,6 +45,10 @@ object ChallengeRotation {
 }
 
 object ChallengeOrdering {
+    /** Use catalog order for equal progress so the recommendation does not jump around. */
+    fun nextInProgress(challenges: List<TimedChallenge>): TimedChallenge? =
+        challenges.filterNot { it.completed }.maxByOrNull { it.progress / it.target }
+
     fun forCommandCenter(challenges: List<TimedChallenge>): List<TimedChallenge> =
         challenges.sortedBy { challenge ->
             when {

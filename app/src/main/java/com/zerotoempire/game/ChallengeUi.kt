@@ -37,6 +37,7 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
     val challenges = remember(state, meta, currentWeek) { ChallengeRotation.current(state, meta) }
     val completed = challenges.count { it.completed }
     val unclaimed = challenges.count { it.completed && !it.claimed }
+    val nextChallenge = if (unclaimed == 0) ChallengeOrdering.nextInProgress(challenges) else null
     var open by remember { mutableStateOf(false) }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -52,13 +53,31 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                 Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-            MetaSprite(MetaSpriteKind.MISSION, 25.dp, active = unclaimed > 0)
-            Spacer(Modifier.width(8.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.weekly_command), fontSize = 11.sp, fontWeight = FontWeight.Black)
-                Text(stringResource(R.string.weekly_complete_count, completed, challenges.size), color = EmpireColors.TextSecondary, fontSize = 10.sp)
-            }
-            Text((if (unclaimed > 0) stringResource(R.string.weekly_claim_count, unclaimed) else stringResource(R.string.open)) + "  ›", color = if (unclaimed > 0) EmpireColors.Gold else EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                MetaSprite(MetaSpriteKind.MISSION, 25.dp, active = unclaimed > 0)
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.weekly_command), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                    Text(
+                        stringResource(R.string.weekly_complete_count, completed, challenges.size),
+                        color = EmpireColors.TextSecondary, fontSize = 10.sp,
+                    )
+                    if (nextChallenge != null) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            stringResource(R.string.weekly_next_progress, challengeTitle(nextChallenge), nextChallenge.progressLabel()),
+                            color = EmpireColors.TextSecondary, fontSize = 10.sp,
+                        )
+                    } else if (completed == challenges.size && unclaimed == 0 && challenges.isNotEmpty()) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(stringResource(R.string.weekly_all_claimed), color = EmpireColors.Success, fontSize = 10.sp)
+                    }
+                }
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    (if (unclaimed > 0) stringResource(R.string.weekly_claim_count, unclaimed) else stringResource(R.string.open)) + "  ›",
+                    color = if (unclaimed > 0) EmpireColors.Gold else EmpireColors.Cyan,
+                    fontSize = 11.sp, fontWeight = FontWeight.Black,
+                )
             }
         }
     }
@@ -157,12 +176,8 @@ private fun ChallengeDialog(
                                 height = 4.dp
                             )
                             Spacer(Modifier.height(6.dp))
-                            val progressText = when (challenge.metric) {
-                                ChallengeMetric.LIFETIME_CASH -> "${EmpireNumberFormat.money(challenge.progress)} / ${EmpireNumberFormat.money(challenge.target)}"
-                                else -> "${challenge.progress.toLong()} / ${challenge.target.toLong()}"
-                            }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(progressText, color = EmpireColors.TextSecondary, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                                Text(challenge.progressLabel(), color = EmpireColors.TextSecondary, fontSize = 10.sp, modifier = Modifier.weight(1f))
                                 Spacer(Modifier.width(8.dp))
                                 EmpireGoldButton(
                                     text = when {
@@ -188,4 +203,9 @@ private fun ChallengeDialog(
             ) { Text(stringResource(R.string.close)) }
         }
     )
+}
+
+private fun TimedChallenge.progressLabel(): String = when (metric) {
+    ChallengeMetric.LIFETIME_CASH -> "${EmpireNumberFormat.money(displayProgress)} / ${EmpireNumberFormat.money(target)}"
+    else -> "${displayProgress.toLong()} / ${target.toLong()}"
 }
