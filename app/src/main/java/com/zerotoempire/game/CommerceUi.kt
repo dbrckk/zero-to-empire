@@ -242,7 +242,7 @@ private fun StoreDialog(
         text = {
             Box(Modifier.heightIn(max = 505.dp)) {
             Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
@@ -294,17 +294,6 @@ private fun StoreDialog(
                             ) { Text(stringResource(R.string.privacy), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                         }
                     }
-                    TextButton(
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .heightIn(min = 40.dp)
-                            .border(1.dp, EmpireColors.Gold.copy(alpha = .58f), RoundedCornerShape(12.dp)),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-                        colors = ButtonDefaults.textButtonColors(contentColor = EmpireColors.GoldBright),
-                    ) {
-                        Text(stringResource(R.string.close), fontWeight = FontWeight.Black, fontSize = 11.sp)
-                    }
                 }
             }
             Box(
@@ -320,7 +309,19 @@ private fun StoreDialog(
             )
             }
         },
-        confirmButton = {}
+        confirmButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .border(1.dp, EmpireColors.Gold.copy(alpha = .58f), RoundedCornerShape(12.dp)),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                colors = ButtonDefaults.textButtonColors(contentColor = EmpireColors.GoldBright),
+            ) {
+                Text(stringResource(R.string.close), fontWeight = FontWeight.Black, fontSize = 12.sp)
+            }
+        },
     )
 }
 
