@@ -870,6 +870,33 @@ echo "FUNCTIONAL_GOAL_BATCH_PASS=1 count=$batch_count credited=$credited_gems qu
 echo "FUNCTIONAL_DAILY_CALENDAR_LARGE_FONT_PASS=1"
 echo "FUNCTIONAL_MANAGERS_LARGE_FONT_PASS=1"
 
+# Restore an isolated debug save shaped like a run after ascension.
+# The already-collected wealth goal must not become the next goal.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez weeklyAfterAscension true > "$EVIDENCE/weekly-seed.txt"
+sleep 1
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/weekly-restart.txt" || fail "weekly-restart"
+sleep 3
+dismiss_offline_dialog_if_present "weekly-restart-offline"
+click_node "GOALS" "weekly-open-goals"
+for attempt in 1 2 3 4 5; do
+  dump_ui "weekly-summary-$attempt"
+  if grep -Fq 'WEEKLY COMMAND' "$EVIDENCE/weekly-summary-$attempt.xml" &&
+     grep -Fq 'Next: Tap Storm · 350 / 500' "$EVIDENCE/weekly-summary-$attempt.xml" &&
+     grep -Fq '1/4 objectives complete' "$EVIDENCE/weekly-summary-$attempt.xml"; then
+    cp "$EVIDENCE/weekly-summary-$attempt.xml" "$EVIDENCE/weekly-summary.xml"
+    break
+  fi
+  (( attempt < 5 )) || fail "weekly-summary-missing-claimed-or-focus"
+  adb shell input swipe 530 1550 530 1080 450
+  sleep 1
+done
+timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/weekly-summary.png" || fail "weekly-summary-capture"
+test -s "$EVIDENCE/weekly-summary.png" || fail "weekly-summary-empty"
+echo "FUNCTIONAL_WEEKLY_ASCENSION_FIXTURE_PASS=1 completed=1/4 focus=tap progress=350/500"
+
 # Check the real in-game locale preference on a fresh Activity.
 click_node "EMPIRE" "french-locale-empire"
 click_node "SETTINGS" "french-locale-settings"

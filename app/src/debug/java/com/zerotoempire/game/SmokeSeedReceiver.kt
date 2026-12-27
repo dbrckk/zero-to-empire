@@ -19,6 +19,26 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         runBlocking(Dispatchers.IO) {
             val repository = GameRepository(context.applicationContext)
             val save = repository.load()
+            if (intent.getBooleanExtra(EXTRA_WEEKLY_AFTER_ASCENSION, false)) {
+                val week = ChallengeRotation.weeklyKey()
+                val taps = maxOf(save.meta.totalTaps, 350L)
+                // Model the saved post-ascension state: low run cash,
+                // already collected wealth badge, and one live 70% goal.
+                repository.save(
+                    s = save.state.copy(cash = 10.0, lifetimeCash = 10.0),
+                    m = save.meta.copy(
+                        totalTaps = taps,
+                        challengeWeekKey = week,
+                        challengeWeekTapBase = taps - 350,
+                        challengeWeekPurchaseBase = save.meta.totalPurchases,
+                        challengeWeekPrestigeBase = save.meta.prestigeCount,
+                        claimedChallengeIds = save.meta.claimedChallengeIds
+                            .filterNot { it.startsWith("$week:") }.toSet() + "$week:wealth",
+                    ),
+                    creditedPurchaseTokens = save.creditedPurchaseTokens,
+                )
+                return@runBlocking
+            }
             val seededCash = maxOf(save.state.cash, requestedCash)
             repository.save(
                 s = save.state.copy(
@@ -36,6 +56,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_SEED = "com.zerotoempire.game.DEBUG_SMOKE_SEED"
         private const val EXTRA_KEEP_GUIDE = "keepGuide"
+        private const val EXTRA_WEEKLY_AFTER_ASCENSION = "weeklyAfterAscension"
         const val EXTRA_CASH = "cash"
         const val EXTRA_CASH_TEXT = "cashText"
         const val DEFAULT_CASH = 3_000L
