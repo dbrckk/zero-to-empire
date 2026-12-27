@@ -172,19 +172,32 @@ dismiss_launcher_anr_if_present() {
     if ! grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$probe"; then
       return 0
     fi
-    echo "SYSTEM_FLAKE_DETECTED=launcher-or-quickstep-anr attempt=$attempt"
-    coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$probe" "Wait" 2>/dev/null || true)
-    if [[ -n "$coords" ]]; then
-      read -r x y <<<"$coords"
-      if [[ "$x" =~ ^[0-9]+$ && "$y" =~ ^[0-9]+$ ]]; then
-        adb shell input tap "$x" "$y"
-        sleep 3
+    # Waiting repeatedly opens the same emulator launcher ANR. Only close a
+    # confirmed Android-owned launcher dialog, never a game or unrelated ANR.
+    if ! coords=$(python3 - "$probe" <<'PY_LAUNCHER'
+import re, sys, xml.etree.ElementTree as ET
+nodes = list(ET.parse(sys.argv[1]).iter("node"))
+titles = {"Quickstep isn't responding", "Pixel Launcher isn't responding"}
+if not any(n.get("package") == "android" and n.get("resource-id") == "android:id/alertTitle"
+           and n.get("text") in titles for n in nodes):
+    raise SystemExit(1)
+for n in nodes:
+    if n.get("package") != "android" or n.get("resource-id") != "android:id/aerr_close":
         continue
-      fi
+    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds", ""))
+    if match:
+        x1, y1, x2, y2 = map(int, match.groups())
+        if x2 > x1 and y2 > y1:
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+            raise SystemExit(0)
+raise SystemExit(2)
+PY_LAUNCHER
+); then
+      fail "launcher-anr-close-unavailable"
     fi
-    # Android's standard ANR dialog uses KEYCODE_ENTER on the focused action
-    # only as a last resort. Never force-stop the app under test here.
-    adb shell input keyevent KEYCODE_BACK || true
+    read -r x y <<<"$coords"
+    echo "SYSTEM_FLAKE_RECOVERY=close-emulator-launcher attempt=$attempt"
+    adb shell input tap "$x" "$y" || fail "launcher-anr-close-tap-failed"
     sleep 3
   done
   fail "system-launcher-anr-dialog-persisted"
