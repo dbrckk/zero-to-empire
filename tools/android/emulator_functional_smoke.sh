@@ -156,7 +156,7 @@ for node in ET.parse(sys.argv[1]).getroot().iter('node'):
 raise SystemExit(1)
 PY_PROBE
   then
-    click_node "COLLECT PROFITS" "$name-collect"
+    click_node "CONTINUE TO EMPIRE" "$name-collect"
     sleep 1
   fi
 }
@@ -428,8 +428,11 @@ dump_ui "after-offline-empire"
 # The return dialog is the intended visible surface for the credited reward;
 # assert its copy and reward CTA, then collect it through the real button.
 assert_ui_contains "WELCOME BACK" "offline-welcome-dialog"
-assert_ui_contains "COLLECT PROFITS" "offline-collect-cta"
+assert_ui_contains "CONTINUE TO EMPIRE" "offline-collect-cta"
 assert_ui_contains "Already added to your capital" "offline-credited-copy"
+assert_ui_contains "Time paid:" "offline-paid-duration"
+timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/offline-return-receipt.png" || fail "offline-return-receipt-capture"
+test -s "$EVIDENCE/offline-return-receipt.png" || fail "offline-return-receipt-empty"
 python3 - "$EVIDENCE/before-offline.xml" "$EVIDENCE/after-offline-empire.xml" <<'PY'
 import sys,xml.etree.ElementTree as ET
 def visible(path):
@@ -446,8 +449,10 @@ if before == after:
     raise SystemExit(2)
 print("OFFLINE_ECONOMY_PASS=1")
 PY
-click_node "COLLECT PROFITS" "offline-collect"
+click_node "CONTINUE TO EMPIRE" "offline-collect"
 sleep 1
+assert_ui_not_contains "WELCOME BACK" "offline-receipt-closed"
+echo "FUNCTIONAL_OFFLINE_RECEIPT_PASS=1"
 click_node "MANAGERS" "offline-manager-tab"
 assert_ui_contains "HIRED" "offline-manager-still-hired"
 click_node "EMPIRE" "offline-return-empire"

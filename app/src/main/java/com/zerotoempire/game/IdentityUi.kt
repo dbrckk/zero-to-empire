@@ -2,6 +2,8 @@ package com.zerotoempire.game
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -53,6 +55,7 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), rewardedReady: Boolean = false, 
 
 @Composable
 private fun OfflineReturnDialog(reward: OfflineReward, canDouble: Boolean, offlineRank: Int, onCollect: () -> Unit, onDouble: () -> Unit) {
+    val capped = reward.elapsedSeconds > reward.paidSeconds
     AlertDialog(
         onDismissRequest = onCollect,
         containerColor = EmpireColors.Void,
@@ -64,7 +67,10 @@ private fun OfflineReturnDialog(reward: OfflineReward, canDouble: Boolean, offli
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 EmpirePanel(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
@@ -80,13 +86,21 @@ private fun OfflineReturnDialog(reward: OfflineReward, canDouble: Boolean, offli
                             fontSize = 30.sp,
                         )
                         Text(
-                            stringResource(R.string.offline_collected_line, formatOfflineDuration(reward.paidSeconds), formatOfflineDuration(reward.elapsedSeconds)),
+                            if (capped) {
+                                stringResource(
+                                    R.string.offline_paid_duration_capped,
+                                    formatOfflineDuration(reward.paidSeconds),
+                                    formatOfflineDuration(reward.elapsedSeconds),
+                                )
+                            } else {
+                                stringResource(R.string.offline_paid_duration, formatOfflineDuration(reward.paidSeconds))
+                            },
                             color = EmpireColors.TextSecondary,
                             fontSize = 12.sp
                         )
                     }
                 }
-                if (reward.elapsedSeconds > reward.paidSeconds) {
+                if (capped) {
                     Text(
                         stringResource(R.string.offline_cap, 8 + offlineRank.coerceIn(0, 8)),
                         color = EmpireColors.Cyan,
@@ -100,25 +114,26 @@ private fun OfflineReturnDialog(reward: OfflineReward, canDouble: Boolean, offli
                 )
                 Text(
                     stringResource(R.string.offline_already_credited),
-                    color = EmpireColors.TextSecondary,
-                    fontSize = 11.sp
+                    color = EmpireColors.TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
                 )
+                if (canDouble) {
+                    HorizontalDivider(color = EmpireColors.TextSecondary.copy(alpha = .24f))
+                    Text(stringResource(R.string.offline_optional_bonus), color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                    TextButton(onClick = onDouble, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.offline_double), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
+                    }
+                }
             }
         },
         confirmButton = {
             EmpireGoldButton(
-                text = stringResource(R.string.offline_collect),
+                text = stringResource(R.string.offline_continue),
                 onClick = onCollect,
                 textSize = 12,
-                modifier = Modifier.heightIn(min = 48.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             )
-        },
-        dismissButton = {
-            if (canDouble) {
-                TextButton(onClick = onDouble, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.offline_double), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
-                }
-            }
         },
     )
 }
