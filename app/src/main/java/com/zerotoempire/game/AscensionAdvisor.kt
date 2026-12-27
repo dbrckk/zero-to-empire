@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -23,10 +24,13 @@ internal fun legacyPower(state: GameState): Double =
 
 @Composable
 fun AscensionAdvisor(state: GameState, modifier: Modifier = Modifier) {
-    val after = Progression.prestigeReset(state) ?: return
-    val gain = after.prestigePoints - state.prestigePoints
+    val points = Progression.prestigeReward(state.lifetimeCash)
+    val gain = points - state.prestigePoints
+    if (gain <= 0) return
     val beforePower = legacyPower(state)
-    val afterPower = legacyPower(after)
+    val afterPower = remember(points, state.prestigeUpgradeRank) {
+        legacyPower(state.copy(prestigePoints = points))
+    }
     val improvement = ((afterPower / beforePower) - 1.0).coerceAtLeast(0.0)
     val recommended = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
 

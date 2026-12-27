@@ -160,9 +160,15 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
 
 @Composable
 internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState) {
-    val nextRun = Progression.prestigeReset(state)
-    val gain = nextRun?.let { it.prestigePoints - state.prestigePoints } ?: 0
+    val points = Progression.prestigeReward(state.lifetimeCash)
+    val gain = (points - state.prestigePoints).coerceAtLeast(0)
     var confirmAscension by remember { mutableStateOf(false) }
+    val nextRun = if (confirmAscension && gain > 0) Progression.prestigeReset(state) else null
+    val nextTarget = remember(state.prestigePoints) { Progression.nextLegacyCashTarget(state.prestigePoints) }
+    val beforePower = legacyPower(state)
+    val afterPower = remember(points, state.prestigeUpgradeRank) {
+        legacyPower(state.copy(prestigePoints = points))
+    }
     EmpirePanel(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -173,13 +179,31 @@ internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState) {
             Text(stringResource(R.string.ascension_label), color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
             Text(stringResource(R.string.ascension_tagline), color = EmpireColors.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Black)
             Text(
-                if (nextRun != null) stringResource(R.string.ascension_legacy_delta, legacyPower(state), legacyPower(nextRun))
-                else stringResource(R.string.ascension_legacy_current, legacyPower(state)),
+                if (gain > 0) stringResource(R.string.ascension_legacy_delta, beforePower, afterPower)
+                else stringResource(R.string.ascension_legacy_current, beforePower),
                 color = EmpireColors.Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold,
             )
+            if (gain == 0 && nextTarget != null) {
+                Text(
+                    stringResource(R.string.ascension_target_progress, moneyV2(state.lifetimeCash), moneyV2(nextTarget)),
+                    color = EmpireColors.TextSecondary,
+                    fontSize = 11.sp,
+                )
+                EmpireProgressBar(
+                    progress = (state.lifetimeCash / nextTarget).coerceIn(0.0, 1.0).toFloat(),
+                    modifier = Modifier.fillMaxWidth(),
+                    color = EmpireColors.Cyan,
+                    trackColor = EmpireColors.TrackEmpty,
+                    height = 4.dp,
+                )
+            }
             Spacer(Modifier.height(6.dp))
             EmpireGoldButton(
-                text = if (gain > 0) stringResource(R.string.ascension_review_cta, gain) else stringResource(R.string.ascension_build_more),
+                text = when {
+                    gain > 0 -> stringResource(R.string.ascension_review_cta, gain)
+                    nextTarget == null -> stringResource(R.string.ascension_legacy_cap)
+                    else -> stringResource(R.string.ascension_build_more)
+                },
                 onClick = { confirmAscension = true },
                 enabled = gain > 0,
                 modifier = Modifier.fillMaxWidth(),

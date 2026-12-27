@@ -55,6 +55,15 @@ object Progression {
         return reward.toInt().coerceAtLeast(0)
     }
 
+    /** UI target for earning a legacy point this run; actual eligibility uses prestigeReward. */
+    fun nextLegacyCashTarget(currentPoints: Int): Double? {
+        if (currentPoints >= Int.MAX_VALUE) return null
+        val nextPoint = currentPoints.coerceAtLeast(0) + 1
+        val target = 1_000_000.0 * nextPoint.toDouble().pow(1.0 / 0.42)
+        // The inverse power may be one or more ULPs below the forward threshold.
+        return if (prestigeReward(target) >= nextPoint) target else target * (1.0 + 1e-12)
+    }
+
     /**
      * Produces the next run after an ascension. Run-local cash, lifetime cash,
      * business levels and managers reset. Premium/permanent currency, upgrades,
