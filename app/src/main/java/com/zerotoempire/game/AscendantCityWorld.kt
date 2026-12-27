@@ -1,5 +1,6 @@
 package com.zerotoempire.game
 
+import android.widget.Toast
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -548,6 +549,12 @@ private fun heroLotOffset(
     return DpOffset(x, y)
 }
 
+private fun districtPurchaseQuote(business: Business, cash: Double, mode: BuyMode): BulkQuote {
+    val quote = BulkPurchase.quote(business, cash, mode)
+    val count = quote.count.coerceAtMost((Int.MAX_VALUE - business.level).coerceAtLeast(0))
+    return if (count == quote.count) quote else BulkQuote(count, BulkPurchase.cost(business, count))
+}
+
 @Composable
 private fun AscendantHeroLot(
     vm: GameViewModel,
@@ -556,11 +563,11 @@ private fun AscendantHeroLot(
     mode: BuyMode,
     modifier: Modifier,
 ) {
-    val quote = vm.bulkQuote(business.id, mode)
-    val affordable = quote.count > 0 && state.cash >= quote.cost
+    val context = LocalContext.current
+    val quote = districtPurchaseQuote(business, state.cash, mode)
+    val affordable = quote.valid && quote.totalCost > 0.0 && state.cash >= quote.totalCost
     val unlocked = business.level > 0
     val active = unlocked || affordable
-    val costQuote = if (quote.count > 0) quote else vm.bulkQuote(business.id, BuyMode.X1)
     val accent = if (affordable) EmpireColors.Gold else if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary
     val clock = LocalCityClock.current
     val motionReduced = MotionQuality.reducedMotion(LocalContext.current)
@@ -569,8 +576,11 @@ private fun AscendantHeroLot(
         modifier = modifier
             .width(88.dp)
             .clickable(enabled = affordable, role = Role.Button) {
-                haptic(HapticFeedbackType.LongPress)
-                vm.buyBulk(business.id, mode)
+                if (vm.buyInvestmentQuote(business.id, business.level, quote.count, quote.totalCost)) {
+                    haptic(HapticFeedbackType.LongPress)
+                } else {
+                    Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
+                }
             },
         shape = RoundedCornerShape(16.dp),
         accent = accent,
@@ -868,8 +878,9 @@ private fun AscendantLockedLot(
 
 @Composable
 private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: GameState, mode: BuyMode, row: Int) {
-    val quote = vm.bulkQuote(business.id, mode)
-    val affordable = quote.count > 0 && state.cash >= quote.cost
+    val context = LocalContext.current
+    val quote = districtPurchaseQuote(business, state.cash, mode)
+    val affordable = quote.valid && quote.totalCost > 0.0 && state.cash >= quote.totalCost
     val income = state.businessIncome(business) * state.permanentIncomeMultiplier * state.boostMultiplier * state.eventMultiplier
     val alignRight = row % 2 != 0
     val haptic = rememberHapticPlayer()
@@ -882,8 +893,11 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
             modifier = Modifier
                 .fillMaxWidth(.96f)
                 .clickable(enabled = affordable, role = Role.Button) {
-                    haptic(if (quote.count >= 25) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
-                    vm.buyBulk(business.id, mode)
+                    if (vm.buyInvestmentQuote(business.id, business.level, quote.count, quote.totalCost)) {
+                        haptic(if (quote.count >= 25) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
+                    } else {
+                        Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
+                    }
                 },
             shape = RoundedCornerShape(18.dp),
             accent = if (affordable) EmpireColors.Gold else Color.White,
