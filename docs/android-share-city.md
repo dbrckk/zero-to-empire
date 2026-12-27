@@ -9,3 +9,5 @@ Vérification Android : ouvrir Objectifs et toucher Partager ; contrôler l’ap
 La génération et l’écriture du PNG se font hors du fil de l’interface. Les appuis se regroupent dans une préparation unique par écran ; si le joueur quitte l’écran, aucun sélecteur ne s’ouvre. L’émulateur ouvre le partage depuis une partie industrielle préparée, mesure le cadre du PNG et ferme l’aperçu sans destinataire.
 
 La vérification ne confond pas l’existence du PNG et l’ouverture du partage : elle attend l’activité système au premier plan avant de prendre sa capture. La carte ne promet pas que le jeu est déjà publié sur Google Play.
+
+Le composant Android au premier plan peut être `ChooserActivityLauncher` même quand le composant de base est `ChooserActivity`. Le contrôle le reconnaît explicitement ; une image en cache ou une activité du jeu seule ne suffit pas.

@@ -632,7 +632,7 @@ PY_SHARE
 chooser_started=0
 for attempt in 1 2 3 4 5 6; do
   timeout -k 3s 10s adb shell dumpsys activity activities > "$EVIDENCE/city-share-chooser-activity.txt" || true
-  if grep -Ei '([[:alpha:]]*ResumedActivity)[^[:cntrl:]]*(ChooserActivity|ResolverActivity)([ }]|$)' "$EVIDENCE/city-share-chooser-activity.txt"; then
+  if grep -Ei '([[:alpha:]]*ResumedActivity)[^[:cntrl:]]*(ChooserActivity(Launcher)?|ResolverActivity)([ }]|$)' "$EVIDENCE/city-share-chooser-activity.txt"; then
     chooser_started=1
     break
   fi
