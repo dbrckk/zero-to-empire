@@ -164,17 +164,23 @@ private fun formatOfflineDuration(seconds: Long): String {
 @Composable
 private fun CelebrationOverlay(item: MajorCelebration, onDismiss: () -> Unit) {
     val reducedMotion = MotionQuality.reducedMotion(LocalContext.current)
+    val isGoalReceipt = item.copyId == "goal_batch"
+    val compact = reducedMotion || isGoalReceipt
     var visible by remember(item, reducedMotion) { mutableStateOf(true) }
     LaunchedEffect(item, reducedMotion) {
-        delay(if (reducedMotion) 3200L else 1500L)
+        delay(when {
+            isGoalReceipt -> 5500L
+            compact -> 3200L
+            else -> 1500L
+        })
         visible = false
-        if (!reducedMotion) delay(220L)
+        if (!compact) delay(220L)
         onDismiss()
     }
     if (!visible) return
     val title = celebrationTitle(item)
     val subtitle = celebrationSubtitle(item)
-    if (reducedMotion) {
+    if (compact) {
         Box(
             modifier = Modifier.fillMaxSize().statusBarsPadding().padding(top = 54.dp, start = 16.dp, end = 16.dp),
             contentAlignment = Alignment.TopCenter,

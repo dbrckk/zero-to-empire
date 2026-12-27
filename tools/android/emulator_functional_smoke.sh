@@ -761,6 +761,58 @@ sleep 1
 assert_ui_contains "COMMAND CENTER" "goals-after-share-cancel"
 echo "FUNCTIONAL_CITY_SHARE_PASS=1"
 
+# In the seeded Industrial Age run, multiple campaign missions are already
+# complete. Exercise the real grouped payout, not the debug seeder.
+read_lab_gem_balance() {
+  local name="$1"
+  dump_ui "$name"
+  python3 - "$EVIDENCE/$name.xml" "$PKG" <<'PY_GEM_BALANCE'
+import re, sys, xml.etree.ElementTree as ET
+nodes = [n for n in ET.parse(sys.argv[1]).iter('node') if n.get('package') == sys.argv[2]]
+assert any(n.get('text') == 'PERMANENT LAB' for n in nodes), 'wrong screen for gem balance'
+matches = [int(m[1]) for n in nodes if (m := re.fullmatch(r'(\d+) GEMS', n.get('text', '')))]
+assert matches, 'missing lab gem balance'
+# Upgrade cards use "0/15 GEMS", not the exact balance format.
+print(matches[0])
+PY_GEM_BALANCE
+}
+click_node "UPGRADES" "claim-batch-before-lab"
+gems_before=$(read_lab_gem_balance "claim-batch-starting-gems") || fail "claim-batch-starting-balance"
+click_node "GOALS" "claim-batch-open-goals"
+assert_ui_contains "MISSION REWARD READY" "claim-batch-mission-ready"
+batch_count=$(python3 - "$EVIDENCE/claim-batch-mission-ready.xml" <<'PY_BATCH_COUNT'
+import re, sys, xml.etree.ElementTree as ET
+for node in ET.parse(sys.argv[1]).iter('node'):
+    m = re.fullmatch(r'CLAIM ALL \((\d+)\)', node.get('text', '').strip())
+    if m and int(m[1]) >= 2:
+        print(m[1])
+        break
+else:
+    raise SystemExit('grouped claim control not visible')
+PY_BATCH_COUNT
+) || fail "claim-batch-button-not-visible"
+click_node "CLAIM ALL ($batch_count)" "claim-batch-tap"
+dump_ui "claim-batch-receipt"
+credited_gems=$(python3 - "$EVIDENCE/claim-batch-receipt.xml" "$batch_count" <<'PY_BATCH_RECEIPT'
+import re, sys, xml.etree.ElementTree as ET
+for node in ET.parse(sys.argv[1]).iter('node'):
+    label = node.get('content-desc', '')
+    m = re.fullmatch(r'REWARDS CLAIMED\. Goals: (\d+) · Gems: \+(\d+)', label)
+    if m and m[1] == sys.argv[2] and int(m[2]) > 0:
+        print(m[2])
+        break
+else:
+    raise SystemExit('incorrect or missing grouped receipt')
+PY_BATCH_RECEIPT
+) || fail "claim-batch-receipt-mismatch"
+assert_ui_not_contains "MISSION REWARD READY" "claim-batch-missions-collected"
+click_node "UPGRADES" "claim-batch-after-lab"
+gems_after=$(read_lab_gem_balance "claim-batch-final-gems") || fail "claim-batch-final-balance"
+(( gems_after - gems_before == credited_gems )) || fail "claim-batch-gem-delta:$gems_before:$gems_after:$credited_gems"
+click_node "GOALS" "claim-batch-reopen-goals"
+assert_ui_not_contains "MISSION REWARD READY" "claim-batch-no-repeat"
+echo "FUNCTIONAL_GOAL_BATCH_PASS=1 count=$batch_count credited=$credited_gems"
+
 # Check the actual Managers tab with Android's enlarged system font.
 (
   original_font_scale=$(adb shell settings get system font_scale | tr -d '\r')
