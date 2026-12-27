@@ -601,6 +601,21 @@ assert_ui_contains "GOLDEN " "golden-orb-reward"
 adb exec-out screencap -p > "$EVIDENCE/golden-orb-reward.png"
 test -s "$EVIDENCE/golden-orb-reward.png" || fail "golden-orb-screenshot-empty"
 
+# The industrial fixture has earned Legacy. Inspect the preview and cancel;
+# this route must never spend or reset the prepared state.
+for attempt in 1 2 3 4; do
+  adb shell input swipe 540 1700 540 380 350
+  sleep 1
+done
+click_node "REVIEW +" "before-ascension-preview"
+assert_ui_contains "RESET THIS RUN" "ascension-resets-preview"
+assert_ui_contains "KEPT FOR NEXT RUN" "ascension-keeps-preview"
+assert_ui_contains "Permanent Legacy multiplier" "ascension-legacy-preview"
+adb exec-out screencap -p > "$EVIDENCE/ascension-preview.png"
+test -s "$EVIDENCE/ascension-preview.png" || fail "ascension-preview-screenshot-empty"
+click_node "CANCEL" "ascension-preview-cancel"
+assert_ui_not_contains "CONFIRM ASCENSION" "ascension-preview-closed"
+
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"

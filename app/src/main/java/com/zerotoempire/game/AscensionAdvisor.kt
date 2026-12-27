@@ -18,15 +18,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 
+internal fun legacyPower(state: GameState): Double =
+    state.prestigeMultiplier * state.legacyMasteryMultiplier
+
 @Composable
 fun AscensionAdvisor(state: GameState, modifier: Modifier = Modifier) {
-    val total = Progression.prestigeReward(state.lifetimeCash)
-    val gain = (total - state.prestigePoints).coerceAtLeast(0)
-    if (gain <= 0) return
-
-    val after = state.copy(prestigePoints = total)
-    val beforePower = state.prestigeMultiplier * state.legacyMasteryMultiplier
-    val afterPower = after.prestigeMultiplier * after.legacyMasteryMultiplier
+    val after = Progression.prestigeReset(state) ?: return
+    val gain = after.prestigePoints - state.prestigePoints
+    val beforePower = legacyPower(state)
+    val afterPower = legacyPower(after)
     val improvement = ((afterPower / beforePower) - 1.0).coerceAtLeast(0.0)
     val recommended = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
 
@@ -57,7 +57,7 @@ fun AscensionAdvisor(state: GameState, modifier: Modifier = Modifier) {
             }
             Spacer(Modifier.width(10.dp))
             Text(
-                "×${String.format(Locale.US, "%.2f", beforePower)} → ×${String.format(Locale.US, "%.2f", afterPower)}",
+                stringResource(R.string.ascension_legacy_delta, beforePower, afterPower),
                 color = EmpireColors.Cyan,
                 fontWeight = FontWeight.Black,
                 fontSize = 10.sp

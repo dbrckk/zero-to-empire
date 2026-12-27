@@ -37,6 +37,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -150,9 +152,10 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
     }
 }
 
-@Composable internal fun PremiumAscensionCard(vm:GameViewModel,state:GameState){
-    val targetPoints=Progression.prestigeReward(state.lifetimeCash)
-    val gain=(targetPoints-state.prestigePoints).coerceAtLeast(0)
+@Composable
+internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState) {
+    val nextRun = Progression.prestigeReset(state)
+    val gain = nextRun?.let { it.prestigePoints - state.prestigePoints } ?: 0
     var confirmAscension by remember { mutableStateOf(false) }
     EmpirePanel(
         modifier = Modifier.fillMaxWidth(),
@@ -160,26 +163,56 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
         accent = EmpireColors.Gold,
         strong = gain > 0,
     ) {
-        Column(Modifier.padding(18.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(stringResource(R.string.ascension_label), color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-            Text(stringResource(R.string.ascension_tagline),color=EmpireColors.TextPrimary,fontSize=21.sp,fontWeight=FontWeight.Black)
-            Text(stringResource(R.string.ascension_power_line, String.format(java.util.Locale.US, "%.2f", state.prestigeMultiplier), gain),color=EmpireColors.TextSecondary,fontSize=11.sp)
-            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.ascension_tagline), color = EmpireColors.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Black)
+            Text(
+                if (nextRun != null) stringResource(R.string.ascension_legacy_delta, legacyPower(state), legacyPower(nextRun))
+                else stringResource(R.string.ascension_legacy_current, legacyPower(state)),
+                color = EmpireColors.Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(6.dp))
             EmpireGoldButton(
-                text = if (gain > 0) stringResource(R.string.ascension_confirm_cta, gain) else stringResource(R.string.ascension_build_more),
+                text = if (gain > 0) stringResource(R.string.ascension_review_cta, gain) else stringResource(R.string.ascension_build_more),
                 onClick = { confirmAscension = true },
                 enabled = gain > 0,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
     }
-    if(confirmAscension&&gain>0){
+    if (confirmAscension && nextRun != null) {
         AlertDialog(
-            onDismissRequest={confirmAscension=false},
-            title={Text(stringResource(R.string.ascension_confirm_title),fontWeight=FontWeight.Black)},
-            text={Text(stringResource(R.string.ascension_confirm_body, gain))},
-            confirmButton={TextButton(onClick={confirmAscension=false;vm.prestige()},modifier=Modifier.height(48.dp)){Text(stringResource(R.string.ascension_confirm_cta, gain),fontWeight=FontWeight.Black)}},
-            dismissButton={TextButton(onClick={confirmAscension=false},modifier=Modifier.height(48.dp)){Text(stringResource(R.string.cancel),fontWeight=FontWeight.Black)}}
+            onDismissRequest = { confirmAscension = false },
+            title = { Text(stringResource(R.string.ascension_confirm_title), fontWeight = FontWeight.Black) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text(
+                        stringResource(R.string.ascension_legacy_delta, legacyPower(state), legacyPower(nextRun)),
+                        color = EmpireColors.Cyan, fontWeight = FontWeight.Black,
+                    )
+                    Text(stringResource(R.string.ascension_legacy_note))
+                    Text(stringResource(R.string.ascension_reset_label), fontWeight = FontWeight.Black)
+                    Text(
+                        stringResource(
+                            R.string.ascension_reset_summary,
+                            moneyV2(state.cash), moneyV2(nextRun.cash),
+                            state.businesses.count { it.level > 0 }, state.hiredManagerIds.size,
+                        )
+                    )
+                    Text(stringResource(R.string.ascension_keep_label), fontWeight = FontWeight.Black)
+                    Text(stringResource(R.string.ascension_keep_summary))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { confirmAscension = false; vm.prestige() }, modifier = Modifier.height(48.dp)) {
+                    Text(stringResource(R.string.ascension_confirm_cta, gain), fontWeight = FontWeight.Black)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmAscension = false }, modifier = Modifier.height(48.dp)) {
+                    Text(stringResource(R.string.cancel), fontWeight = FontWeight.Black)
+                }
+            },
         )
     }
 }
