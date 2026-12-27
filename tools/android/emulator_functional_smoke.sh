@@ -340,6 +340,7 @@ sleep 2
 assert_ui_not_contains "Hide guide" "guide-ends-after-maya"
 click_node "MANAGERS" "check-hired-manager"
 assert_ui_contains "HIRED" "after-manager-hire"
+assert_ui_contains "Base while away:" "manager-offline-rate"
 click_node "EMPIRE" "return-empire-after-manager"
 click_node "Corner Shop" "before-corner-shop-buy"
 sleep 2

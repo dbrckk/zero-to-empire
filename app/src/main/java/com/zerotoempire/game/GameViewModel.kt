@@ -453,7 +453,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = updated
         if (businessId == 0 && !_meta.value.onboardingCompleted) {
             completeOnboarding()
-            val oneMinuteAtBaseRate = EconomyMath.finite(updated.automatedBaseIncomePerSecond * 45.0)
+            val oneMinuteAtBaseRate = OfflineProgress.cashAtRate(updated.automatedBaseIncomePerSecond, 60.0)
             _celebration.value = MajorCelebration(
                 "MAYA HIRED", "Your stand now earns while you're away.", "★", "GUIDE",
                 copyId = "first_manager",
