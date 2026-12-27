@@ -278,7 +278,14 @@ for tab in MANAGERS UPGRADES GOALS EMPIRE; do
   case "$tab" in
     MANAGERS) shot="02-managers" ;;
     UPGRADES) shot="03-upgrades" ;;
-    GOALS) shot="04-goals" ;;
+    GOALS)
+      shot="04-goals"
+      dump_ui "goals-first-action"
+      if ! grep -Eq 'NEXT CAMPAIGN MISSION|MISSION REWARD READY' "$EVIDENCE/goals-first-action.xml"; then
+        fail "campaign-focus-missing"
+      fi
+      ;;
+
     EMPIRE) shot="01-empire" ;;
   esac
   adb exec-out screencap -p > "$EVIDENCE/play-store-preview/$shot.png" || fail "screenshot-capture-failed:$tab"
