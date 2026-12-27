@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -35,7 +36,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -329,99 +333,75 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
         val next = if (meta.lastDailyClaimEpochDay == today - 1) meta.streakDays + 1 else 1
         ((next - 1) % 7) + 1
     }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            LoginCalendar.sevenDay.forEach { reward ->
-                val day = reward.day
-                val claimed = day < currentDay || (claimedToday && day == currentDay)
-                val active = claimable && day == currentDay
-                val accent = when {
-                    active -> EmpireColors.GoldBright
-                    claimed -> EmpireColors.Success
-                    else -> EmpireColors.LockedInk
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(26.dp)
-                            .background(
-                                when {
-                                    active -> EmpireColors.Gold.copy(alpha = .20f)
-                                    claimed -> EmpireColors.Success.copy(alpha = .12f)
-                                    else -> EmpireColors.SurfaceHigh.copy(alpha = .55f)
-                                },
-                                RoundedCornerShape(9.dp),
-                            )
-                            .border(
-                                1.dp,
-                                when {
-                                    active -> EmpireColors.GoldBright.copy(alpha = .75f)
-                                    claimed -> EmpireColors.Success.copy(alpha = .40f)
-                                    else -> Color.White.copy(alpha = .08f)
-                                },
-                                RoundedCornerShape(9.dp),
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            when {
-                                active -> "★$day"
-                                claimed -> "✓$day"
-                                else -> "$day"
-                            },
-                            color = if (active || claimed) accent else EmpireColors.TextSecondary,
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.Black,
-                        )
-                    }
-                    val rewardColor = when {
-                        active -> EmpireColors.GoldBright
-                        claimed -> EmpireColors.Success
-                        else -> Color(0xFFC1CFE0)
-                    }
-                    if (reward.multiplierMinutes > 0) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Text(
-                                "+${reward.gems}",
-                                color = rewardColor,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Black,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                            Box(
-                                Modifier
-                                    .background(EmpireColors.Cyan.copy(alpha = .22f), RoundedCornerShape(4.dp))
-                                    .border(.6.dp, EmpireColors.Cyan.copy(alpha = .38f), RoundedCornerShape(4.dp))
-                                    .padding(horizontal = 3.dp, vertical = 1.dp),
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val compact = maxWidth < 300.dp || LocalDensity.current.fontScale >= 1.15f
+            val perRow = if (compact) 4 else 7
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                LoginCalendar.sevenDay.chunked(perRow).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        row.forEach { reward ->
+                            val day = reward.day
+                            val claimed = day < currentDay || (claimedToday && day == currentDay)
+                            val active = claimable && day == currentDay
+                            val accent = when {
+                                active -> EmpireColors.GoldBright
+                                claimed -> EmpireColors.Success
+                                else -> EmpireColors.TextSecondary
+                            }
+                            val status = when {
+                                active -> stringResource(R.string.goals_daily_available_today)
+                                claimed -> stringResource(R.string.goals_daily_collected)
+                                else -> stringResource(R.string.goals_daily_upcoming)
+                            }
+                            val dayText = stringResource(R.string.goals_daily_day_details, day, status, reward.gems)
+                            val spoken = if (reward.multiplierMinutes > 0) {
+                                dayText + " " + stringResource(R.string.goals_daily_boost_details, reward.multiplierMinutes)
+                            } else dayText
+                            Column(
+                                modifier = Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(3.dp),
                             ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 27.dp)
+                                        .background(
+                                            accent.copy(alpha = if (active) .20f else .10f),
+                                            RoundedCornerShape(9.dp),
+                                        )
+                                        .border(1.dp, accent.copy(alpha = if (active) .75f else .26f), RoundedCornerShape(9.dp)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        when {
+                                            active -> "★$day"
+                                            claimed -> "✓$day"
+                                            else -> "$day"
+                                        },
+                                        color = accent,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Black,
+                                    )
+                                }
                                 Text(
-                                    "×2",
-                                    color = EmpireColors.Cyan,
-                                    fontSize = 7.5.sp,
+                                    "+${reward.gems}",
+                                    color = accent,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.Black,
-                                    maxLines = 1,
-                                    softWrap = false,
                                 )
+                                if (reward.multiplierMinutes > 0) {
+                                    Text(
+                                        if (compact) "×2 · ${reward.multiplierMinutes} min" else "×2",
+                                        color = EmpireColors.Cyan,
+                                        fontSize = if (compact) 9.sp else 8.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
                             }
                         }
-                    } else {
-                        Text(
-                            "+${reward.gems}",
-                            color = rewardColor,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Black,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
+                        repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }

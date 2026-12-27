@@ -745,7 +745,22 @@ echo "FUNCTIONAL_CITY_SHARE_PASS=1"
   assert_ui_contains "Base while away:" "managers-large-font-yield"
   timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/managers-large-font.png" || fail "managers-large-font-screenshot"
   test -s "$EVIDENCE/managers-large-font.png" || fail "managers-large-font-screenshot-empty"
+
+  click_node "GOALS" "daily-large-font-open"
+  for attempt in 1 2 3 4; do
+    dump_ui "daily-large-font-find-$attempt"
+    if grep -Fq 'Day 7.' "$EVIDENCE/daily-large-font-find-$attempt.xml"; then
+      break
+    fi
+    (( attempt < 4 )) || fail "daily-calendar-day-seven-missing"
+    adb shell input swipe 530 1600 530 1090 400
+    sleep 1
+  done
+  assert_ui_contains "Day 7." "daily-large-font-day-seven"
+  timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/daily-large-font.png" || fail "daily-large-font-screenshot"
+  test -s "$EVIDENCE/daily-large-font.png" || fail "daily-large-font-screenshot-empty"
 )
+echo "FUNCTIONAL_DAILY_CALENDAR_LARGE_FONT_PASS=1"
 echo "FUNCTIONAL_MANAGERS_LARGE_FONT_PASS=1"
 
 check_no_fatal
