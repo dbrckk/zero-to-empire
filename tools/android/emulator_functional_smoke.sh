@@ -755,6 +755,12 @@ echo "FUNCTIONAL_CITY_SHARE_PASS=1"
   timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/managers-large-font.png" || fail "managers-large-font-screenshot"
   test -s "$EVIDENCE/managers-large-font.png" || fail "managers-large-font-screenshot-empty"
 
+  click_node "Automatic reinvestment" "managers-auto-pause"
+  assert_ui_contains "Income continues. No automatic purchases." "managers-auto-paused-savings"
+  click_node "Automatic reinvestment" "managers-auto-resume"
+  assert_ui_contains "Managers reinvest surplus automatically." "managers-auto-resumed"
+  echo "FUNCTIONAL_MANAGER_SAVING_SWITCH_PASS=1"
+
   click_node "GOALS" "daily-large-font-open"
   for attempt in 1 2 3 4; do
     dump_ui "daily-large-font-find-$attempt"

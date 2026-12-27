@@ -21,6 +21,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -51,6 +52,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -273,21 +275,38 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                             valueColor = EmpireColors.TextPrimary,
                             modifier = Modifier.weight(1f),
                         )
-                        val hasHired = state.hiredManagerIds.isNotEmpty()
-                        ManagerStat(
-                            label = stringResource(R.string.managers_auto_label),
-                            value = when {
-                                !hasHired -> stringResource(R.string.managers_auto_standby)
-                                settings.autoInvestEnabled -> stringResource(R.string.managers_auto_on_value)
-                                else -> stringResource(R.string.managers_auto_off_value)
-                            },
-                            valueColor = when {
-                                !hasHired -> EmpireColors.Gold.copy(alpha = .88f)
-                                settings.autoInvestEnabled -> EmpireColors.Cyan
-                                else -> EmpireColors.TextSecondary
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
+                    }
+                    val hasHired = state.hiredManagerIds.isNotEmpty()
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(
+                                value = settings.autoInvestEnabled,
+                                role = Role.Switch,
+                                onValueChange = { GameSettings.setAutoInvestEnabled(it) },
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.managers_auto_control),
+                                color = EmpireColors.TextPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Black,
+                            )
+                            Text(
+                                stringResource(when {
+                                    !settings.autoInvestEnabled -> R.string.managers_auto_paused_saving
+                                    !hasHired -> R.string.managers_auto_waiting_hire
+                                    else -> R.string.managers_auto_reinvests_surplus
+                                }),
+                                color = EmpireColors.TextSecondary,
+                                fontSize = 11.sp,
+                            )
+                        }
+                        Switch(checked = settings.autoInvestEnabled, onCheckedChange = null)
                     }
                     if (oneMinuteOffline > 0.0) {
                         Spacer(Modifier.height(6.dp))
