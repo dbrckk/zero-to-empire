@@ -8,8 +8,13 @@ import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 class AdMobRewardedGateway(private val context: Context) : RewardedAdGateway {
+    private val _available = MutableStateFlow(false)
+    val available = _available.asStateFlow()
+
     @Volatile private var rewardedAd: RewardedAd? = null
     @Volatile private var loading = false
     @Volatile private var mobileAdsReady = false
@@ -24,6 +29,7 @@ class AdMobRewardedGateway(private val context: Context) : RewardedAdGateway {
         if (!enabled) {
             requestGeneration += 1L
             rewardedAd = null
+            _available.value = false
             loading = false
         }
     }
@@ -60,12 +66,14 @@ class AdMobRewardedGateway(private val context: Context) : RewardedAdGateway {
                     if (!enabled || generation != requestGeneration) return
                     loading = false
                     rewardedAd = ad
+                    _available.value = true
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     if (generation != requestGeneration) return
                     loading = false
                     rewardedAd = null
+                    _available.value = false
                 }
             }
         )
@@ -89,6 +97,7 @@ class AdMobRewardedGateway(private val context: Context) : RewardedAdGateway {
             return
         }
         rewardedAd = null
+        _available.value = false
         var rewarded = false
         var closed = false
         fun closeOnce() {

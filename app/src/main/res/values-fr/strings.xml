@@ -9,6 +9,8 @@
     <!-- Empire HUD / world -->
     <string name="hud_capital">CAPITAL</string>
     <string name="hud_settings">RÉGLAGES</string>
+    <string name="investment_base_gain">Revenu de base +%1$s/s</string>
+    <string name="investment_shortfall">Manque %1$s</string>
     <string name="next_investment">PROCHAIN INVESTISSEMENT</string>
     <string name="buy_plus">ACHETER +%1$d</string>
     <string name="save_for_plus">ÉCONOMISER POUR +%1$d</string>
@@ -29,6 +31,7 @@
     <string name="era_8_name">COSMIQUE</string>
     <string name="era_9_name">MOTEUR DE RÉALITÉ</string>
     <string name="era_10_name">TRANSCENDANT</string>
+    <string name="city_districts_built">CONSTRUITS : %1$d/%2$d</string>
     <string name="districts_count">%1$d/%2$d QUARTIERS</string>
     <string name="lot_unlock_requirement">SEUIL %1$s</string>
     <string name="lot_unlock_progress">%1$s / %2$s</string>
@@ -54,6 +57,19 @@
     <string name="event_legacy_sunday_desc">Les parties de prestige progressent plus vite.</string>
 
     <!-- Onboarding -->
+    <string name="first_steps_open_stand">Ouvre ton premier stand</string>
+    <string name="first_steps_price">Coût : %1$s</string>
+    <string name="first_steps_upgrade_stand">Améliore le stand</string>
+    <string name="first_steps_recruit_maya">Recrute Maya</string>
+    <string name="first_steps_hire_price">Coût : %1$s • gagne même en ton absence</string>
+    <string name="first_steps_maya_remaining">Encore %1$s pour recruter Maya</string>
+    <string name="first_steps_level_price">Stand : %1$d/%2$d · coût %3$s</string>
+    <string name="first_steps_level_remaining">Stand : %1$d/%2$d · manque %3$s</string>
+    <string name="first_steps_stand_remaining">Encore %1$s pour ouvrir le stand</string>
+    <string name="first_steps_earn_per_tap">Gagne +%1$s par touche</string>
+    <string name="first_steps_hide">Masquer</string>
+    <string name="first_steps_manager_title">MAYA RECRUTÉE</string>
+    <string name="first_steps_manager_body">Le stand travaille en ton absence. Au taux de base actuel, une minute hors ligne rapporte %1$s.</string>
     <string name="onboarding_brand">ZÉRO → EMPIRE</string>
     <string name="onboarding_zero_title">ZÉRO</string>
     <string name="onboarding_zero_text">Vous démarrez avec 10 $ et un Cœur de puissance. Touchez-le pour créer du capital.</string>
@@ -75,17 +91,30 @@
     <string name="offline_double">REGARDER UNE PUB ×2</string>
     <string name="offline_cap">Plafond hors-ligne atteint. L\'amélioration Automatisation profonde l\'étend (actuellement %1$dh).</string>
     <string name="offline_manager_note">Seuls les actifs gérés par un gérant produisent en votre absence, à 75 % du rythme.</string>
+    <string name="offline_already_credited">Gains déjà ajoutés à ton capital. Aucune pub nécessaire.</string>
 
     <!-- Ascension -->
     <string name="ascension_label">ASCENSION</string>
     <string name="ascension_tagline">Reconstruisez. Revenez plus fort.</string>
     <string name="ascension_build_more">BÂTISSEZ PLUS DE CAPITAL</string>
+    <string name="ascension_legacy_delta">HÉRITAGE ×%1$.2f → ×%2$.2f</string>
+    <string name="ascension_legacy_current">HÉRITAGE ×%1$.2f</string>
+    <string name="ascension_legacy_note">Multiplicateur permanent, distinct du revenu de la ville actuelle.</string>
+    <string name="ascension_review_cta">VOIR L’ASCENSION : +%1$d</string>
+    <string name="ascension_reset_label">REMISE À ZÉRO</string>
+    <string name="ascension_reset_summary">Trésorerie : %1$s → %2$s. Le capital de la partie, %3$d commerces bâtis et %4$d gérants sont remis à zéro.</string>
+    <string name="ascension_keep_label">CONSERVÉS</string>
+    <string name="ascension_keep_summary">L’ère, le record de carrière, les gemmes, les améliorations et l’héritage restent. Un boost actif garde sa durée restante.</string>
     <string name="ascension_confirm_title">CONFIRMER L\'ASCENSION</string>
     <string name="ascension_confirm_body">L\'ascension réinitialise le cash, le capital cumulé, les niveaux d\'actifs et les gérants. Les gemmes, améliorations permanentes, le Legacy et votre boost actif sont conservés. Vous gagnerez +%1$d Legacy.</string>
     <string name="ascension_confirm_cta">ASCENDRE +%1$d LEGACY</string>
     <string name="cancel">ANNULER</string>
 
     <!-- Managers tab -->
+    <string name="managers_offline_total_base">Total hors ligne de base : +%1$s/min</string>
+    <string name="manager_offline_base">Revenu hors ligne de base : +%1$s/min</string>
+    <string name="manager_offline_after_hire">Après embauche : +%1$s/min hors ligne (base)</string>
+    <string name="manager_offline_needs_business">Les gains hors ligne démarrent à l’ouverture de ce commerce.</string>
     <string name="managers_title">RÉSEAU DES DIRIGEANTS</string>
     <string name="managers_subtitle">Les gérants automatisent la production et réinvestissent l\'excédent</string>
     <string name="managers_network_kicker">VUE DU RÉSEAU</string>
@@ -104,7 +133,8 @@
     <string name="managers_briefing_rule_2">• Garde du cash pour le prochain commerce non possédé.</string>
     <string name="managers_briefing_rule_3">• S\'arrête avant chaque coffre de palier.</string>
     <string name="managers_briefing_off">L\'auto-investissement est désactivé. Activez-le dans les Paramètres pour laisser agir les gérants.</string>
-    <string name="manager_auto_active">INVESTIT L\'EXCÉDENT</string>
+    <string name="manager_waiting_for_business">EN ATTENTE DE L’OUVERTURE</string>
+    <string name="manager_auto_active">RÉINVESTIT L’EXCÉDENT</string>
     <string name="manager_auto_paused">AUTO EN PAUSE • ACHETEZ NIV %1$d</string>
     <string name="manager_ready_status">PRÊT À EMBAUCHER</string>
     <string name="manager_need_status">MANQUE %1$s</string>
@@ -114,6 +144,10 @@
     <string name="hired">EMBAUCHÉ</string>
 
     <!-- Goals / command center -->
+    <string name="goals_focus_reward">RÉCOMPENSE DE MISSION DISPONIBLE</string>
+    <string name="goals_focus_next">PROCHAINE MISSION</string>
+    <string name="goals_hide_completed">Masquer les missions encaissées</string>
+    <string name="goals_show_completed">Voir les missions encaissées (%1$d)</string>
     <string name="goals_title">CENTRE DE COMMANDEMENT</string>
     <string name="goals_subtitle">Objectifs quotidiens, hebdomadaires et à long terme</string>
     <string name="goals_campaign_status">ÉTAT DE LA CAMPAGNE</string>
@@ -204,6 +238,8 @@
     <string name="store_650_gems_desc">Gros lot pour les maîtrises.</string>
     <string name="restore_purchases">RESTAURER LES ACHATS</string>
     <string name="store_price_notice">Prix locaux chargés depuis Google Play.\nPrix final confirmé au paiement.</string>
+    <string name="store_action_description">%1$s. %2$s.</string>
+    <string name="store_action_with_price">%1$s. %2$s. Prix : %3$s.</string>
     <string name="store_see_price">VOIR LE PRIX</string>
     <string name="store_best_value">MEILLEURE OFFRE · ACHAT UNIQUE</string>
     <string name="store_restore_success">Achats restaurés.</string>
@@ -211,6 +247,7 @@
     <string name="store_restore_empty">Aucun achat trouvé.</string>
     <string name="store_restore_partial">%1$s Certains achats ont été restaurés.</string>
     <string name="store_purchase_success">Achat finalisé.</string>
+    <string name="store_purchase_settlement_pending">Achat pas encore finalisé. Essaie de restaurer les achats.</string>
     <string name="store_purchase_pending">Achat en attente. Vous pouvez fermer la boutique ; la récompense se débloquera après confirmation du paiement par Google Play.</string>
     <string name="privacy_policy">POLITIQUE DE CONFIDENTIALITÉ</string>
     <string name="billing_diagnostics">DIAGNOSTIC FACTURATION</string>
@@ -242,6 +279,11 @@
     <string name="settings_auto">AUTO</string>
     <string name="settings_save">SAUVEGARDE</string>
     <string name="settings_export">EXPORTER LA SAUVEGARDE</string>
+    <string name="settings_import_review_title">Vérifier la sauvegarde</string>
+    <string name="settings_import_review_body">Partie actuelle → sauvegarde copiée. Le remplacement écrase la progression locale. Annule si tu veux d’abord copier ta partie actuelle.</string>
+    <string name="settings_import_compare">Ère %1$d → %2$d\nCommerces %3$d → %4$d\nHéritage %5$d → %6$d</string>
+    <string name="settings_import_less_progress">Cette sauvegarde a un record de carrière inférieur ou moins d’héritage.</string>
+    <string name="settings_import_replace">Remplacer la progression</string>
     <string name="settings_import">IMPORTER LA SAUVEGARDE</string>
     <string name="settings_reset">RÉINITIALISER L\'EMPIRE</string>
     <string name="settings_stats">STATISTIQUES</string>
@@ -280,6 +322,10 @@
     <string name="share_early_headline">MON EMPIRE EST EN MARCHE</string>
     <string name="share_early_body">Parti de 10 $. Je bâtis un empire idle, un clic à la fois.</string>
     <string name="share_empire_card">PARTAGER MA CARTE</string>
+    <string name="share_city_origin">POINT DE DÉPART</string>
+    <string name="share_city_current">MA VILLE AUJOURD’HUI</string>
+    <string name="share_city_districts">Quartiers bâtis : %1$d/%2$d</string>
+    <string name="share_city_genre">GESTION DE VILLE</string>
     <string name="share_card_kicker">BÂTISSEUR DE VILLE IDLE</string>
     <string name="share_card_era">ÈRE</string>
     <string name="share_card_dynasty">DYNASTIE</string>

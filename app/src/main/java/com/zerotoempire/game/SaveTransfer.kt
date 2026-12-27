@@ -5,8 +5,8 @@ import org.json.JSONObject
 
 /**
  * Versioned, sanitized text export/import for the local save.
- * Used by the manual export/import settings action and by the local backup copy
- * that protects against a corrupted preferences file.
+ * The portable progress payload excludes transaction identifiers and the offline
+ * checkpoint; the repository stores those only in its private backup envelope.
  */
 object SaveTransfer {
     const val VERSION = 1
@@ -54,12 +54,27 @@ object SaveTransfer {
     }
 
     /** Returns a sanitized state/meta pair, or null when the payload is not a valid version 1 export. */
-    fun decode(raw: String): Pair<GameState, PlayerMeta>? {
+    fun decode(raw: String): Pair<GameState, PlayerMeta>? = decodeSnapshot(raw, portable = false)
+
+    /** Clipboard imports must look like an export; internal backup recovery stays tolerant. */
+    internal fun inspectPortable(raw: String): Pair<GameState, PlayerMeta>? =
+        decodeSnapshot(raw, portable = true)
+
+    private fun decodeSnapshot(raw: String, portable: Boolean): Pair<GameState, PlayerMeta>? {
+        if (portable && raw.length > MAX_RAW_LENGTH) return null
         val text = raw.trim()
         if (text.isEmpty() || text.length > MAX_RAW_LENGTH) return null
         return runCatching {
             val root = JSONObject(text)
             if (root.optInt("version", -1) != VERSION) return null
+            if (portable) {
+                val levels = root.optJSONArray("businessLevels") ?: return null
+                if (levels.length() !in 1..64) return null
+                if ((0 until levels.length()).any { levels.optInt(it, -1) < 0 }) return null
+                val cash = root.optDouble("cash", Double.NaN)
+                val lifetime = root.optDouble("lifetimeCash", Double.NaN)
+                if (!cash.isFinite() || cash < 0.0 || !lifetime.isFinite() || lifetime < 0.0) return null
+            }
             val cash = sanitize(root.optDouble("cash", 10.0)).coerceAtLeast(0.0)
             val lifetime = sanitize(root.optDouble("lifetimeCash", 10.0)).coerceAtLeast(10.0)
             val allTime = maxOf(sanitize(root.optDouble("allTimeCash", 0.0)), lifetime, cash)

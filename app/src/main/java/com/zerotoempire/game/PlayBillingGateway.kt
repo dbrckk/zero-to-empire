@@ -13,9 +13,15 @@ import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import com.android.billingclient.api.Purchase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 class PlayBillingGateway(
     private val context: Context,
+    private val persistConsumable: suspend (StoreProduct, String) -> Boolean,
     private val diagnostics: BillingDiagnostics = if (BuildConfig.DEBUG) LocalBillingDiagnostics else NoOpBillingDiagnostics
 ) : PurchaseGateway {
     private data class DeferredPurchase(
@@ -30,6 +36,8 @@ class PlayBillingGateway(
     private var connecting = false
     private var restoreInFlight = false
     private var restoreRunId = 0L
+    private val settlementScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val settlementsInFlight = mutableSetOf<String>()
 
     private val billingClient = BillingClient.newBuilder(context)
         .setListener { result, purchases ->
@@ -85,6 +93,8 @@ class PlayBillingGateway(
     }
 
     override fun disconnect() {
+        settlementScope.cancel()
+        settlementsInFlight.clear()
         restoreRunId++
         restoreCallbacks.clear()
         restoreInFlight = false
@@ -232,7 +242,7 @@ class PlayBillingGateway(
             var failedConsumables = 0
             var remaining = recoverable.size
             recoverable.forEach { (purchase, product) ->
-                consumeRecovered(purchase) { success ->
+                consumeRecovered(purchase, product) { success ->
                     if (runId != restoreRunId) return@consumeRecovered
                     if (success) recovered += product
                     else failedConsumables++
@@ -380,36 +390,61 @@ class PlayBillingGateway(
         }
     }
 
-    private fun consume(purchase: Purchase, product: StoreProduct, callback: (PurchaseResult) -> Unit) {
-        val params = ConsumeParams.newBuilder().setPurchaseToken(purchase.purchaseToken).build()
-        billingClient.consumeAsync(params) { result, _ ->
-            val purchaseResult = if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                PurchaseResult.Success(product, purchase.purchaseToken)
-            } else {
-                billingFailure(result, BillingOperation.CONSUME, "Google Play could not consume the purchase")
+    private fun settleConsumable(
+        purchase: Purchase,
+        product: StoreProduct,
+        operation: BillingOperation,
+        done: (BillingResult?) -> Unit
+    ) {
+        settlementScope.launch {
+            val token = purchase.purchaseToken
+            if (token.isBlank() || !settlementsInFlight.add(token)) {
+                done(null)
+                return@launch
             }
-            completePending(callback, purchaseResult)
+            if (!persistConsumable(product, token)) {
+                settlementsInFlight.remove(token)
+                // No consume request: Google Play can deliver this purchase again.
+                done(null)
+                return@launch
+            }
+            val params = ConsumeParams.newBuilder().setPurchaseToken(token).build()
+            billingClient.consumeAsync(params) { result, _ ->
+                settlementScope.launch {
+                    settlementsInFlight.remove(token)
+                    if (operation == BillingOperation.RECOVER_CONSUMABLE) {
+                        if (result.responseCode != BillingClient.BillingResponseCode.OK) recordFailure(result, operation)
+                        reconnectIfTransient(result)
+                    }
+                    done(result)
+                }
+            }
+        }
+    }
+
+    private fun consumableResult(result: BillingResult?, purchase: Purchase, product: StoreProduct): PurchaseResult =
+        when {
+            result == null -> PurchaseResult.Failed(context.getString(R.string.store_purchase_settlement_pending))
+            result.responseCode == BillingClient.BillingResponseCode.OK ->
+                PurchaseResult.Success(product, purchase.purchaseToken)
+            else -> billingFailure(result, BillingOperation.CONSUME, "Google Play could not finalize the purchase")
+        }
+
+    private fun consume(purchase: Purchase, product: StoreProduct, callback: (PurchaseResult) -> Unit) {
+        settleConsumable(purchase, product, BillingOperation.CONSUME) { result ->
+            completePending(callback, consumableResult(result, purchase, product))
         }
     }
 
     private fun consumeDeferred(purchase: Purchase, product: StoreProduct, callback: (PurchaseResult) -> Unit) {
-        val params = ConsumeParams.newBuilder().setPurchaseToken(purchase.purchaseToken).build()
-        billingClient.consumeAsync(params) { result, _ ->
-            val purchaseResult = if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                PurchaseResult.Success(product, purchase.purchaseToken)
-            } else {
-                billingFailure(result, BillingOperation.CONSUME, "Google Play could not consume the purchase")
-            }
-            completeDeferred(purchase.purchaseToken, callback, purchaseResult)
+        settleConsumable(purchase, product, BillingOperation.CONSUME) { result ->
+            completeDeferred(purchase.purchaseToken, callback, consumableResult(result, purchase, product))
         }
     }
 
-    private fun consumeRecovered(purchase: Purchase, done: (Boolean) -> Unit) {
-        val params = ConsumeParams.newBuilder().setPurchaseToken(purchase.purchaseToken).build()
-        billingClient.consumeAsync(params) { result, _ ->
-            if (result.responseCode != BillingClient.BillingResponseCode.OK) recordFailure(result, BillingOperation.RECOVER_CONSUMABLE)
-            reconnectIfTransient(result)
-            done(result.responseCode == BillingClient.BillingResponseCode.OK)
+    private fun consumeRecovered(purchase: Purchase, product: StoreProduct, done: (Boolean) -> Unit) {
+        settleConsumable(purchase, product, BillingOperation.RECOVER_CONSUMABLE) { result ->
+            done(result?.responseCode == BillingClient.BillingResponseCode.OK)
         }
     }
 

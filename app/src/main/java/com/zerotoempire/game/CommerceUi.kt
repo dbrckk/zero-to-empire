@@ -17,10 +17,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -30,13 +30,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
-fun CommerceRoot(vm: GameViewModel = viewModel()) {
+fun CommerceRoot(vm: GameViewModel = viewModel(), rewardedReady: Boolean = false) {
+    // Restore must not deliver into default state while DataStore is still loading.
+    val ready by vm.ready.collectAsStateWithLifecycle()
+    if (!ready) return
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val lifecycleOwner = LocalLifecycleOwner.current
     val meta by vm.meta.collectAsStateWithLifecycle()
-    val billing = remember(context) { PlayBillingGateway(context.applicationContext) }
-    val rewarded = remember(context) { AdMobRewardedGateway(context.applicationContext) }
+    val billing = remember(context, vm) { PlayBillingGateway(context.applicationContext, vm::persistConsumablePurchase) }
     val consent = remember(activity) { activity?.let(::PrivacyConsentManager) }
     var showStore by remember { mutableStateOf(false) }
     var showPrivacyPolicy by remember { mutableStateOf(false) }
@@ -50,10 +52,10 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
 
     DisposableEffect(billing, activity) {
         billing.connect()
-        if (activity != null && consent != null) consent.gather { canRequestAds, _ -> adsAllowed = canRequestAds; rewarded.setEnabled(canRequestAds); privacyOptionsRequired = consent.isPrivacyOptionsRequired(); if (canRequestAds) rewarded.preload() }
-        billing.restore { result -> val restored = result.products; if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }; if (purchaseInFlight == null) pendingPurchases = result.pendingProducts; vm.applyEntitlements(restored, authoritativePermanentEntitlements = result is RestoreResult.Success); billing.queryPrices { found -> if (found.isNotEmpty()) prices = found } }
+        if (activity != null && consent != null) consent.gather { canRequestAds, _ -> adsAllowed = canRequestAds; privacyOptionsRequired = consent.isPrivacyOptionsRequired() }
+        billing.restore { result -> val restored = result.products; if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }; if (purchaseInFlight == null) pendingPurchases = result.pendingProducts; vm.applyEntitlements(restored.filterNot { it.consumable }.toSet(), authoritativePermanentEntitlements = result is RestoreResult.Success); billing.queryPrices { found -> if (found.isNotEmpty()) prices = found } }
         billing.queryPrices { found -> if (found.isNotEmpty()) prices = found }
-        onDispose { rewarded.setEnabled(false); billing.disconnect() }
+        onDispose { billing.disconnect() }
     }
     DisposableEffect(lifecycleOwner, billing) {
         var leftForeground = false
@@ -66,7 +68,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                         val restored = result.products
                         if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }
                         if (purchaseInFlight == null) pendingPurchases = result.pendingProducts
-                        vm.applyEntitlements(restored, authoritativePermanentEntitlements = result is RestoreResult.Success)
+                        vm.applyEntitlements(restored.filterNot { it.consumable }.toSet(), authoritativePermanentEntitlements = result is RestoreResult.Success)
                     }
                 }
                 else -> Unit
@@ -79,15 +81,13 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
         {
             activeConsent.showPrivacyOptions { error ->
                 adsAllowed = activeConsent.canRequestAds()
-                rewarded.setEnabled(adsAllowed)
                 privacyOptionsRequired = activeConsent.isPrivacyOptionsRequired()
-                if (adsAllowed) rewarded.preload()
                 if (error != null) status = error
             }
         }
     } else null
     Box(Modifier.fillMaxSize()) {
-        EmpireRoot(vm, onOpenStore = { showStore = true })
+        EmpireRoot(vm, rewardedReady = rewardedReady, onOpenStore = { showStore = true })
         if (activity != null) {
             val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             Box(
@@ -104,30 +104,35 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                         )
                     )
             )
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 78.dp + navBottom),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                EmpireDockButton(
-                    label = stringResource(R.string.store),
-                    onClick = { GameSfxBus.play(PremiumSfxCue.UI, .7f); showStore = true },
-                    modifier = Modifier.weight(1f),
+            val dock = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 78.dp + navBottom)
+            if (!meta.onboardingCompleted) {
+                FirstEmpireDock(vm, dock)
+            } else {
+                Row(
+                    modifier = dock,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    MetaSprite(MetaSpriteKind.STORE, 22.dp)
-                }
-                EmpireDockButton(
-                    label = stringResource(R.string.boost_cta),
-                    onClick = { GameSfxBus.play(PremiumSfxCue.UI, .7f); vm.requestProfitBoostAd() },
-                    enabled = adsAllowed,
-                    highlighted = true,
-                    accent = EmpireColors.Cyan,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    MetaSprite(MetaSpriteKind.BOOST, 22.dp, active = adsAllowed)
+                    EmpireDockButton(
+                        label = stringResource(R.string.store),
+                        onClick = { GameSfxBus.play(PremiumSfxCue.UI, .7f); showStore = true },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        MetaSprite(MetaSpriteKind.STORE, 22.dp)
+                    }
+                    EmpireDockButton(
+                        label = stringResource(R.string.boost_cta),
+                        onClick = { GameSfxBus.play(PremiumSfxCue.UI, .7f); vm.requestProfitBoostAd() },
+                        enabled = adsAllowed,
+                        highlighted = true,
+                        accent = EmpireColors.Cyan,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        MetaSprite(MetaSpriteKind.BOOST, 22.dp, active = adsAllowed)
+                    }
                 }
             }
         }
@@ -149,7 +154,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
             val restored = result.products
             if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }
             if (purchaseInFlight == null) pendingPurchases = result.pendingProducts
-            vm.applyEntitlements(restored, authoritativePermanentEntitlements = result is RestoreResult.Success)
+            vm.applyEntitlements(restored.filterNot { it.consumable }.toSet(), authoritativePermanentEntitlements = result is RestoreResult.Success)
             status = when (result) {
                 is RestoreResult.Success -> when {
                     restored.isNotEmpty() -> context.getString(R.string.store_restore_success)
@@ -168,8 +173,10 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                     is PurchaseResult.Success -> {
                         purchaseInFlight = null
                         pendingPurchases = pendingPurchases - result.product
-                        if (!result.product.consumable) owned = owned + result.product
-                        vm.applyPurchase(result.product, result.transactionId)
+                        if (!result.product.consumable) {
+                            owned = owned + result.product
+                            vm.applyPurchase(result.product, result.transactionId)
+                        }
                         status = context.getString(R.string.store_purchase_success)
                     }
                     PurchaseResult.Cancelled -> {
@@ -242,7 +249,7 @@ private fun StoreDialog(
         text = {
             Box(Modifier.heightIn(max = 505.dp)) {
             Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
@@ -294,17 +301,6 @@ private fun StoreDialog(
                             ) { Text(stringResource(R.string.privacy), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
                         }
                     }
-                    TextButton(
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .heightIn(min = 40.dp)
-                            .border(1.dp, EmpireColors.Gold.copy(alpha = .58f), RoundedCornerShape(12.dp)),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-                        colors = ButtonDefaults.textButtonColors(contentColor = EmpireColors.GoldBright),
-                    ) {
-                        Text(stringResource(R.string.close), fontWeight = FontWeight.Black, fontSize = 11.sp)
-                    }
                 }
             }
             Box(
@@ -320,7 +316,19 @@ private fun StoreDialog(
             )
             }
         },
-        confirmButton = {}
+        confirmButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .border(1.dp, EmpireColors.Gold.copy(alpha = .58f), RoundedCornerShape(12.dp)),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                colors = ButtonDefaults.textButtonColors(contentColor = EmpireColors.GoldBright),
+            ) {
+                Text(stringResource(R.string.close), fontWeight = FontWeight.Black, fontSize = 12.sp)
+            }
+        },
     )
 }
 
@@ -341,6 +349,19 @@ private fun StoreRow(
     val pending = product in pendingPurchases
     val processing = purchaseInFlight == product && !pending
     val enabled = !owned && purchaseInFlight == null && !pending
+    val actionLabel = when {
+        owned -> stringResource(R.string.owned)
+        pending -> stringResource(R.string.pending)
+        processing -> stringResource(R.string.processing)
+        price.isNullOrBlank() -> stringResource(R.string.store_see_price)
+        else -> stringResource(R.string.buy)
+    }
+    val talkbackLabel = if (enabled && !price.isNullOrBlank()) {
+        stringResource(R.string.store_action_with_price, title, actionLabel, price)
+    } else {
+        stringResource(R.string.store_action_description, title, actionLabel)
+    }
+    val fontScale = LocalDensity.current.fontScale
 
     EmpirePanel(
         modifier = Modifier.fillMaxWidth(),
@@ -348,56 +369,56 @@ private fun StoreRow(
         accent = if (owned) EmpireColors.Cyan else EmpireColors.Gold,
         strong = enabled && badge != null,
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (iconRes != null) Wave2StoreIcon(iconRes, 38.dp) else MetaSprite(kind, 34.dp, active = !owned)
-            Spacer(Modifier.width(9.dp))
-            Column(Modifier.weight(1f)) {
-                if (badge != null) {
-                    Box(
-                        Modifier
-                            .background(EmpireColors.Gold.copy(alpha = .18f), RoundedCornerShape(6.dp))
-                            .border(1.dp, EmpireColors.Gold.copy(alpha = .45f), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text(badge, color = EmpireColors.GoldBright, fontSize = 7.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(10.dp)) {
+            val stacked = maxWidth < 276.dp || fontScale >= 1.20f
+            val details: @Composable (Modifier) -> Unit = { detailsModifier ->
+                Column(detailsModifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    if (badge != null) {
+                        Box(
+                            Modifier
+                                .background(EmpireColors.Gold.copy(alpha = .18f), RoundedCornerShape(6.dp))
+                                .border(1.dp, EmpireColors.Gold.copy(alpha = .45f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(badge, color = EmpireColors.GoldBright, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                        }
                     }
-                    Spacer(Modifier.height(2.dp))
-                }
-                Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, color = Color(0xFFD6E1EF), fontSize = 10.5.sp, lineHeight = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                if (!owned && !price.isNullOrBlank()) {
-                    Spacer(Modifier.height(4.dp))
-                    EmpireBuyTag(text = price, enabled = enabled)
+                    Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                    Text(subtitle, color = Color(0xFFD6E1EF), fontSize = 11.sp, lineHeight = 15.sp)
+                    if (!owned && !price.isNullOrBlank()) {
+                        Text(price, color = EmpireColors.GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                    }
                 }
             }
-            Spacer(Modifier.width(8.dp))
-            EmpireGoldButton(
-                text = when {
-                    owned -> stringResource(R.string.owned)
-                    pending -> stringResource(R.string.pending)
-                    processing -> stringResource(R.string.processing)
-                    price.isNullOrBlank() -> stringResource(R.string.store_see_price)
-                    else -> stringResource(R.string.buy)
-                },
-                onClick = purchase,
-                enabled = enabled,
-                textSize = 10,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                modifier = Modifier
-                    .widthIn(min = 86.dp)
-                    .semantics {
-                        contentDescription = when {
-                            owned -> "$title owned"
-                            pending -> "$title payment pending Google Play confirmation"
-                            processing -> "$title purchase processing"
-                            price.isNullOrBlank() -> "See price for $title"
-                            else -> "Buy $title"
-                        }
-                    },
-            )
+            val icon: @Composable () -> Unit = {
+                if (iconRes != null) Wave2StoreIcon(iconRes, 38.dp) else MetaSprite(kind, 34.dp, active = !owned)
+            }
+            val action: @Composable (Modifier) -> Unit = { actionModifier ->
+                EmpireGoldButton(
+                    text = actionLabel,
+                    onClick = purchase,
+                    enabled = enabled,
+                    textSize = 11,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = actionModifier.semantics { contentDescription = talkbackLabel },
+                    maxTextLines = 2,
+                )
+            }
+            if (stacked) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        icon()
+                        details(Modifier.weight(1f))
+                    }
+                    action(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    icon()
+                    details(Modifier.weight(1f))
+                    action(Modifier.widthIn(min = 88.dp, max = 118.dp))
+                }
+            }
         }
     }
 }

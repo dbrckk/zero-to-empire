@@ -44,6 +44,7 @@ internal fun rememberEmpireSharePayload(state: GameState, meta: PlayerMeta): Emp
     val chooserTitle = stringResource(R.string.share_chooser_title)
     val era = EmpireEras.current(state.eraLifetimeCash)
     val dynasty = DynastyProgression.status(state, meta)
+    val ownedDistricts = state.businesses.count { it.level > 0 }
     val signature = stringResource(
         R.string.share_empire_signature,
         eraName(era),
@@ -52,6 +53,14 @@ internal fun rememberEmpireSharePayload(state: GameState, meta: PlayerMeta): Emp
     )
     val card = ShareCardData(
         kicker = stringResource(R.string.share_card_kicker),
+        originLabel = stringResource(R.string.share_city_origin),
+        currentLabel = stringResource(R.string.share_city_current),
+        originEra = eraName(EmpireEras.current(0.0)),
+        eraIndex = era.index,
+        districtsLabel = stringResource(R.string.share_city_districts, ownedDistricts, state.businesses.size),
+        ownedDistricts = ownedDistricts,
+        standBuilt = state.businesses.any { it.id == 0 && it.level > 0 },
+        genreLabel = stringResource(R.string.share_city_genre),
         headline = headline,
         body = body,
         eraLabel = stringResource(R.string.share_card_era),

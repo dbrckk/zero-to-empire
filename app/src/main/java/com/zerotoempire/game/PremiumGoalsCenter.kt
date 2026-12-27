@@ -27,6 +27,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,13 +56,18 @@ fun PremiumGoalsCenter(
     val haptic = rememberHapticPlayer()
     val missions = vm.missions()
     val achievements = vm.achievements()
-    val visibleMissions = missions.sortedBy { mission ->
-        when {
-            mission.completed && !mission.claimed -> 0
-            !mission.claimed -> 1
-            else -> 2
+    var showCompletedMissions by rememberSaveable { mutableStateOf(false) }
+    val readyMissions = missions.filter { it.completed && !it.claimed }
+    val nextMission = readyMissions.firstOrNull() ?: missions.firstOrNull { !it.completed && !it.claimed }
+    val visibleMissions = missions
+        .filter { it.id != nextMission?.id && (showCompletedMissions || !it.claimed) }
+        .sortedBy { mission ->
+            when {
+                mission.completed && !mission.claimed -> 0
+                !mission.claimed -> 1
+                else -> 2
+            }
         }
-    }
     val visibleAchievements = achievements.sortedBy { achievement ->
         when {
             achievement.unlocked && !achievement.claimed -> 0
@@ -68,7 +76,7 @@ fun PremiumGoalsCenter(
         }
     }
     val missionDone = missions.count { it.claimed }
-    val missionReady = missions.count { it.completed && !it.claimed }
+    val missionReady = readyMissions.size
     val achievementDone = achievements.count { it.claimed }
     val achievementReady = achievements.count { it.unlocked && !it.claimed }
     val dynasty = DynastyProgression.status(state, meta)
@@ -85,6 +93,46 @@ fun PremiumGoalsCenter(
                     Text(stringResource(R.string.goals_subtitle), color = EmpireColors.TextSecondary, fontSize = 11.sp)
                 }
                 ViralShareChip(state, meta, compact = true)
+            }
+        }
+
+        if (nextMission != null) {
+            item(key = "mission-focus") {
+                val claimable = nextMission.completed
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        stringResource(if (claimable) R.string.goals_focus_reward else R.string.goals_focus_next),
+                        color = if (claimable) EmpireColors.GoldBright else EmpireColors.Cyan,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.sp,
+                    )
+                    PremiumGoalCard(
+                        title = missionTitle(nextMission),
+                        subtitle = stringResource(R.string.goals_reward_gems, nextMission.rewardGems),
+                        progress = nextMission.fraction,
+                        stateLabel = if (claimable) stringResource(R.string.goals_claim)
+                            else "${(nextMission.fraction * 100).toInt()}%",
+                        enabled = claimable,
+                        accent = if (claimable) EmpireColors.Gold else EmpireColors.Cyan,
+                        maxTitleLines = 2,
+                        onClick = {
+                            haptic(HapticFeedbackType.LongPress)
+                            vm.claimMission(nextMission.id)
+                        },
+                    )
+                    if (missionReady > 1) {
+                        EmpireGoldButton(
+                            text = stringResource(R.string.goals_claim_all_count, missionReady),
+                            onClick = {
+                                haptic(HapticFeedbackType.LongPress)
+                                vm.claimAllMissions()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            textSize = 11,
+                        )
+                    }
+                }
             }
         }
 
@@ -198,17 +246,18 @@ fun PremiumGoalsCenter(
         item {
             GoalSectionHeader(stringResource(R.string.goals_missions), if (missionReady > 0) stringResource(if (missionReady == 1) R.string.goals_missions_ready else R.string.goals_missions_ready_plural, missionReady) else stringResource(R.string.goals_missions_short))
         }
-        if (missionReady > 1) {
-            item {
-                EmpireGoldButton(
-                    text = stringResource(R.string.goals_claim_all_count, missionReady),
-                    onClick = {
-                        haptic(HapticFeedbackType.LongPress)
-                        vm.claimAllMissions()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    textSize = 11,
-                )
+        if (missionDone > 0) {
+            item(key = "mission-history-toggle") {
+                TextButton(
+                    onClick = { showCompletedMissions = !showCompletedMissions },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        if (showCompletedMissions) stringResource(R.string.goals_hide_completed)
+                        else stringResource(R.string.goals_show_completed, missionDone),
+                        color = EmpireColors.Cyan,
+                    )
+                }
             }
         }
         items(visibleMissions, key = { it.id }) { mission ->
@@ -426,6 +475,7 @@ private fun PremiumGoalCard(
     stateLabel: String,
     enabled: Boolean,
     accent: Color,
+    maxTitleLines: Int = 1,
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
@@ -445,7 +495,7 @@ private fun PremiumGoalCard(
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = maxTitleLines, overflow = TextOverflow.Ellipsis)
                     Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.width(8.dp))

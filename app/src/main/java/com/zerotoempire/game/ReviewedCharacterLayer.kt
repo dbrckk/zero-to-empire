@@ -113,6 +113,7 @@ internal fun ReviewedCharacterLayer(
     actionOverride: ReviewedCharacterAction? = null,
     mood: CityMood = CityMood.CALM,
     smoothFrame: State<Float>? = null,
+    liveFrame: State<Int>? = null,
 ) {
     val context = LocalContext.current
     val lateEraScale = if (eraIndex >= 4) 1.08f else 1f
@@ -161,13 +162,14 @@ internal fun ReviewedCharacterLayer(
     }
 
     BoxWithConstraints(modifier.fillMaxSize()) {
+        val frame = if (reducedMotion) worldFrame else liveFrame?.value ?: worldFrame
         val stageWidthPx = with(LocalDensity.current) { maxWidth.toPx() }
         val scale = minOf(maxWidth.value / 360f, maxHeight.value / 620f)
             .coerceIn(.75f, 1.20f) * lateEraScale
         visiblePlacements.forEachIndexed { index, placement ->
             val sample = ambientCharacterMotion(
                 action = placement.action,
-                worldFrame = worldFrame,
+                worldFrame = frame,
                 phaseFrames = placement.phaseFrames,
                 travelFraction = placement.travelFraction,
                 reducedMotion = reducedMotion,
@@ -187,12 +189,12 @@ internal fun ReviewedCharacterLayer(
                     if (smooth != null && placement.action == ReviewedCharacterAction.WALK && !reducedMotion) {
                         val next = ambientCharacterMotion(
                             action = placement.action,
-                            worldFrame = worldFrame + 1,
+                            worldFrame = frame + 1,
                             phaseFrames = placement.phaseFrames,
                             travelFraction = placement.travelFraction,
                             reducedMotion = false,
                         )
-                        val fraction = (smooth - worldFrame).coerceIn(0f, 1f)
+                        val fraction = (smooth - frame).coerceIn(0f, 1f)
                         translationX = (next.xOffsetFraction - sample.xOffsetFraction) * fraction * stageWidthPx
                     }
                 }

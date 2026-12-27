@@ -24,6 +24,8 @@ fun GrowthRuntimeRoot(vm: GameViewModel = viewModel()) {
     val context = LocalContext.current
     val activity = remember(context) { context.findGrowthActivity() }
     val lifecycleOwner = LocalLifecycleOwner.current
+    val rewardedGateway = remember(context) { AdMobRewardedGateway(context.applicationContext) }
+    val rewardedReady = rewardedGateway.available.collectAsStateWithLifecycle().value
     val telemetry = remember(context) { LocalGrowthTelemetry(context.applicationContext) }
     val state = vm.state.collectAsStateWithLifecycle().value
     val meta = vm.meta.collectAsStateWithLifecycle().value
@@ -68,13 +70,16 @@ fun GrowthRuntimeRoot(vm: GameViewModel = viewModel()) {
     LaunchedEffect(offlineReward) {
         offlineReward?.let { reward -> telemetry.track(GrowthEvent.OfflineRewardShown(reward.cash, reward.paidSeconds)) }
     }
+    LaunchedEffect(offlineReward, adsAllowed, rewardedGateway) {
+        if (adsAllowed && offlineReward?.eligible == true) rewardedGateway.preload()
+    }
 
     SfxRuntime(vm)
 
     Box(Modifier.fillMaxSize()) {
         // Draw ambience first. CommerceRoot contains every interactive surface.
         EndgameAtmosphere(eraIndex = eraIndex, modifier = Modifier.fillMaxSize())
-        CommerceRoot(vm)
+        CommerceRoot(vm, rewardedReady = adsAllowed && rewardedReady)
         // Purely visual, input-transparent punctuation for major progression changes.
         CinematicRuntimeTransitionOverlay(eraIndex = eraIndex, modifier = Modifier.fillMaxSize())
     }
@@ -83,7 +88,8 @@ fun GrowthRuntimeRoot(vm: GameViewModel = viewModel()) {
         RewardedController(
             activity = activity,
             adsAllowed = adsAllowed,
-            vm = vm
+            vm = vm,
+            gateway = rewardedGateway
         )
         InterstitialController(
             activity = activity,

@@ -138,48 +138,6 @@ print(f'UI_ASSERT_ABSENT_PASS={needle}')
 PY
 }
 
-complete_onboarding_if_present() {
-  local step probe
-  for step in 0 1 2 3 4 5; do
-    probe="onboarding-step-$step"
-    dump_ui "$probe"
-    # An emulator-side Quickstep / Pixel Launcher ANR can cover the app.
-    # Never misreport onboarding success merely because the game is hidden.
-    if grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$EVIDENCE/$probe.xml"; then
-      dismiss_launcher_anr_if_present
-      sleep 2
-      dump_ui "$probe"
-      if grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$EVIDENCE/$probe.xml"; then
-        dismiss_launcher_anr_if_present
-        sleep 3
-        dump_ui "$probe"
-      fi
-      if grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$EVIDENCE/$probe.xml"; then
-        fail "system-dialog-obscures-onboarding:step=$step"
-      fi
-    fi
-    if ! grep -Fq 'ZERO → EMPIRE' "$EVIDENCE/$probe.xml"; then
-      # Require a real game navigation target, not just absence of a label:
-      # a crash, lock screen or opaque system dialog must never pass here.
-      grep -Fq 'MANAGERS' "$EVIDENCE/$probe.xml" ||
-        fail "onboarding-ended-without-game-navigation:step=$step"
-      echo "FUNCTIONAL_ONBOARDING_PASS=steps-$step"
-      return 0
-    fi
-    if (( step >= 5 )); then
-      fail "onboarding-exceeded-max-steps:5"
-    fi
-    if grep -Fq 'CONTINUE' "$EVIDENCE/$probe.xml"; then
-      click_node "CONTINUE" "onboarding-before-continue-$step"
-    elif grep -Fq 'BUILD MY EMPIRE' "$EVIDENCE/$probe.xml"; then
-      click_resolved_node "BUILD MY EMPIRE" "onboarding-before-build-$step"
-    else
-      fail "onboarding-action-missing:step=$step"
-    fi
-  done
-  fail "onboarding-unexpected-loop-exit"
-}
-
 check_alive() {
   adb shell pidof "$PKG" | tr -d '\r\n' | grep -Eq '^[0-9]+' || fail "process-not-alive"
 }
@@ -214,19 +172,32 @@ dismiss_launcher_anr_if_present() {
     if ! grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$probe"; then
       return 0
     fi
-    echo "SYSTEM_FLAKE_DETECTED=launcher-or-quickstep-anr attempt=$attempt"
-    coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$probe" "Wait" 2>/dev/null || true)
-    if [[ -n "$coords" ]]; then
-      read -r x y <<<"$coords"
-      if [[ "$x" =~ ^[0-9]+$ && "$y" =~ ^[0-9]+$ ]]; then
-        adb shell input tap "$x" "$y"
-        sleep 3
+    # Waiting repeatedly opens the same emulator launcher ANR. Only close a
+    # confirmed Android-owned launcher dialog, never a game or unrelated ANR.
+    if ! coords=$(python3 - "$probe" <<'PY_LAUNCHER'
+import re, sys, xml.etree.ElementTree as ET
+nodes = list(ET.parse(sys.argv[1]).iter("node"))
+titles = {"Quickstep isn't responding", "Pixel Launcher isn't responding"}
+if not any(n.get("package") == "android" and n.get("resource-id") == "android:id/alertTitle"
+           and n.get("text") in titles for n in nodes):
+    raise SystemExit(1)
+for n in nodes:
+    if n.get("package") != "android" or n.get("resource-id") != "android:id/aerr_close":
         continue
-      fi
+    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds", ""))
+    if match:
+        x1, y1, x2, y2 = map(int, match.groups())
+        if x2 > x1 and y2 > y1:
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+            raise SystemExit(0)
+raise SystemExit(2)
+PY_LAUNCHER
+); then
+      fail "launcher-anr-close-unavailable"
     fi
-    # Android's standard ANR dialog uses KEYCODE_ENTER on the focused action
-    # only as a last resort. Never force-stop the app under test here.
-    adb shell input keyevent KEYCODE_BACK || true
+    read -r x y <<<"$coords"
+    echo "SYSTEM_FLAKE_RECOVERY=close-emulator-launcher attempt=$attempt"
+    adb shell input tap "$x" "$y" || fail "launcher-anr-close-tap-failed"
     sleep 3
   done
   fail "system-launcher-anr-dialog-persisted"
@@ -258,16 +229,39 @@ adb shell pm clear "$PKG" >/dev/null
 adb logcat -c
 adb shell am start -W -n "$ACT" > "$EVIDENCE/start.txt"
 sleep 5
-dismiss_launcher_anr_if_present
-check_alive
-dump_ui "initial"
-adb exec-out screencap -p > "$EVIDENCE/initial.png"
-
-# A fresh or restored emulator can enter the onboarding at different persisted
-# points. Intermediate pages expose CONTINUE, while the final page exposes the
-# explicit BUILD MY EMPIRE CTA. Accept only those known actions and keep the
-# whole flow bounded to the few visual onboarding steps.
-complete_onboarding_if_present
+# Quickstep can reappear between recovery and the next UI dump. Accept
+# only a single hierarchy from the game proving all first-screen checks.
+for attempt in 1 2 3 4 5; do
+  dismiss_launcher_anr_if_present
+  check_alive
+  dump_ui "initial"
+  if python3 - "$EVIDENCE/initial.xml" "$PKG" <<'PY_STARTUP'
+import sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1])
+labels = [
+    (node.get("text", "") + " " + node.get("content-desc", "")).lower()
+    for node in root.iter("node")
+    if node.get("package") == sys.argv[2] and node.get("bounds") not in ("", "[0,0][0,0]", None)
+]
+ready = (
+    any("managers" in label for label in labels)
+    and any("open your first stand" in label for label in labels)
+    and not any("build my empire" in label for label in labels)
+)
+sys.exit(0 if ready else 1)
+PY_STARTUP
+  then
+    break
+  fi
+  if (( attempt == 5 )); then
+    fail "first-steps-live-city-not-visible"
+  fi
+  cp "$EVIDENCE/initial.xml" "$EVIDENCE/first-steps-retry-$attempt.xml"
+  echo "UI_WAIT_FIRST_CITY attempt=$attempt"
+  sleep 2
+done
+timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/initial.png" || fail "initial-screenshot-unavailable"
+echo "FUNCTIONAL_ONBOARDING_PASS=direct-city"
 
 # Real screenshots from the running Android app. Keep them unaltered;
 # debug-emulator previews are NOT a substitute for final production-AAB review.
@@ -278,7 +272,13 @@ for tab in MANAGERS UPGRADES GOALS EMPIRE; do
   case "$tab" in
     MANAGERS) shot="02-managers" ;;
     UPGRADES) shot="03-upgrades" ;;
-    GOALS) shot="04-goals" ;;
+    GOALS)
+      shot="04-goals"
+      dump_ui "goals-first-action"
+      if ! grep -Eq 'NEXT CAMPAIGN MISSION|MISSION REWARD READY' "$EVIDENCE/goals-first-action.xml"; then
+        fail "campaign-focus-missing"
+      fi
+      ;;
     EMPIRE) shot="01-empire" ;;
   esac
   adb exec-out screencap -p > "$EVIDENCE/play-store-preview/$shot.png" || fail "screenshot-capture-failed:$tab"
@@ -310,9 +310,16 @@ fi
 echo "POWER_CORE_TAP_PASS=before=$CAPITAL_BEFORE after=$CAPITAL_AFTER"
 check_alive
 
-click_node "Street Stand" "before-street-stand-buy"
+click_node "Open your first stand" "before-street-stand-buy"
 sleep 2
 assert_ui_owned_level_present "after-street-stand-buy"
+assert_ui_contains "Stand: 1/10" "first-steps-milestone-progress"
+dump_ui "first-steps-budget"
+if ! grep -Eq 'Stand: 1/10 · (cost |[^·"]+ still needed)' "$EVIDENCE/first-steps-budget.xml"; then
+  fail "first-steps-stand-budget-not-visible"
+fi
+timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/first-stand.png" || fail "first-stand-screenshot-unavailable"
+test -s "$EVIDENCE/first-stand.png" || fail "first-stand-screenshot-empty"
 
 # The remaining smoke validates manager automation, offline earnings and durable
 # persistence; it does not need to spend minutes grinding 2,500 synthetic taps.
@@ -324,7 +331,7 @@ adb shell am broadcast \
   --include-stopped-packages \
   -a "$PKG.DEBUG_SMOKE_SEED" \
   -n "$PKG/.SmokeSeedReceiver" \
-  --el cash 3000 > "$EVIDENCE/debug-seed.txt"
+  --el cash 3000 --ez keepGuide true > "$EVIDENCE/debug-seed.txt"
 adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/debug-seed-restart.txt"
 sleep 3
@@ -345,9 +352,14 @@ assert_ui_owned_level_present "after-debug-seed-level"
 click_node "MANAGERS" "before-manager-hire"
 assert_ui_contains "Maya" "manager-visible"
 assert_ui_contains "READY TO HIRE" "manager-affordable"
-click_node "HIRE" "before-manager-hire-action"
+click_node "EMPIRE" "return-for-guided-hire"
+assert_ui_contains "Recruit Maya" "first-steps-maya-action"
+click_node "Recruit Maya" "before-guided-maya-hire"
 sleep 2
+assert_ui_not_contains "Hide guide" "guide-ends-after-maya"
+click_node "MANAGERS" "check-hired-manager"
 assert_ui_contains "HIRED" "after-manager-hire"
+assert_ui_contains "Base while away:" "manager-offline-rate"
 click_node "EMPIRE" "return-empire-after-manager"
 click_node "Corner Shop" "before-corner-shop-buy"
 sleep 2
@@ -356,7 +368,23 @@ assert_ui_owned_level_present "after-corner-shop-buy"
 # Settings sheet: audio, haptics, language, save export/import and reset.
 click_node "SETTINGS" "before-settings"
 assert_ui_contains "MUSIC" "settings-audio"
-assert_ui_contains "EXPORT SAVE TO CLIPBOARD" "settings-save"
+click_node "EXPORT SAVE TO CLIPBOARD" "settings-export-current"
+# Review the genuine clipboard export; cancel without replacing any progress.
+for attempt in 1 2 3; do
+  dump_ui "settings-import-lookup-$attempt"
+  if grep -Fqi 'IMPORT SAVE FROM CLIPBOARD' "$EVIDENCE/settings-import-lookup-$attempt.xml"; then
+    break
+  fi
+  (( attempt < 3 )) || fail "settings-import-not-visible"
+  adb shell input swipe 500 1250 500 950 350
+done
+click_node "IMPORT SAVE FROM CLIPBOARD" "settings-open-import-review"
+assert_ui_contains "Review the saved empire" "settings-import-review-title"
+assert_ui_contains "Replace local progress" "settings-import-review-actions"
+timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/save-import-review.png" || fail "save-import-review-screenshot"
+test -s "$EVIDENCE/save-import-review.png" || fail "save-import-review-screenshot-empty"
+click_node "CANCEL" "settings-import-cancel"
+assert_ui_contains "IMPORT SAVE FROM CLIPBOARD" "settings-return-after-cancel"
 click_node "CLOSE" "settings-before-close"
 sleep 2
 # Re-capture the Empire hero with the seeded purchase and hired manager visible;
@@ -398,6 +426,7 @@ dump_ui "after-offline-empire"
 # assert its copy and reward CTA, then collect it through the real button.
 assert_ui_contains "WELCOME BACK" "offline-welcome-dialog"
 assert_ui_contains "COLLECT PROFITS" "offline-collect-cta"
+assert_ui_contains "Already added to your capital" "offline-credited-copy"
 python3 - "$EVIDENCE/before-offline.xml" "$EVIDENCE/after-offline-empire.xml" <<'PY'
 import sys,xml.etree.ElementTree as ET
 def visible(path):
@@ -606,6 +635,87 @@ assert_ui_contains "GOLDEN " "golden-orb-reward"
 adb exec-out screencap -p > "$EVIDENCE/golden-orb-reward.png"
 test -s "$EVIDENCE/golden-orb-reward.png" || fail "golden-orb-screenshot-empty"
 
+# The advisor is below the city and may start beyond the dock. Scroll to its
+# actual visible content rather than treating one swipe as a fixed position.
+for attempt in 1 2 3 4 5; do
+  dump_ui "era2-investment-reveal"
+  if grep -Fq 'Base income +' "$EVIDENCE/era2-investment-reveal.xml"; then
+    break
+  fi
+  if (( attempt == 5 )); then
+    fail "era2-investment-preview-not-visible"
+  fi
+  adb shell input swipe 530 1550 530 1050 420
+  sleep 1
+done
+assert_ui_contains "Base income +" "era2-investment-base-gain"
+adb exec-out screencap -p > "$EVIDENCE/investment-preview.png"
+test -s "$EVIDENCE/investment-preview.png" || fail "investment-preview-screenshot-empty"
+
+# The industrial fixture has earned Legacy. Inspect the preview and cancel;
+# this route must never spend or reset the prepared state.
+for attempt in 1 2 3 4; do
+  adb shell input swipe 540 1700 540 380 350
+  sleep 1
+done
+click_node "REVIEW +" "before-ascension-preview"
+assert_ui_contains "RESET THIS RUN" "ascension-resets-preview"
+assert_ui_contains "KEPT FOR NEXT RUN" "ascension-keeps-preview"
+assert_ui_contains "Permanent Legacy multiplier" "ascension-legacy-preview"
+adb exec-out screencap -p > "$EVIDENCE/ascension-preview.png"
+test -s "$EVIDENCE/ascension-preview.png" || fail "ascension-preview-screenshot-empty"
+click_node "CANCEL" "ascension-preview-cancel"
+assert_ui_not_contains "CONFIRM ASCENSION" "ascension-preview-closed"
+
+# Exercise the real exporter in the industrial save without sharing to any app.
+click_node "GOALS" "before-city-share"
+click_node "SHARE MILESTONE" "before-city-share-tap"
+SHARE_PNG=""
+for attempt in 1 2 3 4 5; do
+  SHARE_PNG=$(adb shell run-as "$PKG" ls -t cache/share 2>/dev/null | tr -d '\r' | grep -m1 -E '^zero_to_empire_[0-9]+\.png$' || true)
+  if [[ -n "$SHARE_PNG" ]] && adb shell run-as "$PKG" test -s "cache/share/$SHARE_PNG"; then
+    break
+  fi
+  sleep 2
+done
+[[ -n "$SHARE_PNG" ]] || fail "share-image-not-produced"
+adb exec-out run-as "$PKG" cat "cache/share/$SHARE_PNG" > "$EVIDENCE/city-share.png"
+python3 - "$EVIDENCE/city-share.png" <<'PY_SHARE'
+import struct, sys
+from pathlib import Path
+p = Path(sys.argv[1]).read_bytes()
+assert p[:8] == b"\x89PNG\r\n\x1a\n" and p[12:16] == b"IHDR"
+assert struct.unpack(">II", p[16:24]) == (1080, 1350)
+assert p[-8:-4] == b"IEND"
+PY_SHARE
+adb exec-out screencap -p > "$EVIDENCE/city-share-chooser.png"
+adb shell input keyevent KEYCODE_BACK
+sleep 1
+assert_ui_contains "COMMAND CENTER" "goals-after-share-cancel"
+echo "FUNCTIONAL_CITY_SHARE_PASS=1"
+
+# Check the actual Managers tab with Android's enlarged system font.
+(
+  original_font_scale=$(adb shell settings get system font_scale | tr -d '\r')
+  restore_font_scale() {
+    if [[ -z "$original_font_scale" || "$original_font_scale" == "null" ]]; then
+      adb shell settings delete system font_scale >/dev/null
+    else
+      adb shell settings put system font_scale "$original_font_scale"
+    fi
+  }
+  trap restore_font_scale EXIT
+  adb shell settings put system font_scale 1.2
+  sleep 3
+  [[ "$(adb shell settings get system font_scale | tr -d '\r')" == "1.2" ]] || fail "large-font-scale-not-applied"
+  dismiss_offline_dialog_if_present "managers-large-font-offline"
+  click_node "MANAGERS" "managers-large-font-open"
+  assert_ui_contains "Base while away:" "managers-large-font-yield"
+  timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/managers-large-font.png" || fail "managers-large-font-screenshot"
+  test -s "$EVIDENCE/managers-large-font.png" || fail "managers-large-font-screenshot-empty"
+)
+echo "FUNCTIONAL_MANAGERS_LARGE_FONT_PASS=1"
+
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"
@@ -617,5 +727,6 @@ echo "FUNCTIONAL_RESTART_STATE_PASS=1"
 echo "FUNCTIONAL_PERSISTENCE_PASS=1"
 echo "FUNCTIONAL_GOLDEN_ORB_PASS=1"
 echo "FUNCTIONAL_AUTOSAVE_DURABILITY_PASS=1"
+echo "FUNCTIONAL_SAVE_IMPORT_REVIEW_CANCEL_PASS=1"
 echo "FUNCTIONAL_SOAK_PASS=1"
 echo "FUNCTIONAL_SMOKE_PASS=1"

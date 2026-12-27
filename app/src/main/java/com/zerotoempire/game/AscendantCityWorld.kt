@@ -3,6 +3,7 @@ package com.zerotoempire.game
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -62,6 +63,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.sin
 
+private const val CITY_STAGE_KEY = "empire-city-stage"
+
 private val CORE_ERA_SPRITES = intArrayOf(
  R.drawable.zte_power_core_t0_final,
  R.drawable.zte_power_core_t1_final,
@@ -88,7 +91,13 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
     val scope = rememberCoroutineScope()
     val ascensionReady = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
     val context = LocalContext.current
-    val cityClock = rememberCityWorldClock(MotionQuality.reducedMotion(context))
+    val stageOnscreen by remember(listState) {
+        derivedStateOf { listState.layoutInfo.visibleItemsInfo.any { it.key == CITY_STAGE_KEY } }
+    }
+    val cityClock = rememberCityWorldClock(
+        reducedMotion = MotionQuality.reducedMotion(context),
+        stageVisible = stageOnscreen,
+    )
     CompositionLocalProvider(LocalCityClock provides cityClock) {
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { AscendantCompactHud(state, onOpenSettings = { showSettings = true }) }
@@ -121,7 +130,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                 }
             }
         }
-        item {
+        item(key = CITY_STAGE_KEY) {
             val configuration = LocalConfiguration.current
             val stageHeight = CitySceneLayout.stageHeightDp(configuration.screenWidthDp, configuration.screenHeightDp)
             BoxWithConstraints(Modifier.fillMaxWidth().height(stageHeight)) {
@@ -135,7 +144,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     EraChip(era.index + 1, eraName(era))
                     EmpireStatChip(
-                        label = stringResource(R.string.districts_count, visible.size, state.businesses.size),
+                        label = stringResource(R.string.city_districts_built, state.businesses.count { it.level > 0 }, state.businesses.size),
                         accent = EmpireColors.Cyan,
                     )
                 }
@@ -189,12 +198,39 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
         // Make the economy playable without hunting through a long district list.
         // Quotes and purchases use the same ViewModel path as every business lot.
         item {
-            val nextInvestment = visible.mapNotNull { business ->
-                val quote = vm.bulkQuote(business.id, buyMode)
-                if (quote.count > 0 && quote.cost.isFinite() && quote.cost > 0.0) business to quote else null
-            }.minByOrNull { (_, quote) -> quote.cost }
-            nextInvestment?.let { (business, quote) ->
-                val canBuy = state.cash >= quote.cost
+            val quotes = visible.mapNotNull { business ->
+                val availableLevels = Int.MAX_VALUE - business.level
+                if (availableLevels <= 0) return@mapNotNull null
+                val executable = BulkPurchase.quote(business, state.cash, buyMode)
+                val executableCount = executable.count.coerceAtMost(availableLevels)
+                val executablePrice = if (executableCount == executable.count) executable.totalCost
+                    else BulkPurchase.cost(business, executableCount)
+                if (executableCount > 0 && executablePrice.isFinite() && executablePrice in 0.0..state.cash) {
+                    CityInvestmentQuote(business, executableCount, executablePrice, true)
+                } else {
+                    val planned = when (buyMode) {
+                        BuyMode.MILESTONE -> BulkPurchase.levelsToNextMilestone(business)
+                        BuyMode.MAX -> 1 // If nothing is affordable, show the first attainable step.
+                        else -> buyMode.fixedCount ?: 1
+                    }.coerceAtMost(availableLevels)
+                    val cost = BulkPurchase.cost(business, planned)
+                    if (planned > 0 && cost.isFinite() && cost > 0.0) {
+                        CityInvestmentQuote(business, planned, cost, false)
+                    } else null
+                }
+            }
+            val nextInvestment = quotes.filter { it.canBuy }.minByOrNull { it.cost }
+                ?: quotes.minByOrNull { it.cost }
+            nextInvestment?.let { quote ->
+                val business = quote.business
+                val canBuy = quote.canBuy
+                val nextLevel = business.level + quote.count
+                val baseGain = remember(
+                    state.businesses, state.hiredManagerIds, state.upgradeRanks, state.prestigePoints,
+                    state.transcendenceMultiplier, business.id, nextLevel,
+                ) {
+                    projectedBaseGain(state, business, nextLevel)
+                }
                 val waitLabel = if (!canBuy && state.incomePerSecond > 0.0 && state.incomePerSecond.isFinite()) {
                     val remaining = (quote.cost - state.cash).coerceAtLeast(0.0)
                     val seconds = remaining / state.incomePerSecond
@@ -219,7 +255,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                     shimmer = canBuy,
                 ) {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
@@ -239,30 +275,38 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                "LV ${business.level} → ${business.level + quote.count}",
+                                "LV ${business.level} → $nextLevel",
                                 color = EmpireColors.Cyan,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                             )
+                            if (baseGain > 0.0) {
+                                Text(
+                                    stringResource(R.string.investment_base_gain, moneyV2(baseGain)),
+                                    color = EmpireColors.TextSecondary,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
                         }
                         Spacer(Modifier.width(10.dp))
                         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            if (canBuy) {
-                                EmpireBuyTag(text = stringResource(R.string.buy_plus, quote.count), enabled = true)
-                            } else {
-                                Text(
-                                    stringResource(R.string.save_for_plus, quote.count),
-                                    color = EmpireColors.TextSecondary,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Black,
-                                )
-                            }
                             Text(
                                 moneyV2(quote.cost),
                                 color = EmpireColors.TextPrimary,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Black,
                             )
+                            if (canBuy) {
+                                EmpireBuyTag(text = stringResource(R.string.buy_plus, quote.count), enabled = true)
+                            } else {
+                                Text(
+                                    stringResource(R.string.investment_shortfall, moneyV2((quote.cost - state.cash).coerceAtLeast(0.0))),
+                                    color = EmpireColors.TextSecondary,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Black,
+                                )
+                            }
                             waitLabel?.let {
                                 Text(it, color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
@@ -286,6 +330,24 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
     }
     }
     if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })
+}
+
+private data class CityInvestmentQuote(
+    val business: Business,
+    val count: Int,
+    val cost: Double,
+    val canBuy: Boolean,
+)
+
+/** Use the same portfolio and manager multipliers as gameplay, without temporary boosts. */
+private fun projectedBaseGain(state: GameState, business: Business, nextLevel: Int): Double {
+    fun baseRate(snapshot: GameState): Double =
+        EconomyMath.finite(snapshot.businesses.sumOf(snapshot::businessIncome) * snapshot.permanentIncomeMultiplier)
+
+    val updated = state.copy(businesses = state.businesses.map { candidate ->
+        if (candidate.id == business.id) candidate.copy(level = nextLevel) else candidate
+    })
+    return EconomyMath.finite(baseRate(updated) - baseRate(state))
 }
 
 @Composable
@@ -377,11 +439,17 @@ internal fun AscendantCityStage(
     val displayedReducedMotion = if (reviewWorldFrame == null) reducedMotion else false
     val providedClock = LocalCityClock.current
     val activeClock = clock ?: providedClock ?: rememberCityWorldClock(displayedReducedMotion, reviewWorldFrame)
-    val displayedFrame = reviewWorldFrame ?: activeClock.worldFrame.value
+    // Observe the changing frame only inside the actor layers, never in the stage root.
+    val liveFrame = activeClock.worldFrame.takeIf { reviewWorldFrame == null && !displayedReducedMotion }
     val mood = rememberCityMood(state)
-    val prosperity = state?.let { current ->
-        (current.businesses.count { it.level > 0 }.toFloat() / 14f).coerceIn(0f, 1f)
-    } ?: 0f
+    val structures = remember(state?.businesses, state?.hiredManagerIds) {
+        state?.businesses.orEmpty().map { business ->
+            districtTier(business.level, state?.hiredManagerIds?.contains(business.id) == true)
+        }
+    }
+    val occupiedCount = structures.count { it > 0 }
+    val prosperity = (occupiedCount.toFloat() / 14f).coerceIn(0f, 1f)
+    val trafficBudget = if (state == null) 5 else districtTrafficBudget(occupiedCount, structures.any { it == 3 })
 
     val atmosphere = eraAtmosphere(eraIndex)
     Box(
@@ -411,25 +479,29 @@ internal fun AscendantCityStage(
             modifier = Modifier.fillMaxSize(),
         )
         CityGroundLayer(eraIndex, Modifier.fillMaxSize())
+        BuiltDistrictLayer(eraIndex, structures, Modifier.fillMaxSize())
         ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize(), visibleLotCount = heroLotCount)
         StreetLampGlow(eraIndex, activeClock, Modifier.fillMaxSize())
         ReviewedMachineLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedCharacterLayer(
             eraIndex = eraIndex,
-            worldFrame = displayedFrame,
+            worldFrame = reviewWorldFrame ?: 0,
+            liveFrame = liveFrame,
             reducedMotion = displayedReducedMotion,
             modifier = Modifier.fillMaxSize(),
             roleFilter = reviewRoleFilter,
             actionOverride = reviewActionOverride,
             mood = mood,
-            smoothFrame = activeClock.smoothFrame,
+            smoothFrame = activeClock.smoothFrame.takeIf { liveFrame != null },
         )
         ReviewedWorldTraffic(
-            worldFrame = displayedFrame,
+            worldFrame = reviewWorldFrame ?: 0,
+            liveFrame = liveFrame,
             reducedMotion = displayedReducedMotion,
             modifier = Modifier.fillMaxSize(),
-            smoothFrame = activeClock.smoothFrame,
+            smoothFrame = activeClock.smoothFrame.takeIf { liveFrame != null },
             eraIndex = eraIndex,
+            actorBudget = trafficBudget,
         )
         AmbientLifeLayer(
             eraIndex = eraIndex,

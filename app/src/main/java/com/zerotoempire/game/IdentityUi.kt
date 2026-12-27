@@ -7,12 +7,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -24,21 +22,14 @@ import kotlinx.coroutines.delay
 
 /** Identity/gameplay presentation root. Persistent HUD controls live inside the scroll layout. */
 @Composable
-fun EmpireRoot(vm: GameViewModel = viewModel(), onOpenStore: () -> Unit = {}) {
+fun EmpireRoot(vm: GameViewModel = viewModel(), rewardedReady: Boolean = false, onOpenStore: () -> Unit = {}) {
     val state by vm.state.collectAsStateWithLifecycle()
-    val meta by vm.meta.collectAsStateWithLifecycle()
     val celebration by vm.celebration.collectAsStateWithLifecycle()
     val offlineReward by vm.offlineReward.collectAsStateWithLifecycle()
     val eraIndex = EmpireEras.current(state.eraLifetimeCash).index
 
     Box(Modifier.fillMaxSize()) {
         PremiumZeroToEmpireApp(vm, onOpenStore = onOpenStore)
-        if (!meta.onboardingCompleted) {
-            OnboardingOverlay(
-                onTapSound = { GameSfxBus.play(PremiumSfxCue.UI, .85f) },
-                onComplete = { GameSfxBus.play(PremiumSfxCue.REWARD); vm.completeOnboarding() }
-            )
-        }
         // A single celebration surface owns major milestone/era feedback. The
         // visual-only CinematicRuntimeTransitionOverlay in GrowthRuntime adds a
         // short, non-blocking punctuation and never duplicates this dialog.
@@ -48,23 +39,22 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), onOpenStore: () -> Unit = {}) {
                 onDismiss = vm::dismissCelebration
             )
         }
-        if (meta.onboardingCompleted) {
-            offlineReward?.let { reward ->
-                OfflineReturnDialog(
-                    reward = reward,
-                    offlineRank = state.upgradeRanks["offline"] ?: 0,
-                    onCollect = vm::dismissOfflineReward,
-                    onDouble = vm::requestDoubleOfflineAd
-                )
-            }
+        offlineReward?.let { reward ->
+            OfflineReturnDialog(
+                reward = reward,
+                canDouble = rewardedReady && reward.eligible,
+                offlineRank = state.upgradeRanks["offline"] ?: 0,
+                onCollect = vm::dismissOfflineReward,
+                onDouble = vm::requestDoubleOfflineAd
+            )
         }
     }
 }
 
 @Composable
-private fun OfflineReturnDialog(reward: OfflineReward, offlineRank: Int, onCollect: () -> Unit, onDouble: () -> Unit) {
+private fun OfflineReturnDialog(reward: OfflineReward, canDouble: Boolean, offlineRank: Int, onCollect: () -> Unit, onDouble: () -> Unit) {
     AlertDialog(
-        onDismissRequest = {},
+        onDismissRequest = onCollect,
         containerColor = EmpireColors.Void,
         shape = RoundedCornerShape(24.dp),
         title = {
@@ -108,6 +98,11 @@ private fun OfflineReturnDialog(reward: OfflineReward, offlineRank: Int, onColle
                     color = EmpireColors.TextSecondary,
                     fontSize = 11.sp
                 )
+                Text(
+                    stringResource(R.string.offline_already_credited),
+                    color = EmpireColors.TextSecondary,
+                    fontSize = 11.sp
+                )
             }
         },
         confirmButton = {
@@ -119,8 +114,10 @@ private fun OfflineReturnDialog(reward: OfflineReward, offlineRank: Int, onColle
             )
         },
         dismissButton = {
-            TextButton(onClick = onDouble, enabled = reward.eligible, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.offline_double), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
+            if (canDouble) {
+                TextButton(onClick = onDouble, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.offline_double), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
+                }
             }
         },
     )
@@ -134,59 +131,6 @@ private fun formatOfflineDuration(seconds: Long): String {
         hours > 0L -> "${hours}h ${minutes.toString().padStart(2, '0')}m"
         minutes > 0L -> "${minutes}m"
         else -> "${safe}s"
-    }
-}
-
-@Composable
-private fun OnboardingOverlay(onTapSound: () -> Unit, onComplete: () -> Unit) {
-    var step by remember { mutableIntStateOf(0) }
-    val steps = listOf(
-        Triple(stringResource(R.string.onboarding_zero_title), stringResource(R.string.onboarding_zero_text), stringResource(R.string.onboarding_zero_chip)),
-        Triple(stringResource(R.string.onboarding_build_title), stringResource(R.string.onboarding_build_text), stringResource(R.string.onboarding_build_chip)),
-        Triple(stringResource(R.string.onboarding_ascend_title), stringResource(R.string.onboarding_ascend_text), stringResource(R.string.onboarding_ascend_chip))
-    )
-    val artSteps = listOf(0, 2, 4)
-    val current = steps[step]
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(EmpireColors.Void, EmpireColors.DeepSpace))), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(28.dp)
-                .semantics {
-                    stateDescription = "Onboarding step ${step + 1} of ${steps.size}: ${current.first}"
-                },
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(stringResource(R.string.onboarding_brand), color = EmpireColors.Gold, fontSize = 28.sp, fontWeight = FontWeight.Black)
-            Spacer(Modifier.height(12.dp)); OnboardingStepArt(artSteps[step]); Spacer(Modifier.height(8.dp))
-            Text(current.first, color = EmpireColors.TextPrimary, fontSize = 36.sp, fontWeight = FontWeight.Black)
-            Spacer(Modifier.height(10.dp))
-            Text(current.second, color = EmpireColors.TextSecondary, fontSize = 16.sp, textAlign = TextAlign.Center, lineHeight = 23.sp)
-            Spacer(Modifier.height(14.dp))
-            EmpirePanel(
-                shape = RoundedCornerShape(50),
-                accent = EmpireColors.Cyan,
-            ) {
-                Text(
-                    current.third,
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp),
-                    color = EmpireColors.Cyan,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp,
-                )
-            }
-            Spacer(Modifier.height(22.dp))
-            EmpireProgressBar(progress = (step + 1) / steps.size.toFloat(), modifier = Modifier.fillMaxWidth(), color = EmpireColors.Gold, trackColor = EmpireColors.TrackEmpty, height = 5.dp)
-            Spacer(Modifier.height(16.dp))
-            EmpireGoldButton(
-                text = stringResource(if (step == steps.lastIndex) R.string.onboarding_build_empire else R.string.onboarding_continue),
-                onClick = { onTapSound(); if (step == steps.lastIndex) onComplete() else step++ },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            TextButton(onClick = { onTapSound(); onComplete() }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.onboarding_skip), color = EmpireColors.TextSecondary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            }
-        }
     }
 }
 

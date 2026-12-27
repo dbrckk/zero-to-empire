@@ -9,6 +9,11 @@ data class OfflineReward(val elapsedSeconds:Long,val paidSeconds:Long,val cash:D
 }
 
 object OfflineProgress {
+    private const val OFFLINE_RATE = .75
+
+    internal fun cashAtRate(incomePerSecond: Double, seconds: Double): Double =
+        EconomyMath.finite(incomePerSecond * seconds * OFFLINE_RATE)
+
     fun calculate(
         state: GameState,
         lastSeenMillis: Long,
@@ -40,7 +45,7 @@ object OfflineProgress {
             val seconds = (segmentEnd - cursor) / 1000.0
             val boost = if (cursor < state.boostEndsAtMillis) 2.0 else 1.0
             val event = LiveOps.currentEvent(date)?.incomeMultiplier ?: 1.0
-            val segmentCash = EconomyMath.finite(state.automatedBaseIncomePerSecond * boost * event * seconds * .75)
+            val segmentCash = cashAtRate(state.automatedBaseIncomePerSecond * boost * event, seconds)
             cash = EconomyMath.safeAdd(cash, segmentCash)
             cursor = segmentEnd
         }
