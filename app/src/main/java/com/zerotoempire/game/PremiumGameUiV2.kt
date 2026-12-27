@@ -23,6 +23,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -71,6 +73,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -305,6 +308,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 val managedRate = EconomyMath.finite((business?.rawIncomePerSecond ?: 0.0) * manager.incomeMultiplier)
                 OfflineProgress.cashAtRate(EconomyMath.finite(managedRate * state.permanentIncomeMultiplier), 60.0)
             }
+            val businessOpen = business != null && business.level > 0
             val autoOff = hired && !settings.autoInvestEnabled
             val autoPaused = hired && business != null &&
                 business.level < Int.MAX_VALUE && business.level + 1 == business.nextMilestone
@@ -316,6 +320,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 else -> EmpireColors.LockedInk
             }
             val status = when {
+                hired && !businessOpen -> stringResource(R.string.manager_waiting_for_business)
                 autoOff -> stringResource(R.string.manager_auto_off)
                 hired && autoPaused -> stringResource(R.string.manager_auto_paused, business?.nextMilestone ?: 0)
                 hired -> stringResource(R.string.manager_auto_active)
@@ -323,6 +328,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 else -> stringResource(R.string.manager_need_status, moneyV2(shortfall))
             }
             val statusColor = when {
+                hired && !businessOpen -> EmpireColors.GoldBright
                 autoOff -> EmpireColors.TextSecondary
                 hired && autoPaused -> EmpireColors.GoldBright
                 hired -> EmpireColors.Cyan
@@ -335,100 +341,100 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 accent = accent,
                 strong = canHire,
             ) {
-                Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(58.dp), contentAlignment = Alignment.BottomEnd) {
-                            ManagerPortrait(
-                                manager.businessId,
-                                58.dp,
-                                Modifier.graphicsLayer(alpha = if (hired || canHire) 1f else .56f),
-                            )
-                            if (!hired && !canHire) {
-                                Box(
-                                    Modifier
-                                        .size(20.dp)
-                                        .background(EmpireColors.SurfaceHigh, CircleShape)
-                                        .border(1.dp, EmpireColors.LockedInk, CircleShape),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    UpgradeLockGlyph(Modifier.size(10.dp), color = EmpireColors.TextPrimary)
+                BoxWithConstraints(Modifier.fillMaxWidth().padding(12.dp)) {
+                    val stackAction = maxWidth < 310.dp || LocalDensity.current.fontScale >= 1.15f
+                    val action: @Composable (Modifier) -> Unit = { buttonModifier ->
+                        EmpireGoldButton(
+                            text = when {
+                                hired -> stringResource(R.string.hired)
+                                canHire -> stringResource(R.string.hire) + " • " + moneyV2(manager.cost)
+                                else -> stringResource(R.string.manager_hire_locked, moneyV2(manager.cost))
+                            },
+                            enabled = canHire,
+                            onClick = { vm.hireManager(manager.businessId) },
+                            textSize = if (stackAction) 11 else 9,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                            modifier = buttonModifier.heightIn(min = 48.dp),
+                        )
+                    }
+                    Column(Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            val portraitSize = if (stackAction) 46.dp else 58.dp
+                            Box(Modifier.size(portraitSize), contentAlignment = Alignment.BottomEnd) {
+                                ManagerPortrait(
+                                    manager.businessId,
+                                    portraitSize,
+                                    Modifier.graphicsLayer(alpha = if (hired || canHire) 1f else .56f),
+                                )
+                                if (!hired && !canHire) {
+                                    Box(
+                                        Modifier
+                                            .size(20.dp)
+                                            .background(EmpireColors.SurfaceHigh, CircleShape)
+                                            .border(1.dp, EmpireColors.LockedInk, CircleShape),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        UpgradeLockGlyph(Modifier.size(10.dp), color = EmpireColors.TextPrimary)
+                                    }
                                 }
                             }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    manager.name,
+                                    color = EmpireColors.TextPrimary,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    managerTitle(manager),
+                                    color = EmpireColors.TextSecondary,
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Spacer(Modifier.height(3.dp))
+                                Text(
+                                    stringResource(R.string.manager_production, manager.incomeMultiplier),
+                                    color = if (hired) EmpireColors.Cyan else EmpireColors.Gold,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    status,
+                                    color = statusColor,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = .6.sp,
+                                    maxLines = if (stackAction) 3 else 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (!stackAction) {
+                                Spacer(Modifier.width(8.dp))
+                                action(Modifier.width(122.dp))
+                            }
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                manager.name,
-                                color = EmpireColors.TextPrimary,
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Black,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                managerTitle(manager),
-                                color = EmpireColors.TextSecondary,
-                                fontSize = 11.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Spacer(Modifier.height(3.dp))
-                            Text(
-                                stringResource(R.string.manager_production, manager.incomeMultiplier),
-                                color = if (hired) EmpireColors.Cyan else EmpireColors.Gold,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                status,
-                                color = statusColor,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = .6.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                        if (stackAction) {
+                            Spacer(Modifier.height(8.dp))
+                            action(Modifier.fillMaxWidth())
                         }
-                        Spacer(Modifier.width(8.dp))
-                        if (hired || canHire) {
-                            EmpireGoldButton(
-                                text = if (hired) stringResource(R.string.hired) else stringResource(R.string.hire) + " • " + moneyV2(manager.cost),
-                                onClick = { vm.hireManager(manager.businessId) },
-                                enabled = canHire,
-                                textSize = 8,
-                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                                modifier = Modifier.width(122.dp),
-                            )
-                        } else {
-                            EmpireGoldButton(
-                                text = stringResource(R.string.manager_hire_locked, moneyV2(manager.cost)),
-                                onClick = { vm.hireManager(manager.businessId) },
-                                enabled = false,
-                                textSize = 8,
-                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
-                                modifier = Modifier.width(122.dp),
-                                leading = {
-                                    UpgradeLockGlyph(
-                                        Modifier.size(11.dp),
-                                        color = EmpireColors.TextPrimary.copy(alpha = .92f),
-                                    )
-                                },
-                            )
-                        }
+                        Spacer(Modifier.height(7.dp))
+                        Text(
+                            if (business != null && business.level > 0) {
+                                stringResource(
+                                    if (hired) R.string.manager_offline_base else R.string.manager_offline_after_hire,
+                                    moneyV2(estimate),
+                                )
+                            } else {
+                                stringResource(R.string.manager_offline_needs_business)
+                            },
+                            color = if (hired && estimate > 0.0) EmpireColors.Cyan else EmpireColors.TextSecondary,
+                            fontSize = 11.sp,
+                        )
                     }
-                    Spacer(Modifier.height(7.dp))
-                    Text(
-                        if (business != null && business.level > 0) {
-                            stringResource(
-                                if (hired) R.string.manager_offline_base else R.string.manager_offline_after_hire,
-                                moneyV2(estimate),
-                            )
-                        } else {
-                            stringResource(R.string.manager_offline_needs_business)
-                        },
-                        color = if (hired && estimate > 0.0) EmpireColors.Cyan else EmpireColors.TextSecondary,
-                        fontSize = 11.sp,
-                    )
                 }
             }
         }
