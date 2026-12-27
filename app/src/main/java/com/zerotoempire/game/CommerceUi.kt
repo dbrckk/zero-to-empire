@@ -4,6 +4,7 @@ import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -30,7 +31,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
-fun CommerceRoot(vm: GameViewModel = viewModel(), rewardedReady: Boolean = false) {
+fun CommerceRoot(
+    vm: GameViewModel = viewModel(),
+    rewardedReady: Boolean = false,
+    onRetryRewarded: () -> Unit = {},
+) {
     // Restore must not deliver into default state while DataStore is still loading.
     val ready by vm.ready.collectAsStateWithLifecycle()
     if (!ready) return
@@ -49,6 +54,8 @@ fun CommerceRoot(vm: GameViewModel = viewModel(), rewardedReady: Boolean = false
     var status by remember { mutableStateOf<String?>(null) }
     var adsAllowed by remember { mutableStateOf(false) }
     var privacyOptionsRequired by remember { mutableStateOf(false) }
+    val boostToast = remember { mutableStateOf<Toast?>(null) }
+    DisposableEffect(Unit) { onDispose { boostToast.value?.cancel() } }
 
     DisposableEffect(billing, activity) {
         billing.connect()
@@ -123,15 +130,31 @@ fun CommerceRoot(vm: GameViewModel = viewModel(), rewardedReady: Boolean = false
                     ) {
                         MetaSprite(MetaSpriteKind.STORE, 22.dp)
                     }
+                    val boostReady = adsAllowed && rewardedReady
                     EmpireDockButton(
-                        label = stringResource(R.string.boost_cta),
-                        onClick = { GameSfxBus.play(PremiumSfxCue.UI, .7f); vm.requestProfitBoostAd() },
+                        label = stringResource(when {
+                            boostReady -> R.string.boost_cta
+                            adsAllowed -> R.string.boost_check
+                            else -> R.string.boost_unavailable
+                        }),
+                        onClick = {
+                            if (boostReady) {
+                                GameSfxBus.play(PremiumSfxCue.UI, .7f)
+                                vm.requestProfitBoostAd()
+                            } else if (adsAllowed) {
+                                // A retry only loads the offer; it never schedules a video to open later.
+                                onRetryRewarded()
+                                boostToast.value?.cancel()
+                                boostToast.value = Toast.makeText(context, R.string.boost_check_message, Toast.LENGTH_SHORT)
+                                    .also { it.show() }
+                            }
+                        },
                         enabled = adsAllowed,
-                        highlighted = true,
+                        highlighted = boostReady,
                         accent = EmpireColors.Cyan,
                         modifier = Modifier.weight(1f),
                     ) {
-                        MetaSprite(MetaSpriteKind.BOOST, 22.dp, active = adsAllowed)
+                        MetaSprite(MetaSpriteKind.BOOST, 22.dp, active = boostReady)
                     }
                 }
             }

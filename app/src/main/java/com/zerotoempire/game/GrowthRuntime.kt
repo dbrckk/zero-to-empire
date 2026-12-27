@@ -79,7 +79,11 @@ fun GrowthRuntimeRoot(vm: GameViewModel = viewModel()) {
     Box(Modifier.fillMaxSize()) {
         // Draw ambience first. CommerceRoot contains every interactive surface.
         EndgameAtmosphere(eraIndex = eraIndex, modifier = Modifier.fillMaxSize())
-        CommerceRoot(vm, rewardedReady = adsAllowed && rewardedReady)
+        CommerceRoot(
+            vm,
+            rewardedReady = adsAllowed && rewardedReady,
+            onRetryRewarded = { if (adsAllowed) rewardedGateway.preload() },
+        )
         // Purely visual, input-transparent punctuation for major progression changes.
         CinematicRuntimeTransitionOverlay(eraIndex = eraIndex, modifier = Modifier.fillMaxSize())
     }
