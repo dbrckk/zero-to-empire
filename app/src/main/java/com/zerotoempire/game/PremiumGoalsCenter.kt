@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
+import java.text.NumberFormat
 
 @Composable
 fun PremiumGoalsCenter(
@@ -115,8 +117,8 @@ fun PremiumGoalsCenter(
                         title = missionTitle(nextMission),
                         subtitle = stringResource(R.string.goals_reward_gems, nextMission.rewardGems),
                         progress = nextMission.fraction,
-                        stateLabel = if (claimable) stringResource(R.string.goals_claim)
-                            else "${(nextMission.fraction * 100).toInt()}%",
+                        stateLabel = if (claimable) stringResource(R.string.goals_claim) else null,
+                        progressNote = if (claimable) null else missionProgressNote(nextMission),
                         enabled = claimable,
                         accent = if (claimable) EmpireColors.Gold else EmpireColors.Cyan,
                         maxTitleLines = 2,
@@ -272,8 +274,9 @@ fun PremiumGoalsCenter(
                 stateLabel = when {
                     mission.claimed -> stringResource(R.string.goals_done)
                     mission.completed -> stringResource(R.string.goals_claim)
-                    else -> "${(mission.fraction * 100).toInt()}%"
+                    else -> null
                 },
+                progressNote = if (mission.claimed || mission.completed) null else missionProgressNote(mission),
                 enabled = mission.completed && !mission.claimed,
                 accent = if (mission.completed && !mission.claimed) EmpireColors.Gold else EmpireColors.Cyan,
                 onClick = {
@@ -448,11 +451,24 @@ private fun GoalSectionHeader(title: String, subtitle: String) {
 }
 
 @Composable
+private fun missionProgressNote(mission: Mission): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val number = remember(locale) { NumberFormat.getIntegerInstance(locale) }
+    val eraOffset = if (mission.id.startsWith("era_")) 1L else 0L
+    val current = mission.progress.toLong().coerceIn(0L, mission.target.toLong()) + eraOffset
+    val target = mission.target.toLong() + eraOffset
+    val copy = if (mission.id.startsWith("earn_")) R.string.goals_mission_cash_progress
+        else R.string.goals_mission_count_progress
+    return stringResource(copy, number.format(current), number.format(target))
+}
+
+@Composable
 private fun PremiumGoalCard(
     title: String,
     subtitle: String,
     progress: Float,
-    stateLabel: String,
+    stateLabel: String?,
+    progressNote: String? = null,
     enabled: Boolean,
     accent: Color,
     maxTitleLines: Int = 1,
@@ -478,11 +494,13 @@ private fun PremiumGoalCard(
                     Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = maxTitleLines, overflow = TextOverflow.Ellipsis)
                     Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                Spacer(Modifier.width(8.dp))
-                if (enabled) {
-                    EmpireBuyTag(text = stateLabel, enabled = true)
-                } else {
-                    Text(stateLabel, color = EmpireColors.TextSecondary, fontWeight = FontWeight.Black, fontSize = 10.sp)
+                if (stateLabel != null) {
+                    Spacer(Modifier.width(8.dp))
+                    if (enabled) {
+                        EmpireBuyTag(text = stateLabel, enabled = true)
+                    } else {
+                        Text(stateLabel, color = EmpireColors.TextSecondary, fontWeight = FontWeight.Black, fontSize = 10.sp)
+                    }
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -493,6 +511,10 @@ private fun PremiumGoalCard(
                 trackColor = EmpireColors.TrackEmpty,
                 height = 5.dp
             )
+            progressNote?.let {
+                Spacer(Modifier.height(4.dp))
+                Text(it, color = EmpireColors.TextSecondary, fontSize = 11.sp)
+            }
         }
     }
 }

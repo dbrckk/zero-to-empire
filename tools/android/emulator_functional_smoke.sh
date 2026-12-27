@@ -275,6 +275,10 @@ for tab in MANAGERS UPGRADES GOALS EMPIRE; do
     GOALS)
       shot="04-goals"
       dump_ui "goals-first-action"
+      if grep -Fq 'NEXT CAMPAIGN MISSION' "$EVIDENCE/goals-first-action.xml"; then
+        grep -Fq 'Progress:' "$EVIDENCE/goals-first-action.xml" || fail "mission-counter-not-visible"
+        echo "FUNCTIONAL_MISSION_COUNTER_PASS=1"
+      fi
       if ! grep -Eq 'NEXT CAMPAIGN MISSION|MISSION REWARD READY' "$EVIDENCE/goals-first-action.xml"; then
         fail "campaign-focus-missing"
       fi

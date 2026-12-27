@@ -13,13 +13,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.temporal.TemporalAdjusters
 
 /** Goals command module: permanent Dynasty campaign rank + rotating weekly challenges. */
 @Composable
@@ -87,7 +91,14 @@ private fun ChallengeDialog(
         title = {
             Column {
                 Text(stringResource(R.string.weekly_command), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
-                Text(ChallengeRotation.weeklyKey(LocalDate.now()), color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                val locale = LocalConfiguration.current.locales[0]
+                val dateFormat = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
+                val nextMonday = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.MONDAY))
+                Text(
+                    stringResource(R.string.weekly_resets_on, dateFormat.format(nextMonday)),
+                    color = EmpireColors.TextSecondary,
+                    fontSize = 11.sp,
+                )
             }
         },
         text = {
