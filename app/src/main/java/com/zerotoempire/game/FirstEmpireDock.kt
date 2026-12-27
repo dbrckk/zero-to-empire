@@ -1,9 +1,13 @@
 package com.zerotoempire.game
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -26,7 +31,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
     val state by vm.state.collectAsStateWithLifecycle()
     val stand = state.businesses.first { it.id == 0 }
-    val shop = state.businesses.first { it.id == 1 }
     val maya = Managers.catalog.first { it.businessId == 0 }
     val firstMilestone = GameEconomy.nextMilestoneLevel(0) ?: 10
     val hasMaya = maya.businessId in state.hiredManagerIds
@@ -35,37 +39,45 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
         return
     }
 
+    val savingForMaya = stand.level >= firstMilestone || (stand.level > 0 && state.cash >= maya.cost)
+    val goalCost = if (savingForMaya) maya.cost else stand.nextCost
+    val canAfford = state.cash >= goalCost
+    val shortfall = (goalCost - state.cash).coerceAtLeast(0.0)
+    val progress = if (savingForMaya) {
+        (state.cash / maya.cost).toFloat().coerceIn(0f, 1f)
+    } else {
+        stand.level.toFloat() / firstMilestone
+    }
     val action: () -> Unit
     val title: String
     val hint: String
     when {
-        stand.level == 0 && state.cash >= stand.nextCost -> {
-            title = stringResource(R.string.first_steps_open_stand)
-            hint = stringResource(R.string.first_steps_price, EmpireNumberFormat.compact(stand.nextCost))
-            action = { vm.buyBulk(stand.id, BuyMode.X1) }
-        }
-        stand.level in 1 until firstMilestone && state.cash >= stand.nextCost -> {
-            title = stringResource(R.string.first_steps_upgrade_stand)
-            hint = stringResource(R.string.first_steps_level, stand.level, firstMilestone)
-            action = { vm.buyBulk(stand.id, BuyMode.X1) }
-        }
-        stand.level >= 1 && state.cash >= maya.cost -> {
+        savingForMaya && canAfford -> {
             title = stringResource(R.string.first_steps_recruit_maya)
             hint = stringResource(R.string.first_steps_hire_price, EmpireNumberFormat.compact(maya.cost))
             action = { vm.hireManager(maya.businessId) }
         }
-        stand.level >= firstMilestone && shop.level == 0 && state.cash >= shop.nextCost &&
-            ContentUnlocks.isBusinessVisible(shop.id, state.eraLifetimeCash) -> {
-            title = stringResource(R.string.first_steps_open_shop)
-            hint = stringResource(R.string.first_steps_price, EmpireNumberFormat.compact(shop.nextCost))
-            action = { vm.buyBulk(shop.id, BuyMode.X1) }
+        savingForMaya -> {
+            title = stringResource(R.string.first_steps_earn_per_tap, EmpireNumberFormat.compact(state.tapValue))
+            hint = stringResource(R.string.first_steps_maya_remaining, EmpireNumberFormat.compact(shortfall))
+            action = vm::tap
+        }
+        stand.level == 0 && canAfford -> {
+            title = stringResource(R.string.first_steps_open_stand)
+            hint = stringResource(R.string.first_steps_price, EmpireNumberFormat.compact(goalCost))
+            action = { vm.buyBulk(stand.id, BuyMode.X1) }
+        }
+        stand.level > 0 && canAfford -> {
+            title = stringResource(R.string.first_steps_upgrade_stand)
+            hint = stringResource(R.string.first_steps_level_price, stand.level, firstMilestone, EmpireNumberFormat.compact(goalCost))
+            action = { vm.buyBulk(stand.id, BuyMode.X1) }
         }
         else -> {
-            title = stringResource(R.string.first_steps_earn)
-            hint = if (stand.level < firstMilestone) {
-                stringResource(R.string.first_steps_level, stand.level, firstMilestone)
+            title = stringResource(R.string.first_steps_earn_per_tap, EmpireNumberFormat.compact(state.tapValue))
+            hint = if (stand.level > 0) {
+                stringResource(R.string.first_steps_level_remaining, stand.level, firstMilestone, EmpireNumberFormat.compact(shortfall))
             } else {
-                stringResource(R.string.first_steps_maya_remaining, EmpireNumberFormat.compact((maya.cost - state.cash).coerceAtLeast(0.0)))
+                stringResource(R.string.first_steps_stand_remaining, EmpireNumberFormat.compact(shortfall))
             }
             action = vm::tap
         }
@@ -83,6 +95,15 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
             Column(Modifier.padding(horizontal = 11.dp, vertical = 7.dp)) {
                 Text(title, color = EmpireColors.GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Black)
                 Text(hint, color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                if (stand.level > 0) {
+                    Box(
+                        Modifier.padding(top = 4.dp).fillMaxWidth().height(3.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(EmpireColors.TextSecondary.copy(alpha = .24f))
+                    ) {
+                        Box(Modifier.fillMaxWidth(progress).height(3.dp).background(EmpireColors.Gold))
+                    }
+                }
             }
         }
         TextButton(onClick = vm::completeOnboarding, modifier = Modifier.heightIn(min = 48.dp)) {

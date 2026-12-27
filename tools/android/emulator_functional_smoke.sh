@@ -295,6 +295,10 @@ click_node "Open your first stand" "before-street-stand-buy"
 sleep 2
 assert_ui_owned_level_present "after-street-stand-buy"
 assert_ui_contains "Stand: 1/10" "first-steps-milestone-progress"
+dump_ui "first-steps-budget"
+if ! grep -Eq 'Stand: 1/10 · (cost |[^·"]+ still needed)' "$EVIDENCE/first-steps-budget.xml"; then
+  fail "first-steps-stand-budget-not-visible"
+fi
 timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/first-stand.png" || fail "first-stand-screenshot-unavailable"
 test -s "$EVIDENCE/first-stand.png" || fail "first-stand-screenshot-empty"
 
@@ -329,8 +333,12 @@ assert_ui_owned_level_present "after-debug-seed-level"
 click_node "MANAGERS" "before-manager-hire"
 assert_ui_contains "Maya" "manager-visible"
 assert_ui_contains "READY TO HIRE" "manager-affordable"
-click_node "HIRE" "before-manager-hire-action"
+click_node "EMPIRE" "return-for-guided-hire"
+assert_ui_contains "Recruit Maya" "first-steps-maya-action"
+click_node "Recruit Maya" "before-guided-maya-hire"
 sleep 2
+assert_ui_not_contains "Hide guide" "guide-ends-after-maya"
+click_node "MANAGERS" "check-hired-manager"
 assert_ui_contains "HIRED" "after-manager-hire"
 click_node "EMPIRE" "return-empire-after-manager"
 click_node "Corner Shop" "before-corner-shop-buy"
