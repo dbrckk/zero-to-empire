@@ -100,6 +100,7 @@ fun SettingsDialog(
             }
         }
     }
+    val shareAction = rememberEmpireShareAction(sharePayload)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -220,9 +221,11 @@ fun SettingsDialog(
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(storeUrl)))
                     }
                 }
-                SettingsActionRow(stringResource(R.string.settings_share_card)) {
-                    launchEmpireShare(context, sharePayload)
-                }
+                SettingsActionRow(
+                    stringResource(if (shareAction.preparing) R.string.share_card_preparing else R.string.settings_share_card),
+                    enabled = !shareAction.preparing,
+                    onClick = shareAction.perform,
+                )
                 SettingsActionRow(stringResource(R.string.settings_share_app)) {
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
@@ -422,12 +425,12 @@ private fun SaveImportReview(
 }
 
 @Composable
-private fun SettingsActionRow(label: String, accent: androidx.compose.ui.graphics.Color = EmpireColors.Cyan, onClick: () -> Unit) {
+private fun SettingsActionRow(label: String, accent: androidx.compose.ui.graphics.Color = EmpireColors.Cyan, enabled: Boolean = true, onClick: () -> Unit) {
     EmpirePanel(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(14.dp),
         accent = accent,
     ) {

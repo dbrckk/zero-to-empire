@@ -381,6 +381,9 @@ done
 click_node "IMPORT SAVE FROM CLIPBOARD" "settings-open-import-review"
 assert_ui_contains "Review the saved empire" "settings-import-review-title"
 assert_ui_contains "Replace local progress" "settings-import-review-actions"
+click_node "Copy current save to clipboard" "settings-import-copy-current"
+assert_ui_contains "SAVE COPIED TO CLIPBOARD" "settings-import-backup-copied"
+assert_ui_contains "Review the saved empire" "settings-import-review-stays-open"
 timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/save-import-review.png" || fail "save-import-review-screenshot"
 test -s "$EVIDENCE/save-import-review.png" || fail "save-import-review-screenshot-empty"
 click_node "CANCEL" "settings-import-cancel"
@@ -688,11 +691,47 @@ assert p[:8] == b"\x89PNG\r\n\x1a\n" and p[12:16] == b"IHDR"
 assert struct.unpack(">II", p[16:24]) == (1080, 1350)
 assert p[-8:-4] == b"IEND"
 PY_SHARE
-adb exec-out screencap -p > "$EVIDENCE/city-share-chooser.png"
+# The renderer can create the PNG before Android even draws the chooser.
+# Require the Android chooser to be the resumed activity before recording it.
+chooser_started=0
+for attempt in 1 2 3 4 5 6; do
+  timeout -k 3s 10s adb shell dumpsys activity activities > "$EVIDENCE/city-share-chooser-activity.txt" || true
+  if grep -Ei '([[:alpha:]]*ResumedActivity)[^[:cntrl:]]*(ChooserActivity(Launcher)?|ResolverActivity)([ }]|$)' "$EVIDENCE/city-share-chooser-activity.txt"; then
+    chooser_started=1
+    break
+  fi
+  sleep 1
+done
+[[ "$chooser_started" -eq 1 ]] || fail "share-chooser-not-resumed"
+sleep 1
+timeout -k 3s 15s adb exec-out screencap -p > "$EVIDENCE/city-share-chooser.png" || fail "share-chooser-capture-failed"
+test -s "$EVIDENCE/city-share-chooser.png" || fail "share-chooser-capture-empty"
 adb shell input keyevent KEYCODE_BACK
 sleep 1
 assert_ui_contains "COMMAND CENTER" "goals-after-share-cancel"
 echo "FUNCTIONAL_CITY_SHARE_PASS=1"
+
+# Check the actual Managers tab with Android's enlarged system font.
+(
+  original_font_scale=$(adb shell settings get system font_scale | tr -d '\r')
+  restore_font_scale() {
+    if [[ -z "$original_font_scale" || "$original_font_scale" == "null" ]]; then
+      adb shell settings delete system font_scale >/dev/null
+    else
+      adb shell settings put system font_scale "$original_font_scale"
+    fi
+  }
+  trap restore_font_scale EXIT
+  adb shell settings put system font_scale 1.2
+  sleep 3
+  [[ "$(adb shell settings get system font_scale | tr -d '\r')" == "1.2" ]] || fail "large-font-scale-not-applied"
+  dismiss_offline_dialog_if_present "managers-large-font-offline"
+  click_node "MANAGERS" "managers-large-font-open"
+  assert_ui_contains "Base while away:" "managers-large-font-yield"
+  timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/managers-large-font.png" || fail "managers-large-font-screenshot"
+  test -s "$EVIDENCE/managers-large-font.png" || fail "managers-large-font-screenshot-empty"
+)
+echo "FUNCTIONAL_MANAGERS_LARGE_FONT_PASS=1"
 
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
@@ -706,5 +745,6 @@ echo "FUNCTIONAL_PERSISTENCE_PASS=1"
 echo "FUNCTIONAL_GOLDEN_ORB_PASS=1"
 echo "FUNCTIONAL_AUTOSAVE_DURABILITY_PASS=1"
 echo "FUNCTIONAL_SAVE_IMPORT_REVIEW_CANCEL_PASS=1"
+echo "FUNCTIONAL_SAVE_IMPORT_COPY_CURRENT_PASS=1"
 echo "FUNCTIONAL_SOAK_PASS=1"
 echo "FUNCTIONAL_SMOKE_PASS=1"
