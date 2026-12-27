@@ -926,6 +926,57 @@ timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/weekly-summary.png" || 
 test -s "$EVIDENCE/weekly-summary.png" || fail "weekly-summary-empty"
 echo "FUNCTIONAL_WEEKLY_ASCENSION_FIXTURE_PASS=1 completed=1/4 focus=tap progress=350/500"
 
+# Verify the multiplier preview and the actual purchase on the same quoted level.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez investmentMilestone true > "$EVIDENCE/investment-milestone-seed.txt"
+sleep 1
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/investment-milestone-restart.txt" || fail "investment-milestone-restart"
+sleep 3
+dismiss_offline_dialog_if_present "investment-milestone-offline"
+for attempt in 1 2 3 4 5; do
+  dump_ui "investment-milestone-find-$attempt"
+  if grep -Fq 'Milestone bonus ×2' "$EVIDENCE/investment-milestone-find-$attempt.xml" &&
+     grep -Fq 'LV 9 → 10' "$EVIDENCE/investment-milestone-find-$attempt.xml"; then
+    cp "$EVIDENCE/investment-milestone-find-$attempt.xml" "$EVIDENCE/investment-milestone-quote.xml"
+    break
+  fi
+  (( attempt < 5 )) || fail "investment-milestone-quote-missing"
+  adb shell input swipe 530 1550 530 1150 450
+  sleep 1
+done
+click_resolved_node "NEXT INVESTMENT" "investment-milestone-buy"
+sleep 3
+for attempt in 1 2 3 4; do
+  dump_ui "investment-milestone-owned-$attempt"
+  if grep -Eq 'LV 10([^0-9]|$)' "$EVIDENCE/investment-milestone-owned-$attempt.xml"; then
+    break
+  fi
+  (( attempt < 4 )) || fail "investment-milestone-not-purchased"
+  sleep 1
+done
+echo "FUNCTIONAL_CITY_MILESTONE_PREVIEW_PASS=1 from=9 to=10 factor=2"
+
+# The same early run is far below the first ascension: the target must remain visible.
+for attempt in 1 2 3 4 5 6; do
+  dump_ui "ascension-target-$attempt"
+  if grep -Fq 'Run capital:' "$EVIDENCE/ascension-target-$attempt.xml" &&
+     grep -Fq 'to next Legacy point' "$EVIDENCE/ascension-target-$attempt.xml"; then
+    cp "$EVIDENCE/ascension-target-$attempt.xml" "$EVIDENCE/ascension-target.xml"
+    break
+  fi
+  (( attempt < 6 )) || fail "ascension-locked-target-not-visible"
+  adb shell input swipe 530 1580 530 1050 420
+  sleep 1
+done
+echo "FUNCTIONAL_ASCENSION_LOCKED_TARGET_PASS=1"
+# Re-anchor the list at the top so the settings gear is visible for the locale check.
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/post-investment-restart.txt" || fail "post-investment-restart"
+sleep 3
+dismiss_offline_dialog_if_present "post-investment-restart-offline"
+
 # Check the real in-game locale preference on a fresh Activity.
 click_node "EMPIRE" "french-locale-empire"
 click_node "SETTINGS" "french-locale-settings"

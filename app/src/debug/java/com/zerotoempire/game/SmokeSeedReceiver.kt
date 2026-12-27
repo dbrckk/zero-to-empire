@@ -19,6 +19,18 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         runBlocking(Dispatchers.IO) {
             val repository = GameRepository(context.applicationContext)
             val save = repository.load()
+            if (intent.getBooleanExtra(EXTRA_INVESTMENT_MILESTONE, false)) {
+                val businesses = defaultBusinesses().map { business ->
+                    if (business.id == 0) business.copy(level = 9) else business
+                }
+                // Independent debug fixture: exactly one level before the first milestone.
+                repository.save(
+                    s = GameState(cash = businesses.first().nextCost, businesses = businesses),
+                    m = PlayerMeta(onboardingCompleted = true),
+                    creditedPurchaseTokens = save.creditedPurchaseTokens,
+                )
+                return@runBlocking
+            }
             if (intent.getBooleanExtra(EXTRA_WEEKLY_AFTER_ASCENSION, false)) {
                 val week = ChallengeRotation.weeklyKey()
                 val taps = maxOf(save.meta.totalTaps, 350L)
@@ -57,6 +69,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         const val ACTION_SEED = "com.zerotoempire.game.DEBUG_SMOKE_SEED"
         private const val EXTRA_KEEP_GUIDE = "keepGuide"
         private const val EXTRA_WEEKLY_AFTER_ASCENSION = "weeklyAfterAscension"
+        private const val EXTRA_INVESTMENT_MILESTONE = "investmentMilestone"
         const val EXTRA_CASH = "cash"
         const val EXTRA_CASH_TEXT = "cashText"
         const val DEFAULT_CASH = 3_000L
