@@ -590,7 +590,6 @@ assert_ui_contains "INDUSTRIAL AGE" "era2-era-label"
 adb shell input swipe 540 1700 540 800 300
 sleep 1
 assert_ui_contains "Power Core" "era2-power-core"
-assert_ui_contains "Base income +" "era2-investment-base-gain"
 adb exec-out screencap -p > "$EVIDENCE/stage-era2.png"
 test -s "$EVIDENCE/stage-era2.png" || fail "era2-screenshot-empty"
 
@@ -619,6 +618,23 @@ sleep 1
 assert_ui_contains "GOLDEN " "golden-orb-reward"
 adb exec-out screencap -p > "$EVIDENCE/golden-orb-reward.png"
 test -s "$EVIDENCE/golden-orb-reward.png" || fail "golden-orb-screenshot-empty"
+
+# The advisor is below the city and may start beyond the dock. Scroll to its
+# actual visible content rather than treating one swipe as a fixed position.
+for attempt in 1 2 3 4 5; do
+  dump_ui "era2-investment-reveal"
+  if grep -Fq 'Base income +' "$EVIDENCE/era2-investment-reveal.xml"; then
+    break
+  fi
+  if (( attempt == 5 )); then
+    fail "era2-investment-preview-not-visible"
+  fi
+  adb shell input swipe 530 1550 530 1050 420
+  sleep 1
+done
+assert_ui_contains "Base income +" "era2-investment-base-gain"
+adb exec-out screencap -p > "$EVIDENCE/investment-preview.png"
+test -s "$EVIDENCE/investment-preview.png" || fail "investment-preview-screenshot-empty"
 
 # The industrial fixture has earned Legacy. Inspect the preview and cancel;
 # this route must never spend or reset the prepared state.
