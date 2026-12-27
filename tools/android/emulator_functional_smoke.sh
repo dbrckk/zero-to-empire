@@ -807,6 +807,29 @@ echo "FUNCTIONAL_CITY_SHARE_PASS=1"
 echo "FUNCTIONAL_DAILY_CALENDAR_LARGE_FONT_PASS=1"
 echo "FUNCTIONAL_MANAGERS_LARGE_FONT_PASS=1"
 
+# Check the real in-game locale preference on a fresh Activity.
+click_node "EMPIRE" "french-locale-empire"
+click_node "SETTINGS" "french-locale-settings"
+for attempt in 1 2 3 4; do
+  dump_ui "french-locale-find-$attempt"
+  if grep -Fq 'FRANÇAIS' "$EVIDENCE/french-locale-find-$attempt.xml"; then
+    break
+  fi
+  (( attempt < 4 )) || fail "french-locale-choice-not-visible"
+  adb shell input swipe 630 1300 630 855 470
+  sleep 1
+done
+click_node "FRANÇAIS" "french-locale-select"
+sleep 3
+assert_ui_contains "NIV " "french-city-labels"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/french-locale-restart.txt" || fail "french-locale-restart-failed"
+sleep 3
+assert_ui_contains "NIV " "french-city-labels-after-restart"
+timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/french-city.png" || fail "french-city-capture"
+test -s "$EVIDENCE/french-city.png" || fail "french-city-capture-empty"
+echo "FUNCTIONAL_FRENCH_CITY_RESTART_PASS=1"
+
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"
