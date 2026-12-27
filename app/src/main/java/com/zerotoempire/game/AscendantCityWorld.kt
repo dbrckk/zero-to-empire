@@ -271,6 +271,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                 }
             }
         }
+        item { NextDistrictRoadmap(state) }
         item { PurchaseModeRailWorld(vm, buyMode) }
         item { EmpirePulseBar(state) }
         item {
