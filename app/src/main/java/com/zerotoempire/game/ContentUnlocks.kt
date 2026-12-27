@@ -22,6 +22,17 @@ object ContentUnlocks {
         13 to 3.0e28
     )
 
+    private val orderedBusinessThresholds = businessThresholds.values.distinct().sorted().toDoubleArray()
+
+    /** All capital values in one unlock bracket expose the same set of business IDs. */
+    internal fun businessVisibilityBracket(lifetimeCash: Double): Double {
+        if (!lifetimeCash.isFinite()) return lifetimeCash
+        val normalized = if (lifetimeCash == 0.0) 0.0 else lifetimeCash
+        val found = orderedBusinessThresholds.binarySearch(normalized)
+        val index = if (found >= 0) found else -found - 2
+        return orderedBusinessThresholds.getOrElse(index) { Double.NEGATIVE_INFINITY }
+    }
+
     fun thresholdForBusiness(id: Int): Double = businessThresholds[id] ?: Double.POSITIVE_INFINITY
 
     fun isBusinessVisible(id: Int, lifetimeCash: Double): Boolean =

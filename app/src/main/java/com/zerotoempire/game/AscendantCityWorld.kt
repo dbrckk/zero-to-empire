@@ -86,9 +86,13 @@ private val CORE_ERA_SPRITES = intArrayOf(
 internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by GameSettings.state.collectAsStateWithLifecycle()
-    val visible = remember(state.businesses, state.eraLifetimeCash) { ContentUnlocks.visibleBusinesses(state) }
-    val nextLocked = remember(visible, state.businesses, state.eraLifetimeCash) {
-        if (visible.size < 4) ContentUnlocks.nextHiddenBusiness(state) else null
+    val bracket = ContentUnlocks.businessVisibilityBracket(state.eraLifetimeCash)
+    val (visible, nextLocked) = remember(state.businesses, bracket) {
+        val visibleBusinesses = state.businesses.filter { ContentUnlocks.isBusinessVisible(it.id, bracket) }
+        val nextHidden = if (visibleBusinesses.size < 4) {
+            state.businesses.firstOrNull { !ContentUnlocks.isBusinessVisible(it.id, bracket) }
+        } else null
+        visibleBusinesses to nextHidden
     }
     val era = EmpireEras.current(state.eraLifetimeCash)
     var showSettings by remember { mutableStateOf(false) }
