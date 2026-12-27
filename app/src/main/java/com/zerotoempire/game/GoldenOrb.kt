@@ -89,13 +89,13 @@ internal fun GoldenOrbOverlay(
                         x = (maxWidth * spot.first - orbSize / 2).coerceIn(0.dp, (maxWidth - orbSize).coerceAtLeast(0.dp)),
                         y = (maxHeight * spot.second - orbSize / 2).coerceIn(0.dp, (maxHeight - orbSize).coerceAtLeast(0.dp)),
                     )
-                    .semantics { contentDescription = desc }
                     .clickable(role = Role.Button) {
                         if (onClaim()) {
                             haptic(HapticFeedbackType.LongPress)
                             GameSfxBus.play(PremiumSfxCue.REWARD, .9f)
                         }
-                    },
+                    }
+                    .semantics(mergeDescendants = true) { contentDescription = desc },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.size(orbSize), contentAlignment = Alignment.Center) {

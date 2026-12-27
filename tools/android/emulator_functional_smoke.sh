@@ -646,7 +646,23 @@ PY_ORB_PROBE
   then
     # Use this same observed node right away, so repeated UI dumps cannot
     # consume the short window between seeing the orb and tapping it.
-    coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/golden-orb-wait-$attempt.xml" "Golden orb") || continue
+    coords=$(python3 - "$EVIDENCE/golden-orb-wait-$attempt.xml" <<'PY_ORB_TARGET'
+import re,sys,xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).getroot().iter('node'):
+    if n.get('content-desc','').strip().lower() != 'golden orb: tap for a bonus':
+        continue
+    match=re.fullmatch(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', n.get('bounds',''))
+    if match is None:
+        continue
+    x1,y1,x2,y2=map(int,match.groups())
+    if x2 > x1 and y2 > y1:
+        # Use the visible orb above its caption; never select a nearby commerce button.
+        print((x1+x2)//2, y1+(y2-y1)//3)
+        break
+else:
+    raise SystemExit(1)
+PY_ORB_TARGET
+    ) || continue
     read -r orb_x orb_y <<<"$coords"
     [[ "$orb_x" =~ ^[0-9]+$ && "$orb_y" =~ ^[0-9]+$ ]] || fail "golden-orb-invalid-bounds"
     adb shell input tap "$orb_x" "$orb_y"
@@ -658,7 +674,17 @@ PY_ORB_PROBE
 done
 [ "$orb_seen" -eq 1 ] || fail "golden-orb-not-spawned"
 sleep 1
-assert_ui_contains "GOLDEN " "golden-orb-reward"
+dump_ui "golden-orb-reward"
+python3 - "$EVIDENCE/golden-orb-reward.xml" <<'PY_ORB_RECEIPT'
+import sys,xml.etree.ElementTree as ET
+labels=('GOLDEN SURGE','GOLDEN BOOST','GOLDEN CACHE')
+for n in ET.parse(sys.argv[1]).getroot().iter('node'):
+    for text in (n.get('text',''), n.get('content-desc','')):
+        if text.strip().startswith(labels):
+            print('GOLDEN_ORB_RECEIPT='+text.strip())
+            raise SystemExit(0)
+raise SystemExit(1)
+PY_ORB_RECEIPT
 adb exec-out screencap -p > "$EVIDENCE/golden-orb-reward.png"
 test -s "$EVIDENCE/golden-orb-reward.png" || fail "golden-orb-screenshot-empty"
 
@@ -771,6 +797,9 @@ echo "FUNCTIONAL_CITY_SHARE_PASS=1"
     adb shell input swipe 530 1600 530 1090 400
     sleep 1
   done
+  adb shell input swipe 530 1550 530 1180 350
+  sleep 1
+  assert_ui_contains "Day 1." "daily-large-font-day-one"
   assert_ui_contains "Day 7." "daily-large-font-day-seven"
   timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/daily-large-font.png" || fail "daily-large-font-screenshot"
   test -s "$EVIDENCE/daily-large-font.png" || fail "daily-large-font-screenshot-empty"
