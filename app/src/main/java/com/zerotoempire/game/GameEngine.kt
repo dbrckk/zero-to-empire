@@ -45,8 +45,8 @@ data class GameState(
     val eventMultiplier: Double get() = LiveOps.currentEvent(LocalDate.now())?.incomeMultiplier ?: 1.0
 
     fun businessIncome(b: Business): Double {
-        val manager = Managers.catalog.firstOrNull { it.businessId == b.id && it.businessId in hiredManagerIds }
-        return EconomyMath.finite(b.rawIncomePerSecond * (manager?.incomeMultiplier ?: 1.0))
+        val multiplier = if (b.id in hiredManagerIds) Managers.multiplierFor(b.id) else 1.0
+        return EconomyMath.finite(b.rawIncomePerSecond * multiplier)
     }
 
     val permanentIncomeMultiplier: Double
@@ -61,7 +61,16 @@ data class GameState(
 
     /** Base automated income before temporary boost/event multipliers. */
     val automatedBaseIncomePerSecond: Double
-        get() = EconomyMath.finite(businesses.filter { it.id in hiredManagerIds }.sumOf(::businessIncome) * permanentIncomeMultiplier)
+        get() {
+            if (hiredManagerIds.isEmpty()) return 0.0
+            return EconomyMath.finite(
+                businesses.sumOf { business ->
+                    if (business.id in hiredManagerIds) {
+                        EconomyMath.finite(business.rawIncomePerSecond * Managers.multiplierFor(business.id))
+                    } else 0.0
+                } * permanentIncomeMultiplier
+            )
+        }
 
     /** Only manager-operated businesses continue generating while the app is away. */
     val automatedIncomePerSecond: Double
