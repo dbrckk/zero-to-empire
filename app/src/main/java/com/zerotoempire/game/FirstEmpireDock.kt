@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.ceil
 
 /** A play-through guide in the existing dock, not a blocking tutorial screen. */
 @Composable
@@ -48,6 +49,15 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
     } else {
         stand.level.toFloat() / firstMilestone
     }
+    // A rough estimate at the current foreground rate, not a timer or an offline promise.
+    val passiveHint = if (savingForMaya && !canAfford && state.incomePerSecond > 0.0) {
+        val minutes = shortfall / state.incomePerSecond / 60.0
+        when {
+            minutes <= 1.0 -> stringResource(R.string.first_steps_maya_passive_under_minute)
+            minutes <= 99.0 -> stringResource(R.string.first_steps_maya_passive_minutes, ceil(minutes).toInt())
+            else -> stringResource(R.string.first_steps_maya_passive_foreground)
+        }
+    } else null
     val action: () -> Unit
     val title: String
     val hint: String
@@ -95,6 +105,7 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
             Column(Modifier.padding(horizontal = 11.dp, vertical = 7.dp)) {
                 Text(title, color = EmpireColors.GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Black)
                 Text(hint, color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                passiveHint?.let { Text(it, color = EmpireColors.Cyan, fontSize = 11.sp) }
                 if (stand.level > 0) {
                     Box(
                         Modifier.padding(top = 4.dp).fillMaxWidth().height(3.dp)
