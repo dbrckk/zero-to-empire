@@ -138,6 +138,7 @@ internal fun ReviewedWorldTraffic(
     smoothFrame: State<Float>? = null,
     eraIndex: Int = 0,
     actorBudget: Int = 5,
+    liveFrame: State<Int>? = null,
 ) {
     val context = LocalContext.current
     val lowPower = MotionQuality.lowPowerMode(context)
@@ -156,11 +157,12 @@ internal fun ReviewedWorldTraffic(
 
     Box(modifier) {
         if (actors.isNotEmpty()) Canvas(Modifier.fillMaxSize()) {
-            val smooth = if (reducedMotion) worldFrame.toFloat() else smoothFrame?.value ?: worldFrame.toFloat()
-            val subFrame = (smooth - worldFrame).coerceIn(0f, 1f)
+            val frame = if (reducedMotion) worldFrame else liveFrame?.value ?: worldFrame
+            val smooth = if (reducedMotion) frame.toFloat() else smoothFrame?.value ?: frame.toFloat()
+            val subFrame = (smooth - frame).coerceIn(0f, 1f)
             actors.forEachIndexed { i, actor ->
                 val placement = actor.placement
-                val sample = trafficSample(placement, worldFrame, subFrame, reducedMotion)
+                val sample = trafficSample(placement, frame, subFrame, reducedMotion)
                 val image = vehicles.getValue(actor.spriteIndex)
                 val facingLeft = placement.travelX < 0f
                 if (traffic.animatedSheet) {

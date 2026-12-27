@@ -3,6 +3,7 @@ package com.zerotoempire.game
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -62,6 +63,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.sin
 
+private const val CITY_STAGE_KEY = "empire-city-stage"
+
 private val CORE_ERA_SPRITES = intArrayOf(
  R.drawable.zte_power_core_t0_final,
  R.drawable.zte_power_core_t1_final,
@@ -88,7 +91,13 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
     val scope = rememberCoroutineScope()
     val ascensionReady = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
     val context = LocalContext.current
-    val cityClock = rememberCityWorldClock(MotionQuality.reducedMotion(context))
+    val stageOnscreen by remember(listState) {
+        derivedStateOf { listState.layoutInfo.visibleItemsInfo.any { it.key == CITY_STAGE_KEY } }
+    }
+    val cityClock = rememberCityWorldClock(
+        reducedMotion = MotionQuality.reducedMotion(context),
+        stageVisible = stageOnscreen,
+    )
     CompositionLocalProvider(LocalCityClock provides cityClock) {
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { AscendantCompactHud(state, onOpenSettings = { showSettings = true }) }
@@ -121,7 +130,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                 }
             }
         }
-        item {
+        item(key = CITY_STAGE_KEY) {
             val configuration = LocalConfiguration.current
             val stageHeight = CitySceneLayout.stageHeightDp(configuration.screenWidthDp, configuration.screenHeightDp)
             BoxWithConstraints(Modifier.fillMaxWidth().height(stageHeight)) {
@@ -377,7 +386,8 @@ internal fun AscendantCityStage(
     val displayedReducedMotion = if (reviewWorldFrame == null) reducedMotion else false
     val providedClock = LocalCityClock.current
     val activeClock = clock ?: providedClock ?: rememberCityWorldClock(displayedReducedMotion, reviewWorldFrame)
-    val displayedFrame = reviewWorldFrame ?: activeClock.worldFrame.value
+    // Observe the changing frame only inside the actor layers, never in the stage root.
+    val liveFrame = activeClock.worldFrame.takeIf { reviewWorldFrame == null && !displayedReducedMotion }
     val mood = rememberCityMood(state)
     val structures = remember(state?.businesses, state?.hiredManagerIds) {
         state?.businesses.orEmpty().map { business ->
@@ -422,19 +432,21 @@ internal fun AscendantCityStage(
         ReviewedMachineLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedCharacterLayer(
             eraIndex = eraIndex,
-            worldFrame = displayedFrame,
+            worldFrame = reviewWorldFrame ?: 0,
+            liveFrame = liveFrame,
             reducedMotion = displayedReducedMotion,
             modifier = Modifier.fillMaxSize(),
             roleFilter = reviewRoleFilter,
             actionOverride = reviewActionOverride,
             mood = mood,
-            smoothFrame = activeClock.smoothFrame,
+            smoothFrame = activeClock.smoothFrame.takeIf { liveFrame != null },
         )
         ReviewedWorldTraffic(
-            worldFrame = displayedFrame,
+            worldFrame = reviewWorldFrame ?: 0,
+            liveFrame = liveFrame,
             reducedMotion = displayedReducedMotion,
             modifier = Modifier.fillMaxSize(),
-            smoothFrame = activeClock.smoothFrame,
+            smoothFrame = activeClock.smoothFrame.takeIf { liveFrame != null },
             eraIndex = eraIndex,
             actorBudget = trafficBudget,
         )
