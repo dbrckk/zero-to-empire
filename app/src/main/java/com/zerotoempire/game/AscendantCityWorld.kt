@@ -85,6 +85,7 @@ private val CORE_ERA_SPRITES = intArrayOf(
 @Composable
 internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val settings by GameSettings.state.collectAsStateWithLifecycle()
     val visible = remember(state.businesses, state.eraLifetimeCash) { ContentUnlocks.visibleBusinesses(state) }
     val nextLocked = remember(visible, state.businesses, state.eraLifetimeCash) {
         if (visible.size < 4) ContentUnlocks.nextHiddenBusiness(state) else null
@@ -237,18 +238,23 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                 ) {
                     projectedInvestmentIncome(state, business, nextLevel)
                 }
-                val waitLabel = if (!canBuy && state.incomePerSecond > 0.0 && state.incomePerSecond.isFinite()) {
-                    val remaining = (quote.cost - state.cash).coerceAtLeast(0.0)
-                    val seconds = remaining / state.incomePerSecond
-                    when {
-                        !seconds.isFinite() -> stringResource(R.string.keep_earning)
-                        seconds < 60.0 -> stringResource(R.string.lt_one_min)
-                        seconds < 3600.0 -> stringResource(R.string.eta_min, kotlin.math.ceil(seconds / 60.0).toLong())
-                        seconds < 86400.0 -> stringResource(R.string.eta_hr, kotlin.math.ceil(seconds / 3600.0).toLong())
-                        else -> stringResource(R.string.eta_days, kotlin.math.ceil(seconds / 86400.0).toLong())
+                val remaining = (quote.cost - state.cash).coerceAtLeast(0.0)
+                val autoReinvests = state.hiredManagerIds.isNotEmpty() && settings.autoInvestEnabled
+                val waitLabel = when {
+                    canBuy -> null
+                    autoReinvests -> stringResource(R.string.investment_auto_saving_notice)
+                    gains.currentInGameBase <= 0.0 -> null
+                    else -> {
+                        val seconds = remaining / gains.currentInGameBase
+                        val estimate = when {
+                            !seconds.isFinite() || seconds > 7 * 86400.0 -> null
+                            seconds < 60.0 -> stringResource(R.string.lt_one_min)
+                            seconds < 3600.0 -> stringResource(R.string.eta_min, kotlin.math.ceil(seconds / 60.0).toLong())
+                            seconds < 86400.0 -> stringResource(R.string.eta_hr, kotlin.math.ceil(seconds / 3600.0).toLong())
+                            else -> stringResource(R.string.eta_days, kotlin.math.ceil(seconds / 86400.0).toLong())
+                        }
+                        estimate?.let { stringResource(R.string.investment_base_eta, it) }
                     }
-                } else {
-                    null
                 }
                 EmpirePanel(
                     modifier = Modifier
@@ -328,14 +334,20 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                                 EmpireBuyTag(text = stringResource(R.string.buy_plus, quote.count), enabled = true)
                             } else {
                                 Text(
-                                    stringResource(R.string.investment_shortfall, moneyV2((quote.cost - state.cash).coerceAtLeast(0.0))),
+                                    stringResource(R.string.investment_shortfall, moneyV2(remaining)),
                                     color = EmpireColors.TextSecondary,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Black,
                                 )
                             }
                             waitLabel?.let {
-                                Text(it, color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    it,
+                                    color = EmpireColors.Cyan,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                                )
                             }
                         }
                     }
@@ -366,7 +378,7 @@ private data class CityInvestmentQuote(
     val canBuy: Boolean,
 )
 
-private data class InvestmentIncomeGain(val inGame: Double, val offline: Double)
+private data class InvestmentIncomeGain(val currentInGameBase: Double, val inGame: Double, val offline: Double)
 
 /** Compare permanent portfolio income before and after the exact quoted purchase. */
 private fun projectedInvestmentIncome(state: GameState, business: Business, nextLevel: Int): InvestmentIncomeGain {
@@ -376,8 +388,10 @@ private fun projectedInvestmentIncome(state: GameState, business: Business, next
     val updated = state.copy(businesses = state.businesses.map { candidate ->
         if (candidate.id == business.id) candidate.copy(level = nextLevel) else candidate
     })
+    val currentInGameBase = baseRate(state)
     return InvestmentIncomeGain(
-        inGame = EconomyMath.finite(baseRate(updated) - baseRate(state)),
+        currentInGameBase = currentInGameBase,
+        inGame = EconomyMath.finite(baseRate(updated) - currentInGameBase),
         offline = EconomyMath.finite(updated.automatedBaseIncomePerSecond - state.automatedBaseIncomePerSecond),
     )
 }
