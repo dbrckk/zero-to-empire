@@ -124,6 +124,7 @@ internal fun celebrationTitle(item: MajorCelebration): String {
         "mass_expansion" -> R.string.celebration_mass_expansion_title
         "challenge_complete" -> R.string.celebration_challenge_title
         "purchase_recovered" -> R.string.celebration_purchase_recovered_title
+        "first_manager" -> R.string.first_steps_manager_title
         "purchase_complete" -> R.string.celebration_purchase_complete_title
         "offline_double" -> R.string.celebration_offline_double_title
         "overdrive" -> R.string.celebration_overdrive_title
@@ -178,6 +179,7 @@ internal fun celebrationSubtitle(item: MajorCelebration): String {
                 item.copyParams.getOrElse(0) { "" }
             )
         }
+        "first_manager" -> stringResource(R.string.first_steps_manager_body, item.copyParams.firstOrNull().orEmpty())
         "purchase_complete" -> stringResource(R.string.celebration_purchase_complete_subtitle)
         "offline_double" -> stringResource(
             R.string.celebration_offline_double_subtitle,

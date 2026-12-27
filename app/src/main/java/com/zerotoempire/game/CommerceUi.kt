@@ -104,30 +104,35 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                         )
                     )
             )
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 78.dp + navBottom),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                EmpireDockButton(
-                    label = stringResource(R.string.store),
-                    onClick = { GameSfxBus.play(PremiumSfxCue.UI, .7f); showStore = true },
-                    modifier = Modifier.weight(1f),
+            val dock = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 78.dp + navBottom)
+            if (!meta.onboardingCompleted) {
+                FirstEmpireDock(vm, dock)
+            } else {
+                Row(
+                    modifier = dock,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    MetaSprite(MetaSpriteKind.STORE, 22.dp)
-                }
-                EmpireDockButton(
-                    label = stringResource(R.string.boost_cta),
-                    onClick = { GameSfxBus.play(PremiumSfxCue.UI, .7f); vm.requestProfitBoostAd() },
-                    enabled = adsAllowed,
-                    highlighted = true,
-                    accent = EmpireColors.Cyan,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    MetaSprite(MetaSpriteKind.BOOST, 22.dp, active = adsAllowed)
+                    EmpireDockButton(
+                        label = stringResource(R.string.store),
+                        onClick = { GameSfxBus.play(PremiumSfxCue.UI, .7f); showStore = true },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        MetaSprite(MetaSpriteKind.STORE, 22.dp)
+                    }
+                    EmpireDockButton(
+                        label = stringResource(R.string.boost_cta),
+                        onClick = { GameSfxBus.play(PremiumSfxCue.UI, .7f); vm.requestProfitBoostAd() },
+                        enabled = adsAllowed,
+                        highlighted = true,
+                        accent = EmpireColors.Cyan,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        MetaSprite(MetaSpriteKind.BOOST, 22.dp, active = adsAllowed)
+                    }
                 }
             }
         }
