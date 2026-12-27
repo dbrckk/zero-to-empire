@@ -85,7 +85,8 @@ fun PremiumGoalsCenter(
     val missionDone = missions.count { it.claimed }
     val missionReady = readyMissions.size
     val achievementDone = achievements.count { it.claimed }
-    val achievementReady = achievements.count { it.unlocked && !it.claimed }
+    val readyAchievements = achievements.filter { it.unlocked && !it.claimed }
+    val achievementReady = readyAchievements.size
     val dynasty = DynastyProgression.status(state, meta)
 
     LazyColumn(
@@ -130,13 +131,17 @@ fun PremiumGoalsCenter(
                     )
                     if (missionReady > 1) {
                         EmpireGoldButton(
-                            text = stringResource(R.string.goals_claim_all_count, missionReady),
+                            text = stringResource(
+                                R.string.goals_claim_all_count, missionReady,
+                                goalBatchCredit(state.gems, readyMissions.map { it.rewardGems }),
+                            ),
                             onClick = {
                                 haptic(HapticFeedbackType.LongPress)
                                 vm.claimAllMissions()
                             },
                             modifier = Modifier.fillMaxWidth(),
                             textSize = 11,
+                            maxTextLines = 2,
                         )
                     }
                 }
@@ -296,13 +301,17 @@ fun PremiumGoalsCenter(
         if (achievementReady > 1) {
             item {
                 EmpireGoldButton(
-                    text = stringResource(R.string.goals_claim_all_count, achievementReady),
+                    text = stringResource(
+                        R.string.goals_claim_all_count, achievementReady,
+                        goalBatchCredit(state.gems, readyAchievements.map { it.rewardGems }),
+                    ),
                     onClick = {
                         haptic(HapticFeedbackType.LongPress)
                         vm.claimAllAchievements()
                     },
                     modifier = Modifier.fillMaxWidth(),
                     textSize = 11,
+                    maxTextLines = 2,
                 )
             }
         }

@@ -780,17 +780,18 @@ click_node "UPGRADES" "claim-batch-before-lab"
 gems_before=$(read_lab_gem_balance "claim-batch-starting-gems") || fail "claim-batch-starting-balance"
 click_node "GOALS" "claim-batch-open-goals"
 assert_ui_contains "MISSION REWARD READY" "claim-batch-mission-ready"
-batch_count=$(python3 - "$EVIDENCE/claim-batch-mission-ready.xml" <<'PY_BATCH_COUNT'
+batch_quote=$(python3 - "$EVIDENCE/claim-batch-mission-ready.xml" <<'PY_BATCH_COUNT'
 import re, sys, xml.etree.ElementTree as ET
 for node in ET.parse(sys.argv[1]).iter('node'):
-    m = re.fullmatch(r'CLAIM ALL \((\d+)\)', node.get('text', '').strip())
+    m = re.fullmatch(r'CLAIM ALL \((\d+)\) · \+(\d+) GEMS', node.get('text', '').strip())
     if m and int(m[1]) >= 2:
-        print(m[1])
+        print(m[1], m[2])
         break
 else:
     raise SystemExit('grouped claim control not visible')
 PY_BATCH_COUNT
 ) || fail "claim-batch-button-not-visible"
+read -r batch_count quoted_gems <<<"$batch_quote"
 click_node "CLAIM ALL ($batch_count)" "claim-batch-tap"
 dump_ui "claim-batch-receipt"
 credited_gems=$(python3 - "$EVIDENCE/claim-batch-receipt.xml" "$batch_count" <<'PY_BATCH_RECEIPT'
@@ -805,13 +806,23 @@ else:
     raise SystemExit('incorrect or missing grouped receipt')
 PY_BATCH_RECEIPT
 ) || fail "claim-batch-receipt-mismatch"
+(( quoted_gems == credited_gems )) || fail "claim-batch-quote-mismatch:$quoted_gems:$credited_gems"
 assert_ui_not_contains "MISSION REWARD READY" "claim-batch-missions-collected"
 click_node "UPGRADES" "claim-batch-after-lab"
 gems_after=$(read_lab_gem_balance "claim-batch-final-gems") || fail "claim-batch-final-balance"
 (( gems_after - gems_before == credited_gems )) || fail "claim-batch-gem-delta:$gems_before:$gems_after:$credited_gems"
 click_node "GOALS" "claim-batch-reopen-goals"
 assert_ui_not_contains "MISSION REWARD READY" "claim-batch-no-repeat"
-echo "FUNCTIONAL_GOAL_BATCH_PASS=1 count=$batch_count credited=$credited_gems"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/claim-batch-restart.txt" || fail "claim-batch-restart"
+sleep 3
+dismiss_offline_dialog_if_present "claim-batch-restart-offline"
+click_node "UPGRADES" "claim-batch-restored-lab"
+gems_restored=$(read_lab_gem_balance "claim-batch-restored-gems") || fail "claim-batch-restored-balance"
+(( gems_restored == gems_after )) || fail "claim-batch-persisted-gem-balance:$gems_after:$gems_restored"
+click_node "GOALS" "claim-batch-restored-goals"
+assert_ui_not_contains "MISSION REWARD READY" "claim-batch-no-repeat-after-restart"
+echo "FUNCTIONAL_GOAL_BATCH_PASS=1 count=$batch_count credited=$credited_gems quoted=$quoted_gems persisted=$gems_restored"
 
 # Check the actual Managers tab with Android's enlarged system font.
 (

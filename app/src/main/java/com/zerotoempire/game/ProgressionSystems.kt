@@ -160,3 +160,9 @@ object Progression {
         )
     }
 }
+
+/** Wallet cap applied to previews and actual grouped payouts alike. */
+internal fun goalBatchCredit(gems: Int, rewards: List<Int>): Int {
+    val capacity = Int.MAX_VALUE - gems.coerceAtLeast(0)
+    return rewards.sumOf { it.coerceAtLeast(0).toLong() }.coerceAtMost(capacity.toLong()).toInt()
+}

@@ -66,6 +66,7 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
     if (open) {
         ChallengeDialog(
             challenges = challenges,
+            gems = state.gems,
             onClaim = { vm.claimChallenge(it) },
             onClaimAll = { vm.claimAllChallenges() },
             onDismiss = { open = false }
@@ -76,13 +77,15 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
 @Composable
 private fun ChallengeDialog(
     challenges: List<TimedChallenge>,
+    gems: Int,
     onClaim: (String) -> Boolean,
     onClaimAll: () -> Int,
     onDismiss: () -> Unit
 ) {
     val haptic = rememberHapticPlayer()
     val orderedChallenges = remember(challenges) { ChallengeOrdering.forCommandCenter(challenges) }
-    val claimable = orderedChallenges.count { it.completed && !it.claimed }
+    val ready = orderedChallenges.filter { it.completed && !it.claimed }
+    val claimable = ready.size
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -109,10 +112,20 @@ private fun ChallengeDialog(
                 if (claimable > 1) {
                     item {
                         EmpireGoldButton(
-                            text = stringResource(R.string.goals_claim_all_count, claimable),
-                            onClick = { if (onClaimAll() > 0) haptic(HapticFeedbackType.LongPress) },
+                            text = stringResource(
+                                R.string.goals_claim_all_count, claimable,
+                                goalBatchCredit(gems, ready.map { it.rewardGems }),
+                            ),
+                            onClick = {
+                                if (onClaimAll() > 0) {
+                                    haptic(HapticFeedbackType.LongPress)
+                                    // A dialog window would otherwise cover the root's receipt.
+                                    onDismiss()
+                                }
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             textSize = 11,
+                            maxTextLines = 2,
                         )
                     }
                 }

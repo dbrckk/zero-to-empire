@@ -296,8 +296,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (!loaded || rewards.isEmpty()) return 0
         val unique = rewards.distinctBy { it.first }
         val state = _state.value
-        val balance = unique.fold(state.gems) { total, reward -> safeGemAdd(total, reward.second) }
-        val credited = balance - state.gems
+        val credited = goalBatchCredit(state.gems, unique.map { it.second })
+        val balance = state.gems + credited
         val ids = unique.mapTo(mutableSetOf()) { it.first }
         _state.value = state.copy(gems = balance)
         _meta.value = markClaimed(_meta.value, ids).copy(gems = balance)
