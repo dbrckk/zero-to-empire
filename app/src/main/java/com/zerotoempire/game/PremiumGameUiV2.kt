@@ -93,7 +93,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-private enum class PremiumTab(@param:StringRes val labelRes: Int) {
+internal enum class PremiumTab(@param:StringRes val labelRes: Int) {
     EMPIRE(R.string.tab_empire),
     MANAGERS(R.string.tab_managers),
     UPGRADES(R.string.tab_upgrades),
@@ -101,9 +101,13 @@ private enum class PremiumTab(@param:StringRes val labelRes: Int) {
 }
 
 @Composable
-fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
+internal fun PremiumZeroToEmpireApp(
+    vm: GameViewModel,
+    tab: PremiumTab,
+    onTabSelected: (PremiumTab) -> Unit,
+    onOpenStore: () -> Unit = {},
+) {
     val buyMode by vm.buyMode.collectAsStateWithLifecycle()
-    var tab by remember { mutableStateOf(PremiumTab.EMPIRE) }
     val eraFlow = remember(vm) {
         vm.state.map { EmpireEras.current(it.eraLifetimeCash).index }.distinctUntilChanged()
     }
@@ -120,7 +124,7 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
         Scaffold(
             containerColor = EmpireColors.Void,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            bottomBar = { PremiumNav(tab, dailyReady) { tab = it } },
+            bottomBar = { PremiumNav(tab, dailyReady, onTabSelected) },
         ) { padding ->
             Box(
                 Modifier

@@ -477,12 +477,13 @@ if before == after:
     raise SystemExit(2)
 print("OFFLINE_ECONOMY_PASS=1")
 PY
-click_node "CONTINUE TO EMPIRE" "offline-collect"
+click_node "VIEW MY MANAGERS" "offline-to-managers"
 sleep 1
 assert_ui_not_contains "WELCOME BACK" "offline-receipt-closed"
-echo "FUNCTIONAL_OFFLINE_RECEIPT_PASS=1"
-click_node "MANAGERS" "offline-manager-tab"
 assert_ui_contains "HIRED" "offline-manager-still-hired"
+assert_ui_contains "Base while away:" "offline-manager-rate-after-shortcut"
+echo "FUNCTIONAL_OFFLINE_RECEIPT_PASS=1"
+echo "FUNCTIONAL_OFFLINE_MANAGERS_SHORTCUT_PASS=1"
 click_node "EMPIRE" "offline-return-empire"
 
 # The ascension card lives at the end of the world feed: prove it is reachable

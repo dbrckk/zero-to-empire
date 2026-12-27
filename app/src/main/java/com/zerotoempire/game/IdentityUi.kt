@@ -31,10 +31,10 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), rewardedReady: Boolean = false, 
     val state by vm.state.collectAsStateWithLifecycle()
     val celebration by vm.celebration.collectAsStateWithLifecycle()
     val offlineReward by vm.offlineReward.collectAsStateWithLifecycle()
-    val eraIndex = EmpireEras.current(state.eraLifetimeCash).index
+    var tab by remember { mutableStateOf(PremiumTab.EMPIRE) }
 
     Box(Modifier.fillMaxSize()) {
-        PremiumZeroToEmpireApp(vm, onOpenStore = onOpenStore)
+        PremiumZeroToEmpireApp(vm, tab, onTabSelected = { tab = it }, onOpenStore = onOpenStore)
         // A single celebration surface owns major milestone/era feedback. The
         // visual-only CinematicRuntimeTransitionOverlay in GrowthRuntime adds a
         // short, non-blocking punctuation and never duplicates this dialog.
@@ -50,6 +50,10 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), rewardedReady: Boolean = false, 
                 canDouble = rewardedReady && reward.eligible,
                 offlineRank = state.upgradeRanks["offline"] ?: 0,
                 onCollect = vm::dismissOfflineReward,
+                onOpenManagers = {
+                    vm.dismissOfflineReward()
+                    tab = PremiumTab.MANAGERS
+                },
                 onDouble = vm::requestDoubleOfflineAd
             )
         }
@@ -57,7 +61,14 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), rewardedReady: Boolean = false, 
 }
 
 @Composable
-private fun OfflineReturnDialog(reward: OfflineReward, canDouble: Boolean, offlineRank: Int, onCollect: () -> Unit, onDouble: () -> Unit) {
+private fun OfflineReturnDialog(
+    reward: OfflineReward,
+    canDouble: Boolean,
+    offlineRank: Int,
+    onCollect: () -> Unit,
+    onOpenManagers: () -> Unit,
+    onDouble: () -> Unit,
+) {
     val capped = reward.elapsedSeconds > reward.paidSeconds
     val reducedMotion = MotionQuality.reducedMotion(LocalContext.current)
     AlertDialog(
@@ -146,6 +157,12 @@ private fun OfflineReturnDialog(reward: OfflineReward, canDouble: Boolean, offli
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
                 )
+                TextButton(
+                    onClick = onOpenManagers,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.offline_open_managers), color = EmpireColors.Cyan, fontWeight = FontWeight.Bold)
+                }
                 if (canDouble) {
                     HorizontalDivider(color = EmpireColors.TextSecondary.copy(alpha = .24f))
                     Text(stringResource(R.string.offline_optional_bonus), color = EmpireColors.TextSecondary, fontSize = 11.sp)
