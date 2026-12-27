@@ -2,6 +2,8 @@
 
 A premium-feeling Android idle/incremental game built with Kotlin and Jetpack Compose.
 
+[Guide de validation avant publication Android (FR)](docs/android-release-readiness-fr.md)
+
 ## Product pillars
 
 - Satisfying 5–30 second micro-loop
