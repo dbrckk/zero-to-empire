@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.io.IOException
@@ -47,7 +48,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val loaded get() = _ready.value
     private var saveJob: Job? = null
     private var saveDirty = false
-    @Volatile private var appForeground = true
+    private val foreground = MutableStateFlow(true)
+    private val appForeground: Boolean get() = foreground.value
     @Volatile private var resetTickClock = true
     private var backgroundedAtMillis: Long = 0L
     private val offlineRewardAdGate = RewardRequestGate()
@@ -76,6 +78,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             launch {
                 var previousTickNanos = SystemClock.elapsedRealtimeNanos()
                 while (true) {
+                    // In the background, offline accounting owns this interval.
+                    // Park the foreground loop instead of waking four times a second.
+                    if (!appForeground) foreground.first { it }
                     delay(250L)
                     val nowNanos = SystemClock.elapsedRealtimeNanos()
                     if (!appForeground || resetTickClock) {
@@ -174,8 +179,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onAppBackgrounded(nowMillis: Long = System.currentTimeMillis()) {
         if (!appForeground) return
-        appForeground = false
         resetTickClock = true
+        foreground.value = false
         backgroundedAtMillis = nowMillis
         if (loaded) viewModelScope.launch { persistNow(nowMillis) }
     }
@@ -184,8 +189,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (appForeground) return
         val startedAt = backgroundedAtMillis
         backgroundedAtMillis = 0L
-        appForeground = true
         resetTickClock = true
+        foreground.value = true
         if (!loaded || startedAt <= 0L || nowMillis <= startedAt) return
 
         val reward = OfflineProgress.calculate(_state.value, startedAt, nowMillis)
