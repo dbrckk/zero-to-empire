@@ -12,9 +12,7 @@ fun SfxRuntime(vm: GameViewModel) {
     val managerCountFlow = remember(vm) {
         vm.state.map { it.hiredManagerIds.size }.distinctUntilChanged()
     }
-    val managerCount = managerCountFlow.collectAsStateWithLifecycle(
-        initialValue = vm.state.value.hiredManagerIds.size
-    ).value
+    val managerCount = managerCountFlow.collectAsStateWithLifecycle(initialValue = 0).value
     val meta = vm.meta.collectAsStateWithLifecycle().value
     val ready = vm.ready.collectAsStateWithLifecycle().value
     val observed = ProgressSfxFrame(
