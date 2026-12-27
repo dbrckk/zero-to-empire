@@ -692,7 +692,7 @@ test -s "$EVIDENCE/golden-orb-reward.png" || fail "golden-orb-screenshot-empty"
 # actual visible content rather than treating one swipe as a fixed position.
 for attempt in 1 2 3 4 5; do
   dump_ui "era2-investment-reveal"
-  if grep -Fq 'Base income +' "$EVIDENCE/era2-investment-reveal.xml"; then
+  if grep -Fq 'In-game base +' "$EVIDENCE/era2-investment-reveal.xml"; then
     break
   fi
   if (( attempt == 5 )); then
@@ -701,7 +701,9 @@ for attempt in 1 2 3 4 5; do
   adb shell input swipe 530 1550 530 1050 420
   sleep 1
 done
-assert_ui_contains "Base income +" "era2-investment-base-gain"
+assert_ui_contains "In-game base +" "era2-investment-base-gain"
+grep -Eq 'Offline base \+|No extra offline income' "$EVIDENCE/era2-investment-base-gain.xml" || fail "era2-investment-offline-preview-missing"
+echo "FUNCTIONAL_CITY_INCOME_SPLIT_PASS=1"
 adb exec-out screencap -p > "$EVIDENCE/investment-preview.png"
 test -s "$EVIDENCE/investment-preview.png" || fail "investment-preview-screenshot-empty"
 

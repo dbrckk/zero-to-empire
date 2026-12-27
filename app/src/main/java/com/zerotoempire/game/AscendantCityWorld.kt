@@ -231,11 +231,11 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                 val canBuy = quote.canBuy
                 val nextLevel = business.level + quote.count
                 val buyLabel = cityPurchaseLabel(quote.count, quote.cost)
-                val baseGain = remember(
+                val gains = remember(
                     state.businesses, state.hiredManagerIds, state.upgradeRanks, state.prestigePoints,
                     state.transcendenceMultiplier, business.id, nextLevel,
                 ) {
-                    projectedBaseGain(state, business, nextLevel)
+                    projectedInvestmentIncome(state, business, nextLevel)
                 }
                 val waitLabel = if (!canBuy && state.incomePerSecond > 0.0 && state.incomePerSecond.isFinite()) {
                     val remaining = (quote.cost - state.cash).coerceAtLeast(0.0)
@@ -296,12 +296,23 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                                 )
                             }
-                            if (baseGain > 0.0) {
+                            if (gains.inGame > 0.0) {
                                 Text(
-                                    stringResource(R.string.investment_base_gain, moneyV2(baseGain)),
+                                    stringResource(R.string.investment_base_gain, moneyV2(gains.inGame)),
                                     color = EmpireColors.TextSecondary,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
+                                )
+                            }
+                            if (state.hiredManagerIds.isNotEmpty()) {
+                                Text(
+                                    if (gains.offline > 0.0) {
+                                        stringResource(R.string.investment_offline_gain, moneyV2(gains.offline))
+                                    } else {
+                                        stringResource(R.string.investment_no_offline_gain)
+                                    },
+                                    color = if (gains.offline > 0.0) EmpireColors.Success else EmpireColors.TextSecondary,
+                                    fontSize = 10.sp,
                                 )
                             }
                         }
@@ -355,15 +366,20 @@ private data class CityInvestmentQuote(
     val canBuy: Boolean,
 )
 
-/** Use the same portfolio and manager multipliers as gameplay, without temporary boosts. */
-private fun projectedBaseGain(state: GameState, business: Business, nextLevel: Int): Double {
+private data class InvestmentIncomeGain(val inGame: Double, val offline: Double)
+
+/** Compare permanent portfolio income before and after the exact quoted purchase. */
+private fun projectedInvestmentIncome(state: GameState, business: Business, nextLevel: Int): InvestmentIncomeGain {
     fun baseRate(snapshot: GameState): Double =
         EconomyMath.finite(snapshot.businesses.sumOf(snapshot::businessIncome) * snapshot.permanentIncomeMultiplier)
 
     val updated = state.copy(businesses = state.businesses.map { candidate ->
         if (candidate.id == business.id) candidate.copy(level = nextLevel) else candidate
     })
-    return EconomyMath.finite(baseRate(updated) - baseRate(state))
+    return InvestmentIncomeGain(
+        inGame = EconomyMath.finite(baseRate(updated) - baseRate(state)),
+        offline = EconomyMath.finite(updated.automatedBaseIncomePerSecond - state.automatedBaseIncomePerSecond),
+    )
 }
 
 @Composable
