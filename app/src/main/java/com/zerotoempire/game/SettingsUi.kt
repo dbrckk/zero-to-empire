@@ -2,6 +2,9 @@ package com.zerotoempire.game
 
 import android.app.Activity
 import android.content.ClipData
+import android.content.ClipDescription
+import android.os.Build
+import android.os.PersistableBundle
 import android.content.ClipboardManager
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -93,7 +96,15 @@ fun SettingsDialog(
             noClipboardLabel
         } else {
             try {
-                clipboard.setPrimaryClip(ClipData.newPlainText("ZERO EMPIRE SAVE", payload))
+                val saveClip = ClipData.newPlainText("ZERO EMPIRE SAVE", payload).apply {
+                    // Android may redact the preview; the clipboard remains pasteable.
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        description.extras = PersistableBundle().apply {
+                            putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                        }
+                    }
+                }
+                clipboard.setPrimaryClip(saveClip)
                 copiedLabel
             } catch (_: SecurityException) {
                 noClipboardLabel
@@ -171,8 +182,13 @@ fun SettingsDialog(
                 }
                 SettingsActionRow(stringResource(R.string.settings_import)) {
                     // Only inspect text copied by the player. Never resolve a clipboard URI.
-                    val raw = clipboard?.primaryClip?.takeIf { it.itemCount > 0 }
-                        ?.getItemAt(0)?.text?.toString().orEmpty()
+                    val raw = try {
+                        clipboard?.primaryClip?.takeIf { it.itemCount > 0 }
+                            ?.getItemAt(0)?.text?.toString().orEmpty()
+                    } catch (_: SecurityException) {
+                        status = noClipboardLabel
+                        return@SettingsActionRow
+                    }
                     val candidate = SaveTransfer.inspectPortable(raw)
                     if (candidate == null) {
                         status = invalidLabel
@@ -180,6 +196,15 @@ fun SettingsDialog(
                         status = null
                         pendingImport = SaveImportPreview(raw, candidate.first)
                     }
+                }
+                status?.let { message ->
+                    Text(
+                        message,
+                        color = EmpireColors.GoldBright,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                 }
                 SettingsActionRow(stringResource(R.string.settings_reset), accent = EmpireColors.Gold) { confirmReset = true }
 
@@ -239,11 +264,7 @@ fun SettingsDialog(
                     context.startActivity(Intent.createChooser(send, shareChooserTitle))
                 }
 
-                status?.let { message ->
-                    Spacer(Modifier.height(4.dp))
-                    Text(message, color = EmpireColors.GoldBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-            }
+             }
         },
         confirmButton = {
             TextButton(
