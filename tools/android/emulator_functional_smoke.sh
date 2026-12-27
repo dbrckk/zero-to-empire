@@ -429,6 +429,18 @@ if before == after:
 print("MANAGER_AUTOMATION_PASS=1")
 PY
 
+# A short background visit must credit/save income without taking over the screen.
+brief_before=$(adb logcat -d -s ZeroEmpireOffline:D | grep -c 'BRIEF_OFFLINE_CREDIT_SAVED' || true)
+adb shell input keyevent KEYCODE_HOME
+sleep 7
+adb shell am start -W -n "$ACT" > "$EVIDENCE/brief-offline-return.txt"
+sleep 2
+assert_ui_not_contains "WELCOME BACK" "brief-offline-no-dialog"
+adb logcat -d -s ZeroEmpireOffline:D > "$EVIDENCE/brief-offline-credit.txt"
+brief_after=$(grep -c 'BRIEF_OFFLINE_CREDIT_SAVED' "$EVIDENCE/brief-offline-credit.txt" || true)
+(( brief_after > brief_before )) || fail "brief-offline-credit-not-saved"
+echo "FUNCTIONAL_BRIEF_OFFLINE_CREDIT_PASS=1"
+
 dump_ui "before-offline"
 adb shell input keyevent KEYCODE_HOME
 sleep 33

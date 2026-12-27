@@ -11,7 +11,9 @@ data class OfflineReward(
     val managerRunBusinesses: Int = 0,
     val temporaryBonusCash: Double = 0.0,
 ) {
-    val eligible:Boolean get()=cash>0.0 && paidSeconds>=30
+    val hasEarnings: Boolean get() = cash > 0.0
+    // Suppress the receipt and rewarded offer for brief task switching, not its income.
+    val eligible: Boolean get() = hasEarnings && paidSeconds >= 30
 }
 
 object OfflineProgress {

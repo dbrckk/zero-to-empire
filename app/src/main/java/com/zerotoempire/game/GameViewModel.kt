@@ -60,12 +60,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             purchaseCreditLedger = PurchaseCreditLedger(save.creditedPurchaseTokens)
             var restored = save.state
             val reward = OfflineProgress.calculate(restored, save.lastSeenMillis)
-            if (reward.eligible) {
+            if (reward.hasEarnings) {
                 restored = restored.copy(
                     cash = EconomyMath.safeAdd(restored.cash, reward.cash),
                     lifetimeCash = EconomyMath.safeAdd(restored.lifetimeCash, reward.cash)
                 )
-                _offlineReward.value = reward
+                if (reward.eligible) _offlineReward.value = reward
             }
             _state.value = restored
             val eraIndex = EmpireEras.current(restored.eraLifetimeCash).index
@@ -189,19 +189,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (!loaded || startedAt <= 0L || nowMillis <= startedAt) return
 
         val reward = OfflineProgress.calculate(_state.value, startedAt, nowMillis)
-        if (reward.eligible) {
-            val updated = _state.value.copy(
-                cash = EconomyMath.safeAdd(_state.value.cash, reward.cash),
-                lifetimeCash = EconomyMath.safeAdd(_state.value.lifetimeCash, reward.cash)
+        if (reward.hasEarnings) {
+            val before = _state.value
+            val updated = before.copy(
+                cash = EconomyMath.safeAdd(before.cash, reward.cash),
+                lifetimeCash = EconomyMath.safeAdd(before.lifetimeCash, reward.cash)
             )
             _state.value = updated
             // A fullscreen ad can stop and restart the Activity. Do not bind its
             // callback to a newer reward, but still credit the new base income.
-            if (!offlineRewardAdGate.isPending()) _offlineReward.value = reward
+            if (reward.eligible && !offlineRewardAdGate.isPending()) _offlineReward.value = reward
             checkEraUnlock(updated)
             // Commit the credited balance and its checkpoint together, without waiting
             // for the periodic save or for the player to dismiss the reward dialog.
-            viewModelScope.launch { persistNow(nowMillis) }
+            viewModelScope.launch {
+                val saved = persistNow(nowMillis)
+                if (BuildConfig.DEBUG && saved && !reward.eligible && updated.cash > before.cash) {
+                    Log.d("ZeroEmpireOffline", "BRIEF_OFFLINE_CREDIT_SAVED")
+                }
+            }
         }
     }
 
