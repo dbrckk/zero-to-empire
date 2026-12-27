@@ -570,6 +570,7 @@ assert_ui_contains "INDUSTRIAL AGE" "era2-era-label"
 adb shell input swipe 540 1700 540 800 300
 sleep 1
 assert_ui_contains "Power Core" "era2-power-core"
+assert_ui_contains "Base income +" "era2-investment-base-gain"
 adb exec-out screencap -p > "$EVIDENCE/stage-era2.png"
 test -s "$EVIDENCE/stage-era2.png" || fail "era2-screenshot-empty"
 

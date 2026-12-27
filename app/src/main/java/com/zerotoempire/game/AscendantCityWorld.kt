@@ -198,12 +198,39 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
         // Make the economy playable without hunting through a long district list.
         // Quotes and purchases use the same ViewModel path as every business lot.
         item {
-            val nextInvestment = visible.mapNotNull { business ->
-                val quote = vm.bulkQuote(business.id, buyMode)
-                if (quote.count > 0 && quote.cost.isFinite() && quote.cost > 0.0) business to quote else null
-            }.minByOrNull { (_, quote) -> quote.cost }
-            nextInvestment?.let { (business, quote) ->
-                val canBuy = state.cash >= quote.cost
+            val quotes = visible.mapNotNull { business ->
+                val availableLevels = Int.MAX_VALUE - business.level
+                if (availableLevels <= 0) return@mapNotNull null
+                val executable = BulkPurchase.quote(business, state.cash, buyMode)
+                val executableCount = executable.count.coerceAtMost(availableLevels)
+                val executablePrice = if (executableCount == executable.count) executable.totalCost
+                    else BulkPurchase.cost(business, executableCount)
+                if (executableCount > 0 && executablePrice.isFinite() && executablePrice in 0.0..state.cash) {
+                    CityInvestmentQuote(business, executableCount, executablePrice, true)
+                } else {
+                    val planned = when (buyMode) {
+                        BuyMode.MILESTONE -> BulkPurchase.levelsToNextMilestone(business)
+                        BuyMode.MAX -> 1 // If nothing is affordable, show the first attainable step.
+                        else -> buyMode.fixedCount ?: 1
+                    }.coerceAtMost(availableLevels)
+                    val cost = BulkPurchase.cost(business, planned)
+                    if (planned > 0 && cost.isFinite() && cost > 0.0) {
+                        CityInvestmentQuote(business, planned, cost, false)
+                    } else null
+                }
+            }
+            val nextInvestment = quotes.filter { it.canBuy }.minByOrNull { it.cost }
+                ?: quotes.minByOrNull { it.cost }
+            nextInvestment?.let { quote ->
+                val business = quote.business
+                val canBuy = quote.canBuy
+                val nextLevel = business.level + quote.count
+                val baseGain = remember(
+                    state.businesses, state.hiredManagerIds, state.upgradeRanks, state.prestigePoints,
+                    state.transcendenceMultiplier, business.id, nextLevel,
+                ) {
+                    projectedBaseGain(state, business, nextLevel)
+                }
                 val waitLabel = if (!canBuy && state.incomePerSecond > 0.0 && state.incomePerSecond.isFinite()) {
                     val remaining = (quote.cost - state.cash).coerceAtLeast(0.0)
                     val seconds = remaining / state.incomePerSecond
@@ -248,11 +275,19 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                "LV ${business.level} → ${business.level + quote.count}",
+                                "LV ${business.level} → $nextLevel",
                                 color = EmpireColors.Cyan,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                             )
+                            if (baseGain > 0.0) {
+                                Text(
+                                    stringResource(R.string.investment_base_gain, moneyV2(baseGain)),
+                                    color = EmpireColors.TextSecondary,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
                         }
                         Spacer(Modifier.width(10.dp))
                         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -266,7 +301,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                                 EmpireBuyTag(text = stringResource(R.string.buy_plus, quote.count), enabled = true)
                             } else {
                                 Text(
-                                    stringResource(R.string.save_for_plus, quote.count),
+                                    stringResource(R.string.investment_shortfall, moneyV2((quote.cost - state.cash).coerceAtLeast(0.0))),
                                     color = EmpireColors.TextSecondary,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Black,
@@ -295,6 +330,24 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
     }
     }
     if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })
+}
+
+private data class CityInvestmentQuote(
+    val business: Business,
+    val count: Int,
+    val cost: Double,
+    val canBuy: Boolean,
+)
+
+/** Use the same portfolio and manager multipliers as gameplay, without temporary boosts. */
+private fun projectedBaseGain(state: GameState, business: Business, nextLevel: Int): Double {
+    fun baseRate(snapshot: GameState): Double =
+        EconomyMath.finite(snapshot.businesses.sumOf(snapshot::businessIncome) * snapshot.permanentIncomeMultiplier)
+
+    val updated = state.copy(businesses = state.businesses.map { candidate ->
+        if (candidate.id == business.id) candidate.copy(level = nextLevel) else candidate
+    })
+    return EconomyMath.finite(baseRate(updated) - baseRate(state))
 }
 
 @Composable
