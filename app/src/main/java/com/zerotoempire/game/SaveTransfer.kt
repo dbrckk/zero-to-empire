@@ -5,8 +5,8 @@ import org.json.JSONObject
 
 /**
  * Versioned, sanitized text export/import for the local save.
- * Used by the manual export/import settings action and by the local backup copy
- * that protects against a corrupted preferences file.
+ * The portable progress payload excludes transaction identifiers and the offline
+ * checkpoint; the repository stores those only in its private backup envelope.
  */
 object SaveTransfer {
     const val VERSION = 1

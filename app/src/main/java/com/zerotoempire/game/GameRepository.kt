@@ -1,12 +1,19 @@
 package com.zerotoempire.game
 
 import android.content.Context
+import android.util.AtomicFile
+import android.util.Log
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
 import java.io.File
 
 private val Context.gameDataStore by preferencesDataStore(
@@ -47,8 +54,26 @@ class GameRepository(private val context: Context) {
 
     data class Save(val state: GameState, val meta: PlayerMeta, val lastSeenMillis: Long, val creditedPurchaseTokens: Set<String>)
 
-    private val backupFile: File
-        get() = File(context.filesDir, "zero_empire_backup.json")
+    private val saveLock = Mutex()
+    private val backupFile = AtomicFile(File(context.filesDir, "zero_empire_backup.json"))
+
+    // The local checkpoint includes bookkeeping deliberately excluded from clipboard exports.
+    private fun readBackup(raw: String): Save? {
+        val root = runCatching { JSONObject(raw) }.getOrNull() ?: return null
+        if (!root.has("privateBackupVersion")) {
+            val (state, meta) = SaveTransfer.decode(raw) ?: return null
+            return Save(state, meta, 0L, emptySet())
+        }
+        if (root.optInt("privateBackupVersion") != 1) return null
+        val (state, meta) = SaveTransfer.decode(root.optString("progress")) ?: return null
+        val tokens = root.optJSONArray("creditedPurchases") ?: return null
+        val ledger = buildSet {
+            for (i in 0 until tokens.length()) {
+                tokens.optString(i).takeIf { it.isNotBlank() }?.let { add(it) }
+            }
+        }
+        return Save(state, meta, root.optLong("lastSeenMillis", 0L).coerceAtLeast(0L), ledger)
+    }
 
     suspend fun load(): Save {
         val p = context.gameDataStore.data.first()
@@ -56,12 +81,15 @@ class GameRepository(private val context: Context) {
         // recover the last known-good JSON backup instead of silently wiping the empire.
         if (p.asMap().isEmpty()) {
             val restored = withContext(Dispatchers.IO) {
-                runCatching { backupFile.takeIf { it.isFile }?.readText() }.getOrNull()
-            }?.let { SaveTransfer.decode(it) }
+                try {
+                    backupFile.readFully().toString(Charsets.UTF_8)
+                } catch (_: IOException) {
+                    null
+                }
+            }?.let(::readBackup)
             if (restored != null) {
-                val (state, meta) = restored
-                save(state, meta, now = System.currentTimeMillis())
-                return Save(state, meta, 0L, emptySet())
+                save(restored.state, restored.meta, restored.creditedPurchaseTokens, restored.lastSeenMillis)
+                return restored
             }
         }
         val businesses = defaultBusinesses().map { business ->
@@ -120,7 +148,13 @@ class GameRepository(private val context: Context) {
         return Save(state, meta, (p[Keys.lastSeen] ?: 0L).coerceAtLeast(0L), p[Keys.creditedPurchaseTokens] ?: emptySet())
     }
 
-    suspend fun save(s: GameState, m: PlayerMeta, creditedPurchaseTokens: Set<String> = emptySet(), now: Long = System.currentTimeMillis()) {
+    suspend fun save(
+        s: GameState,
+        m: PlayerMeta,
+        creditedPurchaseTokens: Set<String>,
+        now: Long = System.currentTimeMillis(),
+        requireBackup: Boolean = false
+    ) = saveLock.withLock {
         context.gameDataStore.edit { p ->
             p[Keys.cash] = EconomyMath.finite(s.cash)
             p[Keys.lifetime] = EconomyMath.finite(s.lifetimeCash)
@@ -150,22 +184,30 @@ class GameRepository(private val context: Context) {
             Managers.catalog.forEach { p[Keys.manager(it.businessId)] = it.businessId in s.hiredManagerIds }
             Upgrades.catalog.forEach { upgrade -> p[Keys.upgrade(upgrade.id)] = (s.upgradeRanks[upgrade.id] ?: 0).coerceIn(0, upgrade.maxRank) }
         }
-        val backup = SaveTransfer.encode(s, m)
         withContext(Dispatchers.IO) {
-            runCatching {
-                val tmp = File(context.filesDir, "zero_empire_backup.json.tmp")
-                tmp.writeText(backup)
-                if (!tmp.renameTo(backupFile)) {
-                    backupFile.writeText(backup)
-                    tmp.delete()
+            val checkpoint = JSONObject()
+                .put("privateBackupVersion", 1)
+                .put("progress", SaveTransfer.encode(s, m))
+                .put("lastSeenMillis", now.coerceAtLeast(0L))
+                .put("creditedPurchases", JSONArray(creditedPurchaseTokens.toList()))
+            val bytes = checkpoint.toString().toByteArray(Charsets.UTF_8)
+            try {
+                val stream = backupFile.startWrite()
+                try {
+                    stream.write(bytes)
+                    backupFile.finishWrite(stream)
+                } catch (error: IOException) {
+                    backupFile.failWrite(stream)
+                    throw error
                 }
+                if (requireBackup && !backupFile.readFully().contentEquals(bytes)) {
+                    throw IOException("Local backup confirmation failed")
+                }
+            } catch (error: IOException) {
+                if (requireBackup) throw error
+                // DataStore has already committed the full snapshot. Keep the older backup intact.
+                Log.w("ZeroEmpireSave", "Local backup write failed")
             }
         }
-    }
-
-    /** Clears the stored save and its JSON backup (used by the explicit reset-save action). */
-    suspend fun clear() {
-        context.gameDataStore.edit { it.clear() }
-        withContext(Dispatchers.IO) { runCatching { backupFile.delete() } }
     }
 }
