@@ -593,6 +593,12 @@ for n in ET.parse(sys.argv[1]).getroot().iter('node'):
 raise SystemExit(1)
 PY_ORB_PROBE
   then
+    # Use this same observed node right away, so repeated UI dumps cannot
+    # consume the short window between seeing the orb and tapping it.
+    coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/golden-orb-wait-$attempt.xml" "Golden orb") || continue
+    read -r orb_x orb_y <<<"$coords"
+    [[ "$orb_x" =~ ^[0-9]+$ && "$orb_y" =~ ^[0-9]+$ ]] || fail "golden-orb-invalid-bounds"
+    adb shell input tap "$orb_x" "$orb_y"
     orb_seen=1
     echo "GOLDEN_ORB_VISIBLE attempt=$attempt"
     break
@@ -600,7 +606,6 @@ PY_ORB_PROBE
   sleep 2
 done
 [ "$orb_seen" -eq 1 ] || fail "golden-orb-not-spawned"
-click_node "Golden orb" "golden-orb-before-claim"
 sleep 1
 assert_ui_contains "GOLDEN " "golden-orb-reward"
 adb exec-out screencap -p > "$EVIDENCE/golden-orb-reward.png"
