@@ -848,8 +848,21 @@ echo "FUNCTIONAL_GOAL_BATCH_PASS=1 count=$batch_count credited=$credited_gems qu
 
   click_node "Automatic reinvestment" "managers-auto-pause"
   assert_ui_contains "Income continues. No automatic purchases." "managers-auto-paused-savings"
-  click_node "Automatic reinvestment" "managers-auto-resume"
+  click_node "EMPIRE" "city-saving-open"
+  for attempt in 1 2 3 4 5; do
+    dump_ui "city-saving-find-$attempt"
+    if grep -Fq 'Resume automatic purchases' "$EVIDENCE/city-saving-find-$attempt.xml" &&
+       grep -Fq 'Income continues. No automatic purchases.' "$EVIDENCE/city-saving-find-$attempt.xml"; then
+      break
+    fi
+    (( attempt < 5 )) || fail "city-saving-control-not-visible"
+    adb shell input swipe 560 1550 560 1100 450
+    sleep 1
+  done
+  click_node "Resume automatic purchases" "city-saving-resume"
+  click_node "MANAGERS" "managers-after-city-saving"
   assert_ui_contains "Managers reinvest surplus automatically." "managers-auto-resumed"
+  echo "FUNCTIONAL_CITY_SAVING_CONTROL_PASS=1"
   echo "FUNCTIONAL_MANAGER_SAVING_SWITCH_PASS=1"
 
   click_node "GOALS" "daily-large-font-open"

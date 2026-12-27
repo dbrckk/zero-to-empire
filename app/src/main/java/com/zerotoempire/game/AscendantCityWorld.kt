@@ -352,6 +352,9 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                         }
                     }
                 }
+                if (state.hiredManagerIds.isNotEmpty() && (!canBuy || !autoReinvests)) {
+                    InvestmentSavingControl(autoReinvests)
+                }
             }
         }
         item { PurchaseModeRailWorld(vm, buyMode) }
@@ -369,6 +372,44 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
     }
     }
     if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })
+}
+
+/** A separate action: this never purchases a business level. */
+@Composable
+private fun InvestmentSavingControl(autoReinvests: Boolean) {
+    val haptic = rememberHapticPlayer()
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp),
+        shape = RoundedCornerShape(14.dp),
+        accent = if (autoReinvests) EmpireColors.Cyan else EmpireColors.Success,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            if (!autoReinvests) {
+                Text(
+                    stringResource(R.string.managers_auto_paused_saving),
+                    color = EmpireColors.TextSecondary,
+                    fontSize = 11.sp,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            EmpireGoldButton(
+                text = stringResource(
+                    if (autoReinvests) R.string.investment_pause_reinvestment
+                    else R.string.investment_resume_reinvestment
+                ),
+                onClick = {
+                    GameSettings.setAutoInvestEnabled(!autoReinvests)
+                    haptic(HapticFeedbackType.LongPress)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                textSize = 11,
+                maxTextLines = 2,
+            )
+        }
+    }
 }
 
 private data class CityInvestmentQuote(
