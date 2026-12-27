@@ -627,7 +627,21 @@ assert p[:8] == b"\x89PNG\r\n\x1a\n" and p[12:16] == b"IHDR"
 assert struct.unpack(">II", p[16:24]) == (1080, 1350)
 assert p[-8:-4] == b"IEND"
 PY_SHARE
-adb exec-out screencap -p > "$EVIDENCE/city-share-chooser.png"
+# The renderer can create the PNG before Android even draws the chooser.
+# Require the Android chooser to be the resumed activity before recording it.
+chooser_started=0
+for attempt in 1 2 3 4 5 6; do
+  timeout -k 3s 10s adb shell dumpsys activity activities > "$EVIDENCE/city-share-chooser-activity.txt" || true
+  if grep -Ei '([[:alpha:]]*ResumedActivity)[^[:cntrl:]]*(ChooserActivity|ResolverActivity)([ }]|$)' "$EVIDENCE/city-share-chooser-activity.txt"; then
+    chooser_started=1
+    break
+  fi
+  sleep 1
+done
+[[ "$chooser_started" -eq 1 ]] || fail "share-chooser-not-resumed"
+sleep 1
+timeout -k 3s 15s adb exec-out screencap -p > "$EVIDENCE/city-share-chooser.png" || fail "share-chooser-capture-failed"
+test -s "$EVIDENCE/city-share-chooser.png" || fail "share-chooser-capture-empty"
 adb shell input keyevent KEYCODE_BACK
 sleep 1
 assert_ui_contains "COMMAND CENTER" "goals-after-share-cancel"
