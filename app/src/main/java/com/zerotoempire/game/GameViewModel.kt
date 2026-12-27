@@ -205,6 +205,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setBuyMode(mode: BuyMode) { _buyMode.value = mode }
     fun completeOnboarding() { if (loaded && !_meta.value.onboardingCompleted) { _meta.value = _meta.value.copy(onboardingCompleted = true); scheduleSave() } }
+
+    /** Restore guidance only; never reset an empire or charge its currency. */
+    internal fun restoreFirstEmpireGuide(): Boolean {
+        if (!loaded || !_meta.value.onboardingCompleted || !_state.value.canRestoreFirstEmpireGuide) return false
+        _meta.value = _meta.value.copy(onboardingCompleted = false)
+        scheduleSave()
+        return true
+    }
     fun dismissCelebration() { _celebration.value = null }
     fun dismissOfflineReward() {
         offlineRewardAdGate.release()
@@ -558,3 +566,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun safeGemAdd(current:Int, amount:Int):Int = if(amount<=0) current else if(current>Int.MAX_VALUE-amount) Int.MAX_VALUE else current+amount
     private fun safeLongAdd(current:Long, amount:Long):Long = if(amount<=0) current else if(current>Long.MAX_VALUE-amount) Long.MAX_VALUE else current+amount
 }
+
+internal val GameState.canRestoreFirstEmpireGuide: Boolean
+    get() = prestigePoints == 0 && 0 !in hiredManagerIds

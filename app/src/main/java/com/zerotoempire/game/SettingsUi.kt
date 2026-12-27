@@ -117,6 +117,11 @@ fun SettingsDialog(
                 modifier = Modifier.heightIn(max = 500.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
+                if (meta.onboardingCompleted && state.canRestoreFirstEmpireGuide) {
+                    SettingsActionRow(stringResource(R.string.first_steps_restore), accent = EmpireColors.Gold) {
+                        if (vm.restoreFirstEmpireGuide()) onDismiss()
+                    }
+                }
                 SettingsSection(stringResource(R.string.settings_audio))
                 SettingsToggleRow(stringResource(R.string.settings_music), if (settings.musicEnabled) onLabel else offLabel, settings.musicEnabled) {
                     GameSettings.setMusicEnabled(!settings.musicEnabled)

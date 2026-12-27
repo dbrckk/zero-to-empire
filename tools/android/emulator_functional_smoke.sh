@@ -321,6 +321,15 @@ fi
 timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/first-stand.png" || fail "first-stand-screenshot-unavailable"
 test -s "$EVIDENCE/first-stand.png" || fail "first-stand-screenshot-empty"
 
+# Hiding the first guide is reversible until Maya is hired.
+click_node "Hide guide" "first-guide-hide"
+assert_ui_not_contains "Hide guide" "first-guide-hidden"
+click_node "SETTINGS" "first-guide-settings"
+click_node "Restore first empire guide" "first-guide-restore"
+assert_ui_contains "Stand: 1/10" "first-guide-restored-progress"
+assert_ui_owned_level_present "first-guide-restored-owned"
+echo "FUNCTIONAL_FIRST_GUIDE_RESTORE_PASS=1"
+
 # The remaining smoke validates manager automation, offline earnings and durable
 # persistence; it does not need to spend minutes grinding 2,500 synthetic taps.
 # Seed only the debug APK after the real tap + purchase have been verified. The
@@ -368,6 +377,7 @@ assert_ui_owned_level_present "after-corner-shop-buy"
 # Settings sheet: audio, haptics, language, save export/import and reset.
 click_node "SETTINGS" "before-settings"
 assert_ui_contains "MUSIC" "settings-audio"
+assert_ui_not_contains "Restore first empire guide" "first-guide-not-offered-after-maya"
 click_node "EXPORT SAVE TO CLIPBOARD" "settings-export-current"
 # Review the genuine clipboard export; cancel without replacing any progress.
 for attempt in 1 2 3; do
