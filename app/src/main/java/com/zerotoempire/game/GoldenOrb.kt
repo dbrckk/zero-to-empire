@@ -25,7 +25,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -49,6 +51,7 @@ data class GoldenOrbReward(
     val amount: Double = 0.0,
     val gems: Int = 0,
     val minutes: Int = 0,
+    val spot: Int = 0,
 )
 
 /** Orbe dorée temporaire : récompense le jeu actif (cash, boost ou gemmes). */
@@ -56,7 +59,7 @@ data class GoldenOrbReward(
 internal fun GoldenOrbOverlay(
     orb: GoldenOrb?,
     reward: GoldenOrbReward?,
-    onClaim: () -> Unit,
+    onClaim: () -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -88,9 +91,10 @@ internal fun GoldenOrbOverlay(
                     )
                     .semantics { contentDescription = desc }
                     .clickable(role = Role.Button) {
-                        haptic(HapticFeedbackType.LongPress)
-                        GameSfxBus.play(PremiumSfxCue.REWARD, .9f)
-                        onClaim()
+                        if (onClaim()) {
+                            haptic(HapticFeedbackType.LongPress)
+                            GameSfxBus.play(PremiumSfxCue.REWARD, .9f)
+                        }
                     },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -158,26 +162,30 @@ internal fun GoldenOrbOverlay(
             }
         }
 
-        val rewardText = when (reward?.kind) {
-            GoldenOrbKind.CASH_SURGE -> stringResource(R.string.golden_orb_cash, moneyV2(reward.amount))
-            GoldenOrbKind.PROFIT_BOOST -> stringResource(R.string.golden_orb_boost, reward.minutes)
-            GoldenOrbKind.GEM_DROP -> stringResource(R.string.golden_orb_gems, reward.gems)
-            null -> null
-        }
-        if (rewardText != null) {
+        if (reward != null) {
+            val rewardText = when (reward.kind) {
+                GoldenOrbKind.CASH_SURGE -> stringResource(R.string.golden_orb_cash, moneyV2(reward.amount))
+                GoldenOrbKind.PROFIT_BOOST -> stringResource(R.string.golden_orb_boost, reward.minutes)
+                GoldenOrbKind.GEM_DROP -> stringResource(R.string.golden_orb_gems, reward.gems)
+            }
+            val spot = spots[reward.spot.mod(spots.size)]
+            val receiptOffset = (maxHeight * spot.second - 20.dp)
+                .coerceIn(0.dp, (maxHeight - 60.dp).coerceAtLeast(0.dp))
             EmpirePanel(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 78.dp),
-                shape = RoundedCornerShape(12.dp),
-                accent = EmpireColors.Gold,
+                    .offset(y = receiptOffset)
+                    .padding(horizontal = 12.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                shape = RoundedCornerShape(14.dp),
+                accent = if (reward.kind == GoldenOrbKind.GEM_DROP) EmpireColors.Cyan else EmpireColors.Gold,
                 strong = true,
             ) {
                 Text(
                     rewardText,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                    color = EmpireColors.GoldBright,
-                    fontSize = 11.sp,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                    color = EmpireColors.TextPrimary,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Black,
                 )
             }
