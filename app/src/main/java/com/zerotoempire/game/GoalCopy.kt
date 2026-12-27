@@ -116,6 +116,7 @@ internal fun eraSubtitle(era: EmpireEra): String {
 
 @Composable
 internal fun celebrationTitle(item: MajorCelebration): String {
+    if (item.copyId == "goal_batch") return stringResource(R.string.celebration_goal_batch_title)
     if (item.copyId == "new_era" && item.eraIndex != null) {
         EmpireEras.catalog.getOrNull(item.eraIndex)?.let { return eraName(it) }
     }
@@ -170,6 +171,11 @@ internal fun celebrationSubtitle(item: MajorCelebration): String {
         "challenge_complete" -> stringResource(
             R.string.celebration_challenge_subtitle,
             item.copyParams.getOrElse(0) { "" }
+        )
+        "goal_batch" -> stringResource(
+            R.string.celebration_goal_batch_subtitle,
+            item.copyParams.getOrElse(0) { "0" },
+            item.copyParams.getOrElse(1) { "0" }
         )
         "purchase_recovered" -> if (item.copyParams.getOrNull(1) == "1") {
             stringResource(R.string.celebration_purchase_recovered_starter)

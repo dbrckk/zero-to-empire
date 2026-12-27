@@ -277,19 +277,40 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun claimMission(id: String): Boolean { val m=missions().firstOrNull{it.id==id}?:return false; if(!m.completed||m.claimed)return false; val g=safeGemAdd(_state.value.gems,m.rewardGems);_state.value=_state.value.copy(gems=g); _meta.value=_meta.value.copy(gems=g,claimedMissionIds=_meta.value.claimedMissionIds+id); scheduleSave(); return true }
     fun claimAchievement(id: String):Boolean { val a=achievements().firstOrNull{it.id==id}?:return false; if(!a.unlocked||a.claimed)return false; val g=safeGemAdd(_state.value.gems,a.rewardGems);_state.value=_state.value.copy(gems=g); _meta.value=_meta.value.copy(gems=g,claimedAchievementIds=_meta.value.claimedAchievementIds+id); scheduleSave(); return true }
-    fun claimAllMissions(): Int {
-        val ids = missions().filter { it.completed && !it.claimed }.map { it.id }
-        return ids.count { claimMission(it) }
-    }
+    fun claimAllMissions(): Int = grantGoalBatch(
+        missions().filter { it.completed && !it.claimed }.map { it.id to it.rewardGems }
+    ) { meta, ids -> meta.copy(claimedMissionIds = meta.claimedMissionIds + ids) }
 
-    fun claimAllAchievements(): Int {
-        val ids = achievements().filter { it.unlocked && !it.claimed }.map { it.id }
-        return ids.count { claimAchievement(it) }
-    }
+    fun claimAllAchievements(): Int = grantGoalBatch(
+        achievements().filter { it.unlocked && !it.claimed }.map { it.id to it.rewardGems }
+    ) { meta, ids -> meta.copy(claimedAchievementIds = meta.claimedAchievementIds + ids) }
 
-    fun claimAllChallenges(): Int {
-        val ids = challenges().filter { it.completed && !it.claimed }.map { it.id }
-        return ids.count { claimChallenge(it) }
+    fun claimAllChallenges(): Int = grantGoalBatch(
+        challenges().filter { it.completed && !it.claimed }.map { it.id to it.rewardGems }
+    ) { meta, ids -> meta.copy(claimedChallengeIds = meta.claimedChallengeIds + ids) }
+
+    private fun grantGoalBatch(
+        rewards: List<Pair<String, Int>>,
+        markClaimed: (PlayerMeta, Set<String>) -> PlayerMeta,
+    ): Int {
+        if (!loaded || rewards.isEmpty()) return 0
+        val unique = rewards.distinctBy { it.first }
+        val state = _state.value
+        val balance = unique.fold(state.gems) { total, reward -> safeGemAdd(total, reward.second) }
+        val credited = balance - state.gems
+        val ids = unique.mapTo(mutableSetOf()) { it.first }
+        _state.value = state.copy(gems = balance)
+        _meta.value = markClaimed(_meta.value, ids).copy(gems = balance)
+        _celebration.value = MajorCelebration(
+            "REWARDS CLAIMED",
+            "Goals: ${unique.size} • Gems: +$credited",
+            "★",
+            "GOALS",
+            copyId = "goal_batch",
+            copyParams = listOf(unique.size.toString(), credited.toString()),
+        )
+        scheduleSave()
+        return unique.size
     }
 
     fun claimChallenge(id: String): Boolean { val c=challenges().firstOrNull{it.id==id}?:return false; if(!c.completed||c.claimed)return false; val g=safeGemAdd(_state.value.gems,c.rewardGems);_state.value=_state.value.copy(gems=g); _meta.value=_meta.value.copy(gems=g,claimedChallengeIds=_meta.value.claimedChallengeIds+id); _celebration.value=MajorCelebration("CHALLENGE COMPLETE","+${c.rewardGems} gems earned","★","WEEKLY", copyId = "challenge_complete", copyParams = listOf(c.rewardGems.toString())); scheduleSave(); return true }
