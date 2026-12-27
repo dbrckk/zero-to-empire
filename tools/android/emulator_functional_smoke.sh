@@ -216,15 +216,38 @@ adb shell pm clear "$PKG" >/dev/null
 adb logcat -c
 adb shell am start -W -n "$ACT" > "$EVIDENCE/start.txt"
 sleep 5
-dismiss_launcher_anr_if_present
-check_alive
-dump_ui "initial"
-adb exec-out screencap -p > "$EVIDENCE/initial.png"
-
-# Fresh install enters the live city with the first purchase available immediately.
-assert_ui_contains "MANAGERS" "first-steps-live-city"
-assert_ui_contains "Open your first stand" "first-steps-action-visible"
-assert_ui_not_contains "BUILD MY EMPIRE" "first-steps-no-intro"
+# Quickstep can reappear between recovery and the next UI dump. Accept
+# only a single hierarchy from the game proving all first-screen checks.
+for attempt in 1 2 3 4 5; do
+  dismiss_launcher_anr_if_present
+  check_alive
+  dump_ui "initial"
+  if python3 - "$EVIDENCE/initial.xml" "$PKG" <<'PY_STARTUP'
+import sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1])
+labels = [
+    (node.get("text", "") + " " + node.get("content-desc", "")).lower()
+    for node in root.iter("node")
+    if node.get("package") == sys.argv[2] and node.get("bounds") not in ("", "[0,0][0,0]", None)
+]
+ready = (
+    any("managers" in label for label in labels)
+    and any("open your first stand" in label for label in labels)
+    and not any("build my empire" in label for label in labels)
+)
+sys.exit(0 if ready else 1)
+PY_STARTUP
+  then
+    break
+  fi
+  if (( attempt == 5 )); then
+    fail "first-steps-live-city-not-visible"
+  fi
+  cp "$EVIDENCE/initial.xml" "$EVIDENCE/first-steps-retry-$attempt.xml"
+  echo "UI_WAIT_FIRST_CITY attempt=$attempt"
+  sleep 2
+done
+timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/initial.png" || fail "initial-screenshot-unavailable"
 echo "FUNCTIONAL_ONBOARDING_PASS=direct-city"
 
 # Real screenshots from the running Android app. Keep them unaltered;
