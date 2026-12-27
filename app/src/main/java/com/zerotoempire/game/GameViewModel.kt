@@ -132,10 +132,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun claimGoldenOrb() {
-        val orb = _goldenOrb.value ?: return
+    fun claimGoldenOrb(): Boolean {
+        val orb = _goldenOrb.value ?: return false
         _goldenOrb.value = null
-        if (System.currentTimeMillis() > orb.expiresAtMillis) return
+        if (System.currentTimeMillis() > orb.expiresAtMillis) return false
         val s = _state.value
         val reward = when (orb.kind) {
             GoldenOrbKind.CASH_SURGE -> {
@@ -157,13 +157,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 GoldenOrbReward(GoldenOrbKind.GEM_DROP, gems = gems)
             }
         }
-        _goldenOrbReward.value = reward
+        val receipt = reward.copy(spot = orb.spot)
+        _goldenOrbReward.value = receipt
         scheduleSave()
         orbRewardJob?.cancel()
         orbRewardJob = viewModelScope.launch {
-            delay(6_000L)
-            if (_goldenOrbReward.value == reward) _goldenOrbReward.value = null
+            delay(12_000L)
+            if (_goldenOrbReward.value == receipt) _goldenOrbReward.value = null
         }
+        return true
     }
 
     fun onAppBackgrounded(nowMillis: Long = System.currentTimeMillis()) {
