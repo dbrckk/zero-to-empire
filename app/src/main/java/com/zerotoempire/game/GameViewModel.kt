@@ -383,6 +383,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         ensureChallengeWeek()
         val s = _state.value; val b = s.businesses.firstOrNull { it.id == id } ?: return BulkQuote(0, 0.0)
         val quote = BulkPurchase.quote(b, s.cash, mode); if (!quote.valid || quote.totalCost > s.cash) return BulkQuote(0, 0.0)
+        return commitBusinessPurchase(s, b, quote)
+    }
+
+    /** The advisor is a displayed quote, not permission to recompute a larger MAX buy. */
+    internal fun buyInvestmentQuote(id: Int, expectedLevel: Int, shownCount: Int, shownCost: Double): Boolean {
+        if (!loaded || shownCount <= 0 || !shownCost.isFinite() || shownCost <= 0.0) return false
+        val s = _state.value
+        val b = s.businesses.firstOrNull { it.id == id } ?: return false
+        if (b.level != expectedLevel || shownCount > Int.MAX_VALUE - b.level) return false
+        val cost = BulkPurchase.cost(b, shownCount)
+        if (!cost.isFinite() || cost <= 0.0 || cost > shownCost || cost > s.cash) return false
+        ensureChallengeWeek()
+        return commitBusinessPurchase(s, b, BulkQuote(shownCount, cost)).valid
+    }
+
+    private fun commitBusinessPurchase(s: GameState, b: Business, quote: BulkQuote): BulkQuote {
+        val id = b.id
         val newLevel = if (b.level > Int.MAX_VALUE - quote.count) Int.MAX_VALUE else b.level + quote.count
         val actualCount = newLevel - b.level
         if (actualCount <= 0) return BulkQuote(0, 0.0)

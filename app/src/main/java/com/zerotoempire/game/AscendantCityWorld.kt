@@ -53,6 +53,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -222,6 +224,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
             val nextInvestment = quotes.filter { it.canBuy }.minByOrNull { it.cost }
                 ?: quotes.minByOrNull { it.cost }
             nextInvestment?.let { quote ->
+                var staleQuote by remember { mutableStateOf(false) }
                 val business = quote.business
                 val canBuy = quote.canBuy
                 val nextLevel = business.level + quote.count
@@ -248,7 +251,9 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 2.dp)
-                        .clickable(enabled = canBuy, role = Role.Button) { vm.buyBulk(business.id, buyMode) },
+                        .clickable(enabled = canBuy, role = Role.Button) {
+                            staleQuote = !vm.buyInvestmentQuote(business.id, business.level, quote.count, quote.cost)
+                        },
                     shape = RoundedCornerShape(18.dp),
                     accent = if (canBuy) EmpireColors.Gold else EmpireColors.Cyan,
                     strong = canBuy,
@@ -280,6 +285,14 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                             )
+                            if (staleQuote) {
+                                Text(
+                                    stringResource(R.string.investment_quote_changed),
+                                    color = EmpireColors.GoldBright,
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                )
+                            }
                             if (baseGain > 0.0) {
                                 Text(
                                     stringResource(R.string.investment_base_gain, moneyV2(baseGain)),
