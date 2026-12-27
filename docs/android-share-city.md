@@ -5,3 +5,5 @@ L’image 4:5 montre le point de départ à côté de l’ère réellement attei
 La carte FR/EN est générée sur l’appareil au moment du partage. Elle est remise au sélecteur Android, sans envoi automatique ni serveur. Une nouvelle image n’écrase pas une carte encore ouverte ; les anciennes cartes temporaires sont supprimées lors d’un partage ultérieur. Aucun nouveau média dans l’APK.
 
 Vérification Android : ouvrir Objectifs et toucher Partager ; contrôler l’aperçu Android sur une partie neuve et une partie ayant plusieurs ères, puis quitter le sélecteur sans publication.
+
+La génération et l’écriture du PNG se font hors du fil de l’interface. Les appuis se regroupent dans une préparation unique par écran ; si le joueur quitte l’écran, aucun sélecteur ne s’ouvre. L’émulateur ouvre le partage depuis une partie industrielle préparée, mesure le cadre du PNG et ferme l’aperçu sans destinataire.

@@ -606,6 +606,33 @@ assert_ui_contains "GOLDEN " "golden-orb-reward"
 adb exec-out screencap -p > "$EVIDENCE/golden-orb-reward.png"
 test -s "$EVIDENCE/golden-orb-reward.png" || fail "golden-orb-screenshot-empty"
 
+# Exercise the real exporter in the industrial save without sharing to any app.
+click_node "GOALS" "before-city-share"
+click_node "SHARE" "before-city-share-tap"
+SHARE_PNG=""
+for attempt in 1 2 3 4 5; do
+  SHARE_PNG=$(adb shell run-as "$PKG" ls -t cache/share 2>/dev/null | tr -d '\r' | grep -m1 -E '^zero_to_empire_[0-9]+\.png$' || true)
+  if [[ -n "$SHARE_PNG" ]] && adb shell run-as "$PKG" test -s "cache/share/$SHARE_PNG"; then
+    break
+  fi
+  sleep 2
+done
+[[ -n "$SHARE_PNG" ]] || fail "share-image-not-produced"
+adb exec-out run-as "$PKG" cat "cache/share/$SHARE_PNG" > "$EVIDENCE/city-share.png"
+python3 - "$EVIDENCE/city-share.png" <<'PY_SHARE'
+import struct, sys
+from pathlib import Path
+p = Path(sys.argv[1]).read_bytes()
+assert p[:8] == b"\x89PNG\r\n\x1a\n" and p[12:16] == b"IHDR"
+assert struct.unpack(">II", p[16:24]) == (1080, 1350)
+assert p[-8:-4] == b"IEND"
+PY_SHARE
+adb exec-out screencap -p > "$EVIDENCE/city-share-chooser.png"
+adb shell input keyevent KEYCODE_BACK
+sleep 1
+assert_ui_contains "COMMAND CENTER" "goals-after-share-cancel"
+echo "FUNCTIONAL_CITY_SHARE_PASS=1"
+
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"

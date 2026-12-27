@@ -61,35 +61,34 @@ internal object EmpireShareCard {
     private val navy = c(0xFF071326)
     private val navyMid = c(0xFF102941)
 
-    fun share(context: Context, data: ShareCardData, text: String, chooserTitle: String): Boolean {
+    fun prepareIntent(context: Context, data: ShareCardData, text: String): Intent? {
         return runCatching {
             val dir = File(context.cacheDir, "share").apply { mkdirs() }
             val expiry = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
             dir.listFiles()?.filter { it.name.startsWith("zero_to_empire_") && it.lastModified() < expiry }?.forEach { it.delete() }
-            val file = File.createTempFile("zero_to_empire_", ".png", dir)
             val bitmap = render(context, data)
+            var pendingFile: File? = null
             try {
+                val file = File.createTempFile("zero_to_empire_", ".png", dir)
+                pendingFile = file
                 FileOutputStream(file).use { out ->
                     check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out))
                 }
+                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "image/png"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    putExtra(Intent.EXTRA_TEXT, text)
+                    clipData = ClipData.newUri(context.contentResolver, BRAND, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
             } catch (error: Exception) {
-                file.delete()
+                pendingFile?.delete()
                 throw error
             } finally {
                 bitmap.recycle()
             }
-
-            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "image/png"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_TEXT, text)
-                clipData = ClipData.newUri(context.contentResolver, BRAND, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            context.startActivity(Intent.createChooser(intent, chooserTitle))
-            true
-        }.getOrDefault(false)
+        }.getOrNull()
     }
 
     private fun render(context: Context, data: ShareCardData): Bitmap {
