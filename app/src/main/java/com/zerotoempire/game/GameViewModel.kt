@@ -205,7 +205,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setBuyMode(mode: BuyMode) { _buyMode.value = mode }
-    fun completeOnboarding() { if (!_meta.value.onboardingCompleted) { _meta.value = _meta.value.copy(onboardingCompleted = true); scheduleSave() } }
+    fun completeOnboarding() { if (loaded && !_meta.value.onboardingCompleted) { _meta.value = _meta.value.copy(onboardingCompleted = true); scheduleSave() } }
     fun dismissCelebration() { _celebration.value = null }
     fun dismissOfflineReward() {
         offlineRewardAdGate.release()
@@ -347,6 +347,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun tap() {
+        if (!loaded) return
         ensureChallengeWeek()
         val s=_state.value
         val u=s.copy(
@@ -360,6 +361,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun bulkQuote(id: Int, mode: BuyMode = _buyMode.value): BulkQuote { val s = _state.value; val b = s.businesses.firstOrNull { it.id == id } ?: return BulkQuote(0, 0.0); return BulkPurchase.quote(b, s.cash, mode) }
 
     fun buyBulk(id: Int, mode: BuyMode): BulkQuote {
+        if (!loaded) return BulkQuote(0, 0.0)
         ensureChallengeWeek()
         val s = _state.value; val b = s.businesses.firstOrNull { it.id == id } ?: return BulkQuote(0, 0.0)
         val quote = BulkPurchase.quote(b, s.cash, mode); if (!quote.valid || quote.totalCost > s.cash) return BulkQuote(0, 0.0)
@@ -434,7 +436,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         scheduleSave()
     }
 
-    fun hireManager(businessId:Int):Boolean{val s=_state.value;val m=Managers.catalog.firstOrNull{it.businessId==businessId}?:return false;if(businessId in s.hiredManagerIds||s.cash<m.cost)return false;_state.value=s.copy(cash=s.cash-m.cost,hiredManagerIds=s.hiredManagerIds+businessId);scheduleSave();return true}
+    fun hireManager(businessId: Int): Boolean {
+        if (!loaded) return false
+        val s = _state.value
+        val manager = Managers.catalog.firstOrNull { it.businessId == businessId } ?: return false
+        if (businessId in s.hiredManagerIds || s.cash < manager.cost) return false
+        val updated = s.copy(cash = s.cash - manager.cost, hiredManagerIds = s.hiredManagerIds + businessId)
+        _state.value = updated
+        if (businessId == 0 && !_meta.value.onboardingCompleted) {
+            completeOnboarding()
+            val oneMinuteAtBaseRate = EconomyMath.finite(updated.automatedBaseIncomePerSecond * 45.0)
+            _celebration.value = MajorCelebration(
+                "MAYA HIRED", "Your stand now earns while you're away.", "★", "GUIDE",
+                copyId = "first_manager",
+                copyParams = listOf(EmpireNumberFormat.compact(oneMinuteAtBaseRate))
+            )
+        }
+        scheduleSave()
+        return true
+    }
     fun buyUpgrade(id:String):Boolean{val s=_state.value;val u=Upgrades.catalog.firstOrNull{it.id==id}?:return false;val r=s.upgradeRanks[id]?:0;if(r>=u.maxRank||s.gems<u.gemCost)return false;_state.value=s.copy(gems=s.gems-u.gemCost,upgradeRanks=s.upgradeRanks+(id to r+1));syncMetaCurrency();scheduleSave();return true}
     fun grantGems(amount:Int){if(amount>0){_state.value=_state.value.copy(gems=safeGemAdd(_state.value.gems,amount));syncMetaCurrency();scheduleSave()}}
     fun activateProfitBoost(){requestProfitBoostAd()}
