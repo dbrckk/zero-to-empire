@@ -259,7 +259,13 @@ for tab in MANAGERS UPGRADES GOALS EMPIRE; do
   case "$tab" in
     MANAGERS) shot="02-managers" ;;
     UPGRADES) shot="03-upgrades" ;;
-    GOALS) shot="04-goals" ;;
+    GOALS)
+      shot="04-goals"
+      dump_ui "goals-first-action"
+      if ! grep -Eq 'NEXT CAMPAIGN MISSION|MISSION REWARD READY' "$EVIDENCE/goals-first-action.xml"; then
+        fail "campaign-focus-missing"
+      fi
+      ;;
     EMPIRE) shot="01-empire" ;;
   esac
   adb exec-out screencap -p > "$EVIDENCE/play-store-preview/$shot.png" || fail "screenshot-capture-failed:$tab"
@@ -615,6 +621,33 @@ adb exec-out screencap -p > "$EVIDENCE/ascension-preview.png"
 test -s "$EVIDENCE/ascension-preview.png" || fail "ascension-preview-screenshot-empty"
 click_node "CANCEL" "ascension-preview-cancel"
 assert_ui_not_contains "CONFIRM ASCENSION" "ascension-preview-closed"
+
+# Exercise the real exporter in the industrial save without sharing to any app.
+click_node "GOALS" "before-city-share"
+click_node "SHARE MILESTONE" "before-city-share-tap"
+SHARE_PNG=""
+for attempt in 1 2 3 4 5; do
+  SHARE_PNG=$(adb shell run-as "$PKG" ls -t cache/share 2>/dev/null | tr -d '\r' | grep -m1 -E '^zero_to_empire_[0-9]+\.png$' || true)
+  if [[ -n "$SHARE_PNG" ]] && adb shell run-as "$PKG" test -s "cache/share/$SHARE_PNG"; then
+    break
+  fi
+  sleep 2
+done
+[[ -n "$SHARE_PNG" ]] || fail "share-image-not-produced"
+adb exec-out run-as "$PKG" cat "cache/share/$SHARE_PNG" > "$EVIDENCE/city-share.png"
+python3 - "$EVIDENCE/city-share.png" <<'PY_SHARE'
+import struct, sys
+from pathlib import Path
+p = Path(sys.argv[1]).read_bytes()
+assert p[:8] == b"\x89PNG\r\n\x1a\n" and p[12:16] == b"IHDR"
+assert struct.unpack(">II", p[16:24]) == (1080, 1350)
+assert p[-8:-4] == b"IEND"
+PY_SHARE
+adb exec-out screencap -p > "$EVIDENCE/city-share-chooser.png"
+adb shell input keyevent KEYCODE_BACK
+sleep 1
+assert_ui_contains "COMMAND CENTER" "goals-after-share-cancel"
+echo "FUNCTIONAL_CITY_SHARE_PASS=1"
 
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then

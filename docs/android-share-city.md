@@ -1,0 +1,7 @@
+# Carte de partage : de la rue à l’empire
+
+L’image 4:5 montre le point de départ à côté de l’ère réellement atteinte, avec les illustrations déjà présentes dans le jeu et le nombre actuel de quartiers bâtis. Une partie neuve sans construction ni ère débloquée montre uniquement le point de départ. Le premier stand est visible sur la carte de départ actuelle une fois qu’il existe. La carte ne prétend pas être une capture du jeu ; elle illustre la progression.
+
+La carte FR/EN est générée sur l’appareil au moment du partage. Elle est remise au sélecteur Android, sans envoi automatique ni serveur. Une nouvelle image n’écrase pas une carte encore ouverte ; les anciennes cartes temporaires sont supprimées lors d’un partage ultérieur. Aucun nouveau média dans l’APK.
+
+Vérification Android : ouvrir Objectifs et toucher Partager ; contrôler l’aperçu Android sur une partie neuve et une partie ayant plusieurs ères, puis quitter le sélecteur sans publication.
