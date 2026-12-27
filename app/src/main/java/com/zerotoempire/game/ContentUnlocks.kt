@@ -23,14 +23,23 @@ object ContentUnlocks {
     )
 
     private val orderedBusinessThresholds = businessThresholds.values.distinct().sorted().toDoubleArray()
+    private val orderedManagerCosts by lazy {
+        Managers.catalog.map(Manager::cost).distinct().sorted().toDoubleArray()
+    }
 
     /** All capital values in one unlock bracket expose the same set of business IDs. */
-    internal fun businessVisibilityBracket(lifetimeCash: Double): Double {
-        if (!lifetimeCash.isFinite()) return lifetimeCash
-        val normalized = if (lifetimeCash == 0.0) 0.0 else lifetimeCash
-        val found = orderedBusinessThresholds.binarySearch(normalized)
+    internal fun businessVisibilityBracket(lifetimeCash: Double): Double =
+        thresholdBracket(lifetimeCash, orderedBusinessThresholds)
+
+    internal fun managerAffordabilityBracket(cash: Double): Double =
+        thresholdBracket(cash, orderedManagerCosts)
+
+    private fun thresholdBracket(value: Double, thresholds: DoubleArray): Double {
+        if (!value.isFinite()) return value
+        val normalized = if (value == 0.0) 0.0 else value
+        val found = thresholds.binarySearch(normalized)
         val index = if (found >= 0) found else -found - 2
-        return orderedBusinessThresholds.getOrElse(index) { Double.NEGATIVE_INFINITY }
+        return thresholds.getOrElse(index) { Double.NEGATIVE_INFINITY }
     }
 
     fun thresholdForBusiness(id: Int): Double = businessThresholds[id] ?: Double.POSITIVE_INFINITY
@@ -65,10 +74,14 @@ object ContentUnlocks {
 
     fun progressToNextUnlock(state: GameState): Float {
         val next = nextHiddenBusiness(state) ?: return 1f
-        val threshold = thresholdForBusiness(next.id)
+        return progressToBusinessUnlock(next.id, state.eraLifetimeCash)
+    }
+
+    internal fun progressToBusinessUnlock(id: Int, lifetimeCash: Double): Float {
+        val threshold = thresholdForBusiness(id)
         if (!threshold.isFinite() || threshold <= 0.0) return 0f
-        val previousThreshold = thresholdForBusiness((next.id - 1).coerceAtLeast(0))
+        val previousThreshold = thresholdForBusiness((id - 1).coerceAtLeast(0))
         val span = (threshold - previousThreshold).coerceAtLeast(1.0)
-        return ((state.eraLifetimeCash - previousThreshold) / span).toFloat().coerceIn(0f, 1f)
+        return ((lifetimeCash - previousThreshold) / span).toFloat().coerceIn(0f, 1f)
     }
 }

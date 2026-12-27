@@ -251,7 +251,9 @@ internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState) {
 private fun PremiumManagersTab(vm: GameViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by GameSettings.state.collectAsStateWithLifecycle()
-    val visible = remember(state.hiredManagerIds, state.eraLifetimeCash, state.cash) {
+    val visibilityBracket = ContentUnlocks.businessVisibilityBracket(state.eraLifetimeCash)
+    val hiringBracket = ContentUnlocks.managerAffordabilityBracket(state.cash)
+    val visible = remember(state.hiredManagerIds, visibilityBracket, hiringBracket) {
         // Keep active hires in view above the remaining roster; the shared unlock
         // helper keeps its tested ordering for other callers.
         ContentUnlocks.visibleManagers(state)
@@ -262,11 +264,13 @@ private fun PremiumManagersTab(vm: GameViewModel) {
     ) {
         OfflineProgress.cashAtRate(state.automatedBaseIncomePerSecond, 60.0)
     }
-    val nextUnlock = ContentUnlocks.nextHiddenBusiness(state)
-    val upcoming = remember(state.eraLifetimeCash) {
-        Managers.catalog
-            .filter { !ContentUnlocks.isBusinessVisible(it.businessId, state.eraLifetimeCash) }
-            .take(1)
+    val nextUnlock = remember(state.businesses, visibilityBracket) {
+        ContentUnlocks.nextHiddenBusiness(state)
+    }
+    val upcoming = remember(visibilityBracket) {
+        listOfNotNull(Managers.catalog.firstOrNull {
+            !ContentUnlocks.isBusinessVisible(it.businessId, visibilityBracket)
+        })
     }
     PremiumListShell(
         title = stringResource(R.string.managers_title),
@@ -549,7 +553,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                             }
                         }
                         Spacer(Modifier.height(8.dp))
-                        val unlockProgress = ContentUnlocks.progressToNextUnlock(state)
+                        val unlockProgress = ContentUnlocks.progressToBusinessUnlock(nextUnlock.id, state.eraLifetimeCash)
                         EmpireProgressBar(
                             progress = unlockProgress,
                             color = EmpireColors.GoldBright,
