@@ -69,6 +69,7 @@ fun SettingsDialog(
     }
     var status by remember { mutableStateOf<String?>(null) }
     var confirmReset by remember { mutableStateOf(false) }
+    var pendingImport by remember { mutableStateOf<SaveImportPreview?>(null) }
     val telemetry = remember(context) { LocalGrowthTelemetry(context.applicationContext) }
     LaunchedEffect(Unit) { telemetry.track(GrowthEvent.SettingsOpened("hud")) }
 
@@ -150,8 +151,16 @@ fun SettingsDialog(
                     status = if (clipboard != null) "$copiedLabel (${payload.length})" else noClipboardLabel
                 }
                 SettingsActionRow(stringResource(R.string.settings_import)) {
-                    val raw = clipboard?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
-                    status = if (vm.importSave(raw)) importedLabel else invalidLabel
+                    // Only inspect text copied by the player. Never resolve a clipboard URI.
+                    val raw = clipboard?.primaryClip?.takeIf { it.itemCount > 0 }
+                        ?.getItemAt(0)?.text?.toString().orEmpty()
+                    val candidate = SaveTransfer.inspectPortable(raw)
+                    if (candidate == null) {
+                        status = invalidLabel
+                    } else {
+                        status = null
+                        pendingImport = SaveImportPreview(raw, candidate.first)
+                    }
                 }
                 SettingsActionRow(stringResource(R.string.settings_reset), accent = EmpireColors.Gold) { confirmReset = true }
 
@@ -228,6 +237,18 @@ fun SettingsDialog(
             }
         }
     )
+
+    pendingImport?.let { preview ->
+        SaveImportReview(
+            current = state,
+            incoming = preview.state,
+            onCancel = { pendingImport = null },
+            onReplace = {
+                pendingImport = null
+                status = if (vm.importSave(preview.raw)) importedLabel else invalidLabel
+            },
+        )
+    }
 
     if (confirmReset) {
         AlertDialog(
@@ -323,6 +344,56 @@ private fun LanguageButton(label: String, selected: Boolean, modifier: Modifier 
             )
         }
     }
+}
+
+private data class SaveImportPreview(val raw: String, val state: GameState)
+
+@Composable
+private fun SaveImportReview(
+    current: GameState,
+    incoming: GameState,
+    onCancel: () -> Unit,
+    onReplace: () -> Unit,
+) {
+    val lowerProgress = incoming.eraLifetimeCash < current.eraLifetimeCash ||
+        incoming.prestigePoints < current.prestigePoints
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.settings_import_review_title), fontWeight = FontWeight.Black) },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(9.dp),
+            ) {
+                Text(stringResource(R.string.settings_import_review_body))
+                Text(
+                    stringResource(
+                        R.string.settings_import_compare,
+                        EmpireEras.current(current.eraLifetimeCash).index + 1,
+                        EmpireEras.current(incoming.eraLifetimeCash).index + 1,
+                        current.businesses.count { it.level > 0 },
+                        incoming.businesses.count { it.level > 0 },
+                        current.prestigePoints, incoming.prestigePoints,
+                    ),
+                    color = EmpireColors.TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                )
+                if (lowerProgress) {
+                    Text(stringResource(R.string.settings_import_less_progress), color = EmpireColors.GoldBright)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onReplace, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.settings_import_replace), color = EmpireColors.GoldBright, fontWeight = FontWeight.Black)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.cancel))
+            }
+        },
+    )
 }
 
 @Composable
