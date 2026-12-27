@@ -86,6 +86,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.ceil
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -453,6 +454,23 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                             color = if (hired && estimate > 0.0) EmpireColors.Cyan else EmpireColors.TextSecondary,
                             fontSize = 11.sp,
                         )
+                        if (!hired && businessOpen && estimate > 0.0) {
+                            val minutesToRecover = manager.cost / estimate
+                            if (minutesToRecover.isFinite() && minutesToRecover > 0.0) {
+                                val duration = when {
+                                    minutesToRecover < 60.0 -> stringResource(R.string.manager_payback_minutes, ceil(minutesToRecover).toInt())
+                                    minutesToRecover < 1_440.0 -> stringResource(R.string.manager_payback_hours, ceil(minutesToRecover / 60.0).toInt())
+                                    minutesToRecover <= 1_440.0 * 999 -> stringResource(R.string.manager_payback_days, ceil(minutesToRecover / 1_440.0).toInt())
+                                    else -> stringResource(R.string.manager_payback_long)
+                                }
+                                Text(
+                                    stringResource(R.string.manager_payback_paid_time, duration),
+                                    color = EmpireColors.TextSecondary,
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.padding(top = 3.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }
