@@ -2,6 +2,7 @@ package com.zerotoempire.game
 
 import android.widget.Toast
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
@@ -229,6 +230,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                 val business = quote.business
                 val canBuy = quote.canBuy
                 val nextLevel = business.level + quote.count
+                val buyLabel = cityPurchaseLabel(quote.count, quote.cost)
                 val baseGain = remember(
                     state.businesses, state.hiredManagerIds, state.upgradeRanks, state.prestigePoints,
                     state.transcendenceMultiplier, business.id, nextLevel,
@@ -252,7 +254,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 2.dp)
-                        .clickable(enabled = canBuy, role = Role.Button) {
+                        .clickable(enabled = canBuy, onClickLabel = buyLabel, role = Role.Button) {
                             staleQuote = !vm.buyInvestmentQuote(business.id, business.level, quote.count, quote.cost)
                         },
                     shape = RoundedCornerShape(18.dp),
@@ -281,7 +283,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                "LV ${business.level} → $nextLevel",
+                                stringResource(R.string.city_level_transition, business.level, nextLevel),
                                 color = EmpireColors.Cyan,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
@@ -549,6 +551,10 @@ private fun heroLotOffset(
     return DpOffset(x, y)
 }
 
+@Composable
+private fun cityPurchaseLabel(count: Int, cost: Double): String? =
+    if (count > 0) pluralStringResource(R.plurals.city_buy_levels_a11y, count, count, moneyV2(cost)) else null
+
 private fun districtPurchaseQuote(business: Business, cash: Double, mode: BuyMode): BulkQuote {
     val quote = BulkPurchase.quote(business, cash, mode)
     val count = quote.count.coerceAtMost((Int.MAX_VALUE - business.level).coerceAtLeast(0))
@@ -566,6 +572,7 @@ private fun AscendantHeroLot(
     val context = LocalContext.current
     val quote = districtPurchaseQuote(business, state.cash, mode)
     val affordable = quote.valid && quote.totalCost > 0.0 && state.cash >= quote.totalCost
+    val buyLabel = cityPurchaseLabel(quote.count, quote.totalCost)
     val unlocked = business.level > 0
     val active = unlocked || affordable
     val accent = if (affordable) EmpireColors.Gold else if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary
@@ -575,7 +582,7 @@ private fun AscendantHeroLot(
     EmpirePanel(
         modifier = modifier
             .width(88.dp)
-            .clickable(enabled = affordable, role = Role.Button) {
+            .clickable(enabled = affordable, onClickLabel = buyLabel, role = Role.Button) {
                 if (vm.buyInvestmentQuote(business.id, business.level, quote.count, quote.totalCost)) {
                     haptic(HapticFeedbackType.LongPress)
                 } else {
@@ -674,7 +681,7 @@ private fun AscendantHeroLot(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    "LV ${business.level}",
+                    stringResource(R.string.city_level_short, business.level),
                     color = if (unlocked) EmpireColors.Cyan else Color(0xFFC9D7E8),
                     fontSize = 8.5.sp,
                     fontWeight = FontWeight.Bold,
@@ -881,6 +888,7 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
     val context = LocalContext.current
     val quote = districtPurchaseQuote(business, state.cash, mode)
     val affordable = quote.valid && quote.totalCost > 0.0 && state.cash >= quote.totalCost
+    val buyLabel = cityPurchaseLabel(quote.count, quote.totalCost)
     val income = state.businessIncome(business) * state.permanentIncomeMultiplier * state.boostMultiplier * state.eventMultiplier
     val alignRight = row % 2 != 0
     val haptic = rememberHapticPlayer()
@@ -892,7 +900,7 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
         EmpirePanel(
             modifier = Modifier
                 .fillMaxWidth(.96f)
-                .clickable(enabled = affordable, role = Role.Button) {
+                .clickable(enabled = affordable, onClickLabel = buyLabel, role = Role.Button) {
                     if (vm.buyInvestmentQuote(business.id, business.level, quote.count, quote.totalCost)) {
                         haptic(if (quote.count >= 25) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
                     } else {
@@ -918,7 +926,7 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        "LV ${business.level} • ${moneyV2(income)}/s",
+                        stringResource(R.string.city_lot_level_income, business.level, moneyV2(income)),
                         color = EmpireColors.Cyan,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
