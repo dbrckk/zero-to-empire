@@ -231,11 +231,16 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
             val nextInvestment = quotes.filter { it.canBuy }.minByOrNull { it.cost }
                 ?: quotes.minByOrNull { it.cost }
             nextInvestment?.let { quote ->
-                var staleQuote by remember { mutableStateOf(false) }
                 val business = quote.business
+                var staleQuote by remember(business.id) { mutableStateOf(false) }
                 val canBuy = quote.canBuy
                 val nextLevel = business.level + quote.count
                 val buyLabel = cityPurchaseLabel(quote.count, quote.cost)
+                val milestoneFactor = remember(business.level, nextLevel) {
+                    val before = GameEconomy.milestoneMultiplier(business.level)
+                    val after = GameEconomy.milestoneMultiplier(nextLevel)
+                    (after / before).toLong()
+                }
                 val gains = remember(
                     state.businesses, state.hiredManagerIds, state.upgradeRanks, state.prestigePoints,
                     state.transcendenceMultiplier, business.id, nextLevel,
@@ -304,6 +309,14 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                                     color = EmpireColors.GoldBright,
                                     fontSize = 11.sp,
                                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                )
+                            }
+                            if (milestoneFactor > 1L) {
+                                Text(
+                                    stringResource(R.string.investment_milestone_factor, milestoneFactor),
+                                    color = EmpireColors.GoldBright,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
                                 )
                             }
                             if (gains.inGame > 0.0) {
