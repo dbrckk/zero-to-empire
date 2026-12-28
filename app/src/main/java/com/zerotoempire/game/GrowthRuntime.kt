@@ -16,6 +16,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -31,12 +33,12 @@ fun GrowthRuntimeRoot(vm: GameViewModel = viewModel()) {
     val telemetry = remember(context) { LocalGrowthTelemetry(context.applicationContext) }
     // Cash changes every economy tick; this shell only renders era/flow milestones.
     // The game screens keep their own live subscriptions for balances and purchases.
-    val milestones = remember(vm) { vm.state.map { it.growthMilestones() }.distinctUntilChanged() }
-        .collectAsStateWithLifecycle(initialValue = vm.state.value.growthMilestones()).value
-    val onboardingCompleted = remember(vm) { vm.meta.map { it.onboardingCompleted }.distinctUntilChanged() }
-        .collectAsStateWithLifecycle(initialValue = vm.meta.value.onboardingCompleted).value
-    val hasAscended = remember(vm) { vm.meta.map { it.prestigeCount > 0 }.distinctUntilChanged() }
-        .collectAsStateWithLifecycle(initialValue = vm.meta.value.prestigeCount > 0).value
+    val milestones = remember(vm) { vm.state.projectGrowth { it.growthMilestones() } }.collect()
+    val progress = remember(vm) {
+        vm.meta.projectGrowth { GrowthProgress(it.onboardingCompleted, it.prestigeCount > 0) }
+    }.collect()
+    val onboardingCompleted = progress.onboardingCompleted
+    val hasAscended = progress.hasAscended
     val celebration = vm.celebration.collectAsStateWithLifecycle().value
     val adsAllowed = PrivacyConsentManager.adsAllowed.collectAsStateWithLifecycle().value
     val offlineReward = vm.offlineReward.collectAsStateWithLifecycle().value
@@ -111,6 +113,18 @@ fun GrowthRuntimeRoot(vm: GameViewModel = viewModel()) {
         )
     }
 }
+
+// Read the initial snapshot once when wiring the projection, not on composition
+// updates. StateFlow replays the latest state whenever lifecycle collection resumes.
+private class GrowthProjection<T>(private val initial: T, private val updates: Flow<T>) {
+    @Composable
+    fun collect(): T = updates.collectAsStateWithLifecycle(initialValue = initial).value
+}
+
+private fun <S, T> StateFlow<S>.projectGrowth(transform: (S) -> T): GrowthProjection<T> =
+    GrowthProjection(transform(value), map(transform).distinctUntilChanged())
+
+private data class GrowthProgress(val onboardingCompleted: Boolean, val hasAscended: Boolean)
 
 private data class GrowthMilestones(
     val eraIndex: Int,
