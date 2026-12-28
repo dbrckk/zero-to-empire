@@ -71,6 +71,9 @@ private fun OfflineReturnDialog(
 ) {
     val capped = reward.elapsedSeconds > reward.paidSeconds
     val reducedMotion = MotionQuality.reducedMotion(LocalContext.current)
+    // An ad may finish loading while the receipt is open. Do not insert a row
+    // above the return button mid-gesture; late availability is for the next receipt.
+    val showBonus = remember(reward) { canDouble }
     AlertDialog(
         onDismissRequest = onCollect,
         containerColor = EmpireColors.Void,
@@ -163,10 +166,10 @@ private fun OfflineReturnDialog(
                 ) {
                     Text(stringResource(R.string.offline_open_managers), color = EmpireColors.Cyan, fontWeight = FontWeight.Bold)
                 }
-                if (canDouble) {
+                if (showBonus) {
                     HorizontalDivider(color = EmpireColors.TextSecondary.copy(alpha = .24f))
                     Text(stringResource(R.string.offline_optional_bonus), color = EmpireColors.TextSecondary, fontSize = 11.sp)
-                    TextButton(onClick = onDouble, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    TextButton(onClick = onDouble, enabled = canDouble, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.offline_double), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
                     }
                 }
