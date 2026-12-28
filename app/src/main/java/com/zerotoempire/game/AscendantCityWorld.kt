@@ -391,20 +391,22 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
         if (visible.size >= 4 && nextLocked != null) {
             item(key = "city-next-district") { CityNextDistrict(nextLocked, state.eraLifetimeCash) }
         }
-        val newestUnopened = visible.lastOrNull()?.takeIf { visible.size > 4 && it.level == 0 }
-        if (newestUnopened != null) {
+        val newestDistrict = visible.lastOrNull()?.takeIf { visible.size > 4 }
+        if (newestDistrict != null) {
             item(key = "city-new-district-heading") {
                 EmpireSectionHeader(
-                    title = stringResource(R.string.city_district_now_available),
+                    title = stringResource(
+                        if (newestDistrict.level == 0) R.string.city_district_now_available else R.string.city_district_latest,
+                    ),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
-            item(key = newestUnopened.id) {
-                AscendantWorldLot(vm, newestUnopened, state, buyMode, newestUnopened.id, firstOpening = true)
+            item(key = newestDistrict.id) {
+                AscendantWorldLot(vm, newestDistrict, state, buyMode, newestDistrict.id, firstOpening = newestDistrict.level == 0)
             }
         }
         visible.drop(4).forEach { business ->
-            if (business.id != newestUnopened?.id) {
+            if (business.id != newestDistrict?.id) {
                 item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) }
             }
         }
