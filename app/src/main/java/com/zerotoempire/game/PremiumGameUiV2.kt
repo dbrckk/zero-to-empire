@@ -44,6 +44,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -415,9 +417,13 @@ private fun PremiumManagersTab(vm: GameViewModel, requestedManagerId: Int?, onBa
             !ContentUnlocks.isBusinessVisible(it.businessId, visibilityBracket)
         })
     }
+    val rosterState = rememberLazyListState()
+    val rosterScope = rememberCoroutineScope()
+    val reducedMotion = MotionQuality.reducedMotion(LocalContext.current)
     PremiumListShell(
         title = stringResource(R.string.managers_title),
         subtitle = stringResource(R.string.managers_subtitle),
+        listState = rosterState,
     ) {
         item {
             EmpirePanel(
@@ -482,6 +488,34 @@ private fun PremiumManagersTab(vm: GameViewModel, requestedManagerId: Int?, onBa
                     }
                     if (hasHired && settings.autoInvestEnabled) {
                         ManagerReinvestmentReadout(reinvestmentPlan, state.cash, visibilityBracket)
+                        reinvestmentPlan.nextManualMilestone?.let { target ->
+                            val business = reinvestmentPlan.businesses[target.index]
+                            val rosterIndex = visible.indexOfFirst { it.businessId == business.id }
+                            if (rosterIndex >= 0) {
+                                Text(
+                                    stringResource(
+                                        R.string.manager_milestone_pending,
+                                        businessName(business), business.level + 1, moneyV2(target.nextCost),
+                                    ),
+                                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                                    modifier = Modifier.padding(top = 5.dp),
+                                )
+                                TextButton(
+                                    onClick = {
+                                        rosterScope.launch {
+                                            // The shared header and the network panel precede all manager cards.
+                                            val index = rosterIndex + 2
+                                            if (reducedMotion) rosterState.scrollToItem(index)
+                                            else rosterState.animateScrollToItem(index)
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                ) {
+                                    Text(stringResource(R.string.manager_milestone_open_card),
+                                        color = EmpireColors.Cyan, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
                     }
                     if (oneMinuteOffline > 0.0) {
                         Spacer(Modifier.height(6.dp))
@@ -874,10 +908,12 @@ private fun ManagerStat(
 private fun PremiumListShell(
     title: String,
     subtitle: String,
+    listState: LazyListState = rememberLazyListState(),
     content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
+        state = listState,
         contentPadding = PaddingValues(16.dp, 14.dp, 16.dp, 148.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
@@ -989,7 +1025,7 @@ private fun ManagerReinvestmentReadout(plan: ManagerReinvestmentPlan, cash: Doub
         }
         val missing = plan.missingForFirstUpgrade(cash)
         val note = when {
-            plan.candidates.isEmpty() && plan.waitingMilestones > 0 -> stringResource(R.string.manager_reinvestment_waiting_milestone)
+            plan.candidates.isEmpty() && plan.nextManualMilestone != null -> stringResource(R.string.manager_reinvestment_waiting_milestone)
             plan.candidates.isEmpty() && plan.waitingOpenings > 0 -> stringResource(R.string.manager_reinvestment_waiting_opening)
             missing != null -> stringResource(R.string.manager_reinvestment_shortfall, moneyV2(missing))
             else -> null

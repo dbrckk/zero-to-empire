@@ -10,7 +10,7 @@ internal class ManagerReinvestmentPlan private constructor(
     val reserve: Double,
     val cheapestCost: Double,
     val candidates: List<AutoInvestCandidate>,
-    val waitingMilestones: Int,
+    val nextManualMilestone: AutoInvestCandidate?,
     val waitingOpenings: Int,
 ) {
     fun canStart(cash: Double): Boolean {
@@ -32,7 +32,7 @@ internal class ManagerReinvestmentPlan private constructor(
             var reservedFor: Business? = null
             var reserve: Double? = null
             var cheapest = Double.POSITIVE_INFINITY
-            var milestones = 0
+            var nextManualMilestone: AutoInvestCandidate? = null
             var openings = 0
             val candidates = buildList {
                 businesses.forEachIndexed { index, business ->
@@ -44,17 +44,19 @@ internal class ManagerReinvestmentPlan private constructor(
                         return@forEachIndexed
                     }
                     if (business.id !in hiredIds || business.level < 0 || business.level >= Int.MAX_VALUE) return@forEachIndexed
-                    if (business.nextMilestone == business.level + 1) {
-                        milestones++
-                        return@forEachIndexed
-                    }
                     val cost = business.nextCost
                     if (!cost.isFinite() || cost <= 0.0) return@forEachIndexed
+                    if (business.nextMilestone == business.level + 1) {
+                        if (cost < (nextManualMilestone?.nextCost ?: Double.POSITIVE_INFINITY)) {
+                            nextManualMilestone = AutoInvestCandidate(index, cost)
+                        }
+                        return@forEachIndexed
+                    }
                     cheapest = minOf(cheapest, cost)
                     add(AutoInvestCandidate(index, cost))
                 }
             }
-            return ManagerReinvestmentPlan(businesses, hiredIds, reservedFor, reserve ?: 0.0, cheapest, candidates, milestones, openings)
+            return ManagerReinvestmentPlan(businesses, hiredIds, reservedFor, reserve ?: 0.0, cheapest, candidates, nextManualMilestone, openings)
         }
     }
 }

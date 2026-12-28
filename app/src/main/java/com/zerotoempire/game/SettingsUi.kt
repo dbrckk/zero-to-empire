@@ -142,12 +142,12 @@ fun SettingsDialog(
         }
     }
     val needsSaveRetry = importStatus == SaveImportStatus.UNSAVED
-    LaunchedEffect(importStatus, importedLabel, invalidLabel) {
-        when (importStatus) {
-            SaveImportStatus.SAVED -> { status = importedLabel; vm.clearImportNotice() }
-            SaveImportStatus.INVALID -> { status = invalidLabel; vm.clearImportNotice() }
-            else -> Unit
-        }
+    val pinnedImportNotice = when (importStatus) {
+        SaveImportStatus.IDLE -> null
+        SaveImportStatus.WRITING -> stringResource(R.string.settings_import_saving)
+        SaveImportStatus.SAVED -> importedLabel
+        SaveImportStatus.INVALID -> invalidLabel
+        SaveImportStatus.UNSAVED -> stringResource(R.string.settings_import_unconfirmed)
     }
     val noClipboardLabel = stringResource(R.string.settings_no_clipboard)
     val storeUrl = "https://play.google.com/store/apps/details?id=${context.packageName}"
@@ -180,13 +180,29 @@ fun SettingsDialog(
     val shareAction = rememberEmpireShareAction(sharePayload)
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            vm.clearImportNotice()
+            onDismiss()
+        },
         containerColor = EmpireColors.Void,
         shape = RoundedCornerShape(24.dp),
         title = {
             Column {
                 Text(stringResource(R.string.settings_title), color = EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                 Text(stringResource(R.string.settings_subtitle), color = EmpireColors.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                pinnedImportNotice?.let { message ->
+                    Text(
+                        message, color = EmpireColors.GoldBright, fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 5.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+                if (needsSaveRetry) {
+                    SettingsActionRow(stringResource(R.string.settings_import_retry_write), accent = EmpireColors.Gold) {
+                        status = null
+                        vm.retryImportedSave()
+                    }
+                }
             }
         },
         text = {
@@ -265,8 +281,6 @@ fun SettingsDialog(
                 }
                 val saveNotice = when {
                     workingWithFile -> stringResource(R.string.settings_save_file_working)
-                    savingImport -> stringResource(R.string.settings_import_saving)
-                    needsSaveRetry -> stringResource(R.string.settings_import_unconfirmed)
                     else -> status
                 }
                 saveNotice?.let { message ->
@@ -277,12 +291,6 @@ fun SettingsDialog(
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
-                }
-                if (needsSaveRetry) {
-                    SettingsActionRow(stringResource(R.string.settings_import_retry_write), accent = EmpireColors.Gold) {
-                        status = null
-                        vm.retryImportedSave()
-                    }
                 }
                 SettingsActionRow(stringResource(R.string.settings_save_files)) { showSaveFiles = !showSaveFiles }
                 if (showSaveFiles) {
@@ -349,7 +357,10 @@ fun SettingsDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = onDismiss,
+                onClick = {
+                    vm.clearImportNotice()
+                    onDismiss()
+                },
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .border(1.dp, EmpireColors.Gold.copy(alpha = .42f), RoundedCornerShape(14.dp)),

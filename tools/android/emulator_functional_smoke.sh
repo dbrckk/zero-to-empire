@@ -465,7 +465,12 @@ assert_ui_contains "IMPORT SAVE FROM CLIPBOARD" "settings-return-after-cancel"
 # correspond to a real stored snapshot, not merely an in-memory replacement.
 click_node "IMPORT SAVE FROM CLIPBOARD" "settings-import-confirm-from-clipboard"
 click_node "Replace local progress" "settings-import-apply-reviewed"
-assert_ui_contains "SAVE IMPORTED" "settings-import-durable-ack"
+for attempt in 1 2 3; do
+  dump_ui "settings-import-durable-ack"
+  if grep -Fq 'SAVE IMPORTED' "$EVIDENCE/settings-import-durable-ack.xml"; then break; fi
+  (( attempt < 3 )) || fail "settings-import-no-durable-confirmation"
+  sleep 1
+done
 adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
 import json, sys
 p = json.loads(json.load(sys.stdin)["progress"])
@@ -1179,6 +1184,11 @@ echo "FUNCTIONAL_ASCENSION_LOCKED_TARGET_PASS=1"
 # Noah stops immediately before level 10. The forecast must not spend and
 # the manual button must cross the milestone through the normal purchase path.
 click_node "MANAGERS" "manager-milestone-roster"
+click_resolved_node "VIEW NEXT MANUAL MILESTONE" "manager-milestone-shortcut"
+assert_ui_snapshot "manager-milestone-shortcut-target" \
+  "Noah" "manager-milestone-shortcut-manager" \
+  "Buy milestone level 10" "manager-milestone-shortcut-still-unpaid"
+echo "FUNCTIONAL_MANAGER_MILESTONE_SHORTCUT_PASS=1"
 assert_ui_contains "Base offline after milestone:" "manager-milestone-forecast"
 click_node "Base offline after milestone:" "manager-milestone-tap-forecast"
 assert_ui_contains "Buy milestone level 10" "manager-milestone-still-ready"
