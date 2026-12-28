@@ -15,6 +15,10 @@ data class Business(
     val nextMilestone: Int? get() = GameEconomy.nextMilestoneLevel(level)
 }
 
+/** Shared rounding/cap for both the credited portfolio and its visible rate. */
+internal fun scaledPortfolioIncome(businessRate: Double, multiplier: Double): Double =
+    EconomyMath.finite(businessRate * EconomyMath.finite(multiplier))
+
 data class GameState(
     val cash: Double = 10.0,
     val lifetimeCash: Double = 10.0,
@@ -52,7 +56,7 @@ data class GameState(
     val permanentIncomeMultiplier: Double
         get() = permanentIncomeMultiplierAtDepth(portfolioDepthMultiplier)
 
-    private fun permanentIncomeMultiplierAtDepth(portfolioDepth: Double): Double =
+    internal fun permanentIncomeMultiplierAtDepth(portfolioDepth: Double): Double =
         EconomyMath.finite(prestigeMultiplier * legacyMasteryMultiplier * portfolioDepth * transcendenceMultiplier * globalUpgradeMultiplier)
 
     /** All owned businesses generate while the player is active. */
@@ -62,8 +66,8 @@ data class GameState(
     // Accept only portfolio-derived inputs. Legacy, current boosts and the daily
     // event still come from this snapshot, not from the previously cached rate.
     internal fun ongoingIncomePerSecond(businessRate: Double, portfolioDepth: Double): Double {
-        val scale = EconomyMath.finite(permanentIncomeMultiplierAtDepth(portfolioDepth) * boostMultiplier * eventMultiplier)
-        return EconomyMath.finite(businessRate * scale)
+        val multiplier = permanentIncomeMultiplierAtDepth(portfolioDepth) * boostMultiplier * eventMultiplier
+        return scaledPortfolioIncome(businessRate, multiplier)
     }
 
     /** Base automated income before temporary boost/event multipliers. */
@@ -83,8 +87,10 @@ data class GameState(
     val automatedIncomePerSecond: Double
         get() = EconomyMath.finite(automatedBaseIncomePerSecond * boostMultiplier * eventMultiplier)
 
-    val tapValue: Double
-        get() = EconomyMath.finite((1.0 + incomePerSecond * .05) * prestigeMultiplier * legacyMasteryMultiplier * transcendenceMultiplier * (1.0 + tapUpgradeRank * .25))
+    val tapValue: Double get() = tapValueAtIncome(incomePerSecond)
+
+    internal fun tapValueAtIncome(income: Double): Double =
+        EconomyMath.finite((1.0 + income * .05) * prestigeMultiplier * legacyMasteryMultiplier * transcendenceMultiplier * (1.0 + tapUpgradeRank * .25))
     val empireLevel: Int get() = EmpireEras.current(eraLifetimeCash).index
 }
 

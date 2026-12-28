@@ -434,9 +434,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (!loaded) return
         ensureChallengeWeek()
         val s=_state.value
-        val u=s.copy(
-            cash=EconomyMath.safeAdd(s.cash,s.tapValue),
-            lifetimeCash=EconomyMath.safeAdd(s.lifetimeCash,s.tapValue)
+        // A boost may expire between lookups. Credit the same captured value
+        // to the wallet and the run record, reusing the existing portfolio cache.
+        val creditedTap = s.tapValueAtIncome(ongoingIncome(s))
+        val u = s.copy(
+            cash = EconomyMath.safeAdd(s.cash, creditedTap),
+            lifetimeCash = EconomyMath.safeAdd(s.lifetimeCash, creditedTap),
         )
         _state.value=u; _meta.value=_meta.value.copy(totalTaps=(_meta.value.totalTaps+1).coerceAtLeast(_meta.value.totalTaps)); checkEraUnlock(u); scheduleSave()
     }

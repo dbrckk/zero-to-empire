@@ -350,9 +350,11 @@ private fun PremiumManagersTab(vm: GameViewModel, requestedManagerId: Int?, onBa
                 }
             }
     }
-    val oneMinuteOffline = remember(
-        state.businesses, state.hiredManagerIds, state.permanentIncomeMultiplier
-    ) {
+    // A balance-only update must not recalculate portfolio depth per manager.
+    val permanent = remember(
+        state.businesses, state.prestigePoints, state.upgradeRanks, state.transcendenceMultiplier,
+    ) { state.permanentIncomeMultiplier }
+    val oneMinuteOffline = remember(state.businesses, state.hiredManagerIds, permanent) {
         OfflineProgress.cashAtRate(state.automatedBaseIncomePerSecond, 60.0)
     }
     val nextUnlock = remember(state.businesses, visibilityBracket) {
@@ -452,8 +454,8 @@ private fun PremiumManagersTab(vm: GameViewModel, requestedManagerId: Int?, onBa
             }
             val hired = manager.businessId in state.hiredManagerIds
             val business = state.businesses.firstOrNull { it.id == manager.businessId }
-            val estimate = remember(business, manager.incomeMultiplier, state.permanentIncomeMultiplier) {
-                OfflineProgress.managerCashPerMinute(business, manager, state.permanentIncomeMultiplier)
+            val estimate = remember(business, manager.incomeMultiplier, permanent) {
+                OfflineProgress.managerCashPerMinute(business, manager, permanent)
             }
             val businessOpen = business != null && business.level > 0
             val dormant = business?.takeIf { hired && it.level == 0 }

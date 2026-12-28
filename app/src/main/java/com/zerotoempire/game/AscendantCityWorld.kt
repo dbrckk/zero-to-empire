@@ -74,6 +74,15 @@ import kotlin.math.sin
 
 private const val CITY_STAGE_KEY = "empire-city-stage"
 
+private data class CityIncomeReadout(
+    val permanent: Double,
+    val boost: Double,
+    val event: Double,
+) {
+    val multiplier: Double get() = permanent * boost * event
+    fun businessRate(base: Double): Double = base * permanent * boost * event
+}
+
 private val CORE_ERA_SPRITES = intArrayOf(
  R.drawable.zte_power_core_t0_final,
  R.drawable.zte_power_core_t1_final,
@@ -97,6 +106,18 @@ internal fun AscendantCityEmpireWorld(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by GameSettings.state.collectAsStateWithLifecycle()
+    // A cash tick changes neither the business list nor its manager assignments.
+    val depth = remember(state.businesses) { state.portfolioDepthMultiplier }
+    val businessRate = remember(state.businesses, state.hiredManagerIds) {
+        state.businesses.sumOf(state::businessIncome)
+    }
+    val readout = CityIncomeReadout(
+        state.permanentIncomeMultiplierAtDepth(depth),
+        state.boostMultiplier,
+        state.eventMultiplier,
+    )
+    val incomeRate = scaledPortfolioIncome(businessRate, readout.multiplier)
+    val coreTap = state.tapValueAtIncome(incomeRate)
     val bracket = ContentUnlocks.businessVisibilityBracket(state.eraLifetimeCash)
     val (visible, nextLocked) = remember(state.businesses, bracket) {
         val visibleBusinesses = state.businesses.filter { ContentUnlocks.isBusinessVisible(it.id, bracket) }
@@ -130,7 +151,7 @@ internal fun AscendantCityEmpireWorld(
     )
     CompositionLocalProvider(LocalCityClock provides cityClock) {
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { AscendantCompactHud(state, onOpenSettings = { showSettings = true }) }
+        item { AscendantCompactHud(state, incomeRate, readout.multiplier, onOpenSettings = { showSettings = true }) }
         // Keep the way back to automatic purchases above the city, even on a
         // small screen or with large text. No extra panel in the default mode.
         if (state.hiredManagerIds.isNotEmpty() && !settings.autoInvestEnabled) {
@@ -226,7 +247,7 @@ internal fun AscendantCityEmpireWorld(
                         modifier = Modifier.offset(x = position.x, y = position.y),
                     )
                 }
-                AscendantCorePlaza(state = state, tap = vm::tap, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+                AscendantCorePlaza(eraIndex = era.index, tapValue = coreTap, tap = vm::tap, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
                 val orb by vm.goldenOrb.collectAsStateWithLifecycle()
                 val orbReward by vm.goldenOrbReward.collectAsStateWithLifecycle()
                 GoldenOrbOverlay(
@@ -462,7 +483,7 @@ internal fun AscendantCityEmpireWorld(
                 )
             }
             item(key = newestDistrict.id) {
-                AscendantWorldLot(vm, newestDistrict, state, buyMode, newestDistrict.id, featured = true)
+                AscendantWorldLot(vm, newestDistrict, state, readout, buyMode, newestDistrict.id, featured = true)
             }
             val manager = if (newestDistrict.level > 0 && newestDistrict.id !in state.hiredManagerIds) {
                 Managers.catalog.firstOrNull { it.businessId == newestDistrict.id }
@@ -490,7 +511,7 @@ internal fun AscendantCityEmpireWorld(
         }
         visible.drop(4).forEach { business ->
             if (business.id != newestDistrict?.id) {
-                item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) }
+                item(key = business.id) { AscendantWorldLot(vm, business, state, readout, buyMode, business.id) }
             }
         }
         item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
@@ -655,9 +676,13 @@ private fun projectedInvestmentIncome(state: GameState, business: Business, next
 }
 
 @Composable
-private fun AscendantCompactHud(state: GameState, onOpenSettings: () -> Unit) {
+private fun AscendantCompactHud(
+    state: GameState,
+    incomeRate: Double,
+    multiplier: Double,
+    onOpenSettings: () -> Unit,
+) {
     val settingsLabel = stringResource(R.string.hud_settings)
-    val multiplier = state.permanentIncomeMultiplier * state.boostMultiplier * state.eventMultiplier
     Box(
         Modifier
             .fillMaxWidth()
@@ -692,7 +717,7 @@ private fun AscendantCompactHud(state: GameState, onOpenSettings: () -> Unit) {
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 EmpireStatChip(
-                    label = "+${moneyV2(state.incomePerSecond)}/s",
+                    label = "+${moneyV2(incomeRate)}/s",
                     accent = EmpireColors.Success,
                     modifier = Modifier.weight(1f),
                 )
@@ -1202,6 +1227,7 @@ private fun AscendantWorldLot(
     vm: GameViewModel,
     business: Business,
     state: GameState,
+    readout: CityIncomeReadout,
     mode: BuyMode,
     row: Int,
     featured: Boolean = false,
@@ -1213,7 +1239,7 @@ private fun AscendantWorldLot(
     val buyLabel = if (opening && quote.valid) {
         stringResource(R.string.manager_open_business_price, moneyV2(quote.totalCost))
     } else cityPurchaseLabel(quote.count, quote.totalCost)
-    val income = state.businessIncome(business) * state.permanentIncomeMultiplier * state.boostMultiplier * state.eventMultiplier
+    val income = readout.businessRate(state.businessIncome(business))
     val openingGains = if (opening && quote.valid) {
         remember(state.businesses, state.hiredManagerIds, state.upgradeRanks, state.prestigePoints, state.transcendenceMultiplier, business.id) {
             projectedInvestmentIncome(state, business, 1)
@@ -1366,11 +1392,16 @@ private fun AscendantWorldLot(
 }
 
 @Composable
-private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modifier = Modifier) {
+private fun AscendantCorePlaza(
+    eraIndex: Int,
+    tapValue: Double,
+    tap: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val haptic = rememberHapticPlayer()
-    val coreLabel = stringResource(R.string.power_core_desc, moneyV2(state.tapValue))
-    val coreIndex = EmpireEras.current(state.eraLifetimeCash).index.coerceIn(0, 6)
+    val coreLabel = stringResource(R.string.power_core_desc, moneyV2(tapValue))
+    val coreIndex = eraIndex.coerceIn(0, 6)
     val coreResource = CORE_ERA_SPRITES[coreIndex]
     val coreSprite = remember(context.resources, coreResource) {
         ImageBitmap.imageResource(context.resources, coreResource)
@@ -1450,7 +1481,7 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
         }
         EmpireTapBurst(
             serial = tapSerial,
-            text = "+${moneyV2(state.tapValue)}",
+            text = "+${moneyV2(tapValue)}",
             accent = EmpireColors.GoldBright,
             modifier = Modifier.align(Alignment.TopCenter).size(120.dp),
         )
@@ -1460,7 +1491,7 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
             accent = EmpireColors.GoldBright,
         ) {
             Text(
-                stringResource(R.string.power_core_label, moneyV2(state.tapValue)),
+                stringResource(R.string.power_core_label, moneyV2(tapValue)),
                 Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                 color = EmpireColors.GoldBright,
                 fontSize = 10.5.sp,
