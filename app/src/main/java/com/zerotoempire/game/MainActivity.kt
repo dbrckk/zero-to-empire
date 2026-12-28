@@ -26,6 +26,9 @@ class MainActivity : ComponentActivity() {
             configuration.setLocale(locale)
             super.attachBaseContext(newBase.createConfigurationContext(configuration))
         } else {
+            // Switching back to Auto in the same process must not retain
+            // the previously forced number format.
+            newBase.resources.configuration.locales[0]?.let(Locale::setDefault)
             super.attachBaseContext(newBase)
         }
     }

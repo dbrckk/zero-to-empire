@@ -1291,6 +1291,9 @@ adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/french-locale-restart.txt" || fail "french-locale-restart-failed"
 sleep 3
 assert_ui_contains "NIV " "french-city-labels-after-restart"
+grep -Eq '×[0-9]+,[0-9]+' "$EVIDENCE/french-city-labels-after-restart.xml" ||
+  fail "french-decimal-multiplier-not-localized"
+echo "FUNCTIONAL_FRENCH_DECIMAL_PASS=1"
 timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/french-city.png" || fail "french-city-capture"
 test -s "$EVIDENCE/french-city.png" || fail "french-city-capture-empty"
 echo "FUNCTIONAL_FRENCH_CITY_RESTART_PASS=1"

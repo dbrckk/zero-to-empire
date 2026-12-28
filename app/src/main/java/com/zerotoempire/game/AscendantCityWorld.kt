@@ -727,7 +727,7 @@ private fun AscendantCompactHud(
                     modifier = Modifier.weight(1f),
                 )
                 EmpireStatChip(
-                    label = "×${String.format(java.util.Locale.US, "%.1f", multiplier)}",
+                    label = "×${EmpireNumberFormat.decimal(multiplier, 1)}",
                     accent = EmpireColors.GoldBright,
                     modifier = Modifier.weight(1f),
                 )
