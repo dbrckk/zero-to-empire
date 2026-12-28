@@ -37,6 +37,15 @@ data class OfflineReward(
     }
 }
 
+/** Keep the ad quote tied to the first receipt, even across another background gap. */
+internal data class OfflineReceipt(
+    val reward: OfflineReward,
+    val additionalCash: Double = 0.0,
+) {
+    fun withAdditionalCash(credited: Double): OfflineReceipt =
+        copy(additionalCash = EconomyMath.safeAdd(additionalCash, credited))
+}
+
 object OfflineProgress {
     private const val OFFLINE_RATE = .75
 

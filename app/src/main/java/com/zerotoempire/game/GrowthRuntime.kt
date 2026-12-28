@@ -41,7 +41,7 @@ fun GrowthRuntimeRoot(vm: GameViewModel = viewModel()) {
     val hasAscended = progress.hasAscended
     val celebration = vm.celebration.collectAsStateWithLifecycle().value
     val adsAllowed = PrivacyConsentManager.adsAllowed.collectAsStateWithLifecycle().value
-    val offlineReward = vm.offlineReward.collectAsStateWithLifecycle().value
+    val offlineReward = vm.offlineReceipt.collectAsStateWithLifecycle().value?.reward
     val eraIndex = milestones.eraIndex
 
     DisposableEffect(lifecycleOwner, vm) {

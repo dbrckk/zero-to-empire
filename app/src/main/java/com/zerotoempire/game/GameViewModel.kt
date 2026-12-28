@@ -26,8 +26,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val state: StateFlow<GameState> = _state.asStateFlow()
     private val _meta = MutableStateFlow(PlayerMeta())
     val meta: StateFlow<PlayerMeta> = _meta.asStateFlow()
-    private val _offlineReward = MutableStateFlow<OfflineReward?>(null)
-    val offlineReward: StateFlow<OfflineReward?> = _offlineReward.asStateFlow()
+    private val _offlineReceipt = MutableStateFlow<OfflineReceipt?>(null)
+    internal val offlineReceipt: StateFlow<OfflineReceipt?> = _offlineReceipt.asStateFlow()
     private val _celebration = MutableStateFlow<MajorCelebration?>(null)
     val celebration: StateFlow<MajorCelebration?> = _celebration.asStateFlow()
     private val _buyMode = MutableStateFlow(BuyMode.X1)
@@ -68,7 +68,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     cash = EconomyMath.safeAdd(restored.cash, receipt.cash),
                     lifetimeCash = EconomyMath.safeAdd(restored.lifetimeCash, reward.cash)
                 )
-                if (receipt.eligible) _offlineReward.value = receipt
+                if (receipt.eligible) _offlineReceipt.value = OfflineReceipt(receipt)
             }
             _state.value = restored
             val eraIndex = EmpireEras.current(restored.eraLifetimeCash).index
@@ -224,9 +224,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 lifetimeCash = EconomyMath.safeAdd(before.lifetimeCash, reward.cash)
             )
             _state.value = updated
-            // A fullscreen ad can stop and restart the Activity. Do not bind its
-            // callback to a newer reward, but still credit the new base income.
-            if (receipt.eligible && !offlineRewardAdGate.isPending()) _offlineReward.value = receipt
+            // A second absence must not replace an open receipt or change an ad quote.
+            // Show new income separately: it was already added, including short gaps.
+            val openReceipt = _offlineReceipt.value
+            if (receipt.hasEarnings) {
+                _offlineReceipt.value = when {
+                    openReceipt != null -> openReceipt.withAdditionalCash(receipt.cash)
+                    receipt.eligible -> OfflineReceipt(receipt)
+                    else -> null
+                }
+            }
             checkEraUnlock(updated)
             // Commit the credited balance and its checkpoint together, without waiting
             // for the periodic save or for the player to dismiss the reward dialog.
@@ -252,10 +259,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun dismissCelebration() { _celebration.value = null }
     fun dismissOfflineReward() {
         offlineRewardAdGate.release()
-        _offlineReward.value = null
+        _offlineReceipt.value = null
     }
     fun requestDoubleOfflineAd() {
-        val reward = _offlineReward.value ?: return
+        val reward = _offlineReceipt.value?.reward ?: return
         if (!reward.canDoubleInto(_state.value.cash) || !offlineRewardAdGate.request()) return
         if (!_rewardedRequests.tryEmit(RewardPlacement.DOUBLE_OFFLINE_EARNINGS)) offlineRewardAdGate.release()
     }
@@ -404,15 +411,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun rewardDoubleOffline() {
         if (!offlineRewardAdGate.consume()) return
-        val reward = _offlineReward.value ?: return
+        val reward = _offlineReceipt.value?.reward ?: return
         if (!reward.eligible) return
         val before = _state.value
         val credited = reward.limitedToWallet(before.cash).cash
-        _state.value = before.copy(
+        val updated = before.copy(
             cash = EconomyMath.safeAdd(before.cash, credited),
             lifetimeCash = EconomyMath.safeAdd(before.lifetimeCash, credited)
         )
-        _offlineReward.value = null
+        _state.value = updated
+        _offlineReceipt.value = null
+        checkEraUnlock(updated)
         val full = credited == reward.cash
         val amount = EmpireNumberFormat.compact(credited)
         _celebration.value = MajorCelebration(
@@ -422,7 +431,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             copyId = if (full) "offline_double" else "offline_bonus_capped",
             copyParams = listOf(amount),
         )
-        scheduleSave()
+        viewModelScope.launch { persistNow() }
     }
     fun rewardProfitBoost() {
         if (!profitBoostAdGate.consume()) return
@@ -643,7 +652,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )
         _state.value = importedState
         _meta.value = sanitizedMeta
-        _offlineReward.value = null
+        offlineRewardAdGate.release()
+        _offlineReceipt.value = null
         _buyMode.value = BuyMode.X1
         _celebration.value = MajorCelebration("SAVE RESTORED", "Your empire has been imported.", "◆", "SAVE", copyId = "save_restored")
         scheduleSave()
@@ -665,7 +675,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 adsRemoved = previousMeta.adsRemoved,
                 starterPackOwned = previousMeta.starterPackOwned
             )
-            _offlineReward.value = null
+            _offlineReceipt.value = null
             _celebration.value = null
             _buyMode.value = BuyMode.X1
             _goldenOrb.value = null

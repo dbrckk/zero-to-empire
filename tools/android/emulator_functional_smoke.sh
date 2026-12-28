@@ -537,6 +537,31 @@ grep -Eq 'Street Stand: [^"]+/min' "$EVIDENCE/offline-business-rates.xml" || fai
 click_resolved_node "Hide income breakdown" "offline-collapse-business-rates"
 assert_ui_not_contains "before temporary boosts" "offline-breakdown-collapsed"
 echo "FUNCTIONAL_OFFLINE_BUSINESS_BREAKDOWN_PASS=1"
+# Background again before dismissing. The still-open receipt must retain its
+# original duration and display new capital separately, rather than replacing it.
+adb shell input keyevent KEYCODE_HOME
+sleep 43
+adb shell am start -W -n "$ACT" > "$EVIDENCE/second-offline-return.txt"
+sleep 3
+assert_ui_snapshot "second-offline-receipt" \
+  "WELCOME BACK" "second-offline-receipt-open" \
+  "Also credited since this receipt opened: +" "second-offline-credit-visible"
+python3 - "$EVIDENCE/offline-welcome-dialog.xml" "$EVIDENCE/second-offline-receipt.xml" <<'PYTHON'
+import sys
+import xml.etree.ElementTree as ET
+
+def duration(path):
+    return next(
+        (node.get("text") for node in ET.parse(path).iter("node")
+         if node.get("text", "").startswith("Time paid:")),
+        None,
+    )
+
+original, resumed = map(duration, sys.argv[1:])
+if not original or resumed != original:
+    raise SystemExit(f"Original offline duration changed: {original!r} -> {resumed!r}")
+PYTHON
+echo "FUNCTIONAL_OFFLINE_REPEAT_RECEIPT_PASS=1"
 click_node "VIEW MY MANAGERS" "offline-to-managers"
 sleep 1
 assert_ui_not_contains "WELCOME BACK" "offline-receipt-closed"

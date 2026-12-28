@@ -30,7 +30,7 @@ import kotlinx.coroutines.delay
 fun EmpireRoot(vm: GameViewModel = viewModel(), rewardedReady: Boolean = false, onOpenStore: () -> Unit = {}) {
     val state by vm.state.collectAsStateWithLifecycle()
     val celebration by vm.celebration.collectAsStateWithLifecycle()
-    val offlineReward by vm.offlineReward.collectAsStateWithLifecycle()
+    val offlineReceipt by vm.offlineReceipt.collectAsStateWithLifecycle()
     var tab by remember { mutableStateOf(PremiumTab.EMPIRE) }
 
     Box(Modifier.fillMaxSize()) {
@@ -44,10 +44,11 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), rewardedReady: Boolean = false, 
                 onDismiss = vm::dismissCelebration
             )
         }
-        offlineReward?.let { reward ->
+        offlineReceipt?.let { receipt ->
             OfflineReturnDialog(
-                reward = reward,
-                canDouble = rewardedReady && reward.canDoubleInto(state.cash),
+                reward = receipt.reward,
+                additionalCash = receipt.additionalCash,
+                canDouble = rewardedReady && receipt.reward.canDoubleInto(state.cash),
                 offlineRank = state.upgradeRanks["offline"] ?: 0,
                 onCollect = vm::dismissOfflineReward,
                 onOpenManagers = {
@@ -63,6 +64,7 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), rewardedReady: Boolean = false, 
 @Composable
 private fun OfflineReturnDialog(
     reward: OfflineReward,
+    additionalCash: Double,
     canDouble: Boolean,
     offlineRank: Int,
     onCollect: () -> Unit,
@@ -127,6 +129,13 @@ private fun OfflineReturnDialog(
                             fontSize = 12.sp
                         )
                     }
+                }
+                if (additionalCash > 0.0) {
+                    Text(
+                        stringResource(R.string.offline_additional_credit, EmpireNumberFormat.money(additionalCash)),
+                        color = EmpireColors.TextSecondary,
+                        fontSize = 12.sp,
+                    )
                 }
                 if (capped) {
                     Text(
