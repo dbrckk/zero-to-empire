@@ -1059,20 +1059,40 @@ adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/district-opening-restart.txt" || fail "district-opening-restart"
 sleep 3
 dismiss_offline_dialog_if_present "district-opening-offline"
-for attempt in {1..7}; do
-  dump_ui "district-max-find-$attempt"
-  if grep -Fq 'text="MAX"' "$EVIDENCE/district-max-find-$attempt.xml"; then break; fi
-  (( attempt < 7 )) || fail "district-max-selector-missing"
-  adb shell input swipe 560 1550 560 1080 430
-done
-click_resolved_node "MAX" "district-select-max"
-dump_ui "district-max-selected"
-python3 - "$EVIDENCE/district-max-selected.xml" <<'PY_MAX'
-import sys, xml.etree.ElementTree as ET
-if not any(n.get("text") == "MAX" and (n.get("selected") == "true" or n.get("checked") == "true")
-           for n in ET.parse(sys.argv[1]).iter("node")):
-    raise SystemExit("MAX was not selected")
+# UIAutomator exposes the MAX text as a non-clickable child. The containing
+# radio button carries both the hit area and the checked state.
+max_radio() {
+  python3 - "$1" "$2" <<'PY_MAX'
+import re, sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+for radio in root.iter("node"):
+    if radio.get("checkable") != "true" or not any(
+        n.get("text") == "MAX" for n in radio.iter("node")
+    ):
+        continue
+    if sys.argv[2] == "checked":
+        raise SystemExit(0 if radio.get("checked") == "true" else 1)
+    bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", radio.get("bounds", ""))
+    if bounds and radio.get("clickable") == "true":
+        x1, y1, x2, y2 = map(int, bounds.groups())
+        # Keep the whole control clear of the lower overlay and viewport edge.
+        if x2 > x1 and y2 - y1 >= 90 and 300 < y1 < y2 < 1740:
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+            raise SystemExit(0)
+raise SystemExit(1)
 PY_MAX
+}
+for attempt in {1..8}; do
+  dump_ui "district-max-find-$attempt"
+  if max_coords=$(max_radio "$EVIDENCE/district-max-find-$attempt.xml" coords); then break; fi
+  (( attempt < 8 )) || fail "district-max-selector-missing"
+  adb shell input swipe 560 1550 560 1110 430
+done
+read -r max_x max_y <<<"$max_coords"
+adb shell input tap "$max_x" "$max_y"
+sleep 1
+dump_ui "district-max-selected"
+max_radio "$EVIDENCE/district-max-selected.xml" checked || fail "district-max-radio-not-selected"
 
 for attempt in {1..7}; do
   dump_ui "district-open-find-$attempt"
@@ -1085,14 +1105,14 @@ done
 # Tap forecast text itself, not the nearby purchase control.
 click_node "To earn offline from this district" "district-tap-forecast"
 assert_ui_contains "OPEN BUSINESS · 500K" "district-still-closed"
-click_resolved_node "OPEN BUSINESS · 500K" "district-buy-one"
+click_node "OPEN BUSINESS · 500K" "district-buy-one"
 for attempt in {1..4}; do
   dump_ui "district-manager-find-$attempt"
   if grep -Fq 'View Nova · hiring cost' "$EVIDENCE/district-manager-find-$attempt.xml"; then break; fi
   (( attempt < 4 )) || fail "district-manager-cta-missing"
   adb shell input swipe 560 1540 560 1230 420
 done
-click_resolved_node "View Nova · hiring cost" "district-open-nova"
+click_node "View Nova · hiring cost" "district-open-nova"
 for attempt in {1..4}; do
   dump_ui "district-nova-card-$attempt"
   roster="$EVIDENCE/district-nova-card-$attempt.xml"
@@ -1120,6 +1140,8 @@ if p["hiredManagerIds"]:
 if not math.isclose(p["lifetimeCash"] - p["cash"], 500_000, rel_tol=0, abs_tol=.01):
     raise SystemExit("district opening did not debit the displayed price")
 ' || fail "district-opening-checkpoint-mismatch"
+click_node "Back to district" "district-return-from-nova"
+assert_ui_contains "View Nova · hiring cost" "district-return-restored"
 echo "FUNCTIONAL_CITY_DISTRICT_OPENING_AND_MANAGER_PASS=1 mode=MAX level=1 debit=500000 manager=Nova"
 
 # Check the reverse onboarding order: Maya already hired, stand still closed.

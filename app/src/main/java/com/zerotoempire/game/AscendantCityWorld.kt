@@ -91,7 +91,9 @@ private val CORE_ERA_SPRITES = intArrayOf(
 internal fun AscendantCityEmpireWorld(
     vm: GameViewModel,
     buyMode: BuyMode,
-    onOpenDistrictManager: (Int) -> Unit = {},
+    initialListIndex: Int = 0,
+    initialListOffset: Int = 0,
+    onOpenDistrictManager: (Int, Int, Int) -> Unit = { _, _, _ -> },
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by GameSettings.state.collectAsStateWithLifecycle()
@@ -104,7 +106,7 @@ internal fun AscendantCityEmpireWorld(
     val newestDistrict = visible.lastOrNull()?.takeIf { visible.size > 4 }
     val era = EmpireEras.current(state.eraLifetimeCash)
     var showSettings by remember { mutableStateOf(false) }
-    val listState = rememberLazyListState()
+    val listState = rememberLazyListState(initialListIndex, initialListOffset)
     val scope = rememberCoroutineScope()
     val ascensionReady = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
     val context = LocalContext.current
@@ -418,7 +420,13 @@ internal fun AscendantCityEmpireWorld(
             if (manager != null) {
                 item(key = "city-new-district-manager") {
                     TextButton(
-                        onClick = { onOpenDistrictManager(manager.businessId) },
+                        onClick = {
+                            onOpenDistrictManager(
+                                manager.businessId,
+                                listState.firstVisibleItemIndex,
+                                listState.firstVisibleItemScrollOffset,
+                            )
+                        },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 48.dp),
                     ) {
                         Text(

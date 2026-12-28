@@ -110,6 +110,8 @@ internal fun PremiumZeroToEmpireApp(
     onOpenStore: () -> Unit = {},
 ) {
     var requestedManagerId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var cityReturnIndex by rememberSaveable { mutableStateOf(0) }
+    var cityReturnOffset by rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(tab) {
         if (tab != PremiumTab.MANAGERS) requestedManagerId = null
     }
@@ -133,6 +135,8 @@ internal fun PremiumZeroToEmpireApp(
             bottomBar = {
                 PremiumNav(tab, dailyReady) { target ->
                     requestedManagerId = null
+                    cityReturnIndex = 0
+                    cityReturnOffset = 0
                     onTabSelected(target)
                 }
             },
@@ -162,11 +166,15 @@ internal fun PremiumZeroToEmpireApp(
                     label = "premium-tab",
                 ) { target ->
                     when (target) {
-                        PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, buyMode) { businessId ->
+                        PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, buyMode, cityReturnIndex, cityReturnOffset) { businessId, index, offset ->
+                            cityReturnIndex = index
+                            cityReturnOffset = offset
                             requestedManagerId = businessId
                             onTabSelected(PremiumTab.MANAGERS)
                         }
-                        PremiumTab.MANAGERS -> PremiumManagersTab(vm, requestedManagerId)
+                        PremiumTab.MANAGERS -> PremiumManagersTab(vm, requestedManagerId) {
+                            onTabSelected(PremiumTab.EMPIRE)
+                        }
                         PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm, onOpenStore = onOpenStore)
                         PremiumTab.GOALS -> PremiumGoalsCenter(vm)
                     }
@@ -266,7 +274,7 @@ internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState) {
 }
 
 @Composable
-private fun PremiumManagersTab(vm: GameViewModel, requestedManagerId: Int?) {
+private fun PremiumManagersTab(vm: GameViewModel, requestedManagerId: Int?, onBackToDistrict: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by GameSettings.state.collectAsStateWithLifecycle()
     val visibilityBracket = ContentUnlocks.businessVisibilityBracket(state.eraLifetimeCash)
@@ -374,6 +382,15 @@ private fun PremiumManagersTab(vm: GameViewModel, requestedManagerId: Int?) {
             }
         }
         items(visible, key = { it.businessId }) { manager ->
+            val openedFromDistrict = manager.businessId == requestedManagerId
+            if (openedFromDistrict) {
+                TextButton(
+                    onClick = onBackToDistrict,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.manager_back_to_district), color = EmpireColors.Cyan)
+                }
+            }
             val hired = manager.businessId in state.hiredManagerIds
             val business = state.businesses.firstOrNull { it.id == manager.businessId }
             val estimate = remember(business, manager.incomeMultiplier, state.permanentIncomeMultiplier) {
