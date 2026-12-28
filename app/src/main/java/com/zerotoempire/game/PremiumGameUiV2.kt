@@ -490,13 +490,19 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                         }
                         Spacer(Modifier.height(7.dp))
                         Text(
-                            if (business != null && business.level > 0) {
-                                stringResource(
+                            when {
+                                businessOpen -> stringResource(
                                     if (hired) R.string.manager_offline_base else R.string.manager_offline_after_hire,
                                     moneyV2(estimate),
                                 )
-                            } else {
-                                stringResource(R.string.manager_offline_needs_business)
+                                !hired && business != null -> {
+                                    val opening = business.nextCost
+                                    stringResource(
+                                        R.string.manager_hire_and_open_cost,
+                                        moneyV2(opening), moneyV2(EconomyMath.safeAdd(manager.cost, opening)),
+                                    )
+                                }
+                                else -> stringResource(R.string.manager_offline_needs_business)
                             },
                             color = if (hired && estimate > 0.0) EmpireColors.Cyan else EmpireColors.TextSecondary,
                             fontSize = 11.sp,
