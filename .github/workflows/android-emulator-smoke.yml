@@ -87,6 +87,27 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: bash tools/android/emulator_functional_smoke.sh
 
+      - name: Capture host diagnostics after a failed smoke
+        if: failure()
+        run: |
+          mkdir -p /tmp/zte-functional
+          {
+            echo "=== ADB transports ==="
+            timeout 8s adb devices -l || true
+            echo "=== Host memory ==="
+            free -m || true
+            echo "=== Cgroup memory events ==="
+            if [[ -r /sys/fs/cgroup/memory.events ]]; then
+              cat /sys/fs/cgroup/memory.events
+            fi
+            echo "=== Resident memory (top processes, no arguments) ==="
+            ps -eo pid,comm,rss --sort=-rss | head -n 16 || true
+            echo "=== Kernel OOM / emulator events ==="
+            sudo -n dmesg --ctime 2>/dev/null |
+              grep -Ei 'out of memory|oom.kill|killed process.*(qemu|emulator|adb)|qemu.*segfault' |
+              tail -n 25 || true
+          } > /tmp/zte-functional/runner-diagnostics.txt 2>&1
+
       - name: Upload smoke evidence
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

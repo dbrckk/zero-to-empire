@@ -16,6 +16,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** Runtime shell. Visual atmosphere must stay behind gameplay so it can never
  * obscure or intercept phone UI. Persistent controls live inside the Scaffold. */
@@ -27,12 +29,18 @@ fun GrowthRuntimeRoot(vm: GameViewModel = viewModel()) {
     val rewardedGateway = remember(context) { AdMobRewardedGateway(context.applicationContext) }
     val rewardedReady = rewardedGateway.available.collectAsStateWithLifecycle().value
     val telemetry = remember(context) { LocalGrowthTelemetry(context.applicationContext) }
-    val state = vm.state.collectAsStateWithLifecycle().value
-    val meta = vm.meta.collectAsStateWithLifecycle().value
+    // Cash changes every economy tick; this shell only renders era/flow milestones.
+    // The game screens keep their own live subscriptions for balances and purchases.
+    val milestones = remember(vm) { vm.state.map { it.growthMilestones() }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(initialValue = vm.state.value.growthMilestones()).value
+    val onboardingCompleted = remember(vm) { vm.meta.map { it.onboardingCompleted }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(initialValue = vm.meta.value.onboardingCompleted).value
+    val hasAscended = remember(vm) { vm.meta.map { it.prestigeCount > 0 }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(initialValue = vm.meta.value.prestigeCount > 0).value
     val celebration = vm.celebration.collectAsStateWithLifecycle().value
     val adsAllowed = PrivacyConsentManager.adsAllowed.collectAsStateWithLifecycle().value
     val offlineReward = vm.offlineReward.collectAsStateWithLifecycle().value
-    val eraIndex = EmpireEras.current(state.eraLifetimeCash).index
+    val eraIndex = milestones.eraIndex
 
     DisposableEffect(lifecycleOwner, vm) {
         val observer = LifecycleEventObserver { _, event ->
@@ -49,23 +57,23 @@ fun GrowthRuntimeRoot(vm: GameViewModel = viewModel()) {
 
     LaunchedEffect(Unit) { telemetry.track(GrowthEvent.SessionStarted) }
     LaunchedEffect(eraIndex) { GameMusicBus.setEmpireLevel(eraIndex) }
-    LaunchedEffect(meta.onboardingCompleted) {
-        if (meta.onboardingCompleted) telemetry.track(GrowthEvent.OnboardingCompleted)
+    LaunchedEffect(onboardingCompleted) {
+        if (onboardingCompleted) telemetry.track(GrowthEvent.OnboardingCompleted)
     }
-    LaunchedEffect(state.businesses.sumOf { it.level }) {
-        if (state.businesses.any { it.level > 0 }) telemetry.track(GrowthEvent.FirstAssetPurchased)
+    LaunchedEffect(milestones.ownsBusiness) {
+        if (milestones.ownsBusiness) telemetry.track(GrowthEvent.FirstAssetPurchased)
     }
-    LaunchedEffect(state.hiredManagerIds.size) {
-        if (state.hiredManagerIds.isNotEmpty()) telemetry.track(GrowthEvent.FirstManagerHired)
+    LaunchedEffect(milestones.hasManager) {
+        if (milestones.hasManager) telemetry.track(GrowthEvent.FirstManagerHired)
     }
-    LaunchedEffect(meta.prestigeCount) {
-        if (meta.prestigeCount > 0) telemetry.track(GrowthEvent.FirstPrestige)
+    LaunchedEffect(hasAscended) {
+        if (hasAscended) telemetry.track(GrowthEvent.FirstPrestige)
     }
     LaunchedEffect(celebration?.accent) {
         if (celebration?.accent == "REWARDED") telemetry.track(GrowthEvent.FirstRewardedCompleted)
     }
-    LaunchedEffect(state.prestigePoints) {
-        if (state.prestigePoints > 0) telemetry.track(GrowthEvent.AscensionCompleted(state.prestigePoints, 0L))
+    LaunchedEffect(milestones.prestigePoints) {
+        if (milestones.prestigePoints > 0) telemetry.track(GrowthEvent.AscensionCompleted(milestones.prestigePoints, 0L))
     }
     LaunchedEffect(offlineReward) {
         offlineReward?.let { reward -> telemetry.track(GrowthEvent.OfflineRewardShown(reward.cash, reward.paidSeconds)) }
@@ -103,6 +111,20 @@ fun GrowthRuntimeRoot(vm: GameViewModel = viewModel()) {
         )
     }
 }
+
+private data class GrowthMilestones(
+    val eraIndex: Int,
+    val ownsBusiness: Boolean,
+    val hasManager: Boolean,
+    val prestigePoints: Int,
+)
+
+private fun GameState.growthMilestones() = GrowthMilestones(
+    eraIndex = empireLevel,
+    ownsBusiness = businesses.any { it.level > 0 },
+    hasManager = hiredManagerIds.isNotEmpty(),
+    prestigePoints = prestigePoints,
+)
 
 private tailrec fun Context.findGrowthActivity(): Activity? = when (this) {
     is Activity -> this
