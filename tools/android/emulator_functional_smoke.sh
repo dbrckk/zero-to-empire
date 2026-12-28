@@ -1180,15 +1180,8 @@ dismiss_offline_dialog_if_present "post-investment-restart-offline"
 # Check the real in-game locale preference on a fresh Activity.
 click_node "EMPIRE" "french-locale-empire"
 click_node "SETTINGS" "french-locale-settings"
-for attempt in 1 2 3 4; do
-  dump_ui "french-locale-find-$attempt"
-  if grep -Fq 'FRANÇAIS' "$EVIDENCE/french-locale-find-$attempt.xml"; then
-    break
-  fi
-  (( attempt < 4 )) || fail "french-locale-choice-not-visible"
-  adb shell input swipe 630 1300 630 855 470
-  sleep 1
-done
+# Language is reachable directly, without crossing audio sliders or reset controls.
+click_node "LANGUAGE" "french-locale-open-picker"
 click_node "FRANÇAIS" "french-locale-select"
 sleep 3
 assert_ui_contains "NIV " "french-city-labels"

@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -74,6 +76,7 @@ fun SettingsDialog(
     }
     var status by remember { mutableStateOf<String?>(null) }
     var confirmReset by remember { mutableStateOf(false) }
+    var showLanguages by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<SaveImportPreview?>(null) }
     val telemetry = remember(context) { LocalGrowthTelemetry(context.applicationContext) }
     LaunchedEffect(Unit) { telemetry.track(GrowthEvent.SettingsOpened("hud")) }
@@ -218,22 +221,6 @@ fun SettingsDialog(
                     GameSettings.setReduceMotion(!settings.reduceMotion)
                 }
 
-                SettingsSection(stringResource(R.string.settings_language))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    LanguageButton(stringResource(R.string.settings_english), settings.language == GameSettings.LANGUAGE_EN, Modifier.weight(1f)) {
-                        GameSettings.setLanguage(GameSettings.LANGUAGE_EN)
-                        activity?.recreate()
-                    }
-                    LanguageButton(stringResource(R.string.settings_french), settings.language == GameSettings.LANGUAGE_FR, Modifier.weight(1f)) {
-                        GameSettings.setLanguage(GameSettings.LANGUAGE_FR)
-                        activity?.recreate()
-                    }
-                    LanguageButton(stringResource(R.string.settings_auto), settings.language == GameSettings.LANGUAGE_SYSTEM, Modifier.weight(1f)) {
-                        GameSettings.setLanguage(GameSettings.LANGUAGE_SYSTEM)
-                        activity?.recreate()
-                    }
-                }
-
                 SettingsSection(stringResource(R.string.settings_stats))
                 SettingsStatRow(stringResource(R.string.settings_all_time), EmpireNumberFormat.money(state.eraLifetimeCash))
                 SettingsStatRow(stringResource(R.string.settings_era), eraName(EmpireEras.current(state.eraLifetimeCash)))
@@ -266,6 +253,14 @@ fun SettingsDialog(
 
              }
         },
+        dismissButton = {
+            TextButton(
+                onClick = { showLanguages = true },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.settings_language), color = EmpireColors.Cyan, fontWeight = FontWeight.Bold)
+            }
+        },
         confirmButton = {
             TextButton(
                 onClick = onDismiss,
@@ -279,6 +274,38 @@ fun SettingsDialog(
             }
         }
     )
+
+    if (showLanguages) {
+        AlertDialog(
+            onDismissRequest = { showLanguages = false },
+            containerColor = EmpireColors.Void,
+            shape = RoundedCornerShape(24.dp),
+            title = { Text(stringResource(R.string.settings_language), color = EmpireColors.Cyan) },
+            text = {
+                Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        GameSettings.LANGUAGE_SYSTEM to R.string.settings_auto,
+                        GameSettings.LANGUAGE_EN to R.string.settings_english,
+                        GameSettings.LANGUAGE_FR to R.string.settings_french,
+                    ).forEach { (locale, label) ->
+                        val selected = settings.language == locale
+                        LanguageButton(stringResource(label), selected, Modifier.fillMaxWidth()) {
+                            showLanguages = false
+                            if (!selected) {
+                                GameSettings.setLanguage(locale)
+                                activity?.recreate()
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLanguages = false }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
 
     pendingImport?.let { preview ->
         SaveImportReview(
@@ -368,8 +395,7 @@ private fun LanguageButton(label: String, selected: Boolean, modifier: Modifier 
     EmpirePanel(
         modifier = modifier
             .heightIn(min = 48.dp)
-            .clickable(role = Role.RadioButton, onClick = onClick)
-            .semantics { stateDescription = selected.toString() },
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
         shape = RoundedCornerShape(12.dp),
         accent = if (selected) EmpireColors.Violet else Color.White,
         strong = selected,
