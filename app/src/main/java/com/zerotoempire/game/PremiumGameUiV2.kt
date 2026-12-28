@@ -401,6 +401,9 @@ private fun PremiumManagersTab(vm: GameViewModel, requestedManagerId: Int?, onBa
     val permanent = remember(
         state.businesses, state.prestigePoints, state.upgradeRanks, state.transcendenceMultiplier,
     ) { state.permanentIncomeMultiplier }
+    val reinvestmentPlan = remember(state.businesses, state.hiredManagerIds) {
+        ManagerReinvestmentPlan.create(state.businesses, state.hiredManagerIds)
+    }
     val oneMinuteOffline = remember(state.businesses, state.hiredManagerIds, permanent) {
         OfflineProgress.cashAtRate(state.automatedBaseIncomePerSecond, 60.0)
     }
@@ -476,6 +479,9 @@ private fun PremiumManagersTab(vm: GameViewModel, requestedManagerId: Int?, onBa
                             )
                         }
                         Switch(checked = settings.autoInvestEnabled, onCheckedChange = null)
+                    }
+                    if (hasHired && settings.autoInvestEnabled) {
+                        ManagerReinvestmentReadout(reinvestmentPlan, state.cash, visibilityBracket)
                     }
                     if (oneMinuteOffline > 0.0) {
                         Spacer(Modifier.height(6.dp))
@@ -968,3 +974,26 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
 }
 
 private fun moneyV2(value: Double): String = EmpireNumberFormat.compact(value)
+
+@Composable
+private fun ManagerReinvestmentReadout(plan: ManagerReinvestmentPlan, cash: Double, visibilityBracket: Double) {
+    Column(Modifier.fillMaxWidth().padding(top = 5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        plan.reservedFor?.let { district ->
+            val saved = minOf(cash, plan.reserve)
+            val named = ContentUnlocks.isBusinessVisible(district.id, visibilityBracket)
+            Text(
+                if (named) stringResource(R.string.manager_reserve_named, businessName(district), moneyV2(saved), moneyV2(plan.reserve))
+                else stringResource(R.string.manager_reserve_hidden, moneyV2(saved), moneyV2(plan.reserve)),
+                color = EmpireColors.TextSecondary, fontSize = 11.sp,
+            )
+        }
+        val missing = plan.missingForFirstUpgrade(cash)
+        val note = when {
+            plan.candidates.isEmpty() && plan.waitingMilestones > 0 -> stringResource(R.string.manager_reinvestment_waiting_milestone)
+            plan.candidates.isEmpty() && plan.waitingOpenings > 0 -> stringResource(R.string.manager_reinvestment_waiting_opening)
+            missing != null -> stringResource(R.string.manager_reinvestment_shortfall, moneyV2(missing))
+            else -> null
+        }
+        if (note != null) Text(note, color = EmpireColors.Cyan, fontSize = 11.sp)
+    }
+}

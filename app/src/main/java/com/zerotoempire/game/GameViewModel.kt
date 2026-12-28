@@ -570,58 +570,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         scheduleSave(); return BulkQuote(actualCount, actualCost)
     }
 
-    private data class AutoInvestCandidate(val index: Int, val nextCost: Double)
-    private data class AutoInvestPlan(
-        val businesses: List<Business>,
-        val hiredIds: Set<Int>,
-        val reserve: Double,
-        val cheapestCost: Double,
-        val candidates: List<AutoInvestCandidate>,
-    )
+    private var autoInvestPlan: ManagerReinvestmentPlan? = null
 
-    private var autoInvestPlan: AutoInvestPlan? = null
-
-    /** Refresh only on portfolio changes; passive cash ticks usually do not alter any quote. */
-    private fun autoInvestPlanFor(s: GameState): AutoInvestPlan {
+    /** Refresh only on portfolio changes; passive cash ticks do not alter any quote. */
+    private fun autoInvestPlanFor(s: GameState): ManagerReinvestmentPlan {
         autoInvestPlan?.let {
             if (it.businesses === s.businesses && it.hiredIds === s.hiredManagerIds) return it
         }
-        var reserve: Double? = null
-        var cheapest = Double.POSITIVE_INFINITY
-        val candidates = buildList {
-            s.businesses.forEachIndexed { index, business ->
-                if (business.level == 0) {
-                    val openingCost = business.nextCost
-                    reserve = reserve?.let { minOf(it, openingCost) } ?: openingCost
-                    return@forEachIndexed
-                }
-                if (business.id !in s.hiredManagerIds || business.level < 0 || business.level >= Int.MAX_VALUE) return@forEachIndexed
-                // Leave the closing level of a milestone for the player's manual reward.
-                if (business.nextMilestone == business.level + 1) return@forEachIndexed
-                val cost = business.nextCost
-                if (!cost.isFinite() || cost <= 0.0) return@forEachIndexed
-                cheapest = minOf(cheapest, cost)
-                add(AutoInvestCandidate(index, cost))
-            }
-        }
-        return AutoInvestPlan(
-            businesses = s.businesses,
-            hiredIds = s.hiredManagerIds,
-            reserve = reserve ?: 0.0,
-            cheapestCost = cheapest,
-            candidates = candidates,
-        ).also { autoInvestPlan = it }
+        return ManagerReinvestmentPlan.create(s.businesses, s.hiredManagerIds).also { autoInvestPlan = it }
     }
 
     private fun autoInvest() {
         val s = _state.value
         if (s.hiredManagerIds.isEmpty() || !GameSettings.state.value.autoInvestEnabled) return
         val plan = autoInvestPlanFor(s)
-        val available = s.cash - plan.reserve
-        // Same reserve and twice-the-quote rule as the ordered purchases below.
         // On ordinary saving ticks, skip the scan and allocate no replacement list.
-        if (plan.candidates.isEmpty() || available < plan.cheapestCost ||
-            available - plan.cheapestCost < plan.cheapestCost) return
+        if (!plan.canStart(s.cash)) return
 
         var cash = s.cash
         var purchases = 0L
