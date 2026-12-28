@@ -398,6 +398,8 @@ assert_ui_contains "Maya" "manager-visible"
 assert_ui_contains "READY TO HIRE" "manager-affordable"
 click_node "EMPIRE" "return-for-guided-hire"
 assert_ui_contains "Recruit Maya" "first-steps-maya-action"
+assert_ui_contains "After hiring: +" "first-steps-maya-offline-preview"
+echo "FUNCTIONAL_FIRST_GUIDE_MAYA_PREVIEW_PASS=1"
 click_node "Recruit Maya" "before-guided-maya-hire"
 sleep 2
 assert_ui_not_contains "Hide guide" "guide-ends-after-maya"

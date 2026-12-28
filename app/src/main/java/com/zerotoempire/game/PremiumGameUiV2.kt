@@ -358,8 +358,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
             val hired = manager.businessId in state.hiredManagerIds
             val business = state.businesses.firstOrNull { it.id == manager.businessId }
             val estimate = remember(business, manager.incomeMultiplier, state.permanentIncomeMultiplier) {
-                val managedRate = EconomyMath.finite((business?.rawIncomePerSecond ?: 0.0) * manager.incomeMultiplier)
-                OfflineProgress.cashAtRate(EconomyMath.finite(managedRate * state.permanentIncomeMultiplier), 60.0)
+                OfflineProgress.managerCashPerMinute(business, manager, state.permanentIncomeMultiplier)
             }
             val businessOpen = business != null && business.level > 0
             val dormant = business?.takeIf { hired && it.level == 0 }

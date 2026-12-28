@@ -16,6 +16,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,12 +37,13 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
     val maya = Managers.catalog.first { it.businessId == 0 }
     val firstMilestone = GameEconomy.nextMilestoneLevel(0) ?: 10
     val hasMaya = maya.businessId in state.hiredManagerIds
-    if (hasMaya) {
+    if (hasMaya && stand.level > 0) {
         LaunchedEffect(vm) { vm.completeOnboarding() }
         return
     }
 
-    val savingForMaya = stand.level >= firstMilestone || (stand.level > 0 && state.cash >= maya.cost)
+    val savingForMaya = !hasMaya && stand.level > 0 &&
+        (stand.level >= firstMilestone || state.cash >= maya.cost)
     val goalCost = if (savingForMaya) maya.cost else stand.nextCost
     val canAfford = state.cash >= goalCost
     val shortfall = (goalCost - state.cash).coerceAtLeast(0.0)
@@ -59,13 +61,17 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
             else -> stringResource(R.string.first_steps_maya_passive_foreground)
         }
     } else null
+    val permanentMultiplier = state.permanentIncomeMultiplier
+    val mayaOfflinePerMinute = remember(stand, maya, permanentMultiplier) {
+        OfflineProgress.managerCashPerMinute(stand, maya, permanentMultiplier)
+    }
     val title = when {
         savingForMaya -> stringResource(R.string.first_steps_recruit_maya)
         stand.level == 0 -> stringResource(R.string.first_steps_open_stand)
         else -> stringResource(R.string.first_steps_upgrade_stand)
     }
     val hint = when {
-        savingForMaya && canAfford -> stringResource(R.string.first_steps_hire_price, EmpireNumberFormat.compact(maya.cost))
+        savingForMaya && canAfford -> stringResource(R.string.first_steps_price, EmpireNumberFormat.compact(maya.cost))
         savingForMaya -> stringResource(R.string.first_steps_maya_remaining, EmpireNumberFormat.compact(shortfall))
         stand.level == 0 && canAfford -> stringResource(R.string.first_steps_price, EmpireNumberFormat.compact(goalCost))
         stand.level == 0 -> stringResource(R.string.first_steps_stand_remaining, EmpireNumberFormat.compact(shortfall))
@@ -89,6 +95,13 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
             Column(Modifier.padding(horizontal = 11.dp, vertical = 7.dp)) {
                 Text(title, color = EmpireColors.GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Black)
                 Text(hint, color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                if (savingForMaya && mayaOfflinePerMinute > 0.0) {
+                    Text(
+                        stringResource(R.string.manager_offline_after_hire, EmpireNumberFormat.compact(mayaOfflinePerMinute)),
+                        color = EmpireColors.Cyan,
+                        fontSize = 11.sp,
+                    )
+                }
                 passiveHint?.let { Text(it, color = EmpireColors.Cyan, fontSize = 11.sp) }
                 if (!savingForMaya && milestoneFactor > 1) {
                     Text(

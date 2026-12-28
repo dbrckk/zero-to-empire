@@ -525,9 +525,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (businessId in s.hiredManagerIds || s.cash < manager.cost) return false
         val updated = s.copy(cash = s.cash - manager.cost, hiredManagerIds = s.hiredManagerIds + businessId)
         _state.value = updated
-        if (businessId == 0 && !_meta.value.onboardingCompleted) {
+        val business = updated.businesses.firstOrNull { it.id == businessId }
+        if (businessId == 0 && business != null && business.level > 0 && !_meta.value.onboardingCompleted) {
             completeOnboarding()
-            val oneMinuteAtBaseRate = OfflineProgress.cashAtRate(updated.automatedBaseIncomePerSecond, 60.0)
+            val oneMinuteAtBaseRate = OfflineProgress.managerCashPerMinute(business, manager, updated.permanentIncomeMultiplier)
             _celebration.value = MajorCelebration(
                 "MAYA HIRED", "Your stand now earns while you're away.", "★", "GUIDE",
                 copyId = "first_manager",

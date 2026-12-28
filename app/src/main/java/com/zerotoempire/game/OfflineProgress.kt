@@ -38,6 +38,13 @@ object OfflineProgress {
     internal fun cashAtRate(incomePerSecond: Double, seconds: Double): Double =
         EconomyMath.finite(incomePerSecond * seconds * OFFLINE_RATE)
 
+    /** Forecast for one open business, before or after hiring, excluding temporary boosts. */
+    internal fun managerCashPerMinute(business: Business?, manager: Manager, permanentMultiplier: Double): Double {
+        if (business == null || business.id != manager.businessId || business.level <= 0) return 0.0
+        val managedRate = EconomyMath.finite(business.rawIncomePerSecond * manager.incomeMultiplier)
+        return cashAtRate(EconomyMath.finite(managedRate * permanentMultiplier), 60.0)
+    }
+
     fun calculate(
         state: GameState,
         lastSeenMillis: Long,
