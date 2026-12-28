@@ -110,11 +110,22 @@ internal fun AscendantCityEmpireWorld(
     val scope = rememberCoroutineScope()
     val ascensionReady = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
     val context = LocalContext.current
+    val reducedMotion = MotionQuality.reducedMotion(context)
+    val showAscensionProgress: () -> Unit = {
+        // The Ascension card is immediately above the bottom inset spacer.
+        val target = listState.layoutInfo.totalItemsCount - 2
+        if (target >= 0) {
+            scope.launch {
+                if (reducedMotion) listState.scrollToItem(target)
+                else listState.animateScrollToItem(target)
+            }
+        }
+    }
     val stageOnscreen by remember(listState) {
         derivedStateOf { listState.layoutInfo.visibleItemsInfo.any { it.key == CITY_STAGE_KEY } }
     }
     val cityClock = rememberCityWorldClock(
-        reducedMotion = MotionQuality.reducedMotion(context),
+        reducedMotion = reducedMotion,
         stageVisible = stageOnscreen,
     )
     CompositionLocalProvider(LocalCityClock provides cityClock) {
@@ -133,10 +144,7 @@ internal fun AscendantCityEmpireWorld(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 4.dp)
-                        .clickable(role = Role.Button) {
-                            val target = (listState.layoutInfo.totalItemsCount - 2).coerceAtLeast(0)
-                            scope.launch { listState.animateScrollToItem(target) }
-                        },
+                        .clickable(role = Role.Button, onClick = showAscensionProgress),
                     shape = RoundedCornerShape(14.dp),
                     accent = EmpireColors.Gold,
                     strong = true,
@@ -409,10 +417,27 @@ internal fun AscendantCityEmpireWorld(
         item { PurchaseModeRailWorld(vm, buyMode) }
         item { EmpirePulseBar(state) }
         item {
-            EmpireSectionHeader(
-                title = stringResource(R.string.district_network),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                EmpireSectionHeader(
+                    title = stringResource(R.string.district_network),
+                    modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+                )
+                TextButton(
+                    onClick = showAscensionProgress,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.ascension_progress_shortcut),
+                        color = EmpireColors.Cyan,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
         }
         if (visible.size >= 4 && nextLocked != null) {
             item(key = "city-next-district") { CityNextDistrict(nextLocked, state.eraLifetimeCash) }

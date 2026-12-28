@@ -1041,16 +1041,61 @@ grep -Eq 'Base while away: \+\$?[1-9]' "$EVIDENCE/dormant-manager-producing.xml"
 echo "FUNCTIONAL_MANAGER_OPEN_BUSINESS_PASS=1"
 click_node "EMPIRE" "back-after-dormant-manager"
 
-# The same early run is far below the first ascension: the target must remain visible.
-for attempt in 1 2 3 4 5 6; do
+# Find the real shortcut in the district header. Derive swipes from the
+# scrollable viewport, and never tap a link clipped against the dock.
+for attempt in {1..9}; do
+  dump_ui "ascension-shortcut-$attempt"
+  action=$(python3 - "$EVIDENCE/ascension-shortcut-$attempt.xml" "$PKG" <<'PY_ASCENSION'
+import re, sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+
+def rect(node):
+    m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+    return tuple(map(int, m.groups())) if m else (0, 0, 0, 0)
+
+views = [n for n in root.iter("node") if n.get("scrollable") == "true" and n.get("package") == sys.argv[2]]
+if not views:
+    sys.exit(2)
+viewport = max(views, key=lambda n: (rect(n)[2] - rect(n)[0]) * (rect(n)[3] - rect(n)[1]))
+x1, y1, x2, y2 = rect(viewport)
+height = y2 - y1
+if height <= 0 or x2 <= x1:
+    sys.exit(2)
+for node in viewport.iter("node"):
+    if node.get("clickable") != "true" or node.get("enabled") != "true":
+        continue
+    if not any(n.get("text") == "Ascension progress" for n in node.iter("node")):
+        continue
+    left, top, right, bottom = rect(node)
+    cx, cy = (left + right) // 2, (top + bottom) // 2
+    if right > left and bottom > top and x1 < cx < x2 and y1 + height * .08 < cy < y2 - height * .12:
+        print("tap", cx, cy)
+        sys.exit(0)
+x = x1 + (x2 - x1) // 2
+print("swipe", x, y1 + height * 83 // 100, x, y1 + height * 25 // 100, 450)
+PY_ASCENSION
+  ) || fail "ascension-city-viewport-not-found"
+  read -r -a gesture <<<"$action"
+  if [[ "${gesture[0]}" == "tap" ]]; then
+    adb shell input "${gesture[@]}"
+    break
+  fi
+  (( attempt < 9 )) || fail "ascension-progress-shortcut-not-visible"
+  adb shell input "${gesture[@]}"
+  sleep 1
+done
+# The shortcut must reveal the real early-game requirement, without opening
+# the destructive confirmation UI or changing any progress.
+for attempt in {1..4}; do
   dump_ui "ascension-target-$attempt"
   if grep -Fq 'Run capital:' "$EVIDENCE/ascension-target-$attempt.xml" &&
-     grep -Fq 'to next Legacy point' "$EVIDENCE/ascension-target-$attempt.xml"; then
+     grep -Fq 'to next Legacy point' "$EVIDENCE/ascension-target-$attempt.xml" &&
+     grep -Fq 'BUILD MORE CAPITAL' "$EVIDENCE/ascension-target-$attempt.xml" &&
+     ! grep -Fq 'CONFIRM ASCENSION' "$EVIDENCE/ascension-target-$attempt.xml"; then
     cp "$EVIDENCE/ascension-target-$attempt.xml" "$EVIDENCE/ascension-target.xml"
     break
   fi
-  (( attempt < 6 )) || fail "ascension-locked-target-not-visible"
-  adb shell input swipe 530 1580 530 1050 420
+  (( attempt < 4 )) || fail "ascension-locked-target-not-visible"
   sleep 1
 done
 echo "FUNCTIONAL_ASCENSION_LOCKED_TARGET_PASS=1"
