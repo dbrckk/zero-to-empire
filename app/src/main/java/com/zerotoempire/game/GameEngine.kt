@@ -50,14 +50,21 @@ data class GameState(
     }
 
     val permanentIncomeMultiplier: Double
-        get() = EconomyMath.finite(prestigeMultiplier * legacyMasteryMultiplier * portfolioDepthMultiplier * transcendenceMultiplier * globalUpgradeMultiplier)
+        get() = permanentIncomeMultiplierAtDepth(portfolioDepthMultiplier)
 
-    private val globalIncomeMultiplier: Double
-        get() = EconomyMath.finite(permanentIncomeMultiplier * boostMultiplier * eventMultiplier)
+    private fun permanentIncomeMultiplierAtDepth(portfolioDepth: Double): Double =
+        EconomyMath.finite(prestigeMultiplier * legacyMasteryMultiplier * portfolioDepth * transcendenceMultiplier * globalUpgradeMultiplier)
 
     /** All owned businesses generate while the player is active. */
     val incomePerSecond: Double
-        get() = EconomyMath.finite(businesses.sumOf(::businessIncome) * globalIncomeMultiplier)
+        get() = ongoingIncomePerSecond(businesses.sumOf(::businessIncome), portfolioDepthMultiplier)
+
+    // Accept only portfolio-derived inputs. Legacy, current boosts and the daily
+    // event still come from this snapshot, not from the previously cached rate.
+    internal fun ongoingIncomePerSecond(businessRate: Double, portfolioDepth: Double): Double {
+        val scale = EconomyMath.finite(permanentIncomeMultiplierAtDepth(portfolioDepth) * boostMultiplier * eventMultiplier)
+        return EconomyMath.finite(businessRate * scale)
+    }
 
     /** Base automated income before temporary boost/event multipliers. */
     val automatedBaseIncomePerSecond: Double

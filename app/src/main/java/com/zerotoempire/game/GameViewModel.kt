@@ -92,7 +92,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     val elapsedSeconds = (nowNanos - previousTickNanos).coerceAtLeast(0L) / 1_000_000_000.0
                     previousTickNanos = nowNanos
                     val s = _state.value
-                    val gain = EconomyMath.finite(s.incomePerSecond * elapsedSeconds)
+                    val gain = EconomyMath.finite(ongoingIncome(s) * elapsedSeconds)
                     if (gain > 0.0) {
                         val updated = s.copy(
                             cash = EconomyMath.safeAdd(s.cash, gain),
@@ -117,10 +117,31 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private data class IncomePortfolio(
+        val businesses: List<Business>,
+        val hiredIds: Set<Int>,
+        val businessRate: Double,
+        val portfolioDepth: Double,
+    )
+
+    private var incomePortfolio: IncomePortfolio? = null
+
+    private fun ongoingIncome(s: GameState): Double {
+        val portfolio = incomePortfolio?.takeIf {
+            it.businesses === s.businesses && it.hiredIds === s.hiredManagerIds
+        } ?: IncomePortfolio(
+            businesses = s.businesses,
+            hiredIds = s.hiredManagerIds,
+            businessRate = s.businesses.sumOf(s::businessIncome),
+            portfolioDepth = s.portfolioDepthMultiplier,
+        ).also { incomePortfolio = it }
+        return s.ongoingIncomePerSecond(portfolio.businessRate, portfolio.portfolioDepth)
+    }
+
     private suspend fun goldenOrbLoop() {
         while (true) {
             delay(46_000L + Random.nextLong(0L, 24_000L))
-            if (!appForeground || _state.value.incomePerSecond <= 0.0 || _goldenOrb.value != null) continue
+            if (!appForeground || ongoingIncome(_state.value) <= 0.0 || _goldenOrb.value != null) continue
             val roll = Random.nextInt(100)
             val kind = when {
                 roll < 45 -> GoldenOrbKind.CASH_SURGE
@@ -149,7 +170,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val s = _state.value
         val reward = when (orb.kind) {
             GoldenOrbKind.CASH_SURGE -> {
-                val bonus = EconomyMath.finite(maxOf(10.0, s.incomePerSecond * 45.0))
+                val bonus = EconomyMath.finite(maxOf(10.0, ongoingIncome(s) * 45.0))
                 _state.value = s.copy(
                     cash = EconomyMath.safeAdd(s.cash, bonus),
                     lifetimeCash = EconomyMath.safeAdd(s.lifetimeCash, bonus),
