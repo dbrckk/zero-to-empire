@@ -84,22 +84,35 @@ click_resolved_node() {
   sleep 1
 }
 
+# Labels that should coexist use one UI hierarchy dump, without dropping any
+# assertion or the individual evidence names used when diagnosing a failure.
+assert_ui_snapshot() {
+  local name="$1"
+  shift
+  dump_ui "$name"
+  python3 - "$EVIDENCE/$name.xml" "$@" <<'PY_SNAPSHOT'
+import pathlib, shutil, sys, xml.etree.ElementTree as ET
+snapshot = pathlib.Path(sys.argv[1])
+labels = [
+    (node.get("text", "") + " " + node.get("content-desc", "")).lower()
+    for node in ET.parse(snapshot).iter("node")
+]
+pairs = sys.argv[2:]
+if not pairs or len(pairs) % 2:
+    raise SystemExit("expected pairs of assertion text and evidence name")
+for needle, name in zip(pairs[::2], pairs[1::2]):
+    target = snapshot.with_name(name + ".xml")
+    if target != snapshot:
+        shutil.copyfile(snapshot, target)
+    if not any(needle.lower() in label for label in labels):
+        print(f"UI_ASSERT_FAIL={needle.lower()}", file=sys.stderr)
+        raise SystemExit(2)
+    print(f"UI_ASSERT_PASS={needle.lower()}")
+PY_SNAPSHOT
+}
+
 assert_ui_contains() {
-  local needle="$1"
-  local dump_name="$2"
-  dump_ui "$dump_name"
-  python3 - "$EVIDENCE/$dump_name.xml" "$needle" <<'PY'
-import sys,xml.etree.ElementTree as ET
-path,needle=sys.argv[1],sys.argv[2]
-needle=needle.lower()
-for n in ET.parse(path).getroot().iter('node'):
-    text=(n.attrib.get('text','')+' '+n.attrib.get('content-desc','')).lower()
-    if needle in text:
-        print(f'UI_ASSERT_PASS={needle}')
-        sys.exit(0)
-print(f'UI_ASSERT_FAIL={needle}',file=sys.stderr)
-sys.exit(2)
-PY
+  assert_ui_snapshot "$2" "$1" "$2"
 }
 
 assert_ui_owned_level_present() {
@@ -341,8 +354,9 @@ PY
 then
   fail "first-guide-earn-did-not-increase-capital"
 fi
-assert_ui_contains "Open your first stand" "first-guide-earn-did-not-buy"
-assert_ui_contains "Level 10: stand income ×2" "first-guide-milestone-value"
+assert_ui_snapshot "first-guide-earn-did-not-buy" \
+  "Open your first stand" "first-guide-earn-did-not-buy" \
+  "Level 10: stand income ×2" "first-guide-milestone-value"
 echo "FUNCTIONAL_FIRST_GUIDE_EARN_ONLY_PASS=1"
 
 click_node "Open your first stand" "before-street-stand-buy"
@@ -394,18 +408,21 @@ echo "DEBUG_SMOKE_SEED_PASS=capital=$SEEDED_CAPITAL"
 assert_ui_owned_level_present "after-debug-seed-level"
 
 click_node "MANAGERS" "before-manager-hire"
-assert_ui_contains "Maya" "manager-visible"
-assert_ui_contains "READY TO HIRE" "manager-affordable"
+assert_ui_snapshot "manager-visible" \
+  "Maya" "manager-visible" \
+  "READY TO HIRE" "manager-affordable"
 click_node "EMPIRE" "return-for-guided-hire"
-assert_ui_contains "Recruit Maya" "first-steps-maya-action"
-assert_ui_contains "After hiring: +" "first-steps-maya-offline-preview"
+assert_ui_snapshot "first-steps-maya-action" \
+  "Recruit Maya" "first-steps-maya-action" \
+  "After hiring: +" "first-steps-maya-offline-preview"
 echo "FUNCTIONAL_FIRST_GUIDE_MAYA_PREVIEW_PASS=1"
 click_node "Recruit Maya" "before-guided-maya-hire"
 sleep 2
 assert_ui_not_contains "Hide guide" "guide-ends-after-maya"
 click_node "MANAGERS" "check-hired-manager"
-assert_ui_contains "HIRED" "after-manager-hire"
-assert_ui_contains "Base while away:" "manager-offline-rate"
+assert_ui_snapshot "after-manager-hire" \
+  "HIRED" "after-manager-hire" \
+  "Base while away:" "manager-offline-rate"
 click_node "EMPIRE" "return-empire-after-manager"
 click_node "Corner Shop" "before-corner-shop-buy"
 sleep 2
@@ -426,11 +443,13 @@ for attempt in 1 2 3; do
   adb shell input swipe 500 1250 500 950 350
 done
 click_node "IMPORT SAVE FROM CLIPBOARD" "settings-open-import-review"
-assert_ui_contains "Review the saved empire" "settings-import-review-title"
-assert_ui_contains "Replace local progress" "settings-import-review-actions"
+assert_ui_snapshot "settings-import-review-title" \
+  "Review the saved empire" "settings-import-review-title" \
+  "Replace local progress" "settings-import-review-actions"
 click_node "Copy current save to clipboard" "settings-import-copy-current"
-assert_ui_contains "SAVE COPIED TO CLIPBOARD" "settings-import-backup-copied"
-assert_ui_contains "Review the saved empire" "settings-import-review-stays-open"
+assert_ui_snapshot "settings-import-backup-copied" \
+  "SAVE COPIED TO CLIPBOARD" "settings-import-backup-copied" \
+  "Review the saved empire" "settings-import-review-stays-open"
 timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/save-import-review.png" || fail "save-import-review-screenshot"
 test -s "$EVIDENCE/save-import-review.png" || fail "save-import-review-screenshot-empty"
 click_node "CANCEL" "settings-import-cancel"
@@ -486,11 +505,12 @@ check_alive
 dump_ui "after-offline-empire"
 # The return dialog is the intended visible surface for the credited reward;
 # assert its copy and reward CTA, then collect it through the real button.
-assert_ui_contains "WELCOME BACK" "offline-welcome-dialog"
-assert_ui_contains "CONTINUE TO EMPIRE" "offline-collect-cta"
-assert_ui_contains "Already added to your capital" "offline-credited-copy"
-assert_ui_contains "Time paid:" "offline-paid-duration"
-assert_ui_contains "1 manager-run business" "offline-producing-businesses"
+assert_ui_snapshot "offline-welcome-dialog" \
+  "WELCOME BACK" "offline-welcome-dialog" \
+  "CONTINUE TO EMPIRE" "offline-collect-cta" \
+  "Already added to your capital" "offline-credited-copy" \
+  "Time paid:" "offline-paid-duration" \
+  "1 manager-run business" "offline-producing-businesses"
 echo "FUNCTIONAL_OFFLINE_SOURCE_PASS=1"
 timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/offline-return-receipt.png" || fail "offline-return-receipt-capture"
 test -s "$EVIDENCE/offline-return-receipt.png" || fail "offline-return-receipt-empty"
@@ -520,8 +540,9 @@ echo "FUNCTIONAL_OFFLINE_BUSINESS_BREAKDOWN_PASS=1"
 click_node "VIEW MY MANAGERS" "offline-to-managers"
 sleep 1
 assert_ui_not_contains "WELCOME BACK" "offline-receipt-closed"
-assert_ui_contains "HIRED" "offline-manager-still-hired"
-assert_ui_contains "Base while away:" "offline-manager-rate-after-shortcut"
+assert_ui_snapshot "offline-manager-still-hired" \
+  "HIRED" "offline-manager-still-hired" \
+  "Base while away:" "offline-manager-rate-after-shortcut"
 echo "FUNCTIONAL_OFFLINE_RECEIPT_PASS=1"
 echo "FUNCTIONAL_OFFLINE_MANAGERS_SHORTCUT_PASS=1"
 click_node "EMPIRE" "offline-return-empire"
@@ -537,8 +558,9 @@ sleep 1
 assert_ui_contains "ASCENSION" "ascension-card-visible"
 
 click_node "STORE" "before-store"
-assert_ui_contains "EMPIRE STORE" "store-open"
-assert_ui_contains "RESTORE PURCHASES" "store-contents"
+assert_ui_snapshot "store-open" \
+  "EMPIRE STORE" "store-open" \
+  "RESTORE PURCHASES" "store-contents"
 adb exec-out screencap -p > "$EVIDENCE/play-store-preview/05-store.png" || fail "screenshot-capture-failed:store"
 test -s "$EVIDENCE/play-store-preview/05-store.png" || fail "empty-screenshot:store"
 click_node "CLOSE" "store-before-close"
@@ -609,8 +631,9 @@ dump_ui "post-autosave-restart"
 adb shell am start -W -n "$PKG/.CharacterReviewActivity" > "$EVIDENCE/character-review-launch.txt"
 sleep 3
 check_alive
-assert_ui_contains "Animation QA" "character-qa-open"
-assert_ui_contains "Pause" "character-qa-playing"
+assert_ui_snapshot "character-qa-open" \
+  "Animation QA" "character-qa-open" \
+  "Pause" "character-qa-playing"
 adb exec-out screencap -p > "$EVIDENCE/character-qa-playing.png"
 click_node "Pause" "character-qa-before-pause"
 assert_ui_contains "Lecture" "character-qa-paused"
@@ -629,8 +652,9 @@ assert_ui_contains "MANAGERS" "character-qa-return-main"
 # Guard the actual measurement scene, not merely the presence of navigation.
 # A resumed overlay or wrong activity can expose a MANAGERS label while the
 # city stage is absent, making frame and memory comparisons meaningless.
-assert_ui_contains "Power Core" "performance-scene-core"
-assert_ui_contains "CAPITAL" "performance-scene-capital"
+assert_ui_snapshot "performance-scene-core" \
+  "Power Core" "performance-scene-core" \
+  "CAPITAL" "performance-scene-capital"
 echo "PERF_SCENE_VERIFIED=real-empire-city"
 
 # Observational performance evidence: sample the real game (not the separate
@@ -772,9 +796,10 @@ for attempt in 1 2 3 4; do
   sleep 1
 done
 click_node "REVIEW +" "before-ascension-preview"
-assert_ui_contains "RESET THIS RUN" "ascension-resets-preview"
-assert_ui_contains "KEPT FOR NEXT RUN" "ascension-keeps-preview"
-assert_ui_contains "Permanent Legacy multiplier" "ascension-legacy-preview"
+assert_ui_snapshot "ascension-resets-preview" \
+  "RESET THIS RUN" "ascension-resets-preview" \
+  "KEPT FOR NEXT RUN" "ascension-keeps-preview" \
+  "Permanent Legacy multiplier" "ascension-legacy-preview"
 adb exec-out screencap -p > "$EVIDENCE/ascension-preview.png"
 test -s "$EVIDENCE/ascension-preview.png" || fail "ascension-preview-screenshot-empty"
 click_node "CANCEL" "ascension-preview-cancel"
@@ -1035,10 +1060,11 @@ echo "FUNCTIONAL_CITY_MILESTONE_PREVIEW_PASS=1 from=9 to=10 factor=2"
 # A hired manager with a closed business should become productive via the real
 # OPEN BUSINESS control, without requiring the player to leave the roster.
 click_node "MANAGERS" "dormant-manager-open-roster"
-assert_ui_contains "Noah" "dormant-manager-noah"
-assert_ui_contains "Managers reinvest surplus automatically." "dormant-manager-auto-on"
-assert_ui_contains "AWAITING BUSINESS OPENING" "dormant-manager-before-opening"
-assert_ui_contains "OPEN BUSINESS ·" "dormant-manager-manual-opening-available"
+assert_ui_snapshot "dormant-manager-noah" \
+  "Noah" "dormant-manager-noah" \
+  "Managers reinvest surplus automatically." "dormant-manager-auto-on" \
+  "AWAITING BUSINESS OPENING" "dormant-manager-before-opening" \
+  "OPEN BUSINESS ·" "dormant-manager-manual-opening-available"
 echo "FUNCTIONAL_MANAGER_MANUAL_OPENING_REQUIRED_PASS=1"
 click_resolved_node "OPEN BUSINESS ·" "dormant-manager-open-business"
 assert_ui_not_contains "AWAITING BUSINESS OPENING" "dormant-manager-now-active"
