@@ -20,6 +20,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -100,6 +101,7 @@ internal fun AscendantCityEmpireWorld(
         val nextHidden = state.businesses.firstOrNull { !ContentUnlocks.isBusinessVisible(it.id, bracket) }
         visibleBusinesses to nextHidden
     }
+    val newestDistrict = visible.lastOrNull()?.takeIf { visible.size > 4 }
     val era = EmpireEras.current(state.eraLifetimeCash)
     var showSettings by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
@@ -221,17 +223,19 @@ internal fun AscendantCityEmpireWorld(
             val quotes = visible.mapNotNull { business ->
                 val availableLevels = Int.MAX_VALUE - business.level
                 if (availableLevels <= 0) return@mapNotNull null
-                val executable = BulkPurchase.quote(business, state.cash, buyMode)
+                // The advisor must quote the same one-level opening as the district card.
+                val quoteMode = if (business.id == newestDistrict?.id && business.level == 0) BuyMode.X1 else buyMode
+                val executable = BulkPurchase.quote(business, state.cash, quoteMode)
                 val executableCount = executable.count.coerceAtMost(availableLevels)
                 val executablePrice = if (executableCount == executable.count) executable.totalCost
                     else BulkPurchase.cost(business, executableCount)
                 if (executableCount > 0 && executablePrice.isFinite() && executablePrice in 0.0..state.cash) {
                     CityInvestmentQuote(business, executableCount, executablePrice, true)
                 } else {
-                    val planned = when (buyMode) {
+                    val planned = when (quoteMode) {
                         BuyMode.MILESTONE -> BulkPurchase.levelsToNextMilestone(business)
                         BuyMode.MAX -> 1 // If nothing is affordable, show the first attainable step.
-                        else -> buyMode.fixedCount ?: 1
+                        else -> quoteMode.fixedCount ?: 1
                     }.coerceAtMost(availableLevels)
                     val cost = BulkPurchase.cost(business, planned)
                     if (planned > 0 && cost.isFinite() && cost > 0.0) {
@@ -396,7 +400,6 @@ internal fun AscendantCityEmpireWorld(
         if (visible.size >= 4 && nextLocked != null) {
             item(key = "city-next-district") { CityNextDistrict(nextLocked, state.eraLifetimeCash) }
         }
-        val newestDistrict = visible.lastOrNull()?.takeIf { visible.size > 4 }
         if (newestDistrict != null) {
             item(key = "city-new-district-heading") {
                 EmpireSectionHeader(
@@ -407,7 +410,7 @@ internal fun AscendantCityEmpireWorld(
                 )
             }
             item(key = newestDistrict.id) {
-                AscendantWorldLot(vm, newestDistrict, state, buyMode, newestDistrict.id, firstOpening = newestDistrict.level == 0)
+                AscendantWorldLot(vm, newestDistrict, state, buyMode, newestDistrict.id, featured = true)
             }
             val manager = if (newestDistrict.level > 0 && newestDistrict.id !in state.hiredManagerIds) {
                 Managers.catalog.firstOrNull { it.businessId == newestDistrict.id }
@@ -1080,10 +1083,10 @@ private fun AscendantWorldLot(
     state: GameState,
     mode: BuyMode,
     row: Int,
-    firstOpening: Boolean = false,
+    featured: Boolean = false,
 ) {
     val context = LocalContext.current
-    val opening = firstOpening && business.level == 0
+    val opening = featured && business.level == 0
     val quote = if (opening) BulkQuote(1, business.nextCost) else districtPurchaseQuote(business, state.cash, mode)
     val affordable = quote.valid && quote.totalCost > 0.0 && state.cash >= quote.totalCost
     val buyLabel = if (opening && quote.valid) {
@@ -1112,7 +1115,7 @@ private fun AscendantWorldLot(
         EmpirePanel(
             modifier = Modifier
                 .fillMaxWidth(.96f)
-                .then(if (opening) Modifier else Modifier.clickable(
+                .then(if (featured) Modifier else Modifier.clickable(
                     enabled = affordable, onClickLabel = buyLabel, role = Role.Button, onClick = buy,
                 )),
             shape = RoundedCornerShape(18.dp),
@@ -1148,7 +1151,7 @@ private fun AscendantWorldLot(
                             )
                         }
                     }
-                    if (!opening) {
+                    if (!featured) {
                         Spacer(Modifier.width(8.dp))
                         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (quote.count > 0) {
@@ -1195,7 +1198,7 @@ private fun AscendantWorldLot(
                         )
                     }
                 }
-                if (opening && buyLabel != null) {
+                if (featured && buyLabel != null) {
                     Button(
                         onClick = buy,
                         enabled = affordable,
@@ -1363,7 +1366,7 @@ private fun PurchaseModeRailWorld(vm: GameViewModel, selected: BuyMode) {
                             if (active) EmpireColors.Gold.copy(alpha = .58f) else Color.Transparent,
                             shape,
                         )
-                        .clickable(role = Role.RadioButton) {
+                        .selectable(selected = active, role = Role.RadioButton) {
                             haptic(HapticFeedbackType.TextHandleMove)
                             vm.setBuyMode(mode)
                         },

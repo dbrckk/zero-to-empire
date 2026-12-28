@@ -1050,6 +1050,78 @@ for attempt in 1 2 3 4 5 6; do
   sleep 1
 done
 echo "FUNCTIONAL_ASCENSION_LOCKED_TARGET_PASS=1"
+# Isolate the featured district from the earlier save. There is enough cash
+# for multiple levels, so MAX would expose a mismatch between quote and action.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez districtOpening true > "$EVIDENCE/district-opening-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/district-opening-restart.txt" || fail "district-opening-restart"
+sleep 3
+dismiss_offline_dialog_if_present "district-opening-offline"
+for attempt in {1..7}; do
+  dump_ui "district-max-find-$attempt"
+  if grep -Fq 'text="MAX"' "$EVIDENCE/district-max-find-$attempt.xml"; then break; fi
+  (( attempt < 7 )) || fail "district-max-selector-missing"
+  adb shell input swipe 560 1550 560 1080 430
+done
+click_resolved_node "MAX" "district-select-max"
+dump_ui "district-max-selected"
+python3 - "$EVIDENCE/district-max-selected.xml" <<'PY_MAX'
+import sys, xml.etree.ElementTree as ET
+if not any(n.get("text") == "MAX" and (n.get("selected") == "true" or n.get("checked") == "true")
+           for n in ET.parse(sys.argv[1]).iter("node")):
+    raise SystemExit("MAX was not selected")
+PY_MAX
+
+for attempt in {1..7}; do
+  dump_ui "district-open-find-$attempt"
+  district_open_ui="$EVIDENCE/district-open-find-$attempt.xml"
+  if grep -Fq 'To earn offline from this district' "$district_open_ui" &&
+     grep -Fq 'OPEN BUSINESS · 500K' "$district_open_ui"; then break; fi
+  (( attempt < 7 )) || fail "district-opening-forecast-or-quote-missing"
+  adb shell input swipe 560 1570 560 1150 450
+done
+# Tap forecast text itself, not the nearby purchase control.
+click_node "To earn offline from this district" "district-tap-forecast"
+assert_ui_contains "OPEN BUSINESS · 500K" "district-still-closed"
+click_resolved_node "OPEN BUSINESS · 500K" "district-buy-one"
+for attempt in {1..4}; do
+  dump_ui "district-manager-find-$attempt"
+  if grep -Fq 'View Nova · hiring cost' "$EVIDENCE/district-manager-find-$attempt.xml"; then break; fi
+  (( attempt < 4 )) || fail "district-manager-cta-missing"
+  adb shell input swipe 560 1540 560 1230 420
+done
+click_resolved_node "View Nova · hiring cost" "district-open-nova"
+for attempt in {1..4}; do
+  dump_ui "district-nova-card-$attempt"
+  roster="$EVIDENCE/district-nova-card-$attempt.xml"
+  if grep -Fq 'text="District: Tech Company"' "$roster"; then break; fi
+  (( attempt < 4 )) || fail "district-nova-assignment-missing"
+  adb shell input swipe 560 1540 560 1230 420
+done
+python3 - "$roster" <<'PY_NOVA'
+import sys, xml.etree.ElementTree as ET
+names = {"Maya", "Noah", "Ava", "Leo", "Nova"}
+visible = [n.get("text") for n in ET.parse(sys.argv[1]).iter("node") if n.get("text") in names]
+if not visible or visible[0] != "Nova":
+    raise SystemExit(f"expected Nova first, got {visible}")
+PY_NOVA
+
+# Inspect only the isolated debug fixture's own checkpoint. Cash and lifetime
+# grow together as soon as the district earns, so their difference is the debit.
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p = json.loads(json.load(sys.stdin)["progress"])
+if p["businessLevels"][:5] != [0, 0, 0, 0, 1]:
+    raise SystemExit("not a single Tech Company level")
+if p["hiredManagerIds"]:
+    raise SystemExit("opening the roster charged for a manager")
+if not math.isclose(p["lifetimeCash"] - p["cash"], 500_000, rel_tol=0, abs_tol=.01):
+    raise SystemExit("district opening did not debit the displayed price")
+' || fail "district-opening-checkpoint-mismatch"
+echo "FUNCTIONAL_CITY_DISTRICT_OPENING_AND_MANAGER_PASS=1 mode=MAX level=1 debit=500000 manager=Nova"
+
 # Check the reverse onboarding order: Maya already hired, stand still closed.
 adb shell am force-stop "$PKG"
 adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \

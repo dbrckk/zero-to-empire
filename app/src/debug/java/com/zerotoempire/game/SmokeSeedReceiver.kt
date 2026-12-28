@@ -19,6 +19,22 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         runBlocking(Dispatchers.IO) {
             val repository = GameRepository(context.applicationContext)
             val save = repository.load()
+            if (intent.getBooleanExtra(EXTRA_DISTRICT_OPENING, false)) {
+                val businesses = defaultBusinesses()
+                val tech = businesses.first { it.id == 4 }
+                val capital = tech.nextCost * 2.4
+                // Enough for multiple levels, below the next unlock, no other income
+                // before opening. Set equal balances so lifetime minus cash is spending.
+                check(BulkPurchase.quote(tech, capital, BuyMode.MAX).count > 1)
+                check(capital >= ContentUnlocks.thresholdForBusiness(tech.id) &&
+                    capital < ContentUnlocks.thresholdForBusiness(tech.id + 1))
+                repository.save(
+                    s = GameState(cash = capital, lifetimeCash = capital, businesses = businesses),
+                    m = PlayerMeta(onboardingCompleted = true, highestEraSeen = EmpireEras.current(capital).index),
+                    creditedPurchaseTokens = save.creditedPurchaseTokens,
+                )
+                return@runBlocking
+            }
             if (intent.getBooleanExtra(EXTRA_MAYA_BEFORE_STAND, false)) {
                 val businesses = defaultBusinesses().map { it.copy(level = 0) }
                 val stand = businesses.first { it.id == 0 }
@@ -94,6 +110,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_SEED = "com.zerotoempire.game.DEBUG_SMOKE_SEED"
+        private const val EXTRA_DISTRICT_OPENING = "districtOpening"
         private const val EXTRA_MAYA_BEFORE_STAND = "mayaBeforeStand"
         private const val EXTRA_KEEP_GUIDE = "keepGuide"
         private const val EXTRA_WEEKLY_AFTER_ASCENSION = "weeklyAfterAscension"
