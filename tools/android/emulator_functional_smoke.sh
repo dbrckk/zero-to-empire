@@ -461,6 +461,17 @@ timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/save-import-review.png"
 test -s "$EVIDENCE/save-import-review.png" || fail "save-import-review-screenshot-empty"
 click_node "CANCEL" "settings-import-cancel"
 assert_ui_contains "IMPORT SAVE FROM CLIPBOARD" "settings-return-after-cancel"
+# Import the synthetic checkpoint we just copied. A success notice must
+# correspond to a real stored snapshot, not merely an in-memory replacement.
+click_node "IMPORT SAVE FROM CLIPBOARD" "settings-import-confirm-from-clipboard"
+click_node "Replace local progress" "settings-import-apply-reviewed"
+assert_ui_contains "SAVE IMPORTED" "settings-import-durable-ack"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+p = json.loads(json.load(sys.stdin)["progress"])
+assert 0 in p["hiredManagerIds"] and p["businessLevels"][0] > 0
+' || fail "settings-import-checkpoint-lost-manager"
+echo "FUNCTIONAL_SAVE_IMPORT_DURABLE_ACK_PASS=1"
 click_node "CLOSE" "settings-before-close"
 sleep 2
 # Re-capture the Empire hero with the seeded purchase and hired manager visible;

@@ -19,6 +19,8 @@ import java.time.LocalDate
 import java.io.IOException
 import kotlin.random.Random
 
+internal enum class SaveImportStatus { IDLE, WRITING, SAVED, INVALID, UNSAVED }
+
 class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = GameRepository(application.applicationContext)
 
@@ -49,6 +51,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _loadFailed = MutableStateFlow(false)
     internal val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()
     private var loadInProgress = false
+    private val _saveImportStatus = MutableStateFlow(SaveImportStatus.IDLE)
+    internal val saveImportStatus: StateFlow<SaveImportStatus> = _saveImportStatus.asStateFlow()
     private var saveJob: Job? = null
     private var saveDirty = false
     private val foreground = MutableStateFlow(true)
@@ -701,9 +705,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun exportSave(): String = SaveTransfer.encode(_state.value, _meta.value)
 
-    /** Sanitizes and applies an exported save payload. Returns false when the payload is invalid. */
-    fun importSave(raw: String): Boolean {
-        val (importedState, importedMeta) = SaveTransfer.decode(raw) ?: return false
+    /** Applies a reviewed portable save, then confirms Android's durable write. */
+    internal fun importSave(raw: String) {
+        if (!loaded || _saveImportStatus.value == SaveImportStatus.WRITING) return
+        val decoded = SaveTransfer.decode(raw)
+        if (decoded == null) {
+            _saveImportStatus.value = SaveImportStatus.INVALID
+            return
+        }
+        val (importedState, importedMeta) = decoded
         val sanitizedMeta = importedMeta.copy(
             gems = importedState.gems,
             boostEndsAtMillis = importedState.boostEndsAtMillis,
@@ -716,14 +726,42 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _meta.value = sanitizedMeta
         rewardedGate.cancel()
         _offlineReceipt.value = null
+        orbRewardJob?.cancel()
+        _goldenOrb.value = null
+        _goldenOrbReward.value = null
+        _celebration.value = null
         _buyMode.value = BuyMode.X1
-        _celebration.value = MajorCelebration("SAVE RESTORED", "Your empire has been imported.", "◆", "SAVE", copyId = "save_restored")
-        scheduleSave()
-        return true
+        saveImportedProgress()
+    }
+
+    internal fun retryImportedSave() {
+        if (_saveImportStatus.value == SaveImportStatus.UNSAVED) saveImportedProgress()
+    }
+
+    internal fun clearImportNotice() {
+        if (_saveImportStatus.value in setOf(SaveImportStatus.SAVED, SaveImportStatus.INVALID)) {
+            _saveImportStatus.value = SaveImportStatus.IDLE
+        }
+    }
+
+    private fun saveImportedProgress() {
+        _saveImportStatus.value = SaveImportStatus.WRITING
+        viewModelScope.launch {
+            if (persistNow(requireBackup = true)) {
+                _saveImportStatus.value = SaveImportStatus.SAVED
+                _celebration.value = MajorCelebration(
+                    "SAVE RESTORED", "Your empire has been imported.", "◆", "SAVE", copyId = "save_restored",
+                )
+            } else {
+                _saveImportStatus.value = SaveImportStatus.UNSAVED
+            }
+        }
     }
 
     /** Wipes all local progress and restarts from a fresh empire after double confirmation in the UI. */
     fun resetSave() {
+        if (_saveImportStatus.value == SaveImportStatus.WRITING) return
+        _saveImportStatus.value = SaveImportStatus.IDLE
         viewModelScope.launch {
             saveJob?.cancel()
             saveJob = null

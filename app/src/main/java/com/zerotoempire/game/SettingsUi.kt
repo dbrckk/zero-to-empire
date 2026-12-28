@@ -71,6 +71,7 @@ fun SettingsDialog(
     val activity = remember(context) { context.findSettingsActivity() }
     val settings by GameSettings.state.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
+    val importStatus by vm.saveImportStatus.collectAsStateWithLifecycle()
     val clipboard = remember(context) {
         context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     }
@@ -86,6 +87,15 @@ fun SettingsDialog(
     val copiedLabel = stringResource(R.string.settings_copied)
     val importedLabel = stringResource(R.string.settings_imported)
     val invalidLabel = stringResource(R.string.settings_invalid)
+    val savingImport = importStatus == SaveImportStatus.WRITING
+    val needsSaveRetry = importStatus == SaveImportStatus.UNSAVED
+    LaunchedEffect(importStatus, importedLabel, invalidLabel) {
+        when (importStatus) {
+            SaveImportStatus.SAVED -> { status = importedLabel; vm.clearImportNotice() }
+            SaveImportStatus.INVALID -> { status = invalidLabel; vm.clearImportNotice() }
+            else -> Unit
+        }
+    }
     val noClipboardLabel = stringResource(R.string.settings_no_clipboard)
     val storeUrl = "https://play.google.com/store/apps/details?id=${context.packageName}"
     val shareAppMessage = stringResource(R.string.settings_share_app_message, storeUrl)
@@ -183,7 +193,7 @@ fun SettingsDialog(
                 SettingsActionRow(stringResource(R.string.settings_export)) {
                     status = copyCurrentSave()
                 }
-                SettingsActionRow(stringResource(R.string.settings_import)) {
+                SettingsActionRow(stringResource(R.string.settings_import), enabled = !savingImport) {
                     // Only inspect text copied by the player. Never resolve a clipboard URI.
                     val raw = try {
                         clipboard?.primaryClip?.takeIf { it.itemCount > 0 }
@@ -200,7 +210,12 @@ fun SettingsDialog(
                         pendingImport = SaveImportPreview(raw, candidate.first)
                     }
                 }
-                status?.let { message ->
+                val saveNotice = when {
+                    savingImport -> stringResource(R.string.settings_import_saving)
+                    needsSaveRetry -> stringResource(R.string.settings_import_unconfirmed)
+                    else -> status
+                }
+                saveNotice?.let { message ->
                     Text(
                         message,
                         color = EmpireColors.GoldBright,
@@ -209,7 +224,13 @@ fun SettingsDialog(
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
-                SettingsActionRow(stringResource(R.string.settings_reset), accent = EmpireColors.Gold) { confirmReset = true }
+                if (needsSaveRetry) {
+                    SettingsActionRow(stringResource(R.string.settings_import_retry_write), accent = EmpireColors.Gold) {
+                        status = null
+                        vm.retryImportedSave()
+                    }
+                }
+                SettingsActionRow(stringResource(R.string.settings_reset), accent = EmpireColors.Gold, enabled = !savingImport) { confirmReset = true }
 
                 SettingsSection(stringResource(R.string.settings_automation))
                 SettingsToggleRow(stringResource(R.string.settings_auto_invest), if (settings.autoInvestEnabled) onLabel else offLabel, settings.autoInvestEnabled) {
@@ -315,7 +336,8 @@ fun SettingsDialog(
             onCancel = { pendingImport = null },
             onReplace = {
                 pendingImport = null
-                status = if (vm.importSave(preview.raw)) importedLabel else invalidLabel
+                status = null
+                vm.importSave(preview.raw)
             },
         )
     }
