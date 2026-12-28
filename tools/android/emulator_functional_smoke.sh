@@ -1466,6 +1466,116 @@ assert sorted(after["creditedPurchases"]) == sorted(before["creditedPurchases"])
 rm -f "$valid_checkpoint"
 echo "FUNCTIONAL_SAVE_RECOVERY_RETRY_PASS=1"
 
+# Real round trip through AOSP DocumentsUI on the isolated smoke emulator.
+# Only inspect/delete the new synthetic document created by this scenario.
+portable_name="Zero-to-Empire.json"
+portable_path="/sdcard/Download/$portable_name"
+adb shell test ! -e "$portable_path" || fail "portable-export-fixture-already-exists"
+click_document_node() {
+  local label="$1" evidence="$2"
+  local attempt coords x y
+  for attempt in 1 2 3; do
+    dump_ui "$evidence-$attempt"
+    if coords=$(python3 - "$EVIDENCE/$evidence-$attempt.xml" "$label" <<'PY_DOCUMENT'
+import re, sys, xml.etree.ElementTree as ET
+nodes = ET.parse(sys.argv[1]).iter("node")
+found = []
+for node in nodes:
+    if node.get("package") not in {"com.android.documentsui", "com.google.android.documentsui"}:
+        continue
+    if sys.argv[2].casefold() not in {
+        node.get("text", "").strip().casefold(), node.get("content-desc", "").strip().casefold()
+    } or node.get("enabled") == "false":
+        continue
+    bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+    if bounds:
+        x1, y1, x2, y2 = map(int, bounds.groups())
+        if x1 < x2 and y1 < y2:
+            found.append(((x2-x1)*(y2-y1), (x1+x2)//2, (y1+y2)//2))
+if not found:
+    raise SystemExit(1)
+_, x, y = min(found)
+print(x, y)
+PY_DOCUMENT
+); then
+      read -r x y <<<"$coords"
+      adb shell input tap "$x" "$y" || fail "documentsui-tap-failed:$label"
+      sleep 1
+      return
+    fi
+    sleep 1
+  done
+  fail "documentsui-control-not-found:$label"
+}
+
+open_french_save_files() {
+  click_node "RÉGLAGES" "$1-settings"
+  for attempt in 1 2 3; do
+    dump_ui "$1-save-files-$attempt"
+    if grep -Fq 'text="Fichiers de sauvegarde"' "$EVIDENCE/$1-save-files-$attempt.xml"; then break; fi
+    (( attempt < 3 )) || fail "french-save-files-not-visible:$1"
+    adb shell input swipe 500 1250 500 850 350
+  done
+  click_node "Fichiers de sauvegarde" "$1-save-files"
+}
+
+open_french_save_files "portable-export"
+click_node "Exporter la sauvegarde en fichier" "portable-export-picker"
+click_document_node "Show roots" "portable-export-roots"
+click_document_node "Downloads" "portable-export-downloads"
+click_document_node "Save" "portable-export-write"
+assert_ui_contains "Fichier de sauvegarde enregistré : $portable_name" "portable-export-ack"
+adb exec-out cat "$portable_path" > "$EVIDENCE/portable-export.json" || fail "portable-export-readback"
+python3 - "$EVIDENCE/portable-export.json" <<'PY_PORTABLE_EXPORT' || fail "portable-export-invalid"
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    data = json.load(f)
+assert data["version"] == 1
+assert data["businessLevels"][0] > 0 and 0 in data["hiredManagerIds"]
+assert isinstance(data["meta"]["totalTaps"], int)
+assert not {"creditedPurchases","privateBackupVersion","lastSeenMillis"} & data.keys()
+PY_PORTABLE_EXPORT
+echo "FUNCTIONAL_SAVE_DOCUMENT_EXPORT_PASS=1"
+
+click_node "FERMER" "portable-export-close-files"
+click_node "FERMER" "portable-export-close-settings"
+click_node "Cœur de puissance" "portable-change-progress"
+open_french_save_files "portable-import"
+click_node "Ouvrir un fichier de sauvegarde" "portable-import-picker"
+click_document_node "Show roots" "portable-import-roots"
+click_document_node "Downloads" "portable-import-downloads"
+click_document_node "$portable_name" "portable-import-select"
+assert_ui_snapshot "portable-import-review" \
+  "Vérifier la sauvegarde" "portable-import-review" \
+  "Fichier : $portable_name" "portable-import-review-file" \
+  "Gemmes :" "portable-import-review-gems"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    exported = json.load(f)
+current = json.loads(json.load(sys.stdin)["progress"])
+assert current["meta"]["totalTaps"] == exported["meta"]["totalTaps"] + 1
+' "$EVIDENCE/portable-export.json" || fail "portable-preview-changed-live-progress"
+click_node "Remplacer la progression" "portable-confirm-import"
+for attempt in 1 2 3; do
+  dump_ui "portable-import-saved"
+  if grep -Fq 'SAUVEGARDE IMPORTÉE' "$EVIDENCE/portable-import-saved.xml"; then break; fi
+  (( attempt < 3 )) || fail "portable-import-no-durable-confirmation"
+  sleep 1
+done
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    exported = json.load(f)
+restored = json.loads(json.load(sys.stdin)["progress"])
+assert restored["meta"]["totalTaps"] == exported["meta"]["totalTaps"]
+assert restored["hiredManagerIds"] == exported["hiredManagerIds"]
+assert restored["gems"] == exported["gems"] and restored["prestigePoints"] == exported["prestigePoints"]
+assert restored["businessLevels"][0] >= exported["businessLevels"][0]
+' "$EVIDENCE/portable-export.json" || fail "portable-import-checkpoint-mismatch"
+adb shell rm -- "$portable_path" || fail "portable-fixture-cleanup"
+echo "FUNCTIONAL_SAVE_DOCUMENT_ROUNDTRIP_PASS=1"
+
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"

@@ -3,7 +3,11 @@ package com.zerotoempire.game
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal data class SaveImportPreview(val state: GameState, val meta: PlayerMeta)
+internal data class SaveImportPreview(
+    val state: GameState,
+    val meta: PlayerMeta,
+    val documentName: String? = null,
+)
 
 /**
  * Versioned, sanitized text export/import for the local save.

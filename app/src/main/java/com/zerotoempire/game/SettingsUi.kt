@@ -108,8 +108,9 @@ fun SettingsDialog(
             workingWithFile = true
             fileScope.launch {
                 try {
-                    writePortableSave(context.contentResolver, uri, payload)
-                    fileNotice = savedFileLabel
+                    val name = writePortableSave(context.contentResolver, uri, payload)
+                    fileNotice = name?.let { context.getString(R.string.settings_save_file_written_named, it) }
+                        ?: savedFileLabel
                 } catch (_: IOException) {
                     fileNotice = fileErrorLabel
                 } catch (_: SecurityException) {
@@ -454,6 +455,7 @@ fun SettingsDialog(
         SaveImportReview(
             current = state,
             incoming = preview.state,
+            documentName = preview.documentName,
             onCopyCurrent = copyCurrentSave,
             onCancel = { pendingImport = null },
             onReplace = {
@@ -563,6 +565,7 @@ private fun LanguageButton(label: String, selected: Boolean, modifier: Modifier 
 private fun SaveImportReview(
     current: GameState,
     incoming: GameState,
+    documentName: String?,
     onCancel: () -> Unit,
     onReplace: () -> Unit,
     onCopyCurrent: () -> String,
@@ -587,6 +590,15 @@ private fun SaveImportReview(
                 verticalArrangement = Arrangement.spacedBy(9.dp),
             ) {
                 Text(stringResource(R.string.settings_import_review_body))
+                documentName?.let {
+                    Text(
+                        stringResource(R.string.settings_import_selected_file, it),
+                        color = EmpireColors.TextSecondary,
+                        fontSize = 12.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Text(
                     stringResource(
                         R.string.settings_import_compare,
