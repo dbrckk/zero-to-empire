@@ -480,6 +480,15 @@ private fun PremiumManagersTab(vm: GameViewModel, requestedManagerId: Int?) {
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                                if (business != null) {
+                                    Text(
+                                        stringResource(R.string.manager_district_assignment, businessName(business)),
+                                        color = if (manager.businessId == requestedManagerId) EmpireColors.Cyan else EmpireColors.TextSecondary,
+                                        fontSize = 11.sp,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                                 Spacer(Modifier.height(3.dp))
                                 Text(
                                     stringResource(R.string.manager_production, manager.incomeMultiplier),
