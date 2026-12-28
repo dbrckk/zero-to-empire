@@ -40,7 +40,8 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                     if (business.id == 0) business.copy(level = 1) else business
                 }
                 val milestoneCost = BulkPurchase.cost(businesses.first(), 9)
-                val cash = milestoneCost + 1.0
+                // Keep one explicit shop opening affordable after reaching level 10.
+                val cash = milestoneCost + businesses.first { it.id == 1 }.nextCost + 5.0
                 check(cash < Managers.catalog.first().cost)
                 repository.save(
                     s = GameState(cash = cash, lifetimeCash = cash, businesses = businesses),

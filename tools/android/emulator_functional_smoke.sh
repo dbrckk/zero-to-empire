@@ -1599,6 +1599,22 @@ expected = math.fsum(10.0 * 1.15**level for level in range(1, 10))
 assert math.isclose(p["lifetimeCash"] - p["cash"], expected, rel_tol=0.0, abs_tol=.001)
 ' || fail "guide-milestone-quote-not-applied-exactly"
 echo "FUNCTIONAL_FIRST_GUIDE_EXACT_MILESTONE_PASS=1"
+assert_ui_snapshot "guide-shop-before" \
+  "Ouvrir l’épicerie" "guide-shop-offer" \
+  "/s en jeu" "guide-shop-active-forecast" \
+  "pour recruter Maya" "guide-shop-main-goal"
+click_resolved_node "Ouvrir l’épicerie" "guide-shop-accept"
+assert_ui_not_contains "Ouvrir l’épicerie" "guide-shop-no-repeat"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p = json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][:2] == [10, 1] and not p["hiredManagerIds"]
+assert p["meta"]["totalPurchases"] == 11
+expected = math.fsum(10.0 * 1.15**level for level in range(1, 10)) + 120.0
+assert math.isclose(p["lifetimeCash"] - p["cash"], expected, rel_tol=0.0, abs_tol=.001)
+' || fail "guide-shop-quote-not-applied-exactly"
+echo "FUNCTIONAL_FIRST_GUIDE_SHOP_BEFORE_MAYA_PASS=1"
+
 
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then

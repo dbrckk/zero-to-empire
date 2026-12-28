@@ -47,7 +47,8 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
     val goalCost = if (savingForMaya) maya.cost else stand.nextCost
     val canAfford = state.cash >= goalCost
     val shortfall = (goalCost - state.cash).coerceAtLeast(0.0)
-    val tapValue = state.tapValue
+    val foregroundIncome = state.incomePerSecond
+    val tapValue = state.tapValueAtIncome(foregroundIncome)
     val tapsToGoal = if (!canAfford && tapValue > 0.0) ceil(shortfall / tapValue) else 0.0
     val tapHint = when {
         tapsToGoal == 1.0 -> stringResource(R.string.first_steps_about_one_tap)
@@ -61,14 +62,28 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
     }
     val showMilestoneShortcut = !savingForMaya && milestonePrice.isFinite() &&
         milestonePrice > 0.0 && state.cash >= milestonePrice
+    val shop = state.businesses.firstOrNull { it.id == 1 }
+    val shopCost = shop?.nextCost ?: 0.0
+    // Keep Maya the main goal. Show the shop only when spending on its first
+    // level actually saves time at current active production, with no ad assumption.
+    val shopIncomeGain = if (savingForMaya && !canAfford && shop != null && shop.level == 0 &&
+        shopCost > 0.0 && shopCost <= state.cash && foregroundIncome > 0.0 &&
+        ContentUnlocks.isBusinessVisible(shop.id, state.eraLifetimeCash)
+    ) {
+        val afterOpening = state.copy(
+            businesses = state.businesses.map { if (it.id == shop.id) it.copy(level = 1) else it },
+        ).incomePerSecond
+        val secondsSaved = shortfall / foregroundIncome - (shortfall + shopCost) / afterOpening
+        if (afterOpening > foregroundIncome && secondsSaved >= 5.0) afterOpening - foregroundIncome else 0.0
+    } else 0.0
     val progress = if (savingForMaya) {
         (state.cash / maya.cost).toFloat().coerceIn(0f, 1f)
     } else {
         stand.level.toFloat() / firstMilestone
     }
     // A rough estimate at the current foreground rate, not a timer or an offline promise.
-    val passiveHint = if (savingForMaya && !canAfford && tapHint == null && state.incomePerSecond > 0.0) {
-        val minutes = shortfall / state.incomePerSecond / 60.0
+    val passiveHint = if (savingForMaya && !canAfford && tapHint == null && foregroundIncome > 0.0) {
+        val minutes = shortfall / foregroundIncome / 60.0
         when {
             minutes <= 1.0 -> stringResource(R.string.first_steps_maya_passive_under_minute)
             minutes <= 99.0 -> stringResource(R.string.first_steps_maya_passive_minutes, ceil(minutes).toInt())
@@ -153,6 +168,23 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                     )
+                }
+            } else if (shop != null && shopIncomeGain > 0.0) {
+                TextButton(
+                    onClick = { vm.buyInvestmentQuote(shop.id, shop.level, 1, shopCost) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            stringResource(R.string.first_steps_open_shop, EmpireNumberFormat.compact(shopCost)),
+                            color = EmpireColors.GoldBright, fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                        )
+                        Text(
+                            stringResource(R.string.first_steps_shop_active_gain, EmpireNumberFormat.compact(shopIncomeGain)),
+                            color = EmpireColors.Cyan, fontSize = 10.sp, textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
         }
