@@ -30,12 +30,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -1070,6 +1073,13 @@ private fun AscendantWorldLot(
     } else null
     val alignRight = row % 2 != 0
     val haptic = rememberHapticPlayer()
+    val buy: () -> Unit = {
+        if (vm.buyInvestmentQuote(business.id, business.level, quote.count, quote.totalCost)) {
+            haptic(if (quote.count >= 25) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
+        } else {
+            Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
+        }
+    }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 14.dp),
         horizontalArrangement = if (alignRight) Arrangement.End else Arrangement.Start,
@@ -1078,13 +1088,9 @@ private fun AscendantWorldLot(
         EmpirePanel(
             modifier = Modifier
                 .fillMaxWidth(.96f)
-                .clickable(enabled = affordable, onClickLabel = buyLabel, role = Role.Button) {
-                    if (vm.buyInvestmentQuote(business.id, business.level, quote.count, quote.totalCost)) {
-                        haptic(if (quote.count >= 25) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
-                    } else {
-                        Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
-                    }
-                },
+                .then(if (opening) Modifier else Modifier.clickable(
+                    enabled = affordable, onClickLabel = buyLabel, role = Role.Button, onClick = buy,
+                )),
             shape = RoundedCornerShape(18.dp),
             accent = if (affordable) EmpireColors.Gold else Color.White,
             strong = affordable,
@@ -1118,27 +1124,29 @@ private fun AscendantWorldLot(
                             )
                         }
                     }
-                    Spacer(Modifier.width(8.dp))
-                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (quote.count > 0) {
-                            EmpireBuyTag(
-                                text = if (opening) stringResource(R.string.onboarding_build_title) else "+${quote.count}",
-                                enabled = affordable,
-                            )
-                            Text(
-                                moneyV2(quote.cost),
-                                color = EmpireColors.TextSecondary,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        } else {
-                            Text("—", color = EmpireColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Black)
-                            Text(
-                                stringResource(R.string.goals_locked),
-                                color = EmpireColors.TextSecondary,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
+                    if (!opening) {
+                        Spacer(Modifier.width(8.dp))
+                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (quote.count > 0) {
+                                EmpireBuyTag(
+                                    text = "+${quote.count}",
+                                    enabled = affordable,
+                                )
+                                Text(
+                                    moneyV2(quote.cost),
+                                    color = EmpireColors.TextSecondary,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            } else {
+                                Text("—", color = EmpireColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                                Text(
+                                    stringResource(R.string.goals_locked),
+                                    color = EmpireColors.TextSecondary,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
                         }
                     }
                 }
@@ -1155,6 +1163,20 @@ private fun AscendantWorldLot(
                             color = if (gains.offline > 0.0) EmpireColors.Success else EmpireColors.TextSecondary,
                             fontSize = 11.sp,
                         )
+                    }
+                }
+                if (opening && buyLabel != null) {
+                    Button(
+                        onClick = buy,
+                        enabled = affordable,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 10.dp).heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = EmpireColors.Gold,
+                            contentColor = Color(0xFF202034),
+                        ),
+                    ) {
+                        Text(buyLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
