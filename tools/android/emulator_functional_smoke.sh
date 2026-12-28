@@ -26,10 +26,8 @@ click_node() {
   local dump_name="$2"
   local attempt
   for attempt in 1 2 3 4 5; do
-    # A Pixel Launcher ANR can obscure otherwise healthy game navigation.
-    # Recover the system dialog before probing; never bypass the target assertion.
-    dismiss_launcher_anr_if_present
-    dump_ui "$dump_name"
+    # Inspect the same hierarchy for both the system dialog and the target.
+    dump_ui_with_launcher_recovery "$dump_name"
     if python3 - "$EVIDENCE/$dump_name.xml" "$needle" <<'PY_PROBE'
 import sys,xml.etree.ElementTree as ET
 needle=sys.argv[2].lower()
@@ -161,15 +159,32 @@ PY_PROBE
   fi
 }
 
+is_launcher_anr() {
+  grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$1"
+}
+
+dump_ui_with_launcher_recovery() {
+  local name="$1"
+  local captured="$EVIDENCE/$name.xml"
+  dump_ui "$name"
+  if is_launcher_anr "$captured"; then
+    dismiss_launcher_anr_if_present "$captured"
+    dump_ui "$name"
+  fi
+}
+
 dismiss_launcher_anr_if_present() {
+  local first_probe="$1"
   local attempt probe coords x y
   for attempt in 1 2 3 4 5 6; do
     probe="$EVIDENCE/system-dialog-$attempt.xml"
-    if ! ui_dump_with_retry "$probe"; then
+    if (( attempt == 1 )); then
+      cp "$first_probe" "$probe"
+    elif ! ui_dump_with_retry "$probe"; then
       sleep 2
       continue
     fi
-    if ! grep -Eq "(Pixel Launcher|Quickstep) isn.t responding" "$probe"; then
+    if ! is_launcher_anr "$probe"; then
       return 0
     fi
     # Waiting repeatedly opens the same emulator launcher ANR. Only close a
@@ -232,9 +247,8 @@ sleep 5
 # Quickstep can reappear between recovery and the next UI dump. Accept
 # only a single hierarchy from the game proving all first-screen checks.
 for attempt in 1 2 3 4 5; do
-  dismiss_launcher_anr_if_present
   check_alive
-  dump_ui "initial"
+  dump_ui_with_launcher_recovery "initial"
   if python3 - "$EVIDENCE/initial.xml" "$PKG" <<'PY_STARTUP'
 import sys, xml.etree.ElementTree as ET
 root = ET.parse(sys.argv[1])
