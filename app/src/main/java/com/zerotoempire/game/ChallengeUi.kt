@@ -107,6 +107,7 @@ private fun ChallengeDialog(
     val orderedChallenges = remember(challenges) { ChallengeOrdering.forCommandCenter(challenges) }
     val ready = orderedChallenges.filter { it.completed && !it.claimed }
     val claimable = ready.size
+    val compact = compactGoalLayout()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -178,20 +179,34 @@ private fun ChallengeDialog(
                                 height = 4.dp
                             )
                             Spacer(Modifier.height(6.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(challenge.progressLabel(), color = EmpireColors.TextSecondary, fontSize = 10.sp, modifier = Modifier.weight(1f))
-                                Spacer(Modifier.width(8.dp))
-                                EmpireGoldButton(
-                                    text = when {
-                                        challenge.claimed -> stringResource(R.string.goals_done)
-                                        challenge.completed -> stringResource(R.string.goals_claim)
-                                        else -> stringResource(R.string.in_progress)
-                                    },
-                                    onClick = { if (onClaim(challenge.id)) haptic(HapticFeedbackType.LongPress) },
-                                    enabled = challenge.completed && !challenge.claimed,
-                                    textSize = 10,
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                )
+                            val status: @Composable (Modifier) -> Unit = { layout ->
+                                if (challenge.completed && !challenge.claimed) {
+                                    EmpireGoldButton(
+                                        text = stringResource(R.string.goals_claim),
+                                        onClick = { if (onClaim(challenge.id)) haptic(HapticFeedbackType.LongPress) },
+                                        modifier = layout.heightIn(min = 48.dp),
+                                        textSize = 10,
+                                        maxTextLines = 2,
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                    )
+                                } else {
+                                    Text(
+                                        stringResource(if (challenge.claimed) R.string.goals_done else R.string.in_progress),
+                                        color = if (challenge.claimed) EmpireColors.Success else EmpireColors.TextSecondary,
+                                        fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = layout,
+                                    )
+                                }
+                            }
+                            if (compact) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(challenge.progressLabel(), color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                                    status(Modifier.fillMaxWidth())
+                                }
+                            } else {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(challenge.progressLabel(), color = EmpireColors.TextSecondary, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                                    status(Modifier)
+                                }
                             }
                         }
                     }

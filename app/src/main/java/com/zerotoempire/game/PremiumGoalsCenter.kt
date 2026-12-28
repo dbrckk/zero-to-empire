@@ -109,12 +109,23 @@ internal fun PremiumGoalsCenter(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+            val compact = compactGoalLayout()
+            val heading: @Composable (Modifier) -> Unit = { layout ->
+                Column(layout) {
                     Text(stringResource(R.string.goals_title), color = EmpireColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Black)
                     Text(stringResource(R.string.goals_subtitle), color = EmpireColors.TextSecondary, fontSize = 11.sp)
                 }
-                ViralShareChip(state, meta, compact = true)
+            }
+            if (compact) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    heading(Modifier.fillMaxWidth())
+                    ViralShareChip(state, meta, compact = true)
+                }
+            } else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    heading(Modifier.weight(1f))
+                    ViralShareChip(state, meta, compact = true)
+                }
             }
         }
 
@@ -209,17 +220,27 @@ internal fun PremiumGoalsCenter(
                     }
                     Spacer(Modifier.height(8.dp))
                     EmpireProgressBar(
-                        progress = dynasty.progress.coerceAtLeast(if (dynasty.progress <= 0f) .02f else dynasty.progress),
+                        progress = dynasty.progress,
                         modifier = Modifier.fillMaxWidth(),
                         color = EmpireColors.Cyan,
                         trackColor = EmpireColors.TrackEmpty,
                         height = 5.dp
                     )
                     Spacer(Modifier.height(6.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        GoalStat(stringResource(R.string.goals_missions_stat), "$missionDone/${missions.size}", missionReady)
-                        GoalStat(stringResource(R.string.goals_achievements_stat), "$achievementDone/${achievements.size}", achievementReady)
-                        GoalStat(stringResource(R.string.goals_streak_stat), stringResource(R.string.goals_streak_days, activeStreak), 0)
+                    val compact = compactGoalLayout()
+                    val summaries = listOf(
+                        Triple(stringResource(R.string.goals_missions_stat), "$missionDone/${missions.size}", missionReady),
+                        Triple(stringResource(R.string.goals_achievements_stat), "$achievementDone/${achievements.size}", achievementReady),
+                        Triple(stringResource(R.string.goals_streak_stat), stringResource(R.string.goals_streak_days, activeStreak), 0),
+                    )
+                    if (compact) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            summaries.forEach { (label, value, ready) -> GoalStat(label, value, ready, wide = true) }
+                        }
+                    } else {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            summaries.forEach { (label, value, ready) -> GoalStat(label, value, ready, modifier = Modifier.weight(1f)) }
+                        }
                     }
                 }
             }
@@ -235,8 +256,7 @@ internal fun PremiumGoalsCenter(
                 shimmer = claimable,
             ) {
                 Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                    val stackClaim = LocalDensity.current.fontScale >= 1.2f ||
-                        LocalConfiguration.current.screenWidthDp < 360
+                    val stackClaim = compactGoalLayout()
                     val claim: @Composable (Modifier) -> Unit = { buttonModifier ->
                         EmpireGoldButton(
                             text = if (claimable) stringResource(R.string.goals_claim) else stringResource(R.string.goals_claimed_short),
@@ -471,16 +491,29 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean, today: Long) 
 }
 
 @Composable
-private fun GoalStat(label: String, value: String, ready: Int) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            value,
-            color = if (ready > 0) EmpireColors.GoldBright else EmpireColors.TextPrimary,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Black,
-        )
-        Text(label, color = Color(0xFFC9D7E8), fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
-        if (ready > 0) Text(stringResource(R.string.goals_ready, ready), color = EmpireColors.GoldBright, fontSize = 9.sp, fontWeight = FontWeight.Black)
+internal fun compactGoalLayout(): Boolean =
+    LocalDensity.current.fontScale >= 1.2f || LocalConfiguration.current.screenWidthDp < 360
+
+@Composable
+private fun GoalStat(label: String, value: String, ready: Int, modifier: Modifier = Modifier, wide: Boolean = false) {
+    val number: @Composable () -> Unit = {
+        Text(value, color = if (ready > 0) EmpireColors.GoldBright else EmpireColors.TextPrimary,
+            fontSize = 14.sp, fontWeight = FontWeight.Black)
+    }
+    val caption: @Composable () -> Unit = {
+        Text(label, color = EmpireColors.TextSecondary, fontSize = if (wide) 12.sp else 10.sp, fontWeight = FontWeight.Bold)
+        if (ready > 0) Text(stringResource(R.string.goals_ready, ready), color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black)
+    }
+    if (wide) {
+        Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { caption() }
+            number()
+        }
+    } else {
+        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+            number()
+            caption()
+        }
     }
 }
 
@@ -517,6 +550,8 @@ private fun PremiumGoalCard(
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
+    val compact = compactGoalLayout()
+    val actionModifier = if (enabled) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
     val animatedProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
         animationSpec = tween(durationMillis = MotionQuality.animationDuration(context, 420)),
@@ -525,24 +560,36 @@ private fun PremiumGoalCard(
     EmpirePanel(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .then(actionModifier),
         shape = RoundedCornerShape(18.dp),
         accent = if (enabled) accent else Color.White.copy(alpha = .18f),
         strong = enabled,
     ) {
         Column(Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = maxTitleLines, overflow = TextOverflow.Ellipsis)
-                    Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val copy: @Composable (Modifier) -> Unit = { layout ->
+                Column(layout) {
+                    Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 14.sp,
+                        maxLines = if (compact) Int.MAX_VALUE else maxTitleLines.coerceAtLeast(2),
+                        overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                        maxLines = if (compact) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis)
                 }
+            }
+            val status: @Composable () -> Unit = {
                 if (stateLabel != null) {
-                    Spacer(Modifier.width(8.dp))
-                    if (enabled) {
-                        EmpireBuyTag(text = stateLabel, enabled = true)
-                    } else {
-                        Text(stateLabel, color = EmpireColors.TextSecondary, fontWeight = FontWeight.Black, fontSize = 10.sp)
-                    }
+                    if (enabled) EmpireBuyTag(text = stateLabel, enabled = true)
+                    else Text(stateLabel, color = EmpireColors.TextSecondary, fontWeight = FontWeight.Black, fontSize = 10.sp)
+                }
+            }
+            if (compact) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    copy(Modifier.fillMaxWidth())
+                    status()
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    copy(Modifier.weight(1f))
+                    status()
                 }
             }
             Spacer(Modifier.height(6.dp))
