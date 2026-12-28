@@ -1576,6 +1576,30 @@ assert restored["businessLevels"][0] >= exported["businessLevels"][0]
 adb shell rm -- "$portable_path" || fail "portable-fixture-cleanup"
 echo "FUNCTIONAL_SAVE_DOCUMENT_ROUNDTRIP_PASS=1"
 
+# Exercise the exact priced level-10 shortcut after the existing progression,
+# locale and save checks, without changing their fixture's economy.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -a "$PKG.DEBUG_SMOKE_SEED" \
+  -n "$PKG/.SmokeSeedReceiver" --ez guideMilestone true > "$EVIDENCE/guide-milestone-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/guide-milestone-start.txt" || fail "guide-milestone-start"
+sleep 3
+dismiss_offline_dialog_if_present "guide-milestone-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
+assert_ui_snapshot "guide-milestone-before" \
+  "Stand : 1/10" "guide-milestone-stand-one" \
+  "Atteindre le niv. 10" "guide-milestone-visible"
+click_resolved_node "Atteindre le niv. 10" "guide-milestone-accept"
+assert_ui_contains "pour recruter Maya" "guide-milestone-next-maya"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p = json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][0] == 10 and not p["hiredManagerIds"]
+assert p["meta"]["totalPurchases"] == 10
+expected = math.fsum(10.0 * 1.15**level for level in range(1, 10))
+assert math.isclose(p["lifetimeCash"] - p["cash"], expected, rel_tol=0.0, abs_tol=.001)
+' || fail "guide-milestone-quote-not-applied-exactly"
+echo "FUNCTIONAL_FIRST_GUIDE_EXACT_MILESTONE_PASS=1"
+
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"

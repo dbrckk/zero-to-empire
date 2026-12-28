@@ -35,6 +35,20 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                 )
                 return@runBlocking
             }
+            if (intent.getBooleanExtra(EXTRA_GUIDE_MILESTONE, false)) {
+                val businesses = defaultBusinesses().map { business ->
+                    if (business.id == 0) business.copy(level = 1) else business
+                }
+                val milestoneCost = BulkPurchase.cost(businesses.first(), 9)
+                val cash = milestoneCost + 1.0
+                check(cash < Managers.catalog.first().cost)
+                repository.save(
+                    s = GameState(cash = cash, lifetimeCash = cash, businesses = businesses),
+                    m = PlayerMeta(totalPurchases = 1L, onboardingCompleted = false),
+                    creditedPurchaseTokens = save.creditedPurchaseTokens,
+                )
+                return@runBlocking
+            }
             if (intent.getBooleanExtra(EXTRA_MAYA_BEFORE_STAND, false)) {
                 val businesses = defaultBusinesses().map { it.copy(level = 0) }
                 val stand = businesses.first { it.id == 0 }
@@ -111,6 +125,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_SEED = "com.zerotoempire.game.DEBUG_SMOKE_SEED"
         private const val EXTRA_DISTRICT_OPENING = "districtOpening"
+        private const val EXTRA_GUIDE_MILESTONE = "guideMilestone"
         private const val EXTRA_MAYA_BEFORE_STAND = "mayaBeforeStand"
         private const val EXTRA_KEEP_GUIDE = "keepGuide"
         private const val EXTRA_WEEKLY_AFTER_ASCENSION = "weeklyAfterAscension"
