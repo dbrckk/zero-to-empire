@@ -485,36 +485,74 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         scheduleSave(); return BulkQuote(actualCount, actualCost)
     }
 
-    /**
-     * Les managers réinvestissent seulement l'excédent :
-     * - on garde de quoi acheter le prochain business non possédé ;
-     * - on exige deux fois le coût suivant pour ne pas vider la trésorerie ;
-     * - on s'arrête juste avant un palier pour laisser le joueur déclencher le coffre.
-     */
+    private data class AutoInvestCandidate(val index: Int, val nextCost: Double)
+    private data class AutoInvestPlan(
+        val businesses: List<Business>,
+        val hiredIds: Set<Int>,
+        val reserve: Double,
+        val cheapestCost: Double,
+        val candidates: List<AutoInvestCandidate>,
+    )
+
+    private var autoInvestPlan: AutoInvestPlan? = null
+
+    /** Refresh only on portfolio changes; passive cash ticks usually do not alter any quote. */
+    private fun autoInvestPlanFor(s: GameState): AutoInvestPlan {
+        autoInvestPlan?.let {
+            if (it.businesses === s.businesses && it.hiredIds === s.hiredManagerIds) return it
+        }
+        var reserve: Double? = null
+        var cheapest = Double.POSITIVE_INFINITY
+        val candidates = buildList {
+            s.businesses.forEachIndexed { index, business ->
+                if (business.level == 0) {
+                    val openingCost = business.nextCost
+                    reserve = reserve?.let { minOf(it, openingCost) } ?: openingCost
+                    return@forEachIndexed
+                }
+                if (business.id !in s.hiredManagerIds || business.level < 0 || business.level >= Int.MAX_VALUE) return@forEachIndexed
+                // Leave the closing level of a milestone for the player's manual reward.
+                if (business.nextMilestone == business.level + 1) return@forEachIndexed
+                val cost = business.nextCost
+                if (!cost.isFinite() || cost <= 0.0) return@forEachIndexed
+                cheapest = minOf(cheapest, cost)
+                add(AutoInvestCandidate(index, cost))
+            }
+        }
+        return AutoInvestPlan(
+            businesses = s.businesses,
+            hiredIds = s.hiredManagerIds,
+            reserve = reserve ?: 0.0,
+            cheapestCost = cheapest,
+            candidates = candidates,
+        ).also { autoInvestPlan = it }
+    }
+
     private fun autoInvest() {
         val s = _state.value
         if (s.hiredManagerIds.isEmpty() || !GameSettings.state.value.autoInvestEnabled) return
-        // A manager can expand an opened business, not start one on the player's behalf.
-        // Leave the cheapest opening budget intact even when its manager is already hired.
-        val reserve = s.businesses
-            .filter { it.level == 0 }
-            .minOfOrNull { it.nextCost } ?: 0.0
+        val plan = autoInvestPlanFor(s)
+        val available = s.cash - plan.reserve
+        // Same reserve and twice-the-quote rule as the ordered purchases below.
+        // On ordinary saving ticks, skip the scan and allocate no replacement list.
+        if (plan.candidates.isEmpty() || available < plan.cheapestCost ||
+            available - plan.cheapestCost < plan.cheapestCost) return
+
         var cash = s.cash
         var purchases = 0L
-        val updated = s.businesses.map { b ->
-            if (b.id !in s.hiredManagerIds || b.level <= 0 || b.level >= Int.MAX_VALUE) return@map b
-            val next = b.level + 1
-            if (b.nextMilestone == next) return@map b
-            val cost = b.nextCost
-            if (!cost.isFinite() || cost <= 0.0) return@map b
-            val budget = cash - reserve
-            if (budget < cost || budget - cost < cost) return@map b
+        var updated: MutableList<Business>? = null
+        for (candidate in plan.candidates) {
+            val cost = candidate.nextCost
+            val budget = cash - plan.reserve
+            if (budget < cost || budget - cost < cost) continue
+            val businesses = updated ?: s.businesses.toMutableList().also { updated = it }
+            val business = businesses[candidate.index]
+            businesses[candidate.index] = business.copy(level = business.level + 1)
             cash -= cost
             purchases += 1
-            b.copy(level = next)
         }
-        if (purchases == 0L) return
-        _state.value = s.copy(cash = cash.coerceAtLeast(0.0), businesses = updated)
+        val completed = updated ?: return
+        _state.value = s.copy(cash = cash.coerceAtLeast(0.0), businesses = completed)
         _meta.value = _meta.value.copy(
             totalPurchases = safeLongAdd(_meta.value.totalPurchases, purchases)
         )
