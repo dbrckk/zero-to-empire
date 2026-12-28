@@ -185,7 +185,7 @@ internal fun PremiumZeroToEmpireApp(
 }
 
 @Composable
-internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState) {
+internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState, onAscended: () -> Unit) {
     val points = Progression.prestigeReward(state.lifetimeCash)
     val gain = (points - state.prestigePoints).coerceAtLeast(0)
     var confirmAscension by remember { mutableStateOf(false) }
@@ -260,7 +260,13 @@ internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { confirmAscension = false; vm.prestige() }, modifier = Modifier.height(48.dp)) {
+                TextButton(
+                    onClick = {
+                        confirmAscension = false
+                        if (vm.prestige()) onAscended()
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
                     Text(stringResource(R.string.ascension_confirm_cta, gain), fontWeight = FontWeight.Black)
                 }
             },

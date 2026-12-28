@@ -1195,6 +1195,39 @@ click_node "Back to district" "district-return-from-nova"
 assert_ui_contains "View Nova · hiring cost" "district-return-restored"
 echo "FUNCTIONAL_CITY_DISTRICT_OPENING_AND_MANAGER_PASS=1 mode=MAX level=1 debit=500000 manager=Nova"
 
+# The isolated Tech Company fixture has earned its first Legacy point. Perform
+# one actual ascension, go back to the top without swiping, and reopen the stand.
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/ascension-before.json"
+click_node "GOALS" "ascension-restart-away-from-city"
+click_node "EMPIRE" "ascension-restart-back-to-top"
+click_resolved_node "ASCENSION READY" "ascension-restart-quick-link"
+click_resolved_node "REVIEW +" "ascension-restart-review"
+click_resolved_node "ASCEND +" "ascension-restart-confirm"
+# Allow the celebration and normal save debounce to finish without touching either.
+sleep 4
+assert_ui_contains "A new run begins" "ascension-restart-at-top"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/ascension-after.json"
+click_resolved_node "Reopen the stand" "ascension-restart-reopen-stand"
+assert_ui_not_contains "Reopen the stand" "ascension-restart-card-completed"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/ascension-reopened.json"
+python3 - "$EVIDENCE" <<'PY_ASCENSION_RESTART' || fail "ascension-restart-checkpoint-mismatch"
+import json, sys
+from pathlib import Path
+folder = Path(sys.argv[1])
+before, reset, reopened = (
+    json.loads(json.loads((folder / f"ascension-{step}.json").read_text())["progress"])
+    for step in ("before", "after", "reopened")
+)
+assert before["prestigePoints"] == 0 and before["businessLevels"][4] == 1
+assert reset["prestigePoints"] == reopened["prestigePoints"] == 1
+assert not any(reset["businessLevels"]) and not reset["hiredManagerIds"]
+assert reset["cash"] == 10.0 and reset["lifetimeCash"] == 10.0
+assert reset["allTimeCash"] >= before["allTimeCash"] >= 1_000_000.0
+assert before["gems"] == reset["gems"] == reopened["gems"]
+assert reopened["businessLevels"][0] == 1 and not any(reopened["businessLevels"][1:])
+PY_ASCENSION_RESTART
+echo "FUNCTIONAL_ASCENSION_RESTART_PASS=1 legacy=1 stand=1"
+
 # Check the reverse onboarding order: Maya already hired, stand still closed.
 adb shell am force-stop "$PKG"
 adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \

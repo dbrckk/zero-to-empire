@@ -162,6 +162,16 @@ internal fun AscendantCityEmpireWorld(
                 }
             }
         }
+        // A new run can keep a late era while all lots are empty. Give it a
+        // clear first action without replaying the original onboarding.
+        val reopeningStand = if (state.prestigePoints > 0 && state.businesses.none { it.level > 0 }) {
+            state.businesses.firstOrNull { it.id == 0 }
+        } else null
+        if (reopeningStand != null) {
+            item(key = "city-new-run") {
+                AscensionRestartCard(vm, reopeningStand, state.cash)
+            }
+        }
         item(key = CITY_STAGE_KEY) {
             val configuration = LocalConfiguration.current
             val stageHeight = CitySceneLayout.stageHeightDp(configuration.screenWidthDp, configuration.screenHeightDp)
@@ -484,11 +494,62 @@ internal fun AscendantCityEmpireWorld(
             }
         }
         item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
-        item { Box(Modifier.padding(horizontal = 14.dp)) { PremiumAscensionCard(vm, state) } }
+        item {
+            Box(Modifier.padding(horizontal = 14.dp)) {
+                PremiumAscensionCard(vm, state, onAscended = {
+                    scope.launch { listState.scrollToItem(0) }
+                })
+            }
+        }
         item { Spacer(Modifier.height(178.dp)) }
     }
     }
     if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })
+}
+
+@Composable
+private fun AscensionRestartCard(vm: GameViewModel, stand: Business, cash: Double) {
+    val price = stand.nextCost
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+        shape = RoundedCornerShape(14.dp),
+        accent = EmpireColors.Cyan,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                stringResource(R.string.ascension_restart_title),
+                color = EmpireColors.Cyan, fontSize = 12.sp, fontWeight = FontWeight.Black,
+            )
+            Text(
+                stringResource(R.string.ascension_restart_detail),
+                color = EmpireColors.TextSecondary, fontSize = 11.sp,
+            )
+            if (cash >= price) {
+                Button(
+                    onClick = { vm.buyInvestmentQuote(stand.id, stand.level, 1, price) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = EmpireColors.Gold,
+                        contentColor = Color(0xFF202034),
+                    ),
+                ) {
+                    Text(
+                        stringResource(R.string.ascension_reopen_stand, moneyV2(price)),
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            } else {
+                Text(
+                    stringResource(R.string.ascension_restart_shortfall, moneyV2(price - cash)),
+                    color = EmpireColors.TextPrimary, fontSize = 11.sp,
+                )
+            }
+        }
+    }
 }
 
 /** Show the unlock target when all four map slots are already occupied. */
