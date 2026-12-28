@@ -188,7 +188,9 @@ internal data class ReadyGoalBundle(
     val gemTotal: Int
         get() = missions.sumOf { it.rewardGems } + achievements.sumOf { it.rewardGems } + weekly.sumOf { it.rewardGems }
 
-    fun canCollect(wallet: Int): Boolean = hasMultipleCategories && gemTotal in 1..(Int.MAX_VALUE - wallet.coerceAtLeast(0))
+    fun fitsWallet(wallet: Int): Boolean = gemTotal in 1..(Int.MAX_VALUE - wallet.coerceAtLeast(0))
+
+    fun canCollect(wallet: Int): Boolean = hasMultipleCategories && fitsWallet(wallet)
 
     fun updateClaims(meta: PlayerMeta): PlayerMeta = meta.copy(
         claimedMissionIds = meta.claimedMissionIds + missions.map { it.id },
@@ -206,3 +208,21 @@ internal fun readyGoalBundle(
     achievements.filter { it.unlocked && !it.claimed },
     challenges.filter { it.completed && !it.claimed },
 )
+
+/** Preview only rewards whose eligibility actually disappears with this exact reset. */
+internal fun ascensionRewardsAtRisk(
+    state: GameState,
+    meta: PlayerMeta,
+    reset: GameState,
+    date: java.time.LocalDate,
+): ReadyGoalBundle {
+    val afterMeta = meta.copy(prestigeCount = meta.prestigeCount.coerceAtMost(Int.MAX_VALUE - 1) + 1)
+    val missionsKept = Progression.missions(reset, afterMeta).filter { it.completed }.mapTo(mutableSetOf()) { it.id }
+    val achievementsKept = Progression.achievements(reset, afterMeta).filter { it.unlocked }.mapTo(mutableSetOf()) { it.id }
+    val weeklyKept = ChallengeRotation.current(reset, afterMeta, date).filter { it.completed }.mapTo(mutableSetOf()) { it.id }
+    return readyGoalBundle(
+        Progression.missions(state, meta).filterNot { it.id in missionsKept },
+        Progression.achievements(state, meta).filterNot { it.id in achievementsKept },
+        ChallengeRotation.current(state, meta, date).filterNot { it.id in weeklyKept },
+    )
+}

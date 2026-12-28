@@ -48,6 +48,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -202,6 +203,7 @@ internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState, onAscende
     val points = Progression.prestigeReward(state.lifetimeCash)
     val gain = (points - state.prestigePoints).coerceAtLeast(0)
     var confirmAscension by remember { mutableStateOf(false) }
+    var collectedBeforeReset by remember { mutableStateOf(0) }
     val nextRun = if (confirmAscension && gain > 0) Progression.prestigeReset(state) else null
     val nextTarget = remember(state.prestigePoints) { Progression.nextLegacyCashTarget(state.prestigePoints) }
     val beforePower = legacyPower(state)
@@ -243,13 +245,19 @@ internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState, onAscende
                     nextTarget == null -> stringResource(R.string.ascension_legacy_cap)
                     else -> stringResource(R.string.ascension_build_more)
                 },
-                onClick = { confirmAscension = true },
+                onClick = {
+                    collectedBeforeReset = 0
+                    confirmAscension = true
+                },
                 enabled = gain > 0,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
     }
     if (confirmAscension && nextRun != null) {
+        val meta by vm.meta.collectAsStateWithLifecycle()
+        val day by rememberCampaignDate()
+        val atRisk = ascensionRewardsAtRisk(state, meta, nextRun, day)
         AlertDialog(
             onDismissRequest = { confirmAscension = false },
             title = { Text(stringResource(R.string.ascension_confirm_title), fontWeight = FontWeight.Black) },
@@ -270,6 +278,33 @@ internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState, onAscende
                     )
                     Text(stringResource(R.string.ascension_keep_label), fontWeight = FontWeight.Black)
                     Text(stringResource(R.string.ascension_keep_summary))
+                    if (atRisk.count > 0) {
+                        HorizontalDivider(color = EmpireColors.TextSecondary.copy(alpha = .24f))
+                        Text(
+                            stringResource(R.string.ascension_rewards_at_risk),
+                            color = EmpireColors.GoldBright, fontWeight = FontWeight.Bold,
+                        )
+                        if (atRisk.fitsWallet(state.gems)) {
+                            EmpireGoldButton(
+                                text = stringResource(R.string.ascension_collect_rewards, atRisk.gemTotal),
+                                onClick = {
+                                    val credited = vm.collectRewardsAtRiskBeforeAscension()
+                                    if (credited > 0) collectedBeforeReset += credited
+                                },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                maxTextLines = 2,
+                                textSize = 11,
+                            )
+                        } else {
+                            Text(stringResource(R.string.ascension_rewards_wallet_limit))
+                        }
+                    }
+                    if (collectedBeforeReset > 0) {
+                        Text(
+                            stringResource(R.string.ascension_rewards_collected, collectedBeforeReset),
+                            color = EmpireColors.Success, fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
             },
             confirmButton = {

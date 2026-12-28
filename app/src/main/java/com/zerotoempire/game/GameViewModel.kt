@@ -655,6 +655,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun grantGems(amount:Int){if(amount>0){_state.value=_state.value.copy(gems=safeGemAdd(_state.value.gems,amount));syncMetaCurrency();scheduleSave()}}
     fun activateProfitBoost(){requestProfitBoostAd()}
     fun activateProfitBoost(minutes:Int){if(minutes<=0)return;val s=_state.value;val base=maxOf(System.currentTimeMillis(),s.boostEndsAtMillis);val extension=minutes.toLong()*60_000L;val end=if(base>Long.MAX_VALUE-extension)Long.MAX_VALUE else base+extension;_state.value=s.copy(boostEndsAtMillis=end);_meta.value=_meta.value.copy(boostEndsAtMillis=end);scheduleSave()}
+    internal fun collectRewardsAtRiskBeforeAscension(): Int {
+        if (!loaded) return 0
+        val before = _state.value
+        val reset = Progression.prestigeReset(before) ?: return 0
+        ensureChallengeWeek()
+        val meta = _meta.value
+        val bundle = ascensionRewardsAtRisk(before, meta, reset, LocalDate.now())
+        if (!bundle.fitsWallet(before.gems)) return 0
+        applyGoalCredit(before, bundle.updateClaims(meta), bundle.count, bundle.gemTotal, saveNow = true)
+        return bundle.gemTotal
+    }
+
     fun prestige(): Boolean {
         val reset = Progression.prestigeReset(_state.value) ?: return false
         ensureChallengeWeek()
@@ -667,7 +679,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             boostEndsAtMillis = reset.boostEndsAtMillis
         )
         _celebration.value = MajorCelebration("ASCENSION COMPLETE","Legacy power permanently increased.","◇","PRESTIGE", copyId = "ascension_complete")
-        scheduleSave()
+        viewModelScope.launch { persistNow() }
         return true
     }
 

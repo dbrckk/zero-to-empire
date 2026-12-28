@@ -1285,6 +1285,15 @@ click_node "GOALS" "ascension-restart-away-from-city"
 click_node "EMPIRE" "ascension-restart-back-to-top"
 click_resolved_node "ASCENSION READY" "ascension-restart-quick-link"
 click_resolved_node "REVIEW +" "ascension-restart-review"
+for attempt in 1 2 3; do
+  dump_ui "ascension-risk-find-$attempt"
+  if grep -Fq 'GEMS BEFORE ASCENDING' "$EVIDENCE/ascension-risk-find-$attempt.xml"; then break; fi
+  (( attempt < 3 )) || fail "ascension-reward-rescue-missing"
+  adb shell input swipe 530 1250 530 740 350
+  sleep 1
+done
+click_resolved_node "GEMS BEFORE ASCENDING" "ascension-collect-at-risk"
+assert_ui_contains "Ascension is still pending" "ascension-rewards-credited-before-reset"
 click_resolved_node "ASCEND +" "ascension-restart-confirm"
 # Allow the celebration and normal save debounce to finish without touching either.
 sleep 4
@@ -1306,9 +1315,10 @@ assert reset["prestigePoints"] == reopened["prestigePoints"] == 1
 assert not any(reset["businessLevels"]) and not reset["hiredManagerIds"]
 assert reset["cash"] == 10.0 and reset["lifetimeCash"] == 10.0
 assert reset["allTimeCash"] >= before["allTimeCash"] >= 1_000_000.0
-assert before["gems"] == reset["gems"] == reopened["gems"]
+assert reset["gems"] == reopened["gems"] and reset["gems"] >= before["gems"] + 15
 assert reopened["businessLevels"][0] == 1 and not any(reopened["businessLevels"][1:])
 PY_ASCENSION_RESTART
+echo "FUNCTIONAL_ASCENSION_REWARDS_RESCUED_PASS=1"
 echo "FUNCTIONAL_ASCENSION_RESTART_PASS=1 legacy=1 stand=1"
 
 # Check the reverse onboarding order: Maya already hired, stand still closed.
