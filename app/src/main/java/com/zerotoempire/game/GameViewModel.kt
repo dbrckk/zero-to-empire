@@ -478,6 +478,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 )
             )
         } else if (actualCount >= 10) _celebration.value = MajorCelebration("MASS EXPANSION", "+$actualCount ${b.name} levels", "▲", "EXPANSION", businessId = id, copyId = "mass_expansion", copyParams = listOf(actualCount.toString()))
+        if (id == 0 && b.level == 0) {
+            // Complete the same goal whichever came first: hiring Maya or opening the stand.
+            completeFirstManagerGuide(_state.value, showReceipt = crossed.isEmpty())
+        }
         scheduleSave(); return BulkQuote(actualCount, actualCost)
     }
 
@@ -525,19 +529,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (businessId in s.hiredManagerIds || s.cash < manager.cost) return false
         val updated = s.copy(cash = s.cash - manager.cost, hiredManagerIds = s.hiredManagerIds + businessId)
         _state.value = updated
-        val business = updated.businesses.firstOrNull { it.id == businessId }
-        if (businessId == 0 && business != null && business.level > 0 && !_meta.value.onboardingCompleted) {
-            completeOnboarding()
-            val oneMinuteAtBaseRate = OfflineProgress.managerCashPerMinute(business, manager, updated.permanentIncomeMultiplier)
-            _celebration.value = MajorCelebration(
-                "MAYA HIRED", "Your stand now earns while you're away.", "★", "GUIDE",
-                copyId = "first_manager",
-                copyParams = listOf(EmpireNumberFormat.compact(oneMinuteAtBaseRate))
-            )
-        }
+        if (businessId == 0) completeFirstManagerGuide(updated)
         scheduleSave()
         return true
     }
+
+    private fun completeFirstManagerGuide(state: GameState, showReceipt: Boolean = true) {
+        if (_meta.value.onboardingCompleted || 0 !in state.hiredManagerIds) return
+        val stand = state.businesses.firstOrNull { it.id == 0 && it.level > 0 } ?: return
+        completeOnboarding()
+        if (!showReceipt) return
+        val maya = Managers.catalog.first { it.businessId == stand.id }
+        val rate = OfflineProgress.managerCashPerMinute(stand, maya, state.permanentIncomeMultiplier)
+        _celebration.value = MajorCelebration(
+            "MAYA AT WORK", "Your stand now earns while you're away.", "★", "GUIDE",
+            copyId = "first_manager",
+            copyParams = listOf(EmpireNumberFormat.compact(rate))
+        )
+    }
+
     fun buyUpgrade(id:String):Boolean{val s=_state.value;val u=Upgrades.catalog.firstOrNull{it.id==id}?:return false;val r=s.upgradeRanks[id]?:0;if(r>=u.maxRank||s.gems<u.gemCost)return false;_state.value=s.copy(gems=s.gems-u.gemCost,upgradeRanks=s.upgradeRanks+(id to r+1));syncMetaCurrency();scheduleSave();return true}
     fun grantGems(amount:Int){if(amount>0){_state.value=_state.value.copy(gems=safeGemAdd(_state.value.gems,amount));syncMetaCurrency();scheduleSave()}}
     fun activateProfitBoost(){requestProfitBoostAd()}
@@ -635,4 +645,4 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 }
 
 internal val GameState.canRestoreFirstEmpireGuide: Boolean
-    get() = prestigePoints == 0 && 0 !in hiredManagerIds
+    get() = prestigePoints == 0 && (0 !in hiredManagerIds || businesses.none { it.id == 0 && it.level > 0 })
