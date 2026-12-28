@@ -27,7 +27,13 @@ import kotlinx.coroutines.delay
 
 /** Identity/gameplay presentation root. Persistent HUD controls live inside the scroll layout. */
 @Composable
-fun EmpireRoot(vm: GameViewModel = viewModel(), rewardedReady: Boolean = false, onOpenStore: () -> Unit = {}) {
+fun EmpireRoot(
+    vm: GameViewModel = viewModel(),
+    rewardedReady: Boolean = false,
+    onOpenStore: () -> Unit = {},
+    adsAllowed: Boolean = false,
+    onRetryRewarded: () -> Unit = {},
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     val celebration by vm.celebration.collectAsStateWithLifecycle()
     val offlineReceipt by vm.offlineReceipt.collectAsStateWithLifecycle()
@@ -48,14 +54,16 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), rewardedReady: Boolean = false, 
             OfflineReturnDialog(
                 reward = receipt.reward,
                 additionalCash = receipt.additionalCash,
-                canDouble = rewardedReady && receipt.reward.canDoubleInto(state.cash),
+                showBonus = adsAllowed && receipt.reward.canDoubleInto(state.cash),
+                rewardedReady = rewardedReady,
                 offlineRank = state.upgradeRanks["offline"] ?: 0,
                 onCollect = vm::dismissOfflineReward,
                 onOpenManagers = {
                     vm.dismissOfflineReward()
                     tab = PremiumTab.MANAGERS
                 },
-                onDouble = vm::requestDoubleOfflineAd
+                onDouble = vm::requestDoubleOfflineAd,
+                onRetryRewarded = onRetryRewarded,
             )
         }
     }
@@ -65,17 +73,16 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), rewardedReady: Boolean = false, 
 private fun OfflineReturnDialog(
     reward: OfflineReward,
     additionalCash: Double,
-    canDouble: Boolean,
+    showBonus: Boolean,
+    rewardedReady: Boolean,
     offlineRank: Int,
     onCollect: () -> Unit,
     onOpenManagers: () -> Unit,
     onDouble: () -> Unit,
+    onRetryRewarded: () -> Unit,
 ) {
     val capped = reward.elapsedSeconds > reward.paidSeconds
     val reducedMotion = MotionQuality.reducedMotion(LocalContext.current)
-    // An ad may finish loading while the receipt is open. Do not insert a row
-    // above the return button mid-gesture; late availability is for the next receipt.
-    val showBonus = remember(reward) { canDouble }
     var showIncomeDetails by remember(reward) { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onCollect,
@@ -213,8 +220,17 @@ private fun OfflineReturnDialog(
                 if (showBonus) {
                     HorizontalDivider(color = EmpireColors.TextSecondary.copy(alpha = .24f))
                     Text(stringResource(R.string.offline_optional_bonus), color = EmpireColors.TextSecondary, fontSize = 11.sp)
-                    TextButton(onClick = onDouble, enabled = canDouble, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.offline_double), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
+                    // Same button slot before and after the video loads. Retry only
+                    // requests inventory; watching still requires a separate tap.
+                    TextButton(
+                        onClick = if (rewardedReady) onDouble else onRetryRewarded,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            stringResource(if (rewardedReady) R.string.offline_double else R.string.offline_video_retry),
+                            color = EmpireColors.Gold,
+                            fontWeight = FontWeight.Black,
+                        )
                     }
                 }
             }

@@ -32,8 +32,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val celebration: StateFlow<MajorCelebration?> = _celebration.asStateFlow()
     private val _buyMode = MutableStateFlow(BuyMode.X1)
     val buyMode: StateFlow<BuyMode> = _buyMode.asStateFlow()
-    private val _rewardedRequests = MutableSharedFlow<RewardPlacement>(extraBufferCapacity = 1)
-    val rewardedRequests: SharedFlow<RewardPlacement> = _rewardedRequests.asSharedFlow()
+    private val _rewardedRequests = MutableSharedFlow<RewardedRequest>(extraBufferCapacity = 1)
+    internal val rewardedRequests: SharedFlow<RewardedRequest> = _rewardedRequests.asSharedFlow()
     private val _goldenOrb = MutableStateFlow<GoldenOrb?>(null)
     val goldenOrb: StateFlow<GoldenOrb?> = _goldenOrb.asStateFlow()
     private val _goldenOrbReward = MutableStateFlow<GoldenOrbReward?>(null)
@@ -52,8 +52,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val appForeground: Boolean get() = foreground.value
     @Volatile private var resetTickClock = true
     private var backgroundedAtMillis: Long = 0L
-    private val offlineRewardAdGate = RewardRequestGate()
-    private val profitBoostAdGate = RewardRequestGate()
+    private val rewardedGate = RewardRequestGate()
     private var purchaseCreditLedger = PurchaseCreditLedger()
 
     init {
@@ -258,25 +257,39 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun dismissCelebration() { _celebration.value = null }
     fun dismissOfflineReward() {
-        offlineRewardAdGate.release()
+        rewardedGate.cancel(RewardPlacement.DOUBLE_OFFLINE_EARNINGS)
         _offlineReceipt.value = null
     }
+
     fun requestDoubleOfflineAd() {
         val reward = _offlineReceipt.value?.reward ?: return
-        if (!reward.canDoubleInto(_state.value.cash) || !offlineRewardAdGate.request()) return
-        if (!_rewardedRequests.tryEmit(RewardPlacement.DOUBLE_OFFLINE_EARNINGS)) offlineRewardAdGate.release()
+        if (reward.canDoubleInto(_state.value.cash)) requestRewarded(RewardPlacement.DOUBLE_OFFLINE_EARNINGS)
     }
-    fun onRewardedUnavailable(placement: RewardPlacement) {
-        when (placement) {
-            RewardPlacement.DOUBLE_OFFLINE_EARNINGS -> offlineRewardAdGate.release()
-            RewardPlacement.PROFIT_BOOST -> profitBoostAdGate.release()
+
+    fun requestProfitBoostAd() = requestRewarded(RewardPlacement.PROFIT_BOOST)
+
+    private fun requestRewarded(placement: RewardPlacement) {
+        // A replay-free flow accepts and silently discards sends with no collector.
+        if (_rewardedRequests.subscriptionCount.value == 0) return
+        val request = rewardedGate.request(placement) ?: return
+        if (!_rewardedRequests.tryEmit(request)) rewardedGate.consume(request)
+    }
+
+    internal fun isCurrentRewardRequest(request: RewardedRequest): Boolean = rewardedGate.isCurrent(request)
+
+    internal fun onRewardedUnavailable(request: RewardedRequest) {
+        rewardedGate.consume(request)
+    }
+
+    internal fun onRewardedEarned(request: RewardedRequest) {
+        if (!rewardedGate.consume(request)) return
+        when (request.placement) {
+            RewardPlacement.DOUBLE_OFFLINE_EARNINGS -> rewardDoubleOffline()
+            RewardPlacement.PROFIT_BOOST -> rewardProfitBoost()
             else -> Unit
         }
     }
-    fun requestProfitBoostAd() {
-        if (!profitBoostAdGate.request()) return
-        if (!_rewardedRequests.tryEmit(RewardPlacement.PROFIT_BOOST)) profitBoostAdGate.release()
-    }
+
     fun canClaimDaily(): Boolean = _meta.value.lastDailyClaimEpochDay != LocalDate.now().toEpochDay()
 
     fun ensureChallengeWeek() {
@@ -409,8 +422,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         scheduleSave()
     }
 
-    fun rewardDoubleOffline() {
-        if (!offlineRewardAdGate.consume()) return
+    private fun rewardDoubleOffline() {
         val reward = _offlineReceipt.value?.reward ?: return
         if (!reward.eligible) return
         val before = _state.value
@@ -433,8 +445,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )
         viewModelScope.launch { persistNow() }
     }
-    fun rewardProfitBoost() {
-        if (!profitBoostAdGate.consume()) return
+    private fun rewardProfitBoost() {
         activateProfitBoost(10)
         _celebration.value = MajorCelebration("OVERDRIVE ACTIVE", "All profits doubled for 10 minutes.", "⚡", "REWARDED", copyId = "overdrive")
     }
@@ -626,6 +637,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun prestige(): Boolean {
         val reset = Progression.prestigeReset(_state.value) ?: return false
         ensureChallengeWeek()
+        rewardedGate.cancel()
+        _offlineReceipt.value = null
         _state.value = reset
         _buyMode.value = BuyMode.X1
         _meta.value = _meta.value.copy(
@@ -652,7 +665,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )
         _state.value = importedState
         _meta.value = sanitizedMeta
-        offlineRewardAdGate.release()
+        rewardedGate.cancel()
         _offlineReceipt.value = null
         _buyMode.value = BuyMode.X1
         _celebration.value = MajorCelebration("SAVE RESTORED", "Your empire has been imported.", "◆", "SAVE", copyId = "save_restored")
@@ -667,8 +680,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             saveJob = null
             saveDirty = false
             // Reset the empire, not Play's delivery history. Persist both in one write.
-            offlineRewardAdGate.release()
-            profitBoostAdGate.release()
+            rewardedGate.cancel()
             val previousMeta = _meta.value
             _state.value = GameState()
             _meta.value = PlayerMeta(

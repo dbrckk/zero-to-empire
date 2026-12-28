@@ -20,6 +20,7 @@ class AdMobRewardedGateway(private val context: Context) : RewardedAdGateway {
     @Volatile private var mobileAdsReady = false
     @Volatile private var initializing = false
     @Volatile private var enabled = false
+    private var showing = false
     @Volatile private var requestGeneration = 0L
 
     @Synchronized
@@ -44,13 +45,14 @@ class AdMobRewardedGateway(private val context: Context) : RewardedAdGateway {
         if (!mobileAdsReady) {
             if (initializing) return
             initializing = true
-            val generation = requestGeneration
             MobileAds.initialize(context) {
                 synchronized(this) {
                     initializing = false
                     mobileAdsReady = true
                 }
-                if (enabled && generation == requestGeneration) preload()
+                // Initialization is SDK-wide. Preload only under the current consent,
+                // even if consent changed twice while initialization was pending.
+                preload()
             }
             return
         }
@@ -63,31 +65,37 @@ class AdMobRewardedGateway(private val context: Context) : RewardedAdGateway {
             AdRequest.Builder().build(),
             object : RewardedAdLoadCallback() {
                 override fun onAdLoaded(ad: RewardedAd) {
-                    if (!enabled || generation != requestGeneration) return
-                    loading = false
-                    rewardedAd = ad
-                    _available.value = true
+                    synchronized(this@AdMobRewardedGateway) {
+                        if (!enabled || generation != requestGeneration) return
+                        loading = false
+                        rewardedAd = ad
+                        _available.value = !showing
+                    }
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
-                    if (generation != requestGeneration) return
-                    loading = false
-                    rewardedAd = null
-                    _available.value = false
+                    synchronized(this@AdMobRewardedGateway) {
+                        if (generation != requestGeneration) return
+                        loading = false
+                        rewardedAd = null
+                        _available.value = false
+                    }
                 }
             }
         )
     }
 
-    override fun isReady(): Boolean = enabled && rewardedAd != null
+    @Synchronized
+    override fun isReady(): Boolean = enabled && !showing && rewardedAd != null
 
+    @Synchronized
     override fun show(
         activity: Activity,
         placement: RewardPlacement,
         onReward: () -> Unit,
         onClosed: () -> Unit
     ) {
-        if (!enabled || !activity.canHostFullScreenAd()) {
+        if (!enabled || showing || !activity.canHostFullScreenAd()) {
             onClosed()
             return
         }
@@ -97,14 +105,19 @@ class AdMobRewardedGateway(private val context: Context) : RewardedAdGateway {
             return
         }
         rewardedAd = null
+        showing = true
         _available.value = false
         var rewarded = false
         var closed = false
         fun closeOnce() {
             if (closed) return
             closed = true
-            preload()
+            synchronized(this) {
+                showing = false
+                _available.value = enabled && rewardedAd != null
+            }
             onClosed()
+            preload()
         }
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() = closeOnce()
@@ -113,7 +126,7 @@ class AdMobRewardedGateway(private val context: Context) : RewardedAdGateway {
         }
         runCatching {
             ad.show(activity) {
-                if (!rewarded) {
+                if (!rewarded && !closed) {
                     rewarded = true
                     onReward()
                 }

@@ -94,7 +94,13 @@ fun CommerceRoot(
         }
     } else null
     Box(Modifier.fillMaxSize()) {
-        EmpireRoot(vm, rewardedReady = rewardedReady, onOpenStore = { showStore = true })
+        EmpireRoot(
+            vm,
+            rewardedReady = rewardedReady,
+            onOpenStore = { showStore = true },
+            adsAllowed = adsAllowed && BuildConfig.REWARDED_AD_UNIT_ID.isNotBlank(),
+            onRetryRewarded = onRetryRewarded,
+        )
         if (activity != null) {
             val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             Box(
