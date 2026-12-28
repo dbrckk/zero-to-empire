@@ -1,5 +1,12 @@
 package com.zerotoempire.game
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.launch
+import java.io.IOException
+
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipDescription
@@ -79,6 +86,9 @@ fun SettingsDialog(
     var confirmReset by remember { mutableStateOf(false) }
     var showLanguages by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<SaveImportPreview?>(null) }
+    var showSaveFiles by rememberSaveable { mutableStateOf(false) }
+    var workingWithFile by remember { mutableStateOf(false) }
+    val fileScope = rememberCoroutineScope()
     val telemetry = remember(context) { LocalGrowthTelemetry(context.applicationContext) }
     LaunchedEffect(Unit) { telemetry.track(GrowthEvent.SettingsOpened("hud")) }
 
@@ -87,7 +97,50 @@ fun SettingsDialog(
     val copiedLabel = stringResource(R.string.settings_copied)
     val importedLabel = stringResource(R.string.settings_imported)
     val invalidLabel = stringResource(R.string.settings_invalid)
+    val savedFileLabel = stringResource(R.string.settings_save_file_written)
+    val fileErrorLabel = stringResource(R.string.settings_save_file_error)
     val savingImport = importStatus == SaveImportStatus.WRITING
+    val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null && !workingWithFile) {
+            val payload = vm.exportSave()
+            workingWithFile = true
+            fileScope.launch {
+                try {
+                    writePortableSave(context.contentResolver, uri, payload)
+                    status = savedFileLabel
+                } catch (_: IOException) {
+                    status = fileErrorLabel
+                } catch (_: SecurityException) {
+                    status = fileErrorLabel
+                } finally {
+                    workingWithFile = false
+                }
+            }
+        }
+    }
+    val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && !workingWithFile && !savingImport) {
+            workingWithFile = true
+            fileScope.launch {
+                try {
+                    val raw = readPortableSave(context.contentResolver, uri)
+                    val candidate = raw?.let(SaveTransfer::inspectPortable)
+                    if (raw != null && candidate != null) {
+                        status = null
+                        pendingImport = SaveImportPreview(raw, candidate.first)
+                    } else {
+                        status = invalidLabel
+                    }
+                } catch (_: IOException) {
+                    status = fileErrorLabel
+                } catch (_: SecurityException) {
+                    status = fileErrorLabel
+                } finally {
+                    workingWithFile = false
+                }
+            }
+        }
+    }
     val needsSaveRetry = importStatus == SaveImportStatus.UNSAVED
     LaunchedEffect(importStatus, importedLabel, invalidLabel) {
         when (importStatus) {
@@ -211,6 +264,7 @@ fun SettingsDialog(
                     }
                 }
                 val saveNotice = when {
+                    workingWithFile -> stringResource(R.string.settings_save_file_working)
                     savingImport -> stringResource(R.string.settings_import_saving)
                     needsSaveRetry -> stringResource(R.string.settings_import_unconfirmed)
                     else -> status
@@ -228,6 +282,17 @@ fun SettingsDialog(
                     SettingsActionRow(stringResource(R.string.settings_import_retry_write), accent = EmpireColors.Gold) {
                         status = null
                         vm.retryImportedSave()
+                    }
+                }
+                SettingsActionRow(stringResource(R.string.settings_save_files)) { showSaveFiles = !showSaveFiles }
+                if (showSaveFiles) {
+                    SettingsActionRow(stringResource(R.string.settings_save_file_export), enabled = !workingWithFile && !savingImport) {
+                        try { exportFile.launch("Zero-to-Empire.json") }
+                        catch (_: ActivityNotFoundException) { status = fileErrorLabel }
+                    }
+                    SettingsActionRow(stringResource(R.string.settings_save_file_import), enabled = !workingWithFile && !savingImport) {
+                        try { importFile.launch(arrayOf("*/*")) }
+                        catch (_: ActivityNotFoundException) { status = fileErrorLabel }
                     }
                 }
                 SettingsActionRow(stringResource(R.string.settings_reset), accent = EmpireColors.Gold, enabled = !savingImport) { confirmReset = true }

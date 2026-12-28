@@ -49,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import kotlinx.coroutines.launch
@@ -132,7 +133,7 @@ internal fun AscendantCityEmpireWorld(
     }
     val newestDistrict = visible.lastOrNull()?.takeIf { visible.size > 4 }
     val era = EmpireEras.current(state.eraLifetimeCash)
-    var showSettings by remember { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState(initialListIndex, initialListOffset)
     val scope = rememberCoroutineScope()
     val ascensionReady = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)

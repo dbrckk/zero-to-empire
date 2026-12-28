@@ -10,7 +10,7 @@ import org.json.JSONObject
  */
 object SaveTransfer {
     const val VERSION = 1
-    private const val MAX_RAW_LENGTH = 512_000
+    internal const val MAX_RAW_LENGTH = 512_000
 
     fun encode(state: GameState, meta: PlayerMeta): String {
         val root = JSONObject()
