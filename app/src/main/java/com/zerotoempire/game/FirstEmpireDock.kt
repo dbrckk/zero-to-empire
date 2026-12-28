@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,46 +59,29 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
             else -> stringResource(R.string.first_steps_maya_passive_foreground)
         }
     } else null
-    val action: () -> Unit
-    val title: String
-    val hint: String
-    when {
-        savingForMaya && canAfford -> {
-            title = stringResource(R.string.first_steps_recruit_maya)
-            hint = stringResource(R.string.first_steps_hire_price, EmpireNumberFormat.compact(maya.cost))
-            action = { vm.hireManager(maya.businessId) }
-        }
-        savingForMaya -> {
-            title = stringResource(R.string.first_steps_earn_per_tap, EmpireNumberFormat.compact(state.tapValue))
-            hint = stringResource(R.string.first_steps_maya_remaining, EmpireNumberFormat.compact(shortfall))
-            action = vm::tap
-        }
-        stand.level == 0 && canAfford -> {
-            title = stringResource(R.string.first_steps_open_stand)
-            hint = stringResource(R.string.first_steps_price, EmpireNumberFormat.compact(goalCost))
-            action = { vm.buyBulk(stand.id, BuyMode.X1) }
-        }
-        stand.level > 0 && canAfford -> {
-            title = stringResource(R.string.first_steps_upgrade_stand)
-            hint = stringResource(R.string.first_steps_level_price, stand.level, firstMilestone, EmpireNumberFormat.compact(goalCost))
-            action = { vm.buyBulk(stand.id, BuyMode.X1) }
-        }
-        else -> {
-            title = stringResource(R.string.first_steps_earn_per_tap, EmpireNumberFormat.compact(state.tapValue))
-            hint = if (stand.level > 0) {
-                stringResource(R.string.first_steps_level_remaining, stand.level, firstMilestone, EmpireNumberFormat.compact(shortfall))
-            } else {
-                stringResource(R.string.first_steps_stand_remaining, EmpireNumberFormat.compact(shortfall))
-            }
-            action = vm::tap
-        }
+    val title = when {
+        savingForMaya -> stringResource(R.string.first_steps_recruit_maya)
+        stand.level == 0 -> stringResource(R.string.first_steps_open_stand)
+        else -> stringResource(R.string.first_steps_upgrade_stand)
     }
-
+    val hint = when {
+        savingForMaya && canAfford -> stringResource(R.string.first_steps_hire_price, EmpireNumberFormat.compact(maya.cost))
+        savingForMaya -> stringResource(R.string.first_steps_maya_remaining, EmpireNumberFormat.compact(shortfall))
+        stand.level == 0 && canAfford -> stringResource(R.string.first_steps_price, EmpireNumberFormat.compact(goalCost))
+        stand.level == 0 -> stringResource(R.string.first_steps_stand_remaining, EmpireNumberFormat.compact(shortfall))
+        canAfford -> stringResource(R.string.first_steps_level_price, stand.level, firstMilestone, EmpireNumberFormat.compact(goalCost))
+        else -> stringResource(R.string.first_steps_level_remaining, stand.level, firstMilestone, EmpireNumberFormat.compact(shortfall))
+    }
+    val milestoneFactor = (GameEconomy.milestoneMultiplier(firstMilestone) /
+        GameEconomy.milestoneMultiplier(firstMilestone - 1)).toInt()
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         EmpirePanel(
             modifier = Modifier.weight(1f)
                 .heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClick = action),
+                .clickable(enabled = canAfford, role = Role.Button) {
+                    if (savingForMaya) vm.hireManager(maya.businessId)
+                    else vm.buyInvestmentQuote(stand.id, stand.level, 1, goalCost)
+                },
             shape = RoundedCornerShape(14.dp),
             accent = EmpireColors.Gold,
             strong = true
@@ -106,6 +90,13 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                 Text(title, color = EmpireColors.GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Black)
                 Text(hint, color = EmpireColors.TextSecondary, fontSize = 11.sp)
                 passiveHint?.let { Text(it, color = EmpireColors.Cyan, fontSize = 11.sp) }
+                if (!savingForMaya && milestoneFactor > 1) {
+                    Text(
+                        stringResource(R.string.first_steps_milestone_reward, firstMilestone, milestoneFactor),
+                        color = EmpireColors.Cyan,
+                        fontSize = 11.sp,
+                    )
+                }
                 if (stand.level > 0) {
                     Box(
                         Modifier.padding(top = 4.dp).fillMaxWidth().height(3.dp)
@@ -117,8 +108,19 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                 }
             }
         }
-        TextButton(onClick = vm::completeOnboarding, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.first_steps_hide), color = EmpireColors.TextSecondary, fontSize = 12.sp)
+        // This target always earns; it never becomes a buy or hire button as money arrives.
+        Column(Modifier.weight(.52f), horizontalAlignment = Alignment.CenterHorizontally) {
+            TextButton(onClick = vm::tap, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(
+                    stringResource(R.string.first_steps_earn_per_tap, EmpireNumberFormat.compact(state.tapValue)),
+                    color = EmpireColors.GoldBright,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            TextButton(onClick = vm::completeOnboarding, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.first_steps_hide), color = EmpireColors.TextSecondary, fontSize = 12.sp)
+            }
         }
     }
 }

@@ -314,6 +314,23 @@ fi
 echo "POWER_CORE_TAP_PASS=before=$CAPITAL_BEFORE after=$CAPITAL_AFTER"
 check_alive
 
+# The guide's earn button must stay an earn-only control even with enough money
+# to open the stand. There is no passive income before the first opening.
+click_resolved_node "per tap" "first-guide-earn-before"
+GUIDE_CASH_BEFORE=$(python3 "$SCRIPT_DIR/ui_economy_probe.py" capital "$EVIDENCE/first-guide-earn-before.xml")
+dump_ui "first-guide-earn-after"
+GUIDE_CASH_AFTER=$(python3 "$SCRIPT_DIR/ui_economy_probe.py" capital "$EVIDENCE/first-guide-earn-after.xml")
+if ! python3 - "$GUIDE_CASH_BEFORE" "$GUIDE_CASH_AFTER" <<'PY'
+import sys
+raise SystemExit(0 if float(sys.argv[2]) > float(sys.argv[1]) else 1)
+PY
+then
+  fail "first-guide-earn-did-not-increase-capital"
+fi
+assert_ui_contains "Open your first stand" "first-guide-earn-did-not-buy"
+assert_ui_contains "Level 10: stand income ×2" "first-guide-milestone-value"
+echo "FUNCTIONAL_FIRST_GUIDE_EARN_ONLY_PASS=1"
+
 click_node "Open your first stand" "before-street-stand-buy"
 sleep 2
 assert_ui_owned_level_present "after-street-stand-buy"
