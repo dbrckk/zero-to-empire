@@ -490,13 +490,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun autoInvest() {
         val s = _state.value
         if (s.hiredManagerIds.isEmpty() || !GameSettings.state.value.autoInvestEnabled) return
+        // A manager can expand an opened business, not start one on the player's behalf.
+        // Leave the cheapest opening budget intact even when its manager is already hired.
         val reserve = s.businesses
-            .filter { it.level == 0 && it.id !in s.hiredManagerIds }
+            .filter { it.level == 0 }
             .minOfOrNull { it.nextCost } ?: 0.0
         var cash = s.cash
         var purchases = 0L
         val updated = s.businesses.map { b ->
-            if (b.id !in s.hiredManagerIds || b.level >= Int.MAX_VALUE) return@map b
+            if (b.id !in s.hiredManagerIds || b.level <= 0 || b.level >= Int.MAX_VALUE) return@map b
             val next = b.level + 1
             if (b.nextMilestone == next) return@map b
             val cost = b.nextCost

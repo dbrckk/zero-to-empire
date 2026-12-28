@@ -502,6 +502,9 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                                         moneyV2(opening), moneyV2(EconomyMath.safeAdd(manager.cost, opening)),
                                     )
                                 }
+                                openingCost != null && !canOpen -> stringResource(
+                                    R.string.manager_open_business_shortfall, moneyV2(openingCost - state.cash),
+                                )
                                 else -> stringResource(R.string.manager_offline_needs_business)
                             },
                             color = if (hired && estimate > 0.0) EmpireColors.Cyan else EmpireColors.TextSecondary,

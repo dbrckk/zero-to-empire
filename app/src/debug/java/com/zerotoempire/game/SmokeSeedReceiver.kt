@@ -27,9 +27,12 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                 // still has a closed business. Both actions must be initiated by the UI.
                 val stand = businesses.first { it.id == 0 }
                 val shop = businesses.first { it.id == 1 }
+                val nextUnhired = businesses.filter { it.level == 0 && it.id != shop.id }.minOf { it.nextCost }
+                // Give the old automatic opener enough to buy even after its reserve.
+                // Staying unopened is now evidence of the rule, not of insufficient cash.
                 repository.save(
                     s = GameState(
-                        cash = stand.nextCost + shop.nextCost + 10.0,
+                        cash = stand.nextCost + nextUnhired + 3 * shop.nextCost,
                         lifetimeCash = ContentUnlocks.thresholdForBusiness(shop.id),
                         businesses = businesses,
                         hiredManagerIds = setOf(shop.id),
