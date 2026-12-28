@@ -510,6 +510,13 @@ if before == after:
     raise SystemExit(2)
 print("OFFLINE_ECONOMY_PASS=1")
 PY
+click_resolved_node "Show income breakdown" "offline-expand-business-rates"
+assert_ui_contains "before temporary boosts" "offline-unboosted-rate-label"
+dump_ui "offline-business-rates"
+grep -Eq 'Street Stand: [^"]+/min' "$EVIDENCE/offline-business-rates.xml" || fail "offline-stand-rate-not-visible"
+click_resolved_node "Hide income breakdown" "offline-collapse-business-rates"
+assert_ui_not_contains "before temporary boosts" "offline-breakdown-collapsed"
+echo "FUNCTIONAL_OFFLINE_BUSINESS_BREAKDOWN_PASS=1"
 click_node "VIEW MY MANAGERS" "offline-to-managers"
 sleep 1
 assert_ui_not_contains "WELCOME BACK" "offline-receipt-closed"

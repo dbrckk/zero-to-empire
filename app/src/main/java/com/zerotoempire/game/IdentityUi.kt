@@ -74,6 +74,7 @@ private fun OfflineReturnDialog(
     // An ad may finish loading while the receipt is open. Do not insert a row
     // above the return button mid-gesture; late availability is for the next receipt.
     val showBonus = remember(reward) { canDouble }
+    var showIncomeDetails by remember(reward) { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onCollect,
         containerColor = EmpireColors.Void,
@@ -134,19 +135,53 @@ private fun OfflineReturnDialog(
                         fontSize = 11.sp
                     )
                 }
-                Text(
-                    if (reward.managerRunBusinesses == 0) {
-                        stringResource(R.string.offline_manager_note)
-                    } else {
-                        pluralStringResource(
-                            R.plurals.offline_producing_businesses,
-                            reward.managerRunBusinesses,
-                            reward.managerRunBusinesses,
+                val sourceLabel = if (reward.managerRunBusinesses == 0) {
+                    stringResource(R.string.offline_manager_note)
+                } else {
+                    pluralStringResource(
+                        R.plurals.offline_producing_businesses,
+                        reward.managerRunBusinesses,
+                        reward.managerRunBusinesses,
+                    )
+                }
+                if (reward.leadingBusinessRates.isEmpty()) {
+                    Text(sourceLabel, color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                } else {
+                    TextButton(
+                        onClick = { showIncomeDetails = !showIncomeDetails },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            stringResource(
+                                if (showIncomeDetails) R.string.offline_hide_breakdown
+                                else R.string.offline_show_breakdown,
+                                sourceLabel,
+                            ),
+                            color = EmpireColors.Cyan,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
                         )
-                    },
-                    color = EmpireColors.TextSecondary,
-                    fontSize = 11.sp
-                )
+                    }
+                    if (showIncomeDetails) {
+                        Text(
+                            stringResource(R.string.offline_breakdown_base_note),
+                            color = EmpireColors.TextSecondary,
+                            fontSize = 11.sp,
+                        )
+                        reward.leadingBusinessRates.forEach { entry ->
+                            Text(
+                                stringResource(
+                                    R.string.offline_breakdown_business_rate,
+                                    businessName(entry.business),
+                                    EmpireNumberFormat.money(entry.cashPerMinute),
+                                ),
+                                color = EmpireColors.TextPrimary,
+                                fontSize = 12.sp,
+                            )
+                        }
+                    }
+                }
                 if (reward.temporaryBonusCash > reward.cash * 1e-8) {
                     Text(
                         stringResource(R.string.offline_temporary_bonus, EmpireNumberFormat.money(reward.temporaryBonusCash)),
