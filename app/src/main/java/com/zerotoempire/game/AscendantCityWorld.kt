@@ -272,116 +272,131 @@ internal fun AscendantCityEmpireWorld(
                     gains.currentInGameBase <= 0.0 -> null
                     else -> {
                         val seconds = remaining / gains.currentInGameBase
-                        val estimate = when {
-                            !seconds.isFinite() || seconds > 7 * 86400.0 -> null
-                            seconds < 60.0 -> stringResource(R.string.lt_one_min)
-                            seconds < 3600.0 -> stringResource(R.string.eta_min, kotlin.math.ceil(seconds / 60.0).toLong())
-                            seconds < 86400.0 -> stringResource(R.string.eta_hr, kotlin.math.ceil(seconds / 3600.0).toLong())
-                            else -> stringResource(R.string.eta_days, kotlin.math.ceil(seconds / 86400.0).toLong())
-                        }
-                        estimate?.let { stringResource(R.string.investment_base_eta, it) }
+                        investmentDuration(seconds)?.let { stringResource(R.string.investment_base_eta, it) }
                     }
                 }
+                // This is a base earn-back estimate, not the saving time or a boost promise.
+                val paybackSeconds = if (gains.inGame > 0.0) quote.cost / gains.inGame else Double.POSITIVE_INFINITY
+                val payback = if (canBuy) investmentDuration(paybackSeconds)?.let {
+                    stringResource(R.string.investment_base_payback, it)
+                } else null
                 EmpirePanel(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 2.dp)
-                        .clickable(enabled = canBuy, onClickLabel = buyLabel, role = Role.Button) {
-                            staleQuote = !vm.buyInvestmentQuote(business.id, business.level, quote.count, quote.cost)
-                        },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp),
                     shape = RoundedCornerShape(18.dp),
                     accent = if (canBuy) EmpireColors.Gold else EmpireColors.Cyan,
                     strong = canBuy,
                     shimmer = canBuy,
                 ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                stringResource(R.string.next_investment),
-                                color = EmpireColors.Gold,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 1.4.sp,
-                            )
-                            Text(
-                                businessName(business),
-                                color = EmpireColors.TextPrimary,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Black,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                stringResource(R.string.city_level_transition, business.level, nextLevel),
-                                color = EmpireColors.Cyan,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            if (staleQuote) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
                                 Text(
-                                    stringResource(R.string.investment_quote_changed),
-                                    color = EmpireColors.GoldBright,
-                                    fontSize = 11.sp,
-                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                    stringResource(R.string.next_investment),
+                                    color = EmpireColors.Gold,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 1.4.sp,
                                 )
-                            }
-                            if (milestoneFactor > 1L) {
                                 Text(
-                                    stringResource(R.string.investment_milestone_factor, milestoneFactor),
-                                    color = EmpireColors.GoldBright,
+                                    businessName(business),
+                                    color = EmpireColors.TextPrimary,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    stringResource(R.string.city_level_transition, business.level, nextLevel),
+                                    color = EmpireColors.Cyan,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                 )
+                                if (staleQuote) {
+                                    Text(
+                                        stringResource(R.string.investment_quote_changed),
+                                        color = EmpireColors.GoldBright,
+                                        fontSize = 11.sp,
+                                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                    )
+                                }
+                                if (milestoneFactor > 1L) {
+                                    Text(
+                                        stringResource(R.string.investment_milestone_factor, milestoneFactor),
+                                        color = EmpireColors.GoldBright,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                                if (gains.inGame > 0.0) {
+                                    Text(
+                                        stringResource(R.string.investment_base_gain, moneyV2(gains.inGame)),
+                                        color = EmpireColors.TextSecondary,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                                payback?.let {
+                                    Text(
+                                        it,
+                                        color = EmpireColors.TextSecondary,
+                                        fontSize = 10.sp,
+                                    )
+                                }
+                                if (state.hiredManagerIds.isNotEmpty()) {
+                                    Text(
+                                        if (gains.offline > 0.0) {
+                                            stringResource(R.string.investment_offline_gain, moneyV2(gains.offline))
+                                        } else {
+                                            stringResource(R.string.investment_no_offline_gain)
+                                        },
+                                        color = if (gains.offline > 0.0) EmpireColors.Success else EmpireColors.TextSecondary,
+                                        fontSize = 10.sp,
+                                    )
+                                }
                             }
-                            if (gains.inGame > 0.0) {
-                                Text(
-                                    stringResource(R.string.investment_base_gain, moneyV2(gains.inGame)),
-                                    color = EmpireColors.TextSecondary,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
-                            if (state.hiredManagerIds.isNotEmpty()) {
-                                Text(
-                                    if (gains.offline > 0.0) {
-                                        stringResource(R.string.investment_offline_gain, moneyV2(gains.offline))
-                                    } else {
-                                        stringResource(R.string.investment_no_offline_gain)
-                                    },
-                                    color = if (gains.offline > 0.0) EmpireColors.Success else EmpireColors.TextSecondary,
-                                    fontSize = 10.sp,
-                                )
+                            if (!canBuy) {
+                                Spacer(Modifier.width(10.dp))
+                                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(
+                                        moneyV2(quote.cost),
+                                        color = EmpireColors.TextPrimary,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Black,
+                                    )
+                                    Text(
+                                        stringResource(R.string.investment_shortfall, moneyV2(remaining)),
+                                        color = EmpireColors.TextSecondary,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Black,
+                                    )
+                                    waitLabel?.let {
+                                        Text(
+                                            it,
+                                            color = EmpireColors.Cyan,
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                                        )
+                                    }
+                                }
                             }
                         }
-                        Spacer(Modifier.width(10.dp))
-                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(
-                                moneyV2(quote.cost),
-                                color = EmpireColors.TextPrimary,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Black,
-                            )
-                            if (canBuy) {
-                                EmpireBuyTag(text = stringResource(R.string.buy_plus, quote.count), enabled = true)
-                            } else {
-                                Text(
-                                    stringResource(R.string.investment_shortfall, moneyV2(remaining)),
-                                    color = EmpireColors.TextSecondary,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Black,
-                                )
-                            }
-                            waitLabel?.let {
-                                Text(
-                                    it,
-                                    color = EmpireColors.Cyan,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                                )
+                        if (canBuy && buyLabel != null) {
+                            Button(
+                                onClick = {
+                                    staleQuote = !vm.buyInvestmentQuote(business.id, business.level, quote.count, quote.cost)
+                                },
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 10.dp).heightIn(min = 48.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = EmpireColors.Gold,
+                                    contentColor = Color(0xFF202034),
+                                ),
+                            ) {
+                                Text(buyLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -733,6 +748,15 @@ private fun heroLotOffset(
     val y = (stageHeight * slot.y - 74.dp)
         .coerceIn(74.dp, (stageHeight - 190.dp).coerceAtLeast(74.dp))
     return DpOffset(x, y)
+}
+
+@Composable
+private fun investmentDuration(seconds: Double): String? = when {
+    !seconds.isFinite() || seconds <= 0.0 || seconds > 7 * 86400.0 -> null
+    seconds < 60.0 -> stringResource(R.string.lt_one_min)
+    seconds <= 3600.0 -> stringResource(R.string.eta_min, kotlin.math.ceil(seconds / 60.0).toLong())
+    seconds <= 86400.0 -> stringResource(R.string.eta_hr, kotlin.math.ceil(seconds / 3600.0).toLong())
+    else -> stringResource(R.string.eta_days, kotlin.math.ceil(seconds / 86400.0).toLong())
 }
 
 @Composable

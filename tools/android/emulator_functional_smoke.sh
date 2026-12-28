@@ -1001,7 +1001,9 @@ dismiss_offline_dialog_if_present "investment-milestone-offline"
 for attempt in 1 2 3 4 5; do
   dump_ui "investment-milestone-find-$attempt"
   if grep -Fq 'Milestone bonus ×2' "$EVIDENCE/investment-milestone-find-$attempt.xml" &&
-     grep -Fq 'LV 9 → 10' "$EVIDENCE/investment-milestone-find-$attempt.xml"; then
+     grep -Fq 'LV 9 → 10' "$EVIDENCE/investment-milestone-find-$attempt.xml" &&
+     grep -Fq 'Buy 1 level for' "$EVIDENCE/investment-milestone-find-$attempt.xml" &&
+     grep -Fq 'Pays for itself' "$EVIDENCE/investment-milestone-find-$attempt.xml"; then
     cp "$EVIDENCE/investment-milestone-find-$attempt.xml" "$EVIDENCE/investment-milestone-quote.xml"
     break
   fi
@@ -1009,7 +1011,9 @@ for attempt in 1 2 3 4 5; do
   adb shell input swipe 530 1550 530 1150 450
   sleep 1
 done
-click_resolved_node "NEXT INVESTMENT" "investment-milestone-buy"
+click_node "Milestone bonus ×2" "investment-milestone-read-forecast"
+assert_ui_contains "LV 9 → 10" "investment-milestone-no-preview-charge"
+click_node "Buy 1 level for" "investment-milestone-buy"
 sleep 3
 for attempt in 1 2 3 4; do
   dump_ui "investment-milestone-owned-$attempt"
