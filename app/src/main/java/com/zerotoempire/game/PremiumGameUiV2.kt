@@ -62,6 +62,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -108,6 +109,10 @@ internal fun PremiumZeroToEmpireApp(
     onTabSelected: (PremiumTab) -> Unit,
     onOpenStore: () -> Unit = {},
 ) {
+    var requestedManagerId by rememberSaveable { mutableStateOf<Int?>(null) }
+    LaunchedEffect(tab) {
+        if (tab != PremiumTab.MANAGERS) requestedManagerId = null
+    }
     val buyMode by vm.buyMode.collectAsStateWithLifecycle()
     val eraFlow = remember(vm) {
         vm.state.map { EmpireEras.current(it.eraLifetimeCash).index }.distinctUntilChanged()
@@ -125,7 +130,12 @@ internal fun PremiumZeroToEmpireApp(
         Scaffold(
             containerColor = EmpireColors.Void,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            bottomBar = { PremiumNav(tab, dailyReady, onTabSelected) },
+            bottomBar = {
+                PremiumNav(tab, dailyReady) { target ->
+                    requestedManagerId = null
+                    onTabSelected(target)
+                }
+            },
         ) { padding ->
             Box(
                 Modifier
@@ -152,8 +162,11 @@ internal fun PremiumZeroToEmpireApp(
                     label = "premium-tab",
                 ) { target ->
                     when (target) {
-                        PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, buyMode)
-                        PremiumTab.MANAGERS -> PremiumManagersTab(vm)
+                        PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, buyMode) { businessId ->
+                            requestedManagerId = businessId
+                            onTabSelected(PremiumTab.MANAGERS)
+                        }
+                        PremiumTab.MANAGERS -> PremiumManagersTab(vm, requestedManagerId)
                         PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm, onOpenStore = onOpenStore)
                         PremiumTab.GOALS -> PremiumGoalsCenter(vm)
                     }
@@ -253,16 +266,22 @@ internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState) {
 }
 
 @Composable
-private fun PremiumManagersTab(vm: GameViewModel) {
+private fun PremiumManagersTab(vm: GameViewModel, requestedManagerId: Int?) {
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by GameSettings.state.collectAsStateWithLifecycle()
     val visibilityBracket = ContentUnlocks.businessVisibilityBracket(state.eraLifetimeCash)
     val hiringBracket = ContentUnlocks.managerAffordabilityBracket(state.cash)
-    val visible = remember(state.hiredManagerIds, visibilityBracket, hiringBracket) {
+    val visible = remember(state.hiredManagerIds, visibilityBracket, hiringBracket, requestedManagerId) {
         // Keep active hires in view above the remaining roster; the shared unlock
         // helper keeps its tested ordering for other callers.
         ContentUnlocks.visibleManagers(state)
-            .sortedBy { manager -> if (manager.businessId in state.hiredManagerIds) 0 else 1 }
+            .sortedBy { manager ->
+                when {
+                    manager.businessId == requestedManagerId -> -1
+                    manager.businessId in state.hiredManagerIds -> 0
+                    else -> 1
+                }
+            }
     }
     val oneMinuteOffline = remember(
         state.businesses, state.hiredManagerIds, state.permanentIncomeMultiplier

@@ -41,6 +41,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -86,7 +87,11 @@ private val CORE_ERA_SPRITES = intArrayOf(
  * Economy and save behavior remain delegated to the existing GameViewModel.
  */
 @Composable
-internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
+internal fun AscendantCityEmpireWorld(
+    vm: GameViewModel,
+    buyMode: BuyMode,
+    onOpenDistrictManager: (Int) -> Unit = {},
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by GameSettings.state.collectAsStateWithLifecycle()
     val bracket = ContentUnlocks.businessVisibilityBracket(state.eraLifetimeCash)
@@ -403,6 +408,23 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
             }
             item(key = newestDistrict.id) {
                 AscendantWorldLot(vm, newestDistrict, state, buyMode, newestDistrict.id, firstOpening = newestDistrict.level == 0)
+            }
+            val manager = if (newestDistrict.level > 0 && newestDistrict.id !in state.hiredManagerIds) {
+                Managers.catalog.firstOrNull { it.businessId == newestDistrict.id }
+            } else null
+            if (manager != null) {
+                item(key = "city-new-district-manager") {
+                    TextButton(
+                        onClick = { onOpenDistrictManager(manager.businessId) },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.city_district_view_manager, manager.name, moneyV2(manager.cost)),
+                            color = EmpireColors.Cyan,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
             }
         }
         visible.drop(4).forEach { business ->
