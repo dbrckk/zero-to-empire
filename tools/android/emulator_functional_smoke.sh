@@ -452,6 +452,8 @@ done
 click_node "IMPORT SAVE FROM CLIPBOARD" "settings-open-import-review"
 assert_ui_snapshot "settings-import-review-title" \
   "Review the saved empire" "settings-import-review-title" \
+  "Cash:" "settings-import-review-capital" \
+  "Gems:" "settings-import-review-wallet" \
   "Replace local progress" "settings-import-review-actions"
 click_node "Copy current save to clipboard" "settings-import-copy-current"
 assert_ui_snapshot "settings-import-backup-copied" \

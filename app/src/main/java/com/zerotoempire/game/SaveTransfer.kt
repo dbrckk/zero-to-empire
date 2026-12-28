@@ -3,7 +3,7 @@ package com.zerotoempire.game
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal data class SaveImportPreview(val raw: String, val state: GameState)
+internal data class SaveImportPreview(val state: GameState, val meta: PlayerMeta)
 
 /**
  * Versioned, sanitized text export/import for the local save.
@@ -58,9 +58,9 @@ object SaveTransfer {
     /** Returns a sanitized state/meta pair, or null when the payload is not a valid version 1 export. */
     fun decode(raw: String): Pair<GameState, PlayerMeta>? = decodeSnapshot(raw, portable = false)
 
-    /** Clipboard imports must look like an export; internal backup recovery stays tolerant. */
-    internal fun inspectPortable(raw: String): Pair<GameState, PlayerMeta>? =
-        decodeSnapshot(raw, portable = true)
+    /** Clipboard and document imports must look like an export; private recovery stays tolerant. */
+    internal fun inspectPortable(raw: String): SaveImportPreview? =
+        decodeSnapshot(raw, portable = true)?.let { (state, meta) -> SaveImportPreview(state, meta) }
 
     private fun decodeSnapshot(raw: String, portable: Boolean): Pair<GameState, PlayerMeta>? {
         if (portable && raw.length > MAX_RAW_LENGTH) return null

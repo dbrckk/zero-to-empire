@@ -19,7 +19,7 @@ import java.time.LocalDate
 import java.io.IOException
 import kotlin.random.Random
 
-internal enum class SaveImportStatus { IDLE, WRITING, SAVED, INVALID, UNSAVED }
+internal enum class SaveImportStatus { IDLE, WRITING, SAVED, UNSAVED }
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = GameRepository(application.applicationContext)
@@ -670,14 +670,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun exportSave(): String = SaveTransfer.encode(_state.value, _meta.value)
 
     /** Applies a reviewed portable save, then confirms Android's durable write. */
-    internal fun importSave(raw: String) {
+    internal fun importSave(reviewed: SaveImportPreview) {
         if (!loaded || _saveImportStatus.value == SaveImportStatus.WRITING) return
-        val decoded = SaveTransfer.decode(raw)
-        if (decoded == null) {
-            _saveImportStatus.value = SaveImportStatus.INVALID
-            return
-        }
-        val (importedState, importedMeta) = decoded
+        // Apply exactly the validated snapshot shown in the confirmation.
+        val (importedState, importedMeta) = reviewed
         val sanitizedMeta = importedMeta.copy(
             gems = importedState.gems,
             boostEndsAtMillis = importedState.boostEndsAtMillis,
@@ -703,7 +699,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     internal fun clearImportNotice() {
-        if (_saveImportStatus.value in setOf(SaveImportStatus.SAVED, SaveImportStatus.INVALID)) {
+        if (_saveImportStatus.value == SaveImportStatus.SAVED) {
             _saveImportStatus.value = SaveImportStatus.IDLE
         }
     }

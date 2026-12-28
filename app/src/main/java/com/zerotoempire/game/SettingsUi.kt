@@ -150,7 +150,6 @@ fun SettingsDialog(
         SaveImportStatus.IDLE -> null
         SaveImportStatus.WRITING -> stringResource(R.string.settings_import_saving)
         SaveImportStatus.SAVED -> importedLabel
-        SaveImportStatus.INVALID -> invalidLabel
         SaveImportStatus.UNSAVED -> stringResource(R.string.settings_import_unconfirmed)
     }
     val noClipboardLabel = stringResource(R.string.settings_no_clipboard)
@@ -280,7 +279,7 @@ fun SettingsDialog(
                         status = invalidLabel
                     } else {
                         status = null
-                        pendingImport = SaveImportPreview(raw, candidate.first)
+                        pendingImport = candidate
                     }
                 }
                 status?.let { message ->
@@ -460,7 +459,7 @@ fun SettingsDialog(
             onReplace = {
                 pendingImport = null
                 status = null
-                vm.importSave(preview.raw)
+                vm.importSave(preview)
             },
         )
     }
@@ -569,10 +568,16 @@ private fun SaveImportReview(
     onCopyCurrent: () -> String,
 ) {
     var copyStatus by remember { mutableStateOf<String?>(null) }
-    val lowerProgress = incoming.allTimeCash < current.allTimeCash ||
-        incoming.eraLifetimeCash < current.eraLifetimeCash ||
-        incoming.prestigePoints < current.prestigePoints ||
-        incoming.hiredManagerIds.size < current.hiredManagerIds.size
+    val lowerProgress = remember(current, incoming) {
+        incoming.allTimeCash < current.allTimeCash ||
+            incoming.eraLifetimeCash < current.eraLifetimeCash ||
+            incoming.prestigePoints < current.prestigePoints ||
+            !incoming.hiredManagerIds.containsAll(current.hiredManagerIds) ||
+            current.businesses.any { business ->
+                (incoming.businesses.firstOrNull { it.id == business.id }?.level ?: 0) < business.level
+            } ||
+            current.upgradeRanks.any { (id, rank) -> (incoming.upgradeRanks[id] ?: 0) < rank }
+    }
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.settings_import_review_title), fontWeight = FontWeight.Black) },
@@ -595,8 +600,21 @@ private fun SaveImportReview(
                     color = EmpireColors.TextPrimary,
                     fontWeight = FontWeight.Bold,
                 )
+                Text(
+                    stringResource(
+                        R.string.settings_import_balances,
+                        EmpireNumberFormat.money(current.cash),
+                        EmpireNumberFormat.money(incoming.cash),
+                        current.gems, incoming.gems,
+                    ),
+                    color = EmpireColors.TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                )
                 if (lowerProgress) {
                     Text(stringResource(R.string.settings_import_less_progress), color = EmpireColors.GoldBright)
+                }
+                if (incoming.gems < current.gems) {
+                    Text(stringResource(R.string.settings_import_fewer_gems), color = EmpireColors.GoldBright)
                 }
                 TextButton(onClick = { copyStatus = onCopyCurrent() }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.settings_import_copy_current))

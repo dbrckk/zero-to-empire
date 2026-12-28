@@ -27,8 +27,7 @@ internal suspend fun readPortableSave(resolver: ContentResolver, uri: Uri): Save
                 payload.append(buffer, start, count - start)
                 if (payload.length > SaveTransfer.MAX_RAW_LENGTH) return@withContext null
             }
-            val raw = payload.toString()
-            SaveTransfer.inspectPortable(raw)?.let { SaveImportPreview(raw, it.first) }
+            SaveTransfer.inspectPortable(payload.toString())
         }
     }
 
