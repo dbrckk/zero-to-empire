@@ -14,6 +14,22 @@ data class OfflineReward(
     val hasEarnings: Boolean get() = cash > 0.0
     // Suppress the receipt and rewarded offer for brief task switching, not its income.
     val eligible: Boolean get() = hasEarnings && paidSeconds >= 30
+
+    private fun payableCash(wallet: Double): Double {
+        val balance = EconomyMath.finite(wallet)
+        val amount = cash.coerceIn(0.0, EconomyMath.MAX_VALUE - balance)
+        return if (EconomyMath.safeAdd(balance, amount) > balance) amount else 0.0
+    }
+
+    /** Keep the promise of doubling: an offer requires room for the entire extra payout. */
+    fun canDoubleInto(wallet: Double): Boolean = eligible && payableCash(wallet) == cash
+
+    /** Receipt details are limited to what the wallet can actually accept, base first. */
+    fun limitedToWallet(wallet: Double): OfflineReward {
+        val amount = payableCash(wallet)
+        if (amount == cash) return this
+        return copy(cash = amount, temporaryBonusCash = (temporaryBonusCash - (cash - amount)).coerceAtLeast(0.0))
+    }
 }
 
 object OfflineProgress {

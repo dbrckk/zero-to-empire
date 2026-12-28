@@ -47,7 +47,7 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), rewardedReady: Boolean = false, 
         offlineReward?.let { reward ->
             OfflineReturnDialog(
                 reward = reward,
-                canDouble = rewardedReady && reward.eligible,
+                canDouble = rewardedReady && reward.canDoubleInto(state.cash),
                 offlineRank = state.upgradeRanks["offline"] ?: 0,
                 onCollect = vm::dismissOfflineReward,
                 onOpenManagers = {

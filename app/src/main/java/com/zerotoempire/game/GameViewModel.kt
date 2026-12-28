@@ -63,11 +63,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             var restored = save.state
             val reward = OfflineProgress.calculate(restored, save.lastSeenMillis)
             if (reward.hasEarnings) {
+                val receipt = reward.limitedToWallet(restored.cash)
                 restored = restored.copy(
-                    cash = EconomyMath.safeAdd(restored.cash, reward.cash),
+                    cash = EconomyMath.safeAdd(restored.cash, receipt.cash),
                     lifetimeCash = EconomyMath.safeAdd(restored.lifetimeCash, reward.cash)
                 )
-                if (reward.eligible) _offlineReward.value = reward
+                if (receipt.eligible) _offlineReward.value = receipt
             }
             _state.value = restored
             val eraIndex = EmpireEras.current(restored.eraLifetimeCash).index
@@ -196,14 +197,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val reward = OfflineProgress.calculate(_state.value, startedAt, nowMillis)
         if (reward.hasEarnings) {
             val before = _state.value
+            val receipt = reward.limitedToWallet(before.cash)
             val updated = before.copy(
-                cash = EconomyMath.safeAdd(before.cash, reward.cash),
+                cash = EconomyMath.safeAdd(before.cash, receipt.cash),
                 lifetimeCash = EconomyMath.safeAdd(before.lifetimeCash, reward.cash)
             )
             _state.value = updated
             // A fullscreen ad can stop and restart the Activity. Do not bind its
             // callback to a newer reward, but still credit the new base income.
-            if (reward.eligible && !offlineRewardAdGate.isPending()) _offlineReward.value = reward
+            if (receipt.eligible && !offlineRewardAdGate.isPending()) _offlineReward.value = receipt
             checkEraUnlock(updated)
             // Commit the credited balance and its checkpoint together, without waiting
             // for the periodic save or for the player to dismiss the reward dialog.
@@ -232,7 +234,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _offlineReward.value = null
     }
     fun requestDoubleOfflineAd() {
-        if (_offlineReward.value?.eligible != true || !offlineRewardAdGate.request()) return
+        val reward = _offlineReward.value ?: return
+        if (!reward.canDoubleInto(_state.value.cash) || !offlineRewardAdGate.request()) return
         if (!_rewardedRequests.tryEmit(RewardPlacement.DOUBLE_OFFLINE_EARNINGS)) offlineRewardAdGate.release()
     }
     fun onRewardedUnavailable(placement: RewardPlacement) {
@@ -382,12 +385,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (!offlineRewardAdGate.consume()) return
         val reward = _offlineReward.value ?: return
         if (!reward.eligible) return
-        _state.value = _state.value.copy(
-            cash = EconomyMath.safeAdd(_state.value.cash, reward.cash),
-            lifetimeCash = EconomyMath.safeAdd(_state.value.lifetimeCash, reward.cash)
+        val before = _state.value
+        val credited = reward.limitedToWallet(before.cash).cash
+        _state.value = before.copy(
+            cash = EconomyMath.safeAdd(before.cash, credited),
+            lifetimeCash = EconomyMath.safeAdd(before.lifetimeCash, credited)
         )
         _offlineReward.value = null
-        _celebration.value = MajorCelebration("OFFLINE PROFITS ×2", "+${EmpireNumberFormat.compact(reward.cash)} bonus cash", "⚡", "REWARDED", copyId = "offline_double", copyParams = listOf(EmpireNumberFormat.compact(reward.cash)))
+        val full = credited == reward.cash
+        val amount = EmpireNumberFormat.compact(credited)
+        _celebration.value = MajorCelebration(
+            if (full) "OFFLINE PROFITS ×2" else "OFFLINE BONUS · CASH LIMIT",
+            "+$amount bonus cash",
+            "⚡", "REWARDED",
+            copyId = if (full) "offline_double" else "offline_bonus_capped",
+            copyParams = listOf(amount),
+        )
         scheduleSave()
     }
     fun rewardProfitBoost() {
