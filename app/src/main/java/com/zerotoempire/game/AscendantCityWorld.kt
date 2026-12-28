@@ -1153,6 +1153,9 @@ private fun AscendantWorldLot(
                     }
                 }
                 openingGains?.let { gains ->
+                    val manager = remember(business.id, state.hiredManagerIds) {
+                        Managers.catalog.firstOrNull { it.businessId == business.id && it.businessId !in state.hiredManagerIds }
+                    }
                     Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 9.dp)) {
                         Text(
                             stringResource(R.string.investment_base_gain, moneyV2(gains.inGame)),
@@ -1160,8 +1163,11 @@ private fun AscendantWorldLot(
                             fontSize = 11.sp,
                         )
                         Text(
-                            if (gains.offline > 0.0) stringResource(R.string.investment_offline_gain, moneyV2(gains.offline))
-                            else stringResource(R.string.investment_no_offline_gain),
+                            when {
+                                gains.offline > 0.0 -> stringResource(R.string.investment_offline_gain, moneyV2(gains.offline))
+                                manager != null -> stringResource(R.string.city_opening_manager_for_offline, moneyV2(manager.cost))
+                                else -> stringResource(R.string.investment_no_offline_gain)
+                            },
                             color = if (gains.offline > 0.0) EmpireColors.Success else EmpireColors.TextSecondary,
                             fontSize = 11.sp,
                         )
