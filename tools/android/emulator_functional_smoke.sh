@@ -477,6 +477,32 @@ p = json.loads(json.load(sys.stdin)["progress"])
 assert 0 in p["hiredManagerIds"] and p["businessLevels"][0] > 0
 ' || fail "settings-import-checkpoint-lost-manager"
 echo "FUNCTIONAL_SAVE_IMPORT_DURABLE_ACK_PASS=1"
+# System document picker should be reachable in both directions. Exercise
+# cancellation without touching shared storage or replacing the current save.
+for attempt in 1 2 3; do
+  dump_ui "settings-save-files-lookup-$attempt"
+  if grep -Fqi 'text="Save files"' "$EVIDENCE/settings-save-files-lookup-$attempt.xml"; then break; fi
+  (( attempt < 3 )) || fail "settings-save-files-not-visible"
+  adb shell input swipe 500 1250 500 850 350
+done
+click_node "Save files" "settings-open-save-files"
+for picker_action in "Export save as a file" "Open a save file"; do
+  click_node "$picker_action" "settings-open-document-picker"
+  for attempt in 1 2 3; do
+    dump_ui "settings-document-picker-$attempt"
+    if grep -Eiq 'package="(com\.android|com\.google\.android)\.documentsui"' "$EVIDENCE/settings-document-picker-$attempt.xml"; then break; fi
+    (( attempt < 3 )) || fail "settings-system-picker-not-visible:$picker_action"
+    sleep 1
+  done
+  adb shell input keyevent KEYCODE_BACK
+  assert_ui_snapshot "settings-return-from-picker" \
+    "Export save as a file" "settings-file-export-restored" \
+    "Open a save file" "settings-file-import-restored"
+  assert_ui_not_contains "Save file written." "settings-picker-cancel-no-write"
+  assert_ui_not_contains "Review the saved empire" "settings-picker-cancel-no-import"
+done
+click_node "CLOSE" "settings-close-save-files"
+echo "FUNCTIONAL_SAVE_DOCUMENT_PICKER_CANCEL_PASS=1"
 click_node "CLOSE" "settings-before-close"
 sleep 2
 # Re-capture the Empire hero with the seeded purchase and hired manager visible;

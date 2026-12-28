@@ -6,6 +6,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.launch
 import java.io.IOException
+import java.nio.charset.CharacterCodingException
 
 import android.app.Activity
 import android.content.ClipData
@@ -87,6 +88,7 @@ fun SettingsDialog(
     var showLanguages by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<SaveImportPreview?>(null) }
     var showSaveFiles by rememberSaveable { mutableStateOf(false) }
+    var fileNotice by rememberSaveable { mutableStateOf<String?>(null) }
     var workingWithFile by remember { mutableStateOf(false) }
     val fileScope = rememberCoroutineScope()
     val telemetry = remember(context) { LocalGrowthTelemetry(context.applicationContext) }
@@ -107,11 +109,11 @@ fun SettingsDialog(
             fileScope.launch {
                 try {
                     writePortableSave(context.contentResolver, uri, payload)
-                    status = savedFileLabel
+                    fileNotice = savedFileLabel
                 } catch (_: IOException) {
-                    status = fileErrorLabel
+                    fileNotice = fileErrorLabel
                 } catch (_: SecurityException) {
-                    status = fileErrorLabel
+                    fileNotice = fileErrorLabel
                 } finally {
                     workingWithFile = false
                 }
@@ -123,18 +125,20 @@ fun SettingsDialog(
             workingWithFile = true
             fileScope.launch {
                 try {
-                    val raw = readPortableSave(context.contentResolver, uri)
-                    val candidate = raw?.let(SaveTransfer::inspectPortable)
-                    if (raw != null && candidate != null) {
+                    val preview = readPortableSave(context.contentResolver, uri)
+                    if (preview != null) {
+                        showSaveFiles = false
                         status = null
-                        pendingImport = SaveImportPreview(raw, candidate.first)
+                        pendingImport = preview
                     } else {
-                        status = invalidLabel
+                        fileNotice = invalidLabel
                     }
+                } catch (_: CharacterCodingException) {
+                    fileNotice = invalidLabel
                 } catch (_: IOException) {
-                    status = fileErrorLabel
+                    fileNotice = fileErrorLabel
                 } catch (_: SecurityException) {
-                    status = fileErrorLabel
+                    fileNotice = fileErrorLabel
                 } finally {
                     workingWithFile = false
                 }
@@ -279,11 +283,7 @@ fun SettingsDialog(
                         pendingImport = SaveImportPreview(raw, candidate.first)
                     }
                 }
-                val saveNotice = when {
-                    workingWithFile -> stringResource(R.string.settings_save_file_working)
-                    else -> status
-                }
-                saveNotice?.let { message ->
+                status?.let { message ->
                     Text(
                         message,
                         color = EmpireColors.GoldBright,
@@ -292,16 +292,9 @@ fun SettingsDialog(
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
-                SettingsActionRow(stringResource(R.string.settings_save_files)) { showSaveFiles = !showSaveFiles }
-                if (showSaveFiles) {
-                    SettingsActionRow(stringResource(R.string.settings_save_file_export), enabled = !workingWithFile && !savingImport) {
-                        try { exportFile.launch("Zero-to-Empire.json") }
-                        catch (_: ActivityNotFoundException) { status = fileErrorLabel }
-                    }
-                    SettingsActionRow(stringResource(R.string.settings_save_file_import), enabled = !workingWithFile && !savingImport) {
-                        try { importFile.launch(arrayOf("*/*")) }
-                        catch (_: ActivityNotFoundException) { status = fileErrorLabel }
-                    }
+                SettingsActionRow(stringResource(R.string.settings_save_files), enabled = !savingImport) {
+                    fileNotice = null
+                    showSaveFiles = true
                 }
                 SettingsActionRow(stringResource(R.string.settings_reset), accent = EmpireColors.Gold, enabled = !savingImport) { confirmReset = true }
 
@@ -371,6 +364,60 @@ fun SettingsDialog(
             }
         }
     )
+
+    if (showSaveFiles) {
+        AlertDialog(
+            onDismissRequest = { if (!workingWithFile) showSaveFiles = false },
+            containerColor = EmpireColors.Void,
+            shape = RoundedCornerShape(24.dp),
+            title = { Text(stringResource(R.string.settings_save_files), color = EmpireColors.Gold) },
+            text = {
+                Column(
+                    Modifier.heightIn(max = 350.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.settings_save_file_help),
+                        color = EmpireColors.TextSecondary,
+                        fontSize = 14.sp,
+                    )
+                    SettingsActionRow(
+                        stringResource(R.string.settings_save_file_export),
+                        enabled = !workingWithFile && !savingImport,
+                    ) {
+                        fileNotice = null
+                        try { exportFile.launch("Zero-to-Empire.json") }
+                        catch (_: ActivityNotFoundException) { fileNotice = fileErrorLabel }
+                    }
+                    SettingsActionRow(
+                        stringResource(R.string.settings_save_file_import),
+                        enabled = !workingWithFile && !savingImport,
+                    ) {
+                        fileNotice = null
+                        try { importFile.launch(arrayOf("*/*")) }
+                        catch (_: ActivityNotFoundException) { fileNotice = fileErrorLabel }
+                    }
+                    val notice = if (workingWithFile) {
+                        stringResource(R.string.settings_save_file_working)
+                    } else fileNotice
+                    notice?.let {
+                        Text(
+                            it,
+                            color = EmpireColors.GoldBright,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { showSaveFiles = false },
+                    enabled = !workingWithFile,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.close)) }
+            },
+        )
+    }
 
     if (showLanguages) {
         AlertDialog(
@@ -512,8 +559,6 @@ private fun LanguageButton(label: String, selected: Boolean, modifier: Modifier 
         }
     }
 }
-
-private data class SaveImportPreview(val raw: String, val state: GameState)
 
 @Composable
 private fun SaveImportReview(

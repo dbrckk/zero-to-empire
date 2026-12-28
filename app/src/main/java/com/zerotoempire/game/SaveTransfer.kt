@@ -3,6 +3,8 @@ package com.zerotoempire.game
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal data class SaveImportPreview(val raw: String, val state: GameState)
+
 /**
  * Versioned, sanitized text export/import for the local save.
  * The portable progress payload excludes transaction identifiers and the offline
