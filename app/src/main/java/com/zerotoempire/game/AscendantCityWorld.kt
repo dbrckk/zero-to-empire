@@ -111,6 +111,11 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
     CompositionLocalProvider(LocalCityClock provides cityClock) {
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { AscendantCompactHud(state, onOpenSettings = { showSettings = true }) }
+        // Keep the way back to automatic purchases above the city, even on a
+        // small screen or with large text. No extra panel in the default mode.
+        if (state.hiredManagerIds.isNotEmpty() && !settings.autoInvestEnabled) {
+            item(key = "city-reinvestment-paused") { InvestmentSavingControl(autoReinvests = false) }
+        }
         if (ascensionReady) {
             // The only production path to ascension used to live in an unused
             // private tab. Surface it at the top and scroll to the real card.
@@ -370,8 +375,8 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                         }
                     }
                 }
-                if (state.hiredManagerIds.isNotEmpty() && (!canBuy || !autoReinvests)) {
-                    InvestmentSavingControl(autoReinvests)
+                if (autoReinvests && !canBuy) {
+                    InvestmentSavingControl(autoReinvests = true)
                 }
             }
         }

@@ -906,7 +906,7 @@ echo "FUNCTIONAL_GOAL_BATCH_PASS=1 count=$batch_count credited=$credited_gems qu
     dump_ui "city-saving-find-$attempt"
     saving_ui="$EVIDENCE/city-saving-find-$attempt.xml"
     if grep -Fq 'Resume automatic purchases' "$saving_ui" &&
-       grep -Fq 'Income continues[.] No automatic purchases[.]' "$saving_ui"; then
+       grep -Fq 'Income continues. No automatic purchases.' "$saving_ui"; then
       break
     fi
     (( attempt < 9 )) || fail "city-saving-control-not-visible"
