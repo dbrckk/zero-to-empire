@@ -918,6 +918,25 @@ echo "FUNCTIONAL_GOAL_BATCH_PASS=1 count=$batch_count credited=$credited_gems qu
     sleep 1
   done
   click_node "Resume automatic purchases" "city-saving-resume"
+  # In the later-era city, distinguish the unlock earnings from the opening price.
+  # At 120% text both values must be visible together before recording the proof.
+  for attempt in {1..9}; do
+    dump_ui "city-next-district-$attempt"
+    district_ui="$EVIDENCE/city-next-district-$attempt.xml"
+    if grep -Fq 'Next district:' "$district_ui" &&
+       grep -Fq 'more in this era to unlock it.' "$district_ui" &&
+       grep -Fq 'Opening price after unlock:' "$district_ui"; then
+      break
+    fi
+    (( attempt < 9 )) || fail "city-next-district-two-amounts-not-visible"
+    if grep -Fq 'Next district:' "$district_ui"; then
+      adb shell input swipe 560 1550 560 1160 430
+    else
+      adb shell input swipe 560 1550 560 760 440
+    fi
+    sleep 1
+  done
+  echo "FUNCTIONAL_CITY_NEXT_DISTRICT_PASS=1"
   click_node "MANAGERS" "managers-after-city-saving"
   assert_ui_contains "Managers reinvest surplus automatically." "managers-auto-resumed"
   echo "FUNCTIONAL_CITY_SAVING_CONTROL_PASS=1"

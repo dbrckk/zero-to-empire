@@ -386,9 +386,25 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
-        visible.drop(4).forEach { business -> item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) } }
         if (visible.size >= 4 && nextLocked != null) {
             item(key = "city-next-district") { CityNextDistrict(nextLocked, state.eraLifetimeCash) }
+        }
+        val newestUnopened = visible.lastOrNull()?.takeIf { visible.size > 4 && it.level == 0 }
+        if (newestUnopened != null) {
+            item(key = "city-new-district-heading") {
+                EmpireSectionHeader(
+                    title = stringResource(R.string.city_district_now_available),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+            item(key = newestUnopened.id) {
+                AscendantWorldLot(vm, newestUnopened, state, buyMode, newestUnopened.id)
+            }
+        }
+        visible.drop(4).forEach { business ->
+            if (business.id != newestUnopened?.id) {
+                item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) }
+            }
         }
         item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
         item { Box(Modifier.padding(horizontal = 14.dp)) { PremiumAscensionCard(vm, state) } }
