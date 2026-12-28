@@ -53,10 +53,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
 import java.text.NumberFormat
 
+internal enum class MissionRoute { CORE, DISTRICTS, MANAGERS, ASCENSION }
+
+private fun Mission.nextAction(): Pair<MissionRoute, Int>? = when (id.substringBefore('_')) {
+    "tap" -> MissionRoute.CORE to R.string.goals_action_core
+    "buy", "levels" -> MissionRoute.DISTRICTS to R.string.goals_action_districts
+    "hired" -> MissionRoute.MANAGERS to R.string.goals_action_managers
+    "prestige" -> MissionRoute.ASCENSION to R.string.goals_action_ascension
+    else -> null // Accumulation and era objectives don't have a single required action.
+}
+
 @Composable
-fun PremiumGoalsCenter(
+internal fun PremiumGoalsCenter(
     vm: GameViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenMission: ((MissionRoute) -> Unit)? = null,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
@@ -129,6 +140,16 @@ fun PremiumGoalsCenter(
                             vm.claimMission(nextMission.id)
                         },
                     )
+                    if (!claimable && onOpenMission != null) {
+                        nextMission.nextAction()?.let { (route, label) ->
+                            TextButton(
+                                onClick = { onOpenMission(route) },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            ) {
+                                Text(stringResource(label), color = EmpireColors.Cyan, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
                     if (missionReady > 1) {
                         EmpireGoldButton(
                             text = stringResource(
@@ -211,6 +232,21 @@ fun PremiumGoalsCenter(
                 shimmer = claimable,
             ) {
                 Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    val stackClaim = LocalDensity.current.fontScale >= 1.2f ||
+                        LocalConfiguration.current.screenWidthDp < 360
+                    val claim: @Composable (Modifier) -> Unit = { buttonModifier ->
+                        EmpireGoldButton(
+                            text = if (claimable) stringResource(R.string.goals_claim) else stringResource(R.string.goals_claimed_short),
+                            onClick = {
+                                if (vm.claimDaily() != null) haptic(HapticFeedbackType.LongPress)
+                            },
+                            enabled = claimable,
+                            modifier = buttonModifier.heightIn(min = 48.dp),
+                            maxTextLines = 2,
+                            textSize = 9,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        )
+                    }
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -234,17 +270,11 @@ fun PremiumGoalsCenter(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        EmpireGoldButton(
-                            text = if (claimable) stringResource(R.string.goals_claim) else stringResource(R.string.goals_claimed_short),
-                            onClick = {
-                                haptic(HapticFeedbackType.LongPress)
-                                vm.claimDaily()
-                            },
-                            enabled = claimable,
-                            modifier = Modifier.width(100.dp),
-                            textSize = 9,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-                        )
+                        if (!stackClaim) claim(Modifier.width(100.dp))
+                    }
+                    if (stackClaim) {
+                        Spacer(Modifier.height(6.dp))
+                        claim(Modifier.fillMaxWidth())
                     }
                     Spacer(Modifier.height(8.dp))
                     DailyStreakStrip(meta = meta, claimable = claimable)

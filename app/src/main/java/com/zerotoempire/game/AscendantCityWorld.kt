@@ -44,11 +44,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -102,6 +105,8 @@ internal fun AscendantCityEmpireWorld(
     buyMode: BuyMode,
     initialListIndex: Int = 0,
     initialListOffset: Int = 0,
+    missionRoute: MissionRoute? = null,
+    onMissionRouteHandled: () -> Unit = {},
     onOpenDistrictManager: (Int, Int, Int) -> Unit = { _, _, _ -> },
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -142,6 +147,24 @@ internal fun AscendantCityEmpireWorld(
             }
         }
     }
+    val reopeningStand = if (state.prestigePoints > 0 && state.businesses.none { it.level > 0 }) {
+        state.businesses.firstOrNull { it.id == 0 }
+    } else null
+    val reinvestmentPaused = state.hiredManagerIds.isNotEmpty() && !settings.autoInvestEnabled
+    // HUD plus the optional sections that precede the city stage.
+    val stageIndex = 1 + listOf(reinvestmentPaused, ascensionReady, reopeningStand != null).count { it }
+    LaunchedEffect(missionRoute) {
+        if (missionRoute == null) return@LaunchedEffect
+        val count = snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > 0 }
+        val target = when (missionRoute) {
+            MissionRoute.CORE -> stageIndex
+            MissionRoute.DISTRICTS -> stageIndex + 1
+            MissionRoute.ASCENSION -> count - 2
+            MissionRoute.MANAGERS -> 0
+        }
+        listState.scrollToItem(target.coerceIn(0, count - 1))
+        onMissionRouteHandled()
+    }
     val stageOnscreen by remember(listState) {
         derivedStateOf { listState.layoutInfo.visibleItemsInfo.any { it.key == CITY_STAGE_KEY } }
     }
@@ -154,7 +177,7 @@ internal fun AscendantCityEmpireWorld(
         item { AscendantCompactHud(state, incomeRate, readout.multiplier, onOpenSettings = { showSettings = true }) }
         // Keep the way back to automatic purchases above the city, even on a
         // small screen or with large text. No extra panel in the default mode.
-        if (state.hiredManagerIds.isNotEmpty() && !settings.autoInvestEnabled) {
+        if (reinvestmentPaused) {
             item(key = "city-reinvestment-paused") { InvestmentSavingControl(autoReinvests = false) }
         }
         if (ascensionReady) {
@@ -185,9 +208,6 @@ internal fun AscendantCityEmpireWorld(
         }
         // A new run can keep a late era while all lots are empty. Give it a
         // clear first action without replaying the original onboarding.
-        val reopeningStand = if (state.prestigePoints > 0 && state.businesses.none { it.level > 0 }) {
-            state.businesses.firstOrNull { it.id == 0 }
-        } else null
         if (reopeningStand != null) {
             item(key = "city-new-run") {
                 AscensionRestartCard(vm, reopeningStand, state.cash)

@@ -314,6 +314,13 @@ for tab in MANAGERS UPGRADES GOALS EMPIRE; do
   esac
   adb exec-out screencap -p > "$EVIDENCE/play-store-preview/$shot.png" || fail "screenshot-capture-failed:$tab"
   test -s "$EVIDENCE/play-store-preview/$shot.png" || fail "empty-screenshot:$tab"
+  if [[ "$tab" == GOALS ]]; then
+    click_resolved_node "Go to the Power Core" "focus-mission-go-to-core"
+    assert_ui_contains "Power Core" "focus-mission-core-visible"
+    assert_ui_not_contains "NEXT CAMPAIGN MISSION" "focus-mission-left-goals"
+    echo "FUNCTIONAL_FOCUSED_MISSION_ROUTE_PASS=1"
+    click_node "GOALS" "focus-mission-return-to-goals"
+  fi
 done
 cat > "$EVIDENCE/play-store-preview/README.txt" <<'EOF'
 ZERO -> EMPIRE. Unmodified Android emulator screenshots.

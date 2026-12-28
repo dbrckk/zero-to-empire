@@ -109,6 +109,7 @@ internal fun PremiumZeroToEmpireApp(
     onTabSelected: (PremiumTab) -> Unit,
     onOpenStore: () -> Unit = {},
 ) {
+    var missionCityRoute by rememberSaveable { mutableStateOf<MissionRoute?>(null) }
     var requestedManagerId by rememberSaveable { mutableStateOf<Int?>(null) }
     var cityReturnIndex by rememberSaveable { mutableStateOf(0) }
     var cityReturnOffset by rememberSaveable { mutableStateOf(0) }
@@ -134,6 +135,7 @@ internal fun PremiumZeroToEmpireApp(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
                 PremiumNav(tab, dailyReady) { target ->
+                    missionCityRoute = null
                     requestedManagerId = null
                     cityReturnIndex = 0
                     cityReturnOffset = 0
@@ -166,7 +168,11 @@ internal fun PremiumZeroToEmpireApp(
                     label = "premium-tab",
                 ) { target ->
                     when (target) {
-                        PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, buyMode, cityReturnIndex, cityReturnOffset) { businessId, index, offset ->
+                        PremiumTab.EMPIRE -> AscendantCityEmpireWorld(
+                            vm, buyMode, cityReturnIndex, cityReturnOffset,
+                            missionRoute = missionCityRoute,
+                            onMissionRouteHandled = { missionCityRoute = null },
+                        ) { businessId, index, offset ->
                             cityReturnIndex = index
                             cityReturnOffset = offset
                             requestedManagerId = businessId
@@ -176,7 +182,13 @@ internal fun PremiumZeroToEmpireApp(
                             onTabSelected(PremiumTab.EMPIRE)
                         }
                         PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm, onOpenStore = onOpenStore)
-                        PremiumTab.GOALS -> PremiumGoalsCenter(vm)
+                        PremiumTab.GOALS -> PremiumGoalsCenter(vm, onOpenMission = { route ->
+                            requestedManagerId = null
+                            cityReturnIndex = 0
+                            cityReturnOffset = 0
+                            missionCityRoute = route.takeUnless { it == MissionRoute.MANAGERS }
+                            onTabSelected(if (route == MissionRoute.MANAGERS) PremiumTab.MANAGERS else PremiumTab.EMPIRE)
+                        })
                     }
                 }
             }
