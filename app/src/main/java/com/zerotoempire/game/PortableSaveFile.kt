@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 /** Open only a user-selected document and stop at the portable parser's size limit. */
 internal suspend fun readPortableSave(resolver: ContentResolver, uri: Uri): SaveImportPreview? =
     withContext(Dispatchers.IO) {
-        val stream = resolver.openInputStream(uri) ?: throw IOException("Could not read the selected document")
+        val stream = openPortableStream { resolver.openInputStream(uri) }
         InputStreamReader(stream, Charsets.UTF_8.newDecoder()).use { reader ->
             val buffer = CharArray(4096)
             val payload = StringBuilder()
@@ -35,10 +35,19 @@ internal suspend fun readPortableSave(resolver: ContentResolver, uri: Uri): Save
 internal suspend fun writePortableSave(resolver: ContentResolver, uri: Uri, payload: String): String? =
     withContext(Dispatchers.IO) {
         if (payload.length > SaveTransfer.MAX_RAW_LENGTH) throw IOException("Portable save exceeds the size limit")
-        val stream = resolver.openOutputStream(uri, "wt") ?: throw IOException("Could not write the selected document")
+        val stream = openPortableStream { resolver.openOutputStream(uri, "wt") }
         stream.writer(Charsets.UTF_8).use { it.write(payload) }
         portableDocumentName(resolver, uri)
     }
+
+/** Some document providers reject a stale or unsupported URI before returning a stream. */
+private inline fun <T> openPortableStream(open: () -> T?): T {
+    return try {
+        open() ?: throw IOException("No stream for the selected document")
+    } catch (rejected: IllegalArgumentException) {
+        throw IOException("The document provider rejected the selected file", rejected)
+    }
+}
 
 /** A provider may omit metadata; never display URI paths or require a name to save. */
 private fun portableDocumentName(resolver: ContentResolver, uri: Uri): String? =
