@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
@@ -294,7 +295,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                                 color = EmpireColors.TextPrimary,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Black,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
@@ -753,14 +754,10 @@ private fun AscendantHeroLot(
                     }
                 }
             }
-            Text(
-                businessName(business),
+            DistrictMapName(
+                business = business,
                 color = if (active) EmpireColors.TextPrimary else EmpireColors.TextPrimary.copy(alpha = .92f),
                 fontSize = 9.sp,
-                fontWeight = FontWeight.Black,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 2.dp),
             )
             Spacer(Modifier.height(4.dp))
             Row(
@@ -897,6 +894,35 @@ private fun HeroLotLockBadge(modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun DistrictMapName(business: Business, color: Color, fontSize: androidx.compose.ui.unit.TextUnit) {
+    val fullName = businessName(business)
+    val mapLabel = when (business.id) {
+        1 -> stringResource(R.string.business_map_shop)
+        4 -> stringResource(R.string.business_map_tech)
+        6 -> stringResource(R.string.business_map_moon)
+        7 -> stringResource(R.string.business_map_mars)
+        9 -> stringResource(R.string.business_map_exchange)
+        10 -> stringResource(R.string.business_map_gateway)
+        11 -> stringResource(R.string.business_map_foundry)
+        12 -> stringResource(R.string.business_map_engine)
+        13 -> stringResource(R.string.business_map_nexus)
+        else -> fullName
+    }
+    val screenReader = if (mapLabel != fullName) {
+        Modifier.clearAndSetSemantics { contentDescription = fullName }
+    } else Modifier
+    Text(
+        mapLabel,
+        color = color,
+        fontSize = fontSize,
+        fontWeight = FontWeight.Black,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(horizontal = 2.dp).then(screenReader),
+    )
+}
+
+@Composable
 private fun AscendantLockedLot(
     business: Business,
     eraLifetimeCash: Double,
@@ -919,15 +945,7 @@ private fun AscendantLockedLot(
                 }
                 HeroLotLockBadge(Modifier.align(Alignment.TopEnd))
             }
-            Text(
-                businessName(business),
-                color = EmpireColors.TextPrimary,
-                fontSize = 9.5.sp,
-                fontWeight = FontWeight.Black,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 2.dp),
-            )
+            DistrictMapName(business, EmpireColors.TextPrimary, 9.5.sp)
             Spacer(Modifier.height(3.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 MetaSprite(MetaSpriteKind.CASH, 10.dp)
@@ -1010,7 +1028,7 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
                         color = EmpireColors.TextPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Black,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(

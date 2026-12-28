@@ -959,6 +959,19 @@ for attempt in 1 2 3 4; do
 done
 echo "FUNCTIONAL_CITY_MILESTONE_PREVIEW_PASS=1 from=9 to=10 factor=2"
 
+# A hired manager with a closed business should become productive via the real
+# OPEN BUSINESS control, without requiring the player to leave the roster.
+click_node "MANAGERS" "dormant-manager-open-roster"
+assert_ui_contains "Noah" "dormant-manager-noah"
+assert_ui_contains "AWAITING BUSINESS OPENING" "dormant-manager-before-opening"
+click_resolved_node "OPEN BUSINESS ·" "dormant-manager-open-business"
+assert_ui_not_contains "AWAITING BUSINESS OPENING" "dormant-manager-now-active"
+assert_ui_not_contains "OPEN BUSINESS ·" "dormant-manager-no-repeat-opening"
+assert_ui_contains "Base while away:" "dormant-manager-producing"
+grep -Eq 'Base while away: \+\$?[1-9]' "$EVIDENCE/dormant-manager-producing.xml" || fail "dormant-manager-offline-income-not-positive"
+echo "FUNCTIONAL_MANAGER_OPEN_BUSINESS_PASS=1"
+click_node "EMPIRE" "back-after-dormant-manager"
+
 # The same early run is far below the first ascension: the target must remain visible.
 for attempt in 1 2 3 4 5 6; do
   dump_ui "ascension-target-$attempt"

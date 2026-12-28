@@ -23,9 +23,17 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                 val businesses = defaultBusinesses().map { business ->
                     if (business.id == 0) business.copy(level = 9) else business
                 }
-                // Independent debug fixture: exactly one level before the first milestone.
+                // The stand can reach its first milestone, while a hired shop manager
+                // still has a closed business. Both actions must be initiated by the UI.
+                val stand = businesses.first { it.id == 0 }
+                val shop = businesses.first { it.id == 1 }
                 repository.save(
-                    s = GameState(cash = businesses.first().nextCost, businesses = businesses),
+                    s = GameState(
+                        cash = stand.nextCost + shop.nextCost + 10.0,
+                        lifetimeCash = ContentUnlocks.thresholdForBusiness(shop.id),
+                        businesses = businesses,
+                        hiredManagerIds = setOf(shop.id),
+                    ),
                     m = PlayerMeta(onboardingCompleted = true),
                     creditedPurchaseTokens = save.creditedPurchaseTokens,
                 )

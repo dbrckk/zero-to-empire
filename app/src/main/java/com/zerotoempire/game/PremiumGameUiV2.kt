@@ -1,5 +1,6 @@
 package com.zerotoempire.game
 
+import android.widget.Toast
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -361,6 +362,10 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 OfflineProgress.cashAtRate(EconomyMath.finite(managedRate * state.permanentIncomeMultiplier), 60.0)
             }
             val businessOpen = business != null && business.level > 0
+            val dormant = business?.takeIf { hired && it.level == 0 }
+            val openingCost = dormant?.nextCost
+            val canOpen = openingCost != null && openingCost.isFinite() && openingCost > 0.0 && state.cash >= openingCost
+            val context = LocalContext.current
             val autoOff = hired && !settings.autoInvestEnabled
             val autoPaused = hired && business != null &&
                 business.level < Int.MAX_VALUE && business.level + 1 == business.nextMilestone
@@ -391,20 +396,30 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
                 accent = accent,
-                strong = canHire,
+                strong = canHire || canOpen,
             ) {
                 BoxWithConstraints(Modifier.fillMaxWidth().padding(12.dp)) {
                     val stackAction = maxWidth < 310.dp || LocalDensity.current.fontScale >= 1.15f
                     val action: @Composable (Modifier) -> Unit = { buttonModifier ->
                         EmpireGoldButton(
                             text = when {
+                                openingCost != null -> stringResource(R.string.manager_open_business_price, moneyV2(openingCost))
                                 hired -> stringResource(R.string.hired)
                                 canHire -> stringResource(R.string.hire) + " • " + moneyV2(manager.cost)
                                 else -> stringResource(R.string.manager_hire_locked, moneyV2(manager.cost))
                             },
-                            enabled = canHire,
-                            onClick = { vm.hireManager(manager.businessId) },
+                            enabled = canHire || canOpen,
+                            onClick = {
+                                if (dormant != null && openingCost != null) {
+                                    if (!vm.buyInvestmentQuote(dormant.id, dormant.level, 1, openingCost)) {
+                                        Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
+                                    }
+                                } else {
+                                    vm.hireManager(manager.businessId)
+                                }
+                            },
                             textSize = if (stackAction) 11 else 9,
+                            maxTextLines = if (openingCost != null) 2 else 1,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                             modifier = buttonModifier.heightIn(min = 48.dp),
                         )
