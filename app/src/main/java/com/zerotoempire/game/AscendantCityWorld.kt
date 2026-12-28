@@ -13,6 +13,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -281,31 +282,14 @@ internal fun AscendantCityEmpireWorld(
         // Make the economy playable without hunting through a long district list.
         // Quotes and purchases use the same ViewModel path as every business lot.
         item {
-            val quotes = visible.mapNotNull { business ->
-                val availableLevels = Int.MAX_VALUE - business.level
-                if (availableLevels <= 0) return@mapNotNull null
-                // The advisor must quote the same one-level opening as the district card.
-                val quoteMode = if (business.id == newestDistrict?.id && business.level == 0) BuyMode.X1 else buyMode
-                val executable = BulkPurchase.quote(business, state.cash, quoteMode)
-                val executableCount = executable.count.coerceAtMost(availableLevels)
-                val executablePrice = if (executableCount == executable.count) executable.totalCost
-                    else BulkPurchase.cost(business, executableCount)
-                if (executableCount > 0 && executablePrice.isFinite() && executablePrice in 0.0..state.cash) {
-                    CityInvestmentQuote(business, executableCount, executablePrice, true)
-                } else {
-                    val planned = when (quoteMode) {
-                        BuyMode.MILESTONE -> BulkPurchase.levelsToNextMilestone(business)
-                        BuyMode.MAX -> 1 // If nothing is affordable, show the first attainable step.
-                        else -> quoteMode.fixedCount ?: 1
-                    }.coerceAtMost(availableLevels)
-                    val cost = BulkPurchase.cost(business, planned)
-                    if (planned > 0 && cost.isFinite() && cost > 0.0) {
-                        CityInvestmentQuote(business, planned, cost, false)
-                    } else null
+            val plans = remember(visible, newestDistrict?.id, buyMode) {
+                visible.mapNotNull { business ->
+                    // The newly introduced district always opens one level at a time.
+                    val mode = if (business.id == newestDistrict?.id && business.level == 0) BuyMode.X1 else buyMode
+                    CityInvestmentPlan.create(business, mode)
                 }
             }
-            val nextInvestment = quotes.filter { it.canBuy }.minByOrNull { it.cost }
-                ?: quotes.minByOrNull { it.cost }
+            val nextInvestment = chooseCityInvestment(plans, state.cash)
             nextInvestment?.let { quote ->
                 val business = quote.business
                 var staleQuote by remember(business.id) { mutableStateOf(false) }
@@ -347,11 +331,10 @@ internal fun AscendantCityEmpireWorld(
                     shimmer = canBuy,
                 ) {
                     Column(Modifier.fillMaxWidth()) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
+                        val stackPrice = LocalDensity.current.fontScale >= 1.2f ||
+                            LocalConfiguration.current.screenWidthDp < 360
+                        val detail: @Composable (Modifier) -> Unit = { layoutModifier ->
+                            Column(layoutModifier) {
                                 Text(
                                     stringResource(R.string.next_investment),
                                     color = EmpireColors.Gold,
@@ -416,9 +399,10 @@ internal fun AscendantCityEmpireWorld(
                                     )
                                 }
                             }
+                        }
+                        val price: @Composable () -> Unit = {
                             if (!canBuy) {
-                                Spacer(Modifier.width(10.dp))
-                                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Column(horizontalAlignment = if (stackPrice) Alignment.Start else Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(
                                         moneyV2(quote.cost),
                                         color = EmpireColors.TextPrimary,
@@ -437,10 +421,22 @@ internal fun AscendantCityEmpireWorld(
                                             color = EmpireColors.Cyan,
                                             fontSize = 9.sp,
                                             fontWeight = FontWeight.Bold,
-                                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                                            textAlign = if (stackPrice) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.End,
                                         )
                                     }
                                 }
+                            }
+                        }
+                        val header = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)
+                        if (stackPrice) {
+                            Column(header, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                detail(Modifier.fillMaxWidth())
+                                price()
+                            }
+                        } else {
+                            Row(header, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                detail(Modifier.weight(1f))
+                                price()
                             }
                         }
                         if (canBuy && buyLabel != null) {
@@ -666,13 +662,6 @@ private fun InvestmentSavingControl(autoReinvests: Boolean) {
         }
     }
 }
-
-private data class CityInvestmentQuote(
-    val business: Business,
-    val count: Int,
-    val cost: Double,
-    val canBuy: Boolean,
-)
 
 private data class InvestmentIncomeGain(val currentInGameBase: Double, val inGame: Double, val offline: Double)
 

@@ -125,12 +125,11 @@ internal fun PremiumZeroToEmpireApp(
         initialValue = remember(vm) { EmpireEras.current(vm.state.value.eraLifetimeCash).index }
     )
     val campaignDate by rememberCampaignDate()
-    val dailyFlow = remember(vm, campaignDate) {
-        vm.meta.map { it.canClaimDailyOn(campaignDate.toEpochDay()) }.distinctUntilChanged()
+    val lastDailyClaimFlow = remember(vm) {
+        vm.meta.map { it.lastDailyClaimEpochDay }.distinctUntilChanged()
     }
-    val dailyReady by dailyFlow.collectAsStateWithLifecycle(
-        initialValue = vm.meta.value.canClaimDailyOn(campaignDate.toEpochDay())
-    )
+    val lastDailyClaim by lastDailyClaimFlow.collectAsStateWithLifecycle(initialValue = Long.MAX_VALUE)
+    val dailyReady = lastDailyClaim < campaignDate.toEpochDay()
     MaterialTheme(colorScheme = EmpireColorScheme) {
         Scaffold(
             containerColor = EmpireColors.Void,
