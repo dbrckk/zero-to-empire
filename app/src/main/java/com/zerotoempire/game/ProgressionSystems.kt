@@ -175,3 +175,34 @@ internal fun goalBatchCredit(gems: Int, rewards: List<Int>): Int {
     val capacity = Int.MAX_VALUE - gems.coerceAtLeast(0)
     return rewards.sumOf { it.coerceAtLeast(0).toLong() }.coerceAtMost(capacity.toLong()).toInt()
 }
+
+/** A single receipt across categories; IDs are only unique within their own catalog. */
+internal data class ReadyGoalBundle(
+    val missions: List<Mission>,
+    val achievements: List<Achievement>,
+    val weekly: List<TimedChallenge>,
+) {
+    val count: Int get() = missions.size + achievements.size + weekly.size
+    val hasMultipleCategories: Boolean
+        get() = listOf(missions.isNotEmpty(), achievements.isNotEmpty(), weekly.isNotEmpty()).count { it } > 1
+    val gemTotal: Int
+        get() = missions.sumOf { it.rewardGems } + achievements.sumOf { it.rewardGems } + weekly.sumOf { it.rewardGems }
+
+    fun canCollect(wallet: Int): Boolean = hasMultipleCategories && gemTotal in 1..(Int.MAX_VALUE - wallet.coerceAtLeast(0))
+
+    fun updateClaims(meta: PlayerMeta): PlayerMeta = meta.copy(
+        claimedMissionIds = meta.claimedMissionIds + missions.map { it.id },
+        claimedAchievementIds = meta.claimedAchievementIds + achievements.map { it.id },
+        claimedChallengeIds = meta.claimedChallengeIds + weekly.map { it.id },
+    )
+}
+
+internal fun readyGoalBundle(
+    missions: List<Mission>,
+    achievements: List<Achievement>,
+    challenges: List<TimedChallenge>,
+): ReadyGoalBundle = ReadyGoalBundle(
+    missions.filter { it.completed && !it.claimed },
+    achievements.filter { it.unlocked && !it.claimed },
+    challenges.filter { it.completed && !it.claimed },
+)

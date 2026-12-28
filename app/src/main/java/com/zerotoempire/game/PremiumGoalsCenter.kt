@@ -75,8 +75,10 @@ internal fun PremiumGoalsCenter(
     val haptic = rememberHapticPlayer()
     val campaignDay = campaignDate.toEpochDay()
     val activeStreak = meta.activeStreakOn(campaignDay)
-    val missions = vm.missions()
-    val achievements = vm.achievements()
+    // Use the same render snapshot for the wallet, completed goals and preview.
+    val missions = Progression.missions(state, meta)
+    val achievements = Progression.achievements(state, meta)
+    val bundle = readyGoalBundle(missions, achievements, ChallengeRotation.current(state, meta, campaignDate))
     var showCompletedMissions by rememberSaveable { mutableStateOf(false) }
     val readyMissions = missions.filter { it.completed && !it.claimed }
     val nextMission = readyMissions.firstOrNull() ?: missions.firstOrNull { !it.completed && !it.claimed }
@@ -126,6 +128,18 @@ internal fun PremiumGoalsCenter(
                     heading(Modifier.weight(1f))
                     ViralShareChip(state, meta, compact = true)
                 }
+            }
+        }
+
+        if (bundle.canCollect(state.gems)) {
+            item(key = "claim-ready-campaign") {
+                EmpireGoldButton(
+                    text = stringResource(R.string.goals_collect_categories, bundle.count, bundle.gemTotal),
+                    onClick = { if (vm.claimAllGoals() > 0) haptic(HapticFeedbackType.LongPress) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    textSize = 11,
+                    maxTextLines = 2,
+                )
             }
         }
 

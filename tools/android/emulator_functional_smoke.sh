@@ -900,16 +900,16 @@ assert_ui_contains "MISSION REWARD READY" "claim-batch-mission-ready"
 batch_quote=$(python3 - "$EVIDENCE/claim-batch-mission-ready.xml" <<'PY_BATCH_COUNT'
 import re, sys, xml.etree.ElementTree as ET
 for node in ET.parse(sys.argv[1]).iter('node'):
-    m = re.fullmatch(r'CLAIM ALL \((\d+)\) · \+(\d+) GEMS', node.get('text', '').strip())
+    m = re.fullmatch(r'COLLECT ALL GOALS \((\d+)\) · \+(\d+) GEMS', node.get('text', '').strip())
     if m and int(m[1]) >= 2:
         print(m[1], m[2])
         break
 else:
-    raise SystemExit('grouped claim control not visible')
+    raise SystemExit('cross-category claim control not visible')
 PY_BATCH_COUNT
 ) || fail "claim-batch-button-not-visible"
 read -r batch_count quoted_gems <<<"$batch_quote"
-click_node "CLAIM ALL ($batch_count)" "claim-batch-tap"
+click_node "COLLECT ALL GOALS ($batch_count)" "claim-batch-tap"
 dump_ui "claim-batch-receipt"
 credited_gems=$(python3 - "$EVIDENCE/claim-batch-receipt.xml" "$batch_count" <<'PY_BATCH_RECEIPT'
 import re, sys, xml.etree.ElementTree as ET
@@ -940,6 +940,7 @@ gems_restored=$(read_lab_gem_balance "claim-batch-restored-gems") || fail "claim
 click_node "GOALS" "claim-batch-restored-goals"
 assert_ui_not_contains "MISSION REWARD READY" "claim-batch-no-repeat-after-restart"
 echo "FUNCTIONAL_GOAL_BATCH_PASS=1 count=$batch_count credited=$credited_gems quoted=$quoted_gems persisted=$gems_restored"
+echo "FUNCTIONAL_CROSS_CATEGORY_GOALS_PASS=1"
 
 # Check the actual Managers tab with Android's enlarged system font.
 (
