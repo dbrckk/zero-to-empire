@@ -3,9 +3,9 @@ package com.zerotoempire.game
 import android.widget.Toast
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -16,7 +16,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import kotlinx.coroutines.delay
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -1157,23 +1156,16 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
         ImageBitmap.imageResource(context.resources, coreResource)
     }
     val motionEnabled = !MotionQuality.reducedMotion(context)
-    var cyanFrame by remember { mutableIntStateOf(0) }
+    val clock = LocalCityClock.current
+    val cyanFrame = remember(clock, motionEnabled) {
+        derivedStateOf(structuralEqualityPolicy()) {
+            if (!motionEnabled || clock == null) 3
+            else ((clock.smoothFrame.value * (100f / 110f)).toInt() % 12).coerceAtMost(7)
+        }
+    }
     var tapSerial by remember { mutableIntStateOf(0) }
     val cyanPulseSheet = remember(context.resources) {
         ImageBitmap.imageResource(context.resources, R.drawable.zte_fx_05_final)
-    }
-    LaunchedEffect(motionEnabled) {
-        if (!motionEnabled) {
-            cyanFrame = 3
-        } else {
-            while (true) {
-                for (frame in 0 until 8) {
-                    cyanFrame = frame
-                    delay(110)
-                }
-                delay(440)
-            }
-        }
     }
     Box(modifier.fillMaxWidth().height(106.dp), contentAlignment = Alignment.Center) {
         Box(
@@ -1185,7 +1177,7 @@ private fun AscendantCorePlaza(state: GameState, tap: () -> Unit, modifier: Modi
             )
         )
         Canvas(Modifier.size(100.dp)) {
-            val frame = cyanFrame.coerceIn(0, 7)
+            val frame = cyanFrame.value
             val side = minOf(size.width, size.height).toInt()
             drawImage(
                 image = cyanPulseSheet,
