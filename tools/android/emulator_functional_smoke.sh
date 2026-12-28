@@ -494,7 +494,15 @@ for picker_action in "Export save as a file" "Open a save file"; do
     (( attempt < 3 )) || fail "settings-system-picker-not-visible:$picker_action"
     sleep 1
   done
-  adb shell input keyevent KEYCODE_BACK
+  # Back may first dismiss the filename keyboard; stop as soon as the
+  # file dialog is back so a second press never closes the game dialog.
+  for back_attempt in 1 2; do
+    adb shell input keyevent KEYCODE_BACK
+    dump_ui "settings-document-back-$back_attempt"
+    if ! grep -Eiq 'package="(com\.android|com\.google\.android)\.documentsui"' "$EVIDENCE/settings-document-back-$back_attempt.xml"; then
+      break
+    fi
+  done
   assert_ui_snapshot "settings-return-from-picker" \
     "Export save as a file" "settings-file-export-restored" \
     "Open a save file" "settings-file-import-restored"
@@ -1000,7 +1008,12 @@ echo "FUNCTIONAL_CROSS_CATEGORY_GOALS_PASS=1"
   [[ "$(adb shell settings get system font_scale | tr -d '\r')" == "1.2" ]] || fail "large-font-scale-not-applied"
   dismiss_offline_dialog_if_present "managers-large-font-offline"
   click_node "MANAGERS" "managers-large-font-open"
-  assert_ui_contains "Base while away:" "managers-large-font-yield"
+  assert_ui_snapshot "managers-large-font-yield" \
+    "Maya" "managers-large-font-hired-card" \
+    "Base while away:" "managers-large-font-yield" \
+    "Automatic reinvestment" "managers-large-font-control"
+  grep -Eq 'Base while away: \+\$?[1-9]' "$EVIDENCE/managers-large-font-yield.xml" ||
+    fail "managers-large-font-yield-not-positive"
   timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/managers-large-font.png" || fail "managers-large-font-screenshot"
   test -s "$EVIDENCE/managers-large-font.png" || fail "managers-large-font-screenshot-empty"
 

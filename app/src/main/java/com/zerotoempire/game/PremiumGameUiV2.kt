@@ -607,6 +607,24 @@ private fun PremiumManagersTab(vm: GameViewModel, requestedManagerId: Int?, onBa
                             modifier = buttonModifier.heightIn(min = 48.dp),
                         )
                     }
+                    val productionStatus: @Composable () -> Unit = {
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            stringResource(R.string.manager_production, manager.incomeMultiplier),
+                            color = if (hired) EmpireColors.Cyan else EmpireColors.Gold,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            status,
+                            color = statusColor,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = .6.sp,
+                            maxLines = if (stackAction) 3 else 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     Column(Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             val portraitSize = if (stackAction) 46.dp else 58.dp
@@ -654,32 +672,14 @@ private fun PremiumManagersTab(vm: GameViewModel, requestedManagerId: Int?, onBa
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
-                                Spacer(Modifier.height(3.dp))
-                                Text(
-                                    stringResource(R.string.manager_production, manager.incomeMultiplier),
-                                    color = if (hired) EmpireColors.Cyan else EmpireColors.Gold,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                                Text(
-                                    status,
-                                    color = statusColor,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Black,
-                                    letterSpacing = .6.sp,
-                                    maxLines = if (stackAction) 3 else 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                                if (!stackAction) productionStatus()
                             }
                             if (!stackAction) {
                                 Spacer(Modifier.width(8.dp))
                                 action(Modifier.width(122.dp))
                             }
                         }
-                        if (stackAction) {
-                            Spacer(Modifier.height(8.dp))
-                            action(Modifier.fillMaxWidth())
-                        }
+                        // Show actual yield/cost before the full-width action when text is enlarged.
                         Spacer(Modifier.height(7.dp))
                         Text(
                             when {
@@ -702,6 +702,11 @@ private fun PremiumManagersTab(vm: GameViewModel, requestedManagerId: Int?, onBa
                             color = if (hired && estimate > 0.0) EmpireColors.Cyan else EmpireColors.TextSecondary,
                             fontSize = 11.sp,
                         )
+                        if (stackAction) {
+                            Spacer(Modifier.height(8.dp))
+                            action(Modifier.fillMaxWidth())
+                            productionStatus()
+                        }
                         if (settings.autoInvestEnabled && autoPaused && business != null && businessOpen) {
                             ManagerMilestoneAction(vm, state, business, manager, estimate)
                         }
