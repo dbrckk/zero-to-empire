@@ -398,7 +398,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                 )
             }
             item(key = newestUnopened.id) {
-                AscendantWorldLot(vm, newestUnopened, state, buyMode, newestUnopened.id)
+                AscendantWorldLot(vm, newestUnopened, state, buyMode, newestUnopened.id, firstOpening = true)
             }
         }
         visible.drop(4).forEach { business ->
@@ -1048,11 +1048,21 @@ private fun AscendantLockedLot(
 }
 
 @Composable
-private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: GameState, mode: BuyMode, row: Int) {
+private fun AscendantWorldLot(
+    vm: GameViewModel,
+    business: Business,
+    state: GameState,
+    mode: BuyMode,
+    row: Int,
+    firstOpening: Boolean = false,
+) {
     val context = LocalContext.current
-    val quote = districtPurchaseQuote(business, state.cash, mode)
+    val opening = firstOpening && business.level == 0
+    val quote = if (opening) BulkQuote(1, business.nextCost) else districtPurchaseQuote(business, state.cash, mode)
     val affordable = quote.valid && quote.totalCost > 0.0 && state.cash >= quote.totalCost
-    val buyLabel = cityPurchaseLabel(quote.count, quote.totalCost)
+    val buyLabel = if (opening && quote.valid) {
+        stringResource(R.string.manager_open_business_price, moneyV2(quote.totalCost))
+    } else cityPurchaseLabel(quote.count, quote.totalCost)
     val income = state.businessIncome(business) * state.permanentIncomeMultiplier * state.boostMultiplier * state.eventMultiplier
     val alignRight = row % 2 != 0
     val haptic = rememberHapticPlayer()
@@ -1095,11 +1105,21 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                     )
+                    if (opening && quote.valid && !affordable) {
+                        Text(
+                            stringResource(R.string.investment_shortfall, moneyV2((quote.totalCost - state.cash).coerceAtLeast(0.0))),
+                            color = EmpireColors.TextSecondary,
+                            fontSize = 10.sp,
+                        )
+                    }
                 }
                 Spacer(Modifier.width(8.dp))
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (quote.count > 0) {
-                        EmpireBuyTag(text = "+${quote.count}", enabled = affordable)
+                        EmpireBuyTag(
+                            text = if (opening) stringResource(R.string.onboarding_build_title) else "+${quote.count}",
+                            enabled = affordable,
+                        )
                         Text(
                             moneyV2(quote.cost),
                             color = EmpireColors.TextSecondary,
