@@ -1099,6 +1099,23 @@ for attempt in {1..4}; do
   sleep 1
 done
 echo "FUNCTIONAL_ASCENSION_LOCKED_TARGET_PASS=1"
+# Noah stops immediately before level 10. The forecast must not spend and
+# the manual button must cross the milestone through the normal purchase path.
+click_node "MANAGERS" "manager-milestone-roster"
+assert_ui_contains "Base offline after milestone:" "manager-milestone-forecast"
+click_node "Base offline after milestone:" "manager-milestone-tap-forecast"
+assert_ui_contains "Buy milestone level 10" "manager-milestone-still-ready"
+click_resolved_node "Buy milestone level 10" "manager-milestone-buy"
+sleep 3
+assert_ui_contains "REINVESTS SURPLUS" "manager-milestone-reinvestment-ready"
+assert_ui_not_contains "Buy milestone level 10" "manager-milestone-no-repeat"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][1] >= 10 and 1 in p["hiredManagerIds"]
+' || fail "manager-milestone-not-persisted"
+echo "FUNCTIONAL_MANAGER_MILESTONE_PASS=1 business=1 minimum_level=10"
+
 # Isolate the featured district from the earlier save. There is enough cash
 # for multiple levels, so MAX would expose a mismatch between quote and action.
 adb shell am force-stop "$PKG"

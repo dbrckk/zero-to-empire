@@ -279,6 +279,59 @@ internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState, onAscende
     }
 }
 
+/** The next level is intentionally excluded from automatic spending at a milestone. */
+@Composable
+private fun ManagerMilestoneAction(
+    vm: GameViewModel,
+    state: GameState,
+    business: Business,
+    manager: Manager,
+    beforePerMinute: Double,
+) {
+    val cost = BulkPurchase.cost(business, 1)
+    if (!cost.isFinite() || cost <= 0.0) return
+    val level = business.level + 1
+    val currentTranscendence = state.transcendenceMultiplier
+    val afterPerMinute = remember(
+        business, manager, state.businesses, state.upgradeRanks, state.prestigePoints, currentTranscendence,
+    ) {
+        val upgraded = business.copy(level = level)
+        val projected = state.copy(businesses = state.businesses.map { if (it.id == business.id) upgraded else it })
+        OfflineProgress.managerCashPerMinute(upgraded, manager, projected.permanentIncomeMultiplier)
+    }
+    val canBuy = state.cash >= cost
+    val context = LocalContext.current
+    Spacer(Modifier.height(8.dp))
+    Text(
+        stringResource(
+            R.string.manager_milestone_offline_projection,
+            moneyV2(beforePerMinute),
+            moneyV2(afterPerMinute),
+        ),
+        color = EmpireColors.Cyan,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+    )
+    Text(
+        if (canBuy) stringResource(R.string.manager_milestone_manual_note)
+        else stringResource(R.string.manager_milestone_shortfall, moneyV2(cost - state.cash)),
+        color = EmpireColors.TextSecondary,
+        fontSize = 11.sp,
+    )
+    EmpireGoldButton(
+        text = stringResource(R.string.manager_buy_milestone, level, moneyV2(cost)),
+        enabled = canBuy,
+        onClick = {
+            if (!GameSettings.state.value.autoInvestEnabled ||
+                !vm.buyInvestmentQuote(business.id, business.level, 1, cost)) {
+                Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
+            }
+        },
+        maxTextLines = 2,
+        modifier = Modifier.fillMaxWidth().padding(top = 5.dp).heightIn(min = 48.dp),
+    )
+}
+
 @Composable
 private fun PremiumManagersTab(vm: GameViewModel, requestedManagerId: Int?, onBackToDistrict: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -560,6 +613,9 @@ private fun PremiumManagersTab(vm: GameViewModel, requestedManagerId: Int?, onBa
                             color = if (hired && estimate > 0.0) EmpireColors.Cyan else EmpireColors.TextSecondary,
                             fontSize = 11.sp,
                         )
+                        if (settings.autoInvestEnabled && autoPaused && business != null && businessOpen) {
+                            ManagerMilestoneAction(vm, state, business, manager, estimate)
+                        }
                         if (!hired && businessOpen && estimate > 0.0) {
                             val minutesToRecover = manager.cost / estimate
                             if (minutesToRecover.isFinite() && minutesToRecover > 0.0) {
