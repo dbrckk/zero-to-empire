@@ -46,6 +46,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _ready = MutableStateFlow(false)
     val ready: StateFlow<Boolean> = _ready.asStateFlow()
     private val loaded get() = _ready.value
+    private val _loadFailed = MutableStateFlow(false)
+    internal val loadFailed: StateFlow<Boolean> = _loadFailed.asStateFlow()
+    private var loadInProgress = false
     private var saveJob: Job? = null
     private var saveDirty = false
     private val foreground = MutableStateFlow(true)
@@ -55,9 +58,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val rewardedGate = RewardRequestGate()
     private var purchaseCreditLedger = PurchaseCreditLedger()
 
-    init {
+    init { retrySaveLoad() }
+
+    internal fun retrySaveLoad() {
+        if (loaded || loadInProgress) return
+        loadInProgress = true
+        _loadFailed.value = false
         viewModelScope.launch {
-            val save = repository.load()
+            val save = try {
+                repository.load()
+            } catch (_: IOException) {
+                loadInProgress = false
+                _loadFailed.value = true
+                Log.w("ZeroEmpireSave", "Save unavailable on startup; progress not overwritten")
+                return@launch
+            }
+            loadInProgress = false
             purchaseCreditLedger = PurchaseCreditLedger(save.creditedPurchaseTokens)
             var restored = save.state
             val reward = OfflineProgress.calculate(restored, save.lastSeenMillis)

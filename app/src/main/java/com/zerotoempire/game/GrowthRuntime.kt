@@ -3,7 +3,24 @@ package com.zerotoempire.game
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -28,6 +45,8 @@ fun GrowthRuntimeRoot(vm: GameViewModel = viewModel()) {
     val context = LocalContext.current
     val activity = remember(context) { context.findGrowthActivity() }
     val lifecycleOwner = LocalLifecycleOwner.current
+    val ready = vm.ready.collectAsStateWithLifecycle().value
+    val failed = vm.loadFailed.collectAsStateWithLifecycle().value
     val rewardedGateway = remember(context) { AdMobRewardedGateway(context.applicationContext) }
     val rewardedReady = rewardedGateway.available.collectAsStateWithLifecycle().value
     val telemetry = remember(context) { LocalGrowthTelemetry(context.applicationContext) }
@@ -55,6 +74,14 @@ fun GrowthRuntimeRoot(vm: GameViewModel = viewModel()) {
         lifecycleOwner.lifecycle.addObserver(observer)
         if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) vm.onAppForegrounded()
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    if (!ready) {
+        Box(Modifier.fillMaxSize().background(EmpireColors.Void), contentAlignment = Alignment.Center) {
+            if (failed) SaveLoadRecovery(vm::retrySaveLoad)
+        }
+        // No economy interaction, analytics, ads or purchases before loading succeeds.
+        return
     }
 
     LaunchedEffect(Unit) { telemetry.track(GrowthEvent.SessionStarted) }
@@ -110,6 +137,29 @@ fun GrowthRuntimeRoot(vm: GameViewModel = viewModel()) {
             adsAllowed = adsAllowed,
             vm = vm,
             telemetry = telemetry
+        )
+    }
+}
+
+@Composable
+private fun SaveLoadRecovery(onRetry: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            stringResource(R.string.save_load_problem),
+            color = EmpireColors.TextPrimary,
+            fontWeight = FontWeight.Black,
+            fontSize = 23.sp,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        Text(stringResource(R.string.save_load_retry_body), color = EmpireColors.TextSecondary, fontSize = 14.sp)
+        EmpireGoldButton(
+            text = stringResource(R.string.save_load_retry),
+            onClick = onRetry,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            maxTextLines = 2,
         )
     }
 }

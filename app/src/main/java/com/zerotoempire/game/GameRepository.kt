@@ -14,11 +14,16 @@ import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.io.FileNotFoundException
 import java.io.File
+
+private val recoveryRequiredKey = booleanPreferencesKey("recovery_required")
 
 private val Context.gameDataStore by preferencesDataStore(
     name = "zero_empire_save_v2",
-    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+    // Remember corruption across retries and restarts. Empty preferences alone
+    // are otherwise indistinguishable from a genuine first installation.
+    corruptionHandler = ReplaceFileCorruptionHandler { preferencesOf(recoveryRequiredKey to true) }
 )
 
 class GameRepository(private val context: Context) {
@@ -77,17 +82,19 @@ class GameRepository(private val context: Context) {
 
     suspend fun load(): Save {
         val p = context.gameDataStore.data.first()
-        // A corrupted DataStore file is replaced by empty preferences. If that happens,
-        // recover the last known-good JSON backup instead of silently wiping the empire.
-        if (p.asMap().isEmpty()) {
-            val restored = withContext(Dispatchers.IO) {
+        val recoveryRequired = p[recoveryRequiredKey] == true
+        if (recoveryRequired || p.asMap().isEmpty()) {
+            val rawBackup = withContext(Dispatchers.IO) {
                 try {
                     backupFile.readFully().toString(Charsets.UTF_8)
-                } catch (_: IOException) {
+                } catch (missing: FileNotFoundException) {
+                    // A missing file is normal only for a fresh installation.
+                    if (recoveryRequired || backupFile.baseFile.exists()) throw missing
                     null
                 }
-            }?.let(::readBackup)
-            if (restored != null) {
+            }
+            if (rawBackup != null) {
+                val restored = readBackup(rawBackup) ?: throw IOException("Local checkpoint unreadable")
                 save(restored.state, restored.meta, restored.creditedPurchaseTokens, restored.lastSeenMillis)
                 return restored
             }
@@ -156,6 +163,7 @@ class GameRepository(private val context: Context) {
         requireBackup: Boolean = false
     ) = saveLock.withLock {
         context.gameDataStore.edit { p ->
+            p.remove(recoveryRequiredKey)
             p[Keys.cash] = EconomyMath.finite(s.cash)
             p[Keys.lifetime] = EconomyMath.finite(s.lifetimeCash)
             p[Keys.allTimeCash] = EconomyMath.finite(maxOf(s.allTimeCash, s.lifetimeCash, s.cash))

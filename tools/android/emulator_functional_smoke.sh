@@ -1367,6 +1367,25 @@ timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/french-city.png" || fai
 test -s "$EVIDENCE/french-city.png" || fail "french-city-capture-empty"
 echo "FUNCTIONAL_FRENCH_CITY_RESTART_PASS=1"
 
+# End-of-run, isolated debug emulator: prove a broken save cannot become a
+# fresh empire, then restore this fixture's own valid checkpoint and retry.
+adb shell am force-stop "$PKG"
+valid_checkpoint=$(mktemp)
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$valid_checkpoint" || fail "recovery-checkpoint-capture"
+test -s "$valid_checkpoint" || fail "recovery-checkpoint-empty"
+adb shell "run-as $PKG sh -c 'printf \"\\377\" > files/datastore/zero_empire_save_v2.preferences_pb; printf invalid > files/zero_empire_backup.json'" ||
+  fail "recovery-fixture-write"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/save-recovery-start.txt" || fail "recovery-start"
+sleep 3
+assert_ui_contains "Impossible d’ouvrir ta sauvegarde" "save-recovery-blocks-fresh-empire"
+test "$(adb exec-out run-as "$PKG" cat files/zero_empire_backup.json)" = invalid || fail "save-recovery-overwrote-checkpoint"
+adb shell -T "run-as $PKG sh -c 'cat > files/zero_empire_backup.json'" < "$valid_checkpoint" || fail "recovery-fixture-restore"
+rm -f "$valid_checkpoint"
+click_node "RÉESSAYER" "save-recovery-retry"
+dismiss_offline_dialog_if_present "save-recovery-offline"
+assert_ui_contains "NIV " "save-recovery-reopened-city"
+echo "FUNCTIONAL_SAVE_RECOVERY_RETRY_PASS=1"
+
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"
