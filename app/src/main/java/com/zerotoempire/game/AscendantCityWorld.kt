@@ -90,9 +90,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
     val bracket = ContentUnlocks.businessVisibilityBracket(state.eraLifetimeCash)
     val (visible, nextLocked) = remember(state.businesses, bracket) {
         val visibleBusinesses = state.businesses.filter { ContentUnlocks.isBusinessVisible(it.id, bracket) }
-        val nextHidden = if (visibleBusinesses.size < 4) {
-            state.businesses.firstOrNull { !ContentUnlocks.isBusinessVisible(it.id, bracket) }
-        } else null
+        val nextHidden = state.businesses.firstOrNull { !ContentUnlocks.isBusinessVisible(it.id, bracket) }
         visibleBusinesses to nextHidden
     }
     val era = EmpireEras.current(state.eraLifetimeCash)
@@ -190,7 +188,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
                         modifier = Modifier.offset(x = position.x, y = position.y),
                     )
                 }
-                if (nextLocked != null) {
+                if (nextLocked != null && visible.size < 4) {
                     val slot = CitySceneLayout.heroLots[visible.take(4).size.coerceIn(0, 3)]
                     val position = heroLotOffset(slot, maxWidth, maxHeight)
                     AscendantLockedLot(
@@ -389,12 +387,51 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
             )
         }
         visible.drop(4).forEach { business -> item(key = business.id) { AscendantWorldLot(vm, business, state, buyMode, business.id) } }
+        if (visible.size >= 4 && nextLocked != null) {
+            item(key = "city-next-district") { CityNextDistrict(nextLocked, state.eraLifetimeCash) }
+        }
         item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
         item { Box(Modifier.padding(horizontal = 14.dp)) { PremiumAscensionCard(vm, state) } }
         item { Spacer(Modifier.height(178.dp)) }
     }
     }
     if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })
+}
+
+/** Show the unlock target when all four map slots are already occupied. */
+@Composable
+private fun CityNextDistrict(business: Business, earnedInEra: Double) {
+    val threshold = ContentUnlocks.thresholdForBusiness(business.id)
+    if (!threshold.isFinite() || threshold <= 0.0) return
+    val earned = earnedInEra.coerceIn(0.0, threshold)
+    val progress = (earned / threshold).toFloat()
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp),
+        shape = RoundedCornerShape(14.dp),
+        accent = EmpireColors.Cyan,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                stringResource(R.string.city_next_district, businessName(business)),
+                color = EmpireColors.GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Black,
+            )
+            Text(
+                stringResource(R.string.city_next_district_remaining, moneyV2(threshold - earned)),
+                color = EmpireColors.TextSecondary, fontSize = 11.sp,
+            )
+            EmpireProgressBar(
+                progress = progress, modifier = Modifier.fillMaxWidth(),
+                color = EmpireColors.Cyan, trackColor = EmpireColors.TrackEmpty, height = 5.dp,
+            )
+            Text(
+                stringResource(R.string.city_next_district_opening_cost, moneyV2(business.nextCost)),
+                color = EmpireColors.TextSecondary, fontSize = 11.sp,
+            )
+        }
+    }
 }
 
 /** A separate action: this never purchases a business level. */
