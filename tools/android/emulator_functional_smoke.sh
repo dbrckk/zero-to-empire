@@ -720,21 +720,24 @@ PY_ORB_RECEIPT
 adb exec-out screencap -p > "$EVIDENCE/golden-orb-reward.png"
 test -s "$EVIDENCE/golden-orb-reward.png" || fail "golden-orb-screenshot-empty"
 
-# The advisor is below the city and may start beyond the dock. Scroll to its
-# actual visible content rather than treating one swipe as a fixed position.
-for attempt in 1 2 3 4 5; do
-  dump_ui "era2-investment-reveal"
-  if grep -Fq 'In-game base +' "$EVIDENCE/era2-investment-reveal.xml"; then
-    break
+# The sticky controls can cut off the bottom of the investment card.
+# Require both amounts in the same visible snapshot before recording the proof.
+for attempt in 1 2 3 4 5 6; do
+  dump_ui "era2-investment-reveal-$attempt"
+  snapshot="$EVIDENCE/era2-investment-reveal-$attempt.xml"
+  if grep -Fq 'In-game base +' "$snapshot"; then
+    if grep -Eq 'Offline base \+|No extra offline income' "$snapshot"; then
+      cp "$snapshot" "$EVIDENCE/era2-investment-base-gain.xml"
+      break
+    fi
+    (( attempt < 6 )) || fail "era2-investment-offline-preview-missing"
+    adb shell input swipe 530 1550 530 1320 420
+  else
+    (( attempt < 6 )) || fail "era2-investment-preview-not-visible"
+    adb shell input swipe 530 1550 530 1050 420
   fi
-  if (( attempt == 5 )); then
-    fail "era2-investment-preview-not-visible"
-  fi
-  adb shell input swipe 530 1550 530 1050 420
   sleep 1
 done
-assert_ui_contains "In-game base +" "era2-investment-base-gain"
-grep -Eq 'Offline base \+|No extra offline income' "$EVIDENCE/era2-investment-base-gain.xml" || fail "era2-investment-offline-preview-missing"
 echo "FUNCTIONAL_CITY_INCOME_SPLIT_PASS=1"
 adb exec-out screencap -p > "$EVIDENCE/investment-preview.png"
 test -s "$EVIDENCE/investment-preview.png" || fail "investment-preview-screenshot-empty"
