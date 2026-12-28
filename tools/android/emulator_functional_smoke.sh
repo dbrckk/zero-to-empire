@@ -1102,6 +1102,8 @@ for attempt in {1..7}; do
   dump_ui "district-open-find-$attempt"
   district_open_ui="$EVIDENCE/district-open-find-$attempt.xml"
   if grep -Fq 'To earn offline from this district' "$district_open_ui" &&
+     grep -Fq 'Opening + hiring:' "$district_open_ui" &&
+     grep -Eq 'This district earns [1-9][0-9.]*[KMB]?/min offline' "$district_open_ui" &&
      grep -Fq 'OPEN BUSINESS · 500K' "$district_open_ui"; then break; fi
   (( attempt < 7 )) || fail "district-opening-forecast-or-quote-missing"
   adb shell input swipe 560 1570 560 1150 450

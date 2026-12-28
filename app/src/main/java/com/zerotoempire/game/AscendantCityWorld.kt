@@ -550,13 +550,16 @@ private data class CityInvestmentQuote(
 private data class InvestmentIncomeGain(val currentInGameBase: Double, val inGame: Double, val offline: Double)
 
 /** Compare permanent portfolio income before and after the exact quoted purchase. */
+private fun portfolioWithBusinessLevel(state: GameState, businessId: Int, nextLevel: Int): GameState =
+    state.copy(businesses = state.businesses.map { candidate ->
+        if (candidate.id == businessId) candidate.copy(level = nextLevel) else candidate
+    })
+
 private fun projectedInvestmentIncome(state: GameState, business: Business, nextLevel: Int): InvestmentIncomeGain {
     fun baseRate(snapshot: GameState): Double =
         EconomyMath.finite(snapshot.businesses.sumOf(snapshot::businessIncome) * snapshot.permanentIncomeMultiplier)
 
-    val updated = state.copy(businesses = state.businesses.map { candidate ->
-        if (candidate.id == business.id) candidate.copy(level = nextLevel) else candidate
-    })
+    val updated = portfolioWithBusinessLevel(state, business.id, nextLevel)
     val currentInGameBase = baseRate(state)
     return InvestmentIncomeGain(
         currentInGameBase = currentInGameBase,
@@ -1213,6 +1216,17 @@ private fun AscendantWorldLot(
                     val manager = remember(business.id, state.hiredManagerIds) {
                         Managers.catalog.firstOrNull { it.businessId == business.id && it.businessId !in state.hiredManagerIds }
                     }
+                    val managedMinute = remember(
+                        business, manager, state.businesses, state.upgradeRanks,
+                        state.prestigePoints, state.transcendenceMultiplier,
+                    ) {
+                        if (manager == null) 0.0 else {
+                            val opened = portfolioWithBusinessLevel(state, business.id, 1)
+                            OfflineProgress.managerCashPerMinute(
+                                business.copy(level = 1), manager, opened.permanentIncomeMultiplier,
+                            )
+                        }
+                    }
                     Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 9.dp)) {
                         Text(
                             stringResource(R.string.investment_base_gain, moneyV2(gains.inGame)),
@@ -1228,6 +1242,17 @@ private fun AscendantWorldLot(
                             color = if (gains.offline > 0.0) EmpireColors.Success else EmpireColors.TextSecondary,
                             fontSize = 11.sp,
                         )
+                        if (manager != null && managedMinute > 0.0) {
+                            Text(
+                                stringResource(
+                                    R.string.city_opening_automation_plan,
+                                    moneyV2(EconomyMath.safeAdd(quote.totalCost, manager.cost)),
+                                    moneyV2(managedMinute),
+                                ),
+                                color = EmpireColors.TextSecondary,
+                                fontSize = 11.sp,
+                            )
+                        }
                     }
                 }
                 if (featured && buyLabel != null) {
