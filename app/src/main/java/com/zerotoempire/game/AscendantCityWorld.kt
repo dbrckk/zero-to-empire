@@ -1063,6 +1063,11 @@ private fun AscendantWorldLot(
         stringResource(R.string.manager_open_business_price, moneyV2(quote.totalCost))
     } else cityPurchaseLabel(quote.count, quote.totalCost)
     val income = state.businessIncome(business) * state.permanentIncomeMultiplier * state.boostMultiplier * state.eventMultiplier
+    val openingGains = if (opening && quote.valid) {
+        remember(state.businesses, state.hiredManagerIds, state.upgradeRanks, state.prestigePoints, state.transcendenceMultiplier, business.id) {
+            projectedInvestmentIncome(state, business, 1)
+        }
+    } else null
     val alignRight = row % 2 != 0
     val haptic = rememberHapticPlayer()
     Row(
@@ -1084,54 +1089,71 @@ private fun AscendantWorldLot(
             accent = if (affordable) EmpireColors.Gold else Color.White,
             strong = affordable,
         ) {
-            Row(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
-                    WorldBusinessVisual(business.id, business.level, 68.dp)
-                }
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        businessName(business),
-                        color = EmpireColors.TextPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Black,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        stringResource(R.string.city_lot_level_income, business.level, moneyV2(income)),
-                        color = EmpireColors.Cyan,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    if (opening && quote.valid && !affordable) {
+            Column(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+                        WorldBusinessVisual(business.id, business.level, 68.dp)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
                         Text(
-                            stringResource(R.string.investment_shortfall, moneyV2((quote.totalCost - state.cash).coerceAtLeast(0.0))),
-                            color = EmpireColors.TextSecondary,
-                            fontSize = 10.sp,
+                            businessName(business),
+                            color = EmpireColors.TextPrimary,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
+                        Text(
+                            stringResource(R.string.city_lot_level_income, business.level, moneyV2(income)),
+                            color = EmpireColors.Cyan,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        if (opening && quote.valid && !affordable) {
+                            Text(
+                                stringResource(R.string.investment_shortfall, moneyV2((quote.totalCost - state.cash).coerceAtLeast(0.0))),
+                                color = EmpireColors.TextSecondary,
+                                fontSize = 10.sp,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (quote.count > 0) {
+                            EmpireBuyTag(
+                                text = if (opening) stringResource(R.string.onboarding_build_title) else "+${quote.count}",
+                                enabled = affordable,
+                            )
+                            Text(
+                                moneyV2(quote.cost),
+                                color = EmpireColors.TextSecondary,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        } else {
+                            Text("—", color = EmpireColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                            Text(
+                                stringResource(R.string.goals_locked),
+                                color = EmpireColors.TextSecondary,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                     }
                 }
-                Spacer(Modifier.width(8.dp))
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (quote.count > 0) {
-                        EmpireBuyTag(
-                            text = if (opening) stringResource(R.string.onboarding_build_title) else "+${quote.count}",
-                            enabled = affordable,
+                openingGains?.let { gains ->
+                    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 9.dp)) {
+                        Text(
+                            stringResource(R.string.investment_base_gain, moneyV2(gains.inGame)),
+                            color = EmpireColors.Cyan,
+                            fontSize = 11.sp,
                         )
                         Text(
-                            moneyV2(quote.cost),
-                            color = EmpireColors.TextSecondary,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    } else {
-                        Text("—", color = EmpireColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Black)
-                        Text(
-                            stringResource(R.string.goals_locked),
-                            color = EmpireColors.TextSecondary,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
+                            if (gains.offline > 0.0) stringResource(R.string.investment_offline_gain, moneyV2(gains.offline))
+                            else stringResource(R.string.investment_no_offline_gain),
+                            color = if (gains.offline > 0.0) EmpireColors.Success else EmpireColors.TextSecondary,
+                            fontSize = 11.sp,
                         )
                     }
                 }
