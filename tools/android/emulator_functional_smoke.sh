@@ -900,14 +900,21 @@ echo "FUNCTIONAL_GOAL_BATCH_PASS=1 count=$batch_count credited=$credited_gems qu
   click_node "Automatic reinvestment" "managers-auto-pause"
   assert_ui_contains "Income continues. No automatic purchases." "managers-auto-paused-savings"
   click_node "EMPIRE" "city-saving-open"
-  for attempt in 1 2 3 4 5; do
+  # The large-font city can have an era/ascension card above the investment area.
+  # Approach quickly, then scroll in small steps so the note and button coexist.
+  for attempt in {1..9}; do
     dump_ui "city-saving-find-$attempt"
-    if grep -Fq 'Resume automatic purchases' "$EVIDENCE/city-saving-find-$attempt.xml" &&
-       grep -Fq 'Income continues. No automatic purchases.' "$EVIDENCE/city-saving-find-$attempt.xml"; then
+    saving_ui="$EVIDENCE/city-saving-find-$attempt.xml"
+    if grep -Fq 'Resume automatic purchases' "$saving_ui" &&
+       grep -Fq 'Income continues[.] No automatic purchases[.]' "$saving_ui"; then
       break
     fi
-    (( attempt < 5 )) || fail "city-saving-control-not-visible"
-    adb shell input swipe 560 1550 560 1100 450
+    (( attempt < 9 )) || fail "city-saving-control-not-visible"
+    if grep -Eq 'NEXT INVESTMENT|Income continues\. No automatic purchases\.' "$saving_ui"; then
+      adb shell input swipe 560 1550 560 1190 450
+    else
+      adb shell input swipe 560 1550 560 900 450
+    fi
     sleep 1
   done
   click_node "Resume automatic purchases" "city-saving-resume"
