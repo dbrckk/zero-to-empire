@@ -123,11 +123,12 @@ internal fun PremiumZeroToEmpireApp(
     val eraIndex by eraFlow.collectAsStateWithLifecycle(
         initialValue = remember(vm) { EmpireEras.current(vm.state.value.eraLifetimeCash).index }
     )
-    val dailyFlow = remember(vm) {
-        vm.meta.map { it.lastDailyClaimEpochDay != java.time.LocalDate.now().toEpochDay() }.distinctUntilChanged()
+    val campaignDate by rememberCampaignDate()
+    val dailyFlow = remember(vm, campaignDate) {
+        vm.meta.map { it.canClaimDailyOn(campaignDate.toEpochDay()) }.distinctUntilChanged()
     }
     val dailyReady by dailyFlow.collectAsStateWithLifecycle(
-        initialValue = remember(vm) { vm.canClaimDaily() }
+        initialValue = vm.meta.value.canClaimDailyOn(campaignDate.toEpochDay())
     )
     MaterialTheme(colorScheme = EmpireColorScheme) {
         Scaffold(
@@ -182,7 +183,7 @@ internal fun PremiumZeroToEmpireApp(
                             onTabSelected(PremiumTab.EMPIRE)
                         }
                         PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm, onOpenStore = onOpenStore)
-                        PremiumTab.GOALS -> PremiumGoalsCenter(vm, onOpenMission = { route ->
+                        PremiumTab.GOALS -> PremiumGoalsCenter(vm, campaignDate, onOpenMission = { route ->
                             requestedManagerId = null
                             cityReturnIndex = 0
                             cityReturnOffset = 0

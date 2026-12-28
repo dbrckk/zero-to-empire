@@ -27,14 +27,14 @@ import java.time.temporal.TemporalAdjusters
 
 /** Goals command module: permanent Dynasty campaign rank + rotating weekly challenges. */
 @Composable
-fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
+fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier, today: LocalDate = LocalDate.now()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
-    val currentWeek = ChallengeRotation.weeklyKey()
+    val currentWeek = ChallengeRotation.weeklyKey(today)
     LaunchedEffect(currentWeek, meta.challengeWeekKey) {
         if (meta.challengeWeekKey != currentWeek) vm.ensureChallengeWeek()
     }
-    val challenges = remember(state, meta, currentWeek) { ChallengeRotation.current(state, meta) }
+    val challenges = remember(state, meta, currentWeek) { ChallengeRotation.current(state, meta, today) }
     val completed = challenges.count { it.completed }
     val unclaimed = challenges.count { it.completed && !it.claimed }
     val nextChallenge = if (unclaimed == 0) ChallengeOrdering.nextInProgress(challenges) else null
@@ -86,6 +86,7 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
         ChallengeDialog(
             challenges = challenges,
             gems = state.gems,
+            today = today,
             onClaim = { vm.claimChallenge(it) },
             onClaimAll = { vm.claimAllChallenges() },
             onDismiss = { open = false }
@@ -97,6 +98,7 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
 private fun ChallengeDialog(
     challenges: List<TimedChallenge>,
     gems: Int,
+    today: LocalDate,
     onClaim: (String) -> Boolean,
     onClaimAll: () -> Int,
     onDismiss: () -> Unit
@@ -115,7 +117,7 @@ private fun ChallengeDialog(
                 Text(stringResource(R.string.weekly_command), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
                 val locale = LocalConfiguration.current.locales[0]
                 val dateFormat = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
-                val nextMonday = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.MONDAY))
+                val nextMonday = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY))
                 Text(
                     stringResource(R.string.weekly_resets_on, dateFormat.format(nextMonday)),
                     color = EmpireColors.TextSecondary,

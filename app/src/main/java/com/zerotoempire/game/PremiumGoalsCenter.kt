@@ -66,12 +66,15 @@ private fun Mission.nextAction(): Pair<MissionRoute, Int>? = when (id.substringB
 @Composable
 internal fun PremiumGoalsCenter(
     vm: GameViewModel,
+    campaignDate: LocalDate,
     modifier: Modifier = Modifier,
     onOpenMission: ((MissionRoute) -> Unit)? = null,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
     val haptic = rememberHapticPlayer()
+    val campaignDay = campaignDate.toEpochDay()
+    val activeStreak = meta.activeStreakOn(campaignDay)
     val missions = vm.missions()
     val achievements = vm.achievements()
     var showCompletedMissions by rememberSaveable { mutableStateOf(false) }
@@ -216,14 +219,14 @@ internal fun PremiumGoalsCenter(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         GoalStat(stringResource(R.string.goals_missions_stat), "$missionDone/${missions.size}", missionReady)
                         GoalStat(stringResource(R.string.goals_achievements_stat), "$achievementDone/${achievements.size}", achievementReady)
-                        GoalStat(stringResource(R.string.goals_streak_stat), stringResource(R.string.goals_streak_days, meta.streakDays), 0)
+                        GoalStat(stringResource(R.string.goals_streak_stat), stringResource(R.string.goals_streak_days, activeStreak), 0)
                     }
                 }
             }
         }
 
         item {
-            val claimable = vm.canClaimDaily()
+            val claimable = meta.canClaimDailyOn(campaignDay)
             EmpirePanel(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -256,7 +259,7 @@ internal fun PremiumGoalsCenter(
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.goals_daily_drop), color = EmpireColors.Gold, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
-                                if (meta.streakDays <= 0) stringResource(R.string.goals_start_streak) else stringResource(R.string.goals_day_streak, meta.streakDays),
+                                if (activeStreak <= 0) stringResource(R.string.goals_start_streak) else stringResource(R.string.goals_day_streak, activeStreak),
                                 color = EmpireColors.TextPrimary,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Black,
@@ -277,12 +280,12 @@ internal fun PremiumGoalsCenter(
                         claim(Modifier.fillMaxWidth())
                     }
                     Spacer(Modifier.height(8.dp))
-                    DailyStreakStrip(meta = meta, claimable = claimable)
+                    DailyStreakStrip(meta = meta, claimable = claimable, today = campaignDay)
                 }
             }
         }
 
-        item { ChallengeDock(vm, Modifier.fillMaxWidth()) }
+        item { ChallengeDock(vm, Modifier.fillMaxWidth(), today = campaignDate) }
 
         item { Spacer(Modifier.height(24.dp)) }
         item {
@@ -367,14 +370,13 @@ internal fun PremiumGoalsCenter(
 }
 
 @Composable
-private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
-    val today = LocalDate.now().toEpochDay()
-    val claimedToday = meta.lastDailyClaimEpochDay == today
+private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean, today: Long) {
+    val claimedToday = !meta.canClaimDailyOn(today)
     val currentDay = if (claimedToday) {
         ((meta.streakDays.coerceAtLeast(1) - 1) % 7) + 1
     } else {
-        val next = if (meta.lastDailyClaimEpochDay == today - 1) meta.streakDays + 1 else 1
-        ((next - 1) % 7) + 1
+        val next = meta.activeStreakOn(today).toLong() + 1L
+        (((next - 1) % 7) + 1).toInt()
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {

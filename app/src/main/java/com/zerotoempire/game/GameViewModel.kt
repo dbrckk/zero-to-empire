@@ -290,7 +290,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun canClaimDaily(): Boolean = _meta.value.lastDailyClaimEpochDay != LocalDate.now().toEpochDay()
+    fun canClaimDaily(): Boolean = _meta.value.canClaimDailyOn(LocalDate.now().toEpochDay())
 
     fun ensureChallengeWeek() {
         val key = ChallengeRotation.weeklyKey()
@@ -307,8 +307,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun claimDaily(): RewardDay? {
         val today = LocalDate.now().toEpochDay(); val meta = _meta.value
-        if (meta.lastDailyClaimEpochDay == today) return null
-        val nextStreak = if (meta.lastDailyClaimEpochDay == today - 1) meta.streakDays + 1 else 1
+        if (!meta.canClaimDailyOn(today)) return null
+        val nextStreak = safeGemAdd(meta.activeStreakOn(today), 1)
         val reward = LoginCalendar.rewardFor(nextStreak); val s = _state.value
         val boostBase = maxOf(System.currentTimeMillis(), s.boostEndsAtMillis)
         val boostEnd = if (reward.multiplierMinutes > 0) boostBase + reward.multiplierMinutes * 60_000L else s.boostEndsAtMillis
@@ -323,7 +323,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             copyId = "daily_drop",
             copyParams = listOf(reward.gems.toString(), reward.multiplierMinutes.toString()),
         )
-        scheduleSave(); return reward
+        viewModelScope.launch { persistNow() }
+        return reward
     }
 
     fun missions(): List<Mission> = Progression.missions(_state.value, _meta.value)
