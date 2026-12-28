@@ -156,18 +156,18 @@ check_alive() {
 # The offline return dialog is intentional and blocks the tab bar. Dismiss it
 # by its real CTA when a short unplanned background gap produced a reward.
 dismiss_offline_dialog_if_present() {
-  local name="$1"
+  local name="$1" title="${2:-WELCOME BACK}" action="${3:-CONTINUE TO EMPIRE}"
   dump_ui "$name"
-  if python3 - "$EVIDENCE/$name.xml" <<'PY_PROBE'
+  if python3 - "$EVIDENCE/$name.xml" "$title" <<'PY_PROBE'
 import sys,xml.etree.ElementTree as ET
 for node in ET.parse(sys.argv[1]).getroot().iter('node'):
     label=(node.attrib.get('text','')+' '+node.attrib.get('content-desc','')).lower()
-    if "welcome back" in label and node.attrib.get('bounds','') not in ('','[0,0][0,0]'):
+    if sys.argv[2].lower() in label and node.attrib.get('bounds','') not in ('','[0,0][0,0]'):
         raise SystemExit(0)
 raise SystemExit(1)
 PY_PROBE
   then
-    click_node "CONTINUE TO EMPIRE" "$name-collect"
+    click_node "$action" "$name-collect"
     sleep 1
   fi
 }
@@ -1416,11 +1416,15 @@ click_node "SETTINGS" "french-locale-settings"
 # Language is reachable directly, without crossing audio sliders or reset controls.
 click_node "LANGUAGE" "french-locale-open-picker"
 click_node "FRANÇAIS" "french-locale-select"
-sleep 3
+# The settings dialog stays open when the Activity relaunches. Verify the
+# French control, then close it explicitly before asserting the city labels.
+click_node "FERMER" "french-locale-close-settings"
+dismiss_offline_dialog_if_present "french-first-return" "BON RETOUR" "RETOURNER À MON EMPIRE"
 assert_ui_contains "NIV " "french-city-labels"
 adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/french-locale-restart.txt" || fail "french-locale-restart-failed"
 sleep 3
+dismiss_offline_dialog_if_present "french-restart-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
 assert_ui_contains "NIV " "french-city-labels-after-restart"
 grep -Eq '×[0-9]+,[0-9]+' "$EVIDENCE/french-city-labels-after-restart.xml" ||
   fail "french-decimal-multiplier-not-localized"
@@ -1442,10 +1446,24 @@ sleep 3
 assert_ui_contains "Impossible d’ouvrir ta sauvegarde" "save-recovery-blocks-fresh-empire"
 test "$(adb exec-out run-as "$PKG" cat files/zero_empire_backup.json)" = invalid || fail "save-recovery-overwrote-checkpoint"
 adb shell -T "run-as $PKG sh -c 'cat > files/zero_empire_backup.json'" < "$valid_checkpoint" || fail "recovery-fixture-restore"
-rm -f "$valid_checkpoint"
 click_node "RÉESSAYER" "save-recovery-retry"
-dismiss_offline_dialog_if_present "save-recovery-offline"
+dismiss_offline_dialog_if_present "save-recovery-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
 assert_ui_contains "NIV " "save-recovery-reopened-city"
+# A level label alone could come from a fresh empire. Read only the
+# synthetic fixture and verify the restored manager, stand and ledger.
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+with open(sys.argv[1]) as f:
+    before = json.load(f)
+after = json.load(sys.stdin)
+old, new = (json.loads(item["progress"]) for item in (before, after))
+assert 0 in old["hiredManagerIds"] and old["businessLevels"][0] > 0
+assert new["hiredManagerIds"] == old["hiredManagerIds"]
+assert new["businessLevels"][0] >= old["businessLevels"][0]
+assert new["gems"] == old["gems"] and new["prestigePoints"] == old["prestigePoints"]
+assert sorted(after["creditedPurchases"]) == sorted(before["creditedPurchases"])
+' "$valid_checkpoint" || fail "save-recovery-restored-checkpoint-mismatch"
+rm -f "$valid_checkpoint"
 echo "FUNCTIONAL_SAVE_RECOVERY_RETRY_PASS=1"
 
 check_no_fatal
