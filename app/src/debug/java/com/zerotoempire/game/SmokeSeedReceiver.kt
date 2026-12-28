@@ -19,6 +19,22 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         runBlocking(Dispatchers.IO) {
             val repository = GameRepository(context.applicationContext)
             val save = repository.load()
+            if (intent.getBooleanExtra(EXTRA_MAYA_BEFORE_STAND, false)) {
+                val businesses = defaultBusinesses().map { it.copy(level = 0) }
+                val stand = businesses.first { it.id == 0 }
+                // Restore an intentional pre-hire and a hidden guide. The player
+                // still has to restore guidance and open the stand by hand.
+                repository.save(
+                    s = GameState(
+                        cash = stand.nextCost + 20.0,
+                        businesses = businesses,
+                        hiredManagerIds = setOf(stand.id),
+                    ),
+                    m = PlayerMeta(onboardingCompleted = true),
+                    creditedPurchaseTokens = save.creditedPurchaseTokens,
+                )
+                return@runBlocking
+            }
             if (intent.getBooleanExtra(EXTRA_INVESTMENT_MILESTONE, false)) {
                 val businesses = defaultBusinesses().map { business ->
                     if (business.id == 0) business.copy(level = 9) else business
@@ -78,6 +94,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_SEED = "com.zerotoempire.game.DEBUG_SMOKE_SEED"
+        private const val EXTRA_MAYA_BEFORE_STAND = "mayaBeforeStand"
         private const val EXTRA_KEEP_GUIDE = "keepGuide"
         private const val EXTRA_WEEKLY_AFTER_ASCENSION = "weeklyAfterAscension"
         private const val EXTRA_INVESTMENT_MILESTONE = "investmentMilestone"

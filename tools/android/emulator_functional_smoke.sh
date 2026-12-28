@@ -1031,6 +1031,27 @@ for attempt in 1 2 3 4 5 6; do
   sleep 1
 done
 echo "FUNCTIONAL_ASCENSION_LOCKED_TARGET_PASS=1"
+# Check the reverse onboarding order: Maya already hired, stand still closed.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez mayaBeforeStand true > "$EVIDENCE/maya-before-stand-seed.txt"
+sleep 1
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/maya-before-stand-restart.txt" || fail "maya-before-stand-restart"
+sleep 3
+dismiss_offline_dialog_if_present "maya-before-stand-offline"
+click_node "SETTINGS" "maya-before-stand-settings"
+click_node "Restore first empire guide" "maya-before-stand-restore"
+assert_ui_contains "Open your first stand" "maya-before-stand-guide"
+click_resolved_node "Open your first stand" "maya-before-stand-open"
+assert_ui_not_contains "Hide guide" "maya-before-stand-guide-completed"
+assert_ui_owned_level_present "maya-before-stand-owned"
+click_node "MANAGERS" "maya-before-stand-roster"
+assert_ui_contains "Base while away:" "maya-before-stand-positive-income"
+grep -Eq 'Base while away: \+\$?[1-9]' "$EVIDENCE/maya-before-stand-positive-income.xml" ||
+  fail "maya-before-stand-offline-income-not-positive"
+echo "FUNCTIONAL_FIRST_GUIDE_MAYA_BEFORE_STAND_PASS=1"
+
 # Re-anchor the list at the top so the settings gear is visible for the locale check.
 adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/post-investment-restart.txt" || fail "post-investment-restart"
