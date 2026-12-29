@@ -526,6 +526,11 @@ Status: active — Android pipelines functional; original character art still re
 - A manually opened district gets a nine-second confirmation: an accessible check mark on the city map, or a base production receipt in the district list. It keeps existing controls in place, adds no render loop and never treats temporary boosts as base income.
 - The existing Tech Company journey now checks the receipt after a real opening and still verifies one purchase, the exact debit and the route to Nova. No balances or upgrade rules change.
 
+## Give the player a clear next step after an offline return (2026-12-29)
+
+- The receipt now previews the same campaign mission as Objectives, with current progress or the payable gem reward. Opening Objectives is read-only and never triggers a video. Continue to Empire, Managers and the cap-upgrade shortcut remain separate.
+- Extend the existing Android progression journey with a real receipt-to-Objectives click, validating unchanged gems, claims and upgrade rank. Do not start a build for this change in isolation.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

@@ -62,11 +62,20 @@ fun EmpireRoot(
             )
         }
         offlineReceipt?.let { receipt ->
+            val meta by vm.meta.collectAsStateWithLifecycle()
+            val mission = nextCampaignMission(Progression.missions(state, meta), state.gems)
             OfflineReturnDialog(
                 receipt = receipt,
                 showBonus = adsAllowed && receipt.reward.canDoubleInto(state.cash),
                 rewardedReady = rewardedReady,
                 offlineRank = state.upgradeRanks["offline"] ?: 0,
+                mission = mission,
+                missionRewardFits = mission?.let { goalRewardFitsWallet(state.gems, it.rewardGems.toLong()) } == true,
+                onOpenGoals = {
+                    vm.dismissOfflineReward()
+                    requestedUpgrade = null
+                    tab = PremiumTab.GOALS
+                },
                 onCollect = vm::dismissOfflineReward,
                 onOpenManagers = {
                     vm.dismissOfflineReward()
@@ -90,6 +99,9 @@ private fun OfflineReturnDialog(
     showBonus: Boolean,
     rewardedReady: Boolean,
     offlineRank: Int,
+    mission: Mission?,
+    missionRewardFits: Boolean,
+    onOpenGoals: () -> Unit,
     onCollect: () -> Unit,
     onOpenManagers: () -> Unit,
     onOpenOfflineUpgrade: () -> Unit,
@@ -254,6 +266,9 @@ private fun OfflineReturnDialog(
                 ) {
                     Text(stringResource(R.string.offline_open_managers), color = EmpireColors.Cyan, fontWeight = FontWeight.Bold)
                 }
+                if (mission != null) {
+                    OfflineMissionHandoff(mission, missionRewardFits, onOpenGoals)
+                }
                 if (showBonus) {
                     HorizontalDivider(color = EmpireColors.TextSecondary.copy(alpha = .24f))
                     Text(
@@ -285,6 +300,40 @@ private fun OfflineReturnDialog(
             )
         },
     )
+}
+
+/** The next step is a shortcut, never a reward claim or a video request. */
+@Composable
+private fun OfflineMissionHandoff(mission: Mission, rewardFits: Boolean, onOpenGoals: () -> Unit) {
+    val ready = mission.completed && rewardFits
+    Column(
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        HorizontalDivider(color = EmpireColors.TextSecondary.copy(alpha = .24f))
+        Text(
+            stringResource(if (ready) R.string.goals_focus_reward else R.string.offline_mission_heading),
+            color = if (ready) EmpireColors.GoldBright else EmpireColors.Cyan,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Black,
+        )
+        Text(missionTitle(mission), color = EmpireColors.TextPrimary, fontSize = 12.sp)
+        Text(
+            when {
+                !mission.completed -> missionProgressNote(mission)
+                ready -> stringResource(R.string.goals_reward_gems, mission.rewardGems)
+                else -> stringResource(R.string.goals_wallet_short)
+            },
+            color = EmpireColors.TextSecondary,
+            fontSize = 11.sp,
+        )
+        TextButton(
+            onClick = onOpenGoals,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) {
+            Text(stringResource(R.string.offline_open_goals), color = EmpireColors.Cyan, fontWeight = FontWeight.Bold)
+        }
+    }
 }
 
 private fun formatOfflineDuration(seconds: Long): String {

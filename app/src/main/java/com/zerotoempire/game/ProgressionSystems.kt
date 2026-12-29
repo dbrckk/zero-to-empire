@@ -179,6 +179,12 @@ internal fun goalRewardFitsWallet(gems: Int, reward: Long): Boolean =
 internal fun goalRewardTotal(rewards: Iterable<Int>): Long =
     rewards.sumOf { it.coerceAtLeast(0).toLong() }
 
+/** Shared campaign focus: payable reward, active task, then a wallet-blocked reward. */
+internal fun nextCampaignMission(missions: List<Mission>, gems: Int): Mission? =
+    missions.firstOrNull { !it.claimed && it.completed && goalRewardFitsWallet(gems, it.rewardGems.toLong()) }
+        ?: missions.firstOrNull { !it.claimed && !it.completed }
+        ?: missions.firstOrNull { !it.claimed }
+
 /** A single receipt across categories; IDs are only unique within their own catalog. */
 internal data class ReadyGoalBundle(
     val missions: List<Mission>,

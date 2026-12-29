@@ -1484,6 +1484,38 @@ fi
 
 # Progression mode starts from authored debug fixtures. It does not depend on
 # saved state, language or screenshots from the earlier emulator session.
+# The receipt can lead to the same campaign goal as the Objectives tab,
+# without claiming gems or applying the offline cap upgrade.
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez offlineCap true > "$EVIDENCE/offline-objective-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/offline-objective-start.txt" || fail "offline-objective-start"
+for attempt in 1 2 3 4; do
+  dump_ui_with_launcher_recovery "offline-objective-$attempt"
+  objective_ui="$EVIDENCE/offline-objective-$attempt.xml"
+  if grep -Fq 'Earn 100K total cash' "$objective_ui" &&
+     objective_point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$objective_ui" "VIEW OBJECTIVES" --visible-button-prefix 2>/dev/null); then
+    break
+  fi
+  (( attempt < 4 )) || fail "offline-objective-missing"
+  if grep -Fq 'WELCOME BACK' "$objective_ui"; then
+    adb shell input swipe 560 1435 560 1025 380
+  fi
+  sleep 1
+done
+read -r objective_x objective_y <<<"$objective_point"
+adb shell input tap "$objective_x" "$objective_y"
+assert_ui_contains "COMMAND CENTER" "offline-objective-open"
+assert_ui_not_contains "WELCOME BACK" "offline-objective-receipt-dismissed"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["gems"] == 20 and p["upgradeRanks"]["offline"] == 2
+assert not p["meta"]["claimedMissionIds"]
+' || fail "offline-objective-spent-or-claimed"
+echo "FUNCTIONAL_OFFLINE_OBJECTIVE_HANDOFF_PASS=1"
+adb shell am force-stop "$PKG"
+
 # Twelve hours away with rank 2 are capped at ten hours. Follow the
 # shortcut and verify the actual next upgrade without paying for it.
 adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \

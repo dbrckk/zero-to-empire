@@ -147,9 +147,7 @@ internal fun PremiumGoalsCenter(
     val bundle = readyGoalBundle(missions, achievements, ChallengeRotation.current(state, meta, campaignDate))
     var showCompletedMissions by rememberSaveable { mutableStateOf(false) }
     val readyMissions = missions.filter { it.completed && !it.claimed }
-    val nextMission = readyMissions.firstOrNull { goalRewardFitsWallet(state.gems, it.rewardGems.toLong()) }
-        ?: missions.firstOrNull { !it.completed && !it.claimed }
-        ?: readyMissions.firstOrNull()
+    val nextMission = nextCampaignMission(missions, state.gems)
     val visibleMissions = missions
         .filter { it.id != nextMission?.id && (showCompletedMissions || !it.claimed) }
         .sortedBy { mission ->
@@ -694,7 +692,7 @@ private fun GoalSectionHeader(title: String, subtitle: String) {
 }
 
 @Composable
-private fun missionProgressNote(mission: Mission): String {
+internal fun missionProgressNote(mission: Mission): String {
     val locale = LocalConfiguration.current.locales[0]
     val number = remember(locale) { NumberFormat.getIntegerInstance(locale) }
     val eraOffset = if (mission.id.startsWith("era_")) 1L else 0L
