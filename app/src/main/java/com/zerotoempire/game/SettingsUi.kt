@@ -23,6 +23,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -293,10 +294,6 @@ fun SettingsDialog(
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
-                SettingsActionRow(stringResource(R.string.settings_save_files), enabled = !savingImport) {
-                    fileNotice = null
-                    showSaveFiles = true
-                }
                 SettingsActionRow(stringResource(R.string.settings_reset), accent = EmpireColors.Gold, enabled = !savingImport) { confirmReset = true }
 
                 SettingsSection(stringResource(R.string.settings_automation))
@@ -341,27 +338,52 @@ fun SettingsDialog(
 
              }
         },
-        dismissButton = {
-            TextButton(
-                onClick = { showLanguages = true },
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.settings_language), color = EmpireColors.Cyan, fontWeight = FontWeight.Bold)
-            }
-        },
         confirmButton = {
-            TextButton(
-                onClick = {
-                    vm.clearImportNotice()
-                    onDismiss()
-                },
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .border(1.dp, EmpireColors.Gold.copy(alpha = .42f), RoundedCornerShape(14.dp)),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.textButtonColors(contentColor = EmpireColors.GoldBright),
+            // Keep file recovery accessible after a clipboard restore and on
+            // small screens without making the player scroll across sliders.
+            val fileLabel = stringResource(R.string.settings_save_files)
+            val compactPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(R.string.close), fontWeight = FontWeight.Black)
+                TextButton(
+                    onClick = {
+                        fileNotice = null
+                        showSaveFiles = true
+                    },
+                    enabled = !savingImport && !workingWithFile,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        .semantics { contentDescription = fileLabel },
+                    contentPadding = compactPadding,
+                ) {
+                    Text(
+                        stringResource(R.string.settings_save_files_short),
+                        color = if (savingImport || workingWithFile) EmpireColors.TextSecondary else EmpireColors.Cyan,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                TextButton(
+                    onClick = { showLanguages = true },
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    contentPadding = compactPadding,
+                ) {
+                    Text(stringResource(R.string.settings_language), color = EmpireColors.Cyan, fontWeight = FontWeight.Bold)
+                }
+                TextButton(
+                    onClick = {
+                        vm.clearImportNotice()
+                        onDismiss()
+                    },
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        .border(1.dp, EmpireColors.Gold.copy(alpha = .42f), RoundedCornerShape(14.dp)),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = EmpireColors.GoldBright),
+                    contentPadding = compactPadding,
+                ) {
+                    Text(stringResource(R.string.close), fontWeight = FontWeight.Black)
+                }
             }
         }
     )

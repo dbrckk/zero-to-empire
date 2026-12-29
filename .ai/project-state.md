@@ -273,6 +273,11 @@ Status: active — Android pipelines functional; original character art still re
 - Both offers identify milestone multipliers. Candidate forecasts share the permanent starting rates, so comparing several districts does not repeat those calculations per option. First expansion remains unchanged.
 - The next grouped emulator check also covers an exact ×10 debit, a real milestone and preserved stand/manager state. Staging does not interrupt the preceding gate.
 
+## Recovery controls stay visible in Settings
+
+- Android CI 52420160186 compiled successfully. Emulator 52420160192 verified durable clipboard restoration, then stopped before the investment scenario: in three real UI hierarchies the fixed swipe crossed the volume slider and the settings viewport did not move.
+- File export and import now have a fixed footer entry alongside Language and Close. The old below-the-fold duplicate is removed. English and French journeys must open the real file controls without scrolling; retained requirements include picker cancellations, actual JSON export and confirmed roundtrip. No save content or schema changes.
+
 <!-- AUTO:START -->
 ## Automatic repository state
 

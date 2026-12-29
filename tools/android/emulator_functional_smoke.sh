@@ -481,13 +481,11 @@ assert 0 in p["hiredManagerIds"] and p["businessLevels"][0] > 0
 echo "FUNCTIONAL_SAVE_IMPORT_DURABLE_ACK_PASS=1"
 # System document picker should be reachable in both directions. Exercise
 # cancellation without touching shared storage or replacing the current save.
-for attempt in 1 2 3; do
-  dump_ui "settings-save-files-lookup-$attempt"
-  if grep -Fqi 'text="Save files"' "$EVIDENCE/settings-save-files-lookup-$attempt.xml"; then break; fi
-  (( attempt < 3 )) || fail "settings-save-files-not-visible"
-  adb shell input swipe 500 1250 500 850 350
-done
-click_node "Save files" "settings-open-save-files"
+assert_ui_snapshot "settings-save-files-pinned" \
+  "Save files" "settings-save-files-footer" \
+  "LANGUAGE" "settings-language-footer" \
+  "CLOSE" "settings-close-footer"
+click_resolved_node "Save files" "settings-open-save-files"
 for picker_action in "Export save as a file" "Open a save file"; do
   click_node "$picker_action" "settings-open-document-picker"
   for attempt in 1 2 3; do
@@ -1529,13 +1527,7 @@ PY_DOCUMENT
 
 open_french_save_files() {
   click_node "RÉGLAGES" "$1-settings"
-  for attempt in 1 2 3; do
-    dump_ui "$1-save-files-$attempt"
-    if grep -Fq 'text="Fichiers de sauvegarde"' "$EVIDENCE/$1-save-files-$attempt.xml"; then break; fi
-    (( attempt < 3 )) || fail "french-save-files-not-visible:$1"
-    adb shell input swipe 500 1250 500 850 350
-  done
-  click_node "Fichiers de sauvegarde" "$1-save-files"
+  click_resolved_node "Fichiers" "$1-save-files"
 }
 
 open_french_save_files "portable-export"
