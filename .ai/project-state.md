@@ -366,6 +366,11 @@ Status: active — Android pipelines functional; original character art still re
 - Turning effects off, setting the level to zero or losing foreground stops current effects. Paused cues are not replayed. Android hardware keys adjust media volume on the game screen.
 - Keep this lot off the running draft until the grouped gate completes. Confirm the preview, mute and background behavior on Android; actual audibility needs a phone.
 
+## Unblock manager reinvestment from the city (2026-12-29)
+
+- When automatic purchases are enabled but no producing manager has an automatic next level, the investment area identifies the manual milestone, its price, the funding shortfall and the projected base offline gain for the portfolio. The button focuses the actual manager without spending anything.
+- Reuse the same cached plan as the manager rules. Keep the Maya/Noah handoff and a deliberate reinvestment pause unchanged. Group with the staged audio settings after the current Android run.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

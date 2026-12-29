@@ -146,10 +146,15 @@ internal fun AscendantCityEmpireWorld(
     val firstShopOpeningPlan = remember(firstExpansionShop) {
         firstExpansionShop?.takeIf { it.level == 0 }?.let { CityInvestmentPlan.create(it, BuyMode.X1) }
     }
-    val shopReserveProtected = remember(firstShopOpeningPlan, state.businesses, state.hiredManagerIds) {
-        firstShopOpeningPlan != null &&
-            ManagerReinvestmentPlan.create(state.businesses, state.hiredManagerIds).reservedFor?.id == 1
+    val reinvestmentPlan = remember(state.businesses, state.hiredManagerIds) {
+        ManagerReinvestmentPlan.create(state.businesses, state.hiredManagerIds)
     }
+    val shopReserveProtected = firstShopOpeningPlan != null && reinvestmentPlan.reservedFor?.id == 1
+    val manualReinvestmentGate = if (
+        settings.autoInvestEnabled && firstExpansionShop == null && reinvestmentPlan.candidates.isEmpty()
+    ) {
+        reinvestmentPlan.nextManualMilestone?.let { state.businesses.getOrNull(it.index) }
+    } else null
     val firstShopManager = remember(firstExpansionShop?.level) {
         if ((firstExpansionShop?.level ?: 0) > 0) Managers.catalog.firstOrNull { it.businessId == 1 }
         else null
@@ -358,6 +363,15 @@ internal fun AscendantCityEmpireWorld(
         }
         // Make the economy playable without hunting through a long district list.
         // Quotes and purchases use the same ViewModel path as every business lot.
+        if (manualReinvestmentGate != null) {
+            item(key = "city-manual-reinvestment-gate") {
+                CityManualReinvestmentGate(state, manualReinvestmentGate) {
+                    onOpenDistrictManager(
+                        manualReinvestmentGate.id, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset,
+                    )
+                }
+            }
+        }
         item(key = "city-investment-advisor") {
             val plans = remember(visible, newestDistrict?.id, buyMode) {
                 visible.mapNotNull { business ->
@@ -738,6 +752,60 @@ private fun CityNextDistrict(business: Business, earnedInEra: Double) {
                 stringResource(R.string.city_next_district_opening_cost, moneyV2(business.nextCost)),
                 color = EmpireColors.TextSecondary, fontSize = 11.sp,
             )
+        }
+    }
+}
+
+/** Show a structural hold only when every producing manager lacks an automatic next level. */
+@Composable
+private fun CityManualReinvestmentGate(state: GameState, business: Business, onOpenManager: () -> Unit) {
+    val target = business.level + 1
+    val cost = business.nextCost
+    val missing = (cost - state.cash).coerceAtLeast(0.0)
+    val permanentMultiplier = state.permanentIncomeMultiplier
+    val gain = remember(state.businesses, state.hiredManagerIds, permanentMultiplier, business.id) {
+        projectedInvestmentIncome(state, business, target)
+    }
+    val accent = if (missing > 0.0) EmpireColors.Cyan else EmpireColors.GoldBright
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 8.dp),
+        shape = RoundedCornerShape(14.dp),
+        accent = accent,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                stringResource(R.string.city_manual_milestone_title),
+                color = accent, fontSize = 11.sp, fontWeight = FontWeight.Black,
+            )
+            Text(
+                stringResource(R.string.manager_milestone_pending, businessName(business), target, moneyV2(cost)),
+                color = EmpireColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            )
+            Text(
+                stringResource(R.string.city_manual_milestone_explanation),
+                color = EmpireColors.TextSecondary, fontSize = 11.sp,
+            )
+            if (missing > 0.0) {
+                Text(
+                    stringResource(R.string.manager_milestone_shortfall, moneyV2(missing)),
+                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                )
+            }
+            if (gain.offline > 0.0) {
+                Text(
+                    stringResource(R.string.city_manual_milestone_offline, moneyV2(EconomyMath.finite(gain.offline * 60.0))),
+                    color = EmpireColors.Success, fontSize = 11.sp,
+                )
+            }
+            TextButton(
+                onClick = onOpenManager,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.city_manual_milestone_review), color = accent, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
