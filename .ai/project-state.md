@@ -536,6 +536,11 @@ Status: active — Android pipelines functional; original character art still re
 - Street-lamp cones, paths and gradients and the district ground halo are cached until geometry or palette changes. Existing clock and reduced motion behavior are preserved; only draw opacity still follows the frame state. No economy or touch changes.
 - The observational parser accepts physical-device evidence and an optional observed refresh budget. The Redmi protocol distinguishes latency from FPS and requires matching cold/warm traces. No hardware gain claimed before measurements.
 
+## Open the exact mission shown in the offline receipt (2026-12-29)
+
+- The Objectives shortcut now places the named, unclaimed mission before other goals on that visit, even if another reward becomes ready during the transition. The rank tracked in the Lab is untouched, and Android Back returns to the city. Normal Objectives entry keeps its existing order.
+- Extend the existing journey to check the title on the first visible Objectives screen and the real Android Back action, with no claimed reward. Batch after the running gate.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

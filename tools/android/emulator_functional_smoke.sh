@@ -1505,7 +1505,9 @@ for attempt in 1 2 3 4; do
 done
 read -r objective_x objective_y <<<"$objective_point"
 adb shell input tap "$objective_x" "$objective_y"
-assert_ui_contains "COMMAND CENTER" "offline-objective-open"
+assert_ui_snapshot "offline-objective-direct" \
+  "COMMAND CENTER" "offline-objective-open" \
+  "Earn 100K total cash" "offline-objective-same-mission-visible"
 assert_ui_not_contains "WELCOME BACK" "offline-objective-receipt-dismissed"
 adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
 import json, sys
@@ -1513,6 +1515,9 @@ p=json.loads(json.load(sys.stdin)["progress"])
 assert p["gems"] == 20 and p["upgradeRanks"]["offline"] == 2
 assert not p["meta"]["claimedMissionIds"]
 ' || fail "offline-objective-spent-or-claimed"
+adb shell input keyevent KEYCODE_BACK
+assert_ui_contains "Power Core" "offline-objective-system-back-to-city"
+echo "FUNCTIONAL_OFFLINE_OBJECTIVE_EXACT_FOCUS_PASS=1"
 echo "FUNCTIONAL_OFFLINE_OBJECTIVE_HANDOFF_PASS=1"
 adb shell am force-stop "$PKG"
 

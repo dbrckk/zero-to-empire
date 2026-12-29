@@ -118,6 +118,7 @@ internal fun PremiumZeroToEmpireApp(
     cityCovered: Boolean = false,
     requestedUpgradeId: String? = null,
     onUpgradeRequestHandled: () -> Unit = {},
+    offlineMissionFocusId: String? = null,
 ) {
     // Keep the durable goal separate from this particular back-stack entry.
     val gemTargetFlow = remember(vm) { vm.meta.map { it.trackedUpgradeId }.distinctUntilChanged() }
@@ -125,6 +126,12 @@ internal fun PremiumZeroToEmpireApp(
     var goalOpenedFromLab by rememberSaveable { mutableStateOf(false) }
     var returnUpgradeId by rememberSaveable { mutableStateOf<String?>(null) }
     val gemTarget = Upgrades.catalog.firstOrNull { it.id == gemTargetId }
+    LaunchedEffect(offlineMissionFocusId) {
+        if (offlineMissionFocusId != null) {
+            goalOpenedFromLab = false
+            returnUpgradeId = null
+        }
+    }
     val returnToGemUpgrade: () -> Unit = {
         val upgrade = gemTarget
         if (upgrade != null) {
@@ -164,8 +171,9 @@ internal fun PremiumZeroToEmpireApp(
     // A detail reached from the city returns to that spot, not to the launcher.
     // On the city itself Android keeps its normal Back behavior.
     BackHandler(enabled = tab != PremiumTab.EMPIRE) {
-        if (tab == PremiumTab.GOALS && goalOpenedFromLab && gemTarget != null) returnToGemUpgrade()
-        else returnToCity()
+        if (tab == PremiumTab.GOALS && offlineMissionFocusId == null && goalOpenedFromLab && gemTarget != null) {
+            returnToGemUpgrade()
+        } else returnToCity()
     }
     MaterialTheme(colorScheme = EmpireColorScheme) {
         Scaffold(
@@ -241,6 +249,7 @@ internal fun PremiumZeroToEmpireApp(
                         PremiumTab.GOALS -> PremiumGoalsCenter(
                             vm, campaignDate,
                             gemTarget = gemTarget,
+                            offlineMissionFocusId = offlineMissionFocusId,
                             onReturnToUpgrade = returnToGemUpgrade,
                             onStopTrackingUpgrade = {
                                 gemTargetId?.let(vm::stopTrackingUpgrade)

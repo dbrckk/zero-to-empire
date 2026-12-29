@@ -40,14 +40,17 @@ fun EmpireRoot(
     val offlineReceipt by vm.offlineReceipt.collectAsStateWithLifecycle()
     var tab by remember { mutableStateOf(PremiumTab.EMPIRE) }
     var requestedUpgrade by remember { mutableStateOf<String?>(null) }
+    var offlineMissionFocusId by remember { mutableStateOf<String?>(null) }
 
     Box(Modifier.fillMaxSize()) {
         PremiumZeroToEmpireApp(
             vm, tab, onTabSelected = {
                 if (it != PremiumTab.UPGRADES) requestedUpgrade = null
+                offlineMissionFocusId = null
                 tab = it
             },
             requestedUpgradeId = requestedUpgrade,
+            offlineMissionFocusId = offlineMissionFocusId,
             onUpgradeRequestHandled = { requestedUpgrade = null },
             dockContent = dockContent,
             cityCovered = cityCovered || celebration != null || offlineReceipt != null,
@@ -74,15 +77,18 @@ fun EmpireRoot(
                 onOpenGoals = {
                     vm.dismissOfflineReward()
                     requestedUpgrade = null
+                    offlineMissionFocusId = mission?.id
                     tab = PremiumTab.GOALS
                 },
                 onCollect = vm::dismissOfflineReward,
                 onOpenManagers = {
                     vm.dismissOfflineReward()
+                    offlineMissionFocusId = null
                     tab = PremiumTab.MANAGERS
                 },
                 onOpenOfflineUpgrade = {
                     vm.dismissOfflineReward()
+                    offlineMissionFocusId = null
                     requestedUpgrade = "offline"
                     tab = PremiumTab.UPGRADES
                 },

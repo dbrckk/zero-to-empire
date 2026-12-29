@@ -135,6 +135,7 @@ internal fun PremiumGoalsCenter(
     gemTarget: Upgrade? = null,
     onReturnToUpgrade: () -> Unit = {},
     onStopTrackingUpgrade: () -> Unit = {},
+    offlineMissionFocusId: String? = null,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
@@ -147,7 +148,9 @@ internal fun PremiumGoalsCenter(
     val bundle = readyGoalBundle(missions, achievements, ChallengeRotation.current(state, meta, campaignDate))
     var showCompletedMissions by rememberSaveable { mutableStateOf(false) }
     val readyMissions = missions.filter { it.completed && !it.claimed }
-    val nextMission = nextCampaignMission(missions, state.gems)
+    // Keep the mission from the receipt, even if income unlocked another reward meanwhile.
+    val returnMission = missions.firstOrNull { it.id == offlineMissionFocusId && !it.claimed }
+    val nextMission = returnMission ?: nextCampaignMission(missions, state.gems)
     val visibleMissions = missions
         .filter { it.id != nextMission?.id && (showCompletedMissions || !it.claimed) }
         .sortedBy { mission ->
@@ -181,6 +184,61 @@ internal fun PremiumGoalsCenter(
     val pastWeeklyPayable = goalRewardTotal(pastWeeklyQuote.map { it.second })
     val dynasty = DynastyProgression.status(state, meta)
 
+    val missionFocus: @Composable () -> Unit = {
+        if (nextMission != null) {
+            val rewardReady = nextMission.completed
+            val claimable = rewardReady && goalRewardFitsWallet(state.gems, nextMission.rewardGems.toLong())
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(if (rewardReady) R.string.goals_focus_reward else R.string.goals_focus_next),
+                    color = if (claimable) EmpireColors.GoldBright else EmpireColors.Cyan,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 1.sp,
+                )
+                PremiumGoalCard(
+                    title = missionTitle(nextMission),
+                    subtitle = stringResource(R.string.goals_reward_gems, nextMission.rewardGems),
+                    progress = nextMission.fraction,
+                    stateLabel = if (rewardReady) stringResource(
+                        if (claimable) R.string.goals_claim else R.string.goals_wallet_short,
+                    ) else null,
+                    progressNote = if (rewardReady) null else missionProgressNote(nextMission),
+                    enabled = claimable,
+                    accent = if (claimable) EmpireColors.Gold else EmpireColors.Cyan,
+                    maxTitleLines = 2,
+                    onClick = {
+                        if (vm.claimMission(nextMission.id)) haptic(HapticFeedbackType.LongPress)
+                    },
+                )
+                if (!rewardReady && onOpenMission != null) {
+                    nextMission.nextAction()?.let { (route, label) ->
+                        TextButton(
+                            onClick = { onOpenMission(route) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(label), color = EmpireColors.Cyan, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                if (missionReady > 1 && goalRewardFitsWallet(state.gems, missionTotal)) {
+                    EmpireGoldButton(
+                        text = stringResource(
+                            R.string.goals_claim_all_count, missionReady,
+                            missionTotal,
+                        ),
+                        onClick = {
+                            if (vm.claimAllMissions() > 0) haptic(HapticFeedbackType.LongPress)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        textSize = 11,
+                        maxTextLines = 2,
+                    )
+                }
+            }
+        }
+    }
+
     LazyColumn(
         modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp, 10.dp, 16.dp, 148.dp),
@@ -205,6 +263,10 @@ internal fun PremiumGoalsCenter(
                     ViralShareChip(state, meta, compact = true)
                 }
             }
+        }
+
+        if (returnMission != null) {
+            item(key = "mission-focus", content = { missionFocus() })
         }
 
         if (gemTarget != null) {
@@ -283,59 +345,8 @@ internal fun PremiumGoalsCenter(
             }
         }
 
-        if (nextMission != null) {
-            item(key = "mission-focus") {
-                val rewardReady = nextMission.completed
-                val claimable = rewardReady && goalRewardFitsWallet(state.gems, nextMission.rewardGems.toLong())
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        stringResource(if (rewardReady) R.string.goals_focus_reward else R.string.goals_focus_next),
-                        color = if (claimable) EmpireColors.GoldBright else EmpireColors.Cyan,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.sp,
-                    )
-                    PremiumGoalCard(
-                        title = missionTitle(nextMission),
-                        subtitle = stringResource(R.string.goals_reward_gems, nextMission.rewardGems),
-                        progress = nextMission.fraction,
-                        stateLabel = if (rewardReady) stringResource(
-                            if (claimable) R.string.goals_claim else R.string.goals_wallet_short,
-                        ) else null,
-                        progressNote = if (rewardReady) null else missionProgressNote(nextMission),
-                        enabled = claimable,
-                        accent = if (claimable) EmpireColors.Gold else EmpireColors.Cyan,
-                        maxTitleLines = 2,
-                        onClick = {
-                            if (vm.claimMission(nextMission.id)) haptic(HapticFeedbackType.LongPress)
-                        },
-                    )
-                    if (!rewardReady && onOpenMission != null) {
-                        nextMission.nextAction()?.let { (route, label) ->
-                            TextButton(
-                                onClick = { onOpenMission(route) },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            ) {
-                                Text(stringResource(label), color = EmpireColors.Cyan, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                    if (missionReady > 1 && goalRewardFitsWallet(state.gems, missionTotal)) {
-                        EmpireGoldButton(
-                            text = stringResource(
-                                R.string.goals_claim_all_count, missionReady,
-                                missionTotal,
-                            ),
-                            onClick = {
-                                if (vm.claimAllMissions() > 0) haptic(HapticFeedbackType.LongPress)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            textSize = 11,
-                            maxTextLines = 2,
-                        )
-                    }
-                }
-            }
+        if (nextMission != null && returnMission == null) {
+            item(key = "mission-focus", content = { missionFocus() })
         }
 
         item { PremiumProgressionStrip(state) }
