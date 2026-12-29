@@ -1617,6 +1617,59 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], expected, rel_tol=0.0, abs_to
 ' || fail "guide-shop-quote-not-applied-exactly"
 echo "FUNCTIONAL_FIRST_GUIDE_SHOP_BEFORE_MAYA_PASS=1"
 
+# Isolated late scenario: Maya is working, but the shop and Noah are untouched.
+# Make the real UI select MAX, then make sure the offered opening never buys a
+# bundle, and that following the manager shortcut doesn't make another purchase.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -a "$PKG.DEBUG_SMOKE_SEED" \
+  -n "$PKG/.SmokeSeedReceiver" --ez firstExpansion true > "$EVIDENCE/first-expansion-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/first-expansion-start.txt" || fail "first-expansion-start"
+sleep 3
+dismiss_offline_dialog_if_present "first-expansion-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
+for attempt in {1..8}; do
+  dump_ui "first-expansion-max-$attempt"
+  if max_coords=$(max_radio "$EVIDENCE/first-expansion-max-$attempt.xml" coords); then break; fi
+  (( attempt < 8 )) || fail "first-expansion-max-not-visible"
+  adb shell input swipe 560 1550 560 1110 430
+done
+read -r max_x max_y <<<"$max_coords"
+adb shell input tap "$max_x" "$max_y"
+dump_ui "first-expansion-max-selected"
+max_radio "$EVIDENCE/first-expansion-max-selected.xml" checked || fail "first-expansion-max-not-selected"
+for attempt in {1..6}; do
+  dump_ui "first-expansion-offer-$attempt"
+  if grep -Fq 'Ouvrir l’épicerie ·' "$EVIDENCE/first-expansion-offer-$attempt.xml"; then break; fi
+  (( attempt < 6 )) || fail "first-expansion-offer-missing"
+  adb shell input swipe 560 970 560 1280 400
+done
+click_resolved_node "Ouvrir l’épicerie ·" "first-expansion-open-once"
+for attempt in {1..6}; do
+  dump_ui "first-expansion-handoff-$attempt"
+  if grep -Fq 'Voir Noah · recrutement à' "$EVIDENCE/first-expansion-handoff-$attempt.xml"; then break; fi
+  (( attempt < 6 )) || fail "first-expansion-manager-handoff-missing"
+  adb shell input swipe 560 1500 560 1200 400
+done
+click_resolved_node "Voir Noah · recrutement à" "first-expansion-view-noah"
+for attempt in {1..4}; do
+  dump_ui "first-expansion-noah-card-$attempt"
+  roster="$EVIDENCE/first-expansion-noah-card-$attempt.xml"
+  if grep -Fq 'text="Noah"' "$roster" &&
+     grep -Fq 'Retour au quartier' "$roster" &&
+     grep -Fq 'Après embauche :' "$roster"; then break; fi
+  (( attempt < 4 )) || fail "first-expansion-noah-card-not-focused"
+  sleep 1
+done
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p = json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][:2] == [9, 1]
+assert p["hiredManagerIds"] == [0] and p["meta"]["totalPurchases"] == 10
+assert math.isclose(p["lifetimeCash"] - p["cash"], 120.0, rel_tol=0.0, abs_tol=.001)
+' || fail "first-expansion-single-debit-or-noah-preview-mismatch"
+echo "FUNCTIONAL_FIRST_EXPANSION_MAX_AND_NOAH_PASS=1"
+
+
 
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then

@@ -50,6 +50,28 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                 )
                 return@runBlocking
             }
+            if (intent.getBooleanExtra(EXTRA_FIRST_EXPANSION, false)) {
+                val businesses = defaultBusinesses().map { business ->
+                    if (business.id == 0) business.copy(level = 9) else business
+                }
+                val stand = businesses.first()
+                val shop = businesses.first { it.id == 1 }
+                val capital = shop.nextCost * 3.0
+                // Maya stops before the stand milestone. Cash and lifetime start
+                // equal so their difference verifies the exact manual shop debit.
+                check(stand.nextMilestone == 10 && BulkPurchase.quote(shop, capital, BuyMode.MAX).count > 1)
+                repository.save(
+                    s = GameState(
+                        cash = capital,
+                        lifetimeCash = capital,
+                        businesses = businesses,
+                        hiredManagerIds = setOf(stand.id),
+                    ),
+                    m = PlayerMeta(totalPurchases = 9L, onboardingCompleted = true),
+                    creditedPurchaseTokens = save.creditedPurchaseTokens,
+                )
+                return@runBlocking
+            }
             if (intent.getBooleanExtra(EXTRA_MAYA_BEFORE_STAND, false)) {
                 val businesses = defaultBusinesses().map { it.copy(level = 0) }
                 val stand = businesses.first { it.id == 0 }
@@ -127,6 +149,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         const val ACTION_SEED = "com.zerotoempire.game.DEBUG_SMOKE_SEED"
         private const val EXTRA_DISTRICT_OPENING = "districtOpening"
         private const val EXTRA_GUIDE_MILESTONE = "guideMilestone"
+        private const val EXTRA_FIRST_EXPANSION = "firstExpansion"
         private const val EXTRA_MAYA_BEFORE_STAND = "mayaBeforeStand"
         private const val EXTRA_KEEP_GUIDE = "keepGuide"
         private const val EXTRA_WEEKLY_AFTER_ASCENSION = "weeklyAfterAscension"
