@@ -96,9 +96,14 @@ internal object EmpireShareCard {
         }.getOrNull()
     }
 
-    private fun render(context: Context, data: ShareCardData): Bitmap {
-        val bitmap = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
+    /** Identical composition at half resolution, with no file or share intent. */
+    fun renderPreview(context: Context, data: ShareCardData): Bitmap? =
+        runCatching { render(context, data, preview = true) }.getOrNull()
+
+    private fun render(context: Context, data: ShareCardData, preview: Boolean = false): Bitmap {
+        val renderScale = if (preview) .5f else 1f
+        val bitmap = Bitmap.createBitmap((W * renderScale).toInt(), (H * renderScale).toInt(), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap).apply { scale(renderScale, renderScale) }
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
         // Deep navy backdrop with warm / cool atmosphere glows.

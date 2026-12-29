@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -19,6 +22,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -121,9 +127,12 @@ internal fun earnedShareSkyline(businesses: List<Business>): List<Int> {
 }
 
 @Composable
-internal fun CityProgressPostcard(state: GameState, meta: PlayerMeta) {
+internal fun CityProgressPostcard(
+    state: GameState,
+    meta: PlayerMeta,
+    onPreview: (EmpireSharePayload) -> Unit,
+) {
     val payload = rememberEmpireSharePayload(state, meta)
-    val action = rememberEmpireShareAction(payload)
     val skyline = payload.card.skyline
     EmpirePanel(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
@@ -155,17 +164,71 @@ internal fun CityProgressPostcard(state: GameState, meta: PlayerMeta) {
             Text(payload.card.headline, color = EmpireColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text(payload.card.districtsLabel, color = EmpireColors.TextSecondary, fontSize = 12.sp)
             TextButton(
-                onClick = action.perform,
-                enabled = !action.preparing,
+                onClick = { onPreview(payload) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { liveRegion = LiveRegionMode.Polite },
             ) {
                 Text(
-                    stringResource(if (action.preparing) R.string.share_card_preparing else R.string.share_city_postcard_action),
+                    stringResource(R.string.share_city_postcard_preview_action),
                     color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
                 )
             }
         }
     }
+}
+
+/** Preview and actual export deliberately use the same frozen milestone and art. */
+@Composable
+internal fun EmpirePostcardPreview(payload: EmpireSharePayload, dismiss: () -> Unit) {
+    val context = LocalContext.current.applicationContext
+    var image by remember(payload) { mutableStateOf<ImageBitmap?>(null) }
+    var finished by remember(payload) { mutableStateOf(false) }
+    val action = rememberEmpireShareAction(payload)
+    LaunchedEffect(context, payload) {
+        image = withContext(Dispatchers.IO) {
+            EmpireShareCard.renderPreview(context, payload.card)?.asImageBitmap()
+        }
+        finished = true
+    }
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(stringResource(R.string.share_city_postcard_preview_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val preview = image
+                if (preview != null) {
+                    Image(
+                        bitmap = preview,
+                        contentDescription = stringResource(
+                            R.string.share_city_postcard_image_description,
+                            payload.card.headline, payload.card.eraValue, payload.card.districtsLabel,
+                        ),
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 350.dp).semantics {
+                            liveRegion = LiveRegionMode.Polite
+                        },
+                    )
+                } else {
+                    Text(
+                        stringResource(if (finished) R.string.share_city_postcard_preview_unavailable else R.string.share_card_preparing),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = action.perform,
+                enabled = finished && !action.preparing,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(if (action.preparing) R.string.share_card_preparing else R.string.share_city_postcard_action))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = dismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.share_city_postcard_preview_close))
+            }
+        },
+    )
 }
 
 internal data class EmpireShareAction(val preparing: Boolean, val perform: () -> Unit)

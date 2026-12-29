@@ -264,7 +264,8 @@ internal fun AscendantCityEmpireWorld(
             visibleSpots
         }
     }
-    val cityInteractive = !showSettings && !cityCovered && inspectedLot == null
+    var cityPostcardPreview by remember { mutableStateOf<EmpireSharePayload?>(null) }
+    val cityInteractive = !showSettings && !cityCovered && inspectedLot == null && cityPostcardPreview == null
     DisposableEffect(vm, cityInteractive, orbSpotsVisible) {
         vm.setGoldenOrbVisibleSpots(if (cityInteractive) orbSpotsVisible else 0)
         onDispose { vm.setGoldenOrbVisibleSpots(0) }
@@ -732,7 +733,7 @@ internal fun AscendantCityEmpireWorld(
         if (cityHasPostcard) {
             item(key = "city-progress-postcard") {
                 val meta by vm.meta.collectAsStateWithLifecycle()
-                CityProgressPostcard(state, meta)
+                CityProgressPostcard(state, meta) { cityPostcardPreview = it }
             }
         }
         visible.drop(4).forEach { business ->
@@ -756,6 +757,11 @@ internal fun AscendantCityEmpireWorld(
     }
     }
     if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })
+    if (!cityCovered && !showSettings && inspectedLot == null) {
+        cityPostcardPreview?.let { payload ->
+            EmpirePostcardPreview(payload) { cityPostcardPreview = null }
+        }
+    }
     if (!cityCovered && !showSettings && inspectedLot != null) {
         DistrictDetails(
             district = inspectedLot,

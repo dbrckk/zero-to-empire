@@ -87,7 +87,7 @@ if height <= 0 or x2 <= x1:
 mode = sys.argv[3]
 for node in viewport.iter("node"):
     if mode in ("card", "postcard"):
-        expected = "Rebuild. Return stronger." if mode == "card" else "Share my before & after"
+        expected = "Rebuild. Return stronger." if mode == "card" else "Preview my city card"
         if node.get("text") == expected:
             _, top, _, bottom = rect(node)
             if y1 <= top < bottom <= y2 and bottom - top >= height * .02:
@@ -1299,6 +1299,29 @@ seek_city_ascension "postcard" "city-progress-postcard"
 timeout -k 3s 15s adb exec-out screencap -p > "$EVIDENCE/city-progress-postcard.png" || fail "city-postcard-capture-failed"
 test -s "$EVIDENCE/city-progress-postcard.png" || fail "city-postcard-capture-empty"
 echo "FUNCTIONAL_CITY_POSTCARD_ENTRY_PASS=1"
+share_cache_contents() {
+  adb shell "run-as '$PKG' sh -c 'test ! -d cache/share || ls -1 cache/share'" | tr -d '\r' | sort
+}
+POSTCARD_CACHE_BEFORE=$(share_cache_contents)
+click_resolved_node "Preview my city card" "city-postcard-preview-tap" --owned-label
+for attempt in {1..5}; do
+  dump_ui "city-postcard-preview-$attempt"
+  snapshot="$EVIDENCE/city-postcard-preview-$attempt.xml"
+  if grep -Fq 'My city card' "$snapshot" &&
+     grep -Eiq 'content-desc="[^"]+districts' "$snapshot" &&
+     python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "Share my before & after" --owned-label >/dev/null 2>&1; then
+    break
+  fi
+  (( attempt < 5 )) || fail "city-postcard-preview-image-not-visible"
+  sleep 1
+done
+timeout -k 3s 15s adb exec-out screencap -p > "$EVIDENCE/city-postcard-preview.png" || fail "city-postcard-preview-capture"
+test -s "$EVIDENCE/city-postcard-preview.png" || fail "city-postcard-preview-empty"
+click_resolved_node "Close preview" "city-postcard-preview-close" --owned-label
+assert_ui_not_contains "Close preview" "city-postcard-preview-dismissed"
+[[ "$POSTCARD_CACHE_BEFORE" == "$(share_cache_contents)" ]] || fail "city-postcard-preview-wrote-a-share-file"
+echo "FUNCTIONAL_CITY_POSTCARD_PREVIEW_LOCAL_PASS=1"
+
 
 # The industrial fixture has earned Legacy. Inspect the preview and cancel;
 # this route must never spend or reset the prepared state.

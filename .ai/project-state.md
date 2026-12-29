@@ -636,6 +636,11 @@ Status: active — Android pipelines functional; original character art still re
 - A built lot shows the actual base offline rate if managed, or what its manager would add. Consultation opens the exact roster card without paying; both Back and Return to district restore the same property details, not the top of the city.
 - Extend the existing French Workshop route to inspect Ava and return to the same built lot with the roster and debit unchanged. Keep this on the construction branch until one Android gate can cover it all.
 
+## Review the real city postcard before sharing
+
+- The City card opens a half-resolution preview made by the same renderer as the 1080×1350 export. It freezes the displayed milestone, pauses the city's visual clock underneath, and neither writes a file nor opens the chooser until an explicit share.
+- The grouped Android gate checks visible local art, closing without cache output, and keeps the separate full PNG + chooser assertions.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
