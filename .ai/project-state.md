@@ -571,6 +571,11 @@ Status: active — Android pipelines functional; original character art still re
 - The daily button now names its reward and validates the displayed local day and offer before crediting it. A tap held across midnight cannot silently claim tomorrow’s prize.
 - The existing enlarged-text Android journey now checks the confirmed five-gem credit and tomorrow’s seven-gem preview. Keep this for the next grouped run, not a standalone compile.
 
+## Distinguish opening payback from the automation budget (2026-12-29)
+
+- A new district previews the opening-only payback while playing at the permanent rate. The separate manager plan shows what capital is still missing for opening and hiring together, plus the existing offline forecast.
+- No prices or debit paths change. The featured Tech Company journey now checks the two projections and verifies that tapping forecast text does not spend anything.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

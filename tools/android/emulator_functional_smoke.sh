@@ -1890,6 +1890,8 @@ for attempt in {1..7}; do
   district_open_ui="$EVIDENCE/district-open-find-$attempt.xml"
   if grep -Fq 'To earn offline from this district' "$district_open_ui" &&
      grep -Fq 'Opening + hiring:' "$district_open_ui" &&
+     grep -Eq 'Opening alone pays back in .+ at base earnings, game open\.' "$district_open_ui" &&
+     grep -Eq 'more for opening and hiring together\.' "$district_open_ui" &&
      grep -Eq 'This district earns [1-9][0-9.]*[KMB]?/min offline' "$district_open_ui" &&
      grep -Fq 'OPEN BUSINESS · 500K' "$district_open_ui"; then break; fi
   (( attempt < 7 )) || fail "district-opening-forecast-or-quote-missing"

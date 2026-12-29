@@ -1917,6 +1917,15 @@ private fun AscendantWorldLot(
                             color = EmpireColors.Cyan,
                             fontSize = 11.sp,
                         )
+                        if (gains.inGame > 0) {
+                            investmentPaybackDuration(quote.totalCost / gains.inGame)?.let { time ->
+                                Text(
+                                    stringResource(R.string.city_opening_payback_only, time),
+                                    color = EmpireColors.TextSecondary,
+                                    fontSize = 11.sp,
+                                )
+                            }
+                        }
                         Text(
                             when {
                                 gains.offline > 0.0 -> stringResource(R.string.investment_offline_gain, moneyV2(gains.offline))
@@ -1927,15 +1936,24 @@ private fun AscendantWorldLot(
                             fontSize = 11.sp,
                         )
                         if (manager != null && managedMinute > 0.0) {
+                            val automationCost = EconomyMath.safeAdd(quote.totalCost, manager.cost)
+                            val missing = (automationCost - state.cash).coerceAtLeast(0.0)
                             Text(
                                 stringResource(
                                     R.string.city_opening_automation_plan,
-                                    moneyV2(EconomyMath.safeAdd(quote.totalCost, manager.cost)),
+                                    moneyV2(automationCost),
                                     moneyV2(managedMinute),
                                 ),
                                 color = EmpireColors.TextSecondary,
                                 fontSize = 11.sp,
                             )
+                            if (missing > 0.0) {
+                                Text(
+                                    stringResource(R.string.city_opening_automation_remaining, moneyV2(missing)),
+                                    color = EmpireColors.TextSecondary,
+                                    fontSize = 11.sp,
+                                )
+                            }
                         }
                     }
                 }
