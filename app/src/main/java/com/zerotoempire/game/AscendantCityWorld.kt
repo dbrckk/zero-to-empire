@@ -753,7 +753,7 @@ internal fun AscendantCityEmpireWorld(
             runCapital = state.lifetimeCash,
             eraCapital = state.eraLifetimeCash,
             permanentRate = scaledPortfolioIncome(businessRate, readout.permanent),
-            walletCash = state.cash,
+            state = state,
             dismiss = { inspectedLotId = null },
         )
     }
@@ -811,7 +811,7 @@ private fun LockedDistrictDetails(
     runCapital: Double,
     eraCapital: Double,
     permanentRate: Double,
-    walletCash: Double,
+    state: GameState,
     dismiss: () -> Unit,
 ) {
     val threshold = ContentUnlocks.thresholdForBusiness(district.id)
@@ -851,12 +851,21 @@ private fun LockedDistrictDetails(
                     )
                     if (district.level == 0) {
                         Text(stringResource(R.string.city_district_ready_price, moneyV2(district.nextCost)))
-                        val shortfall = district.nextCost - walletCash
+                        val shortfall = district.nextCost - state.cash
                         if (shortfall > 0.0) {
                             Text(stringResource(R.string.city_district_ready_shortfall, moneyV2(shortfall)))
                         }
                     }
                     Text(stringResource(R.string.city_district_preview_no_purchase))
+                }
+                if (district.level == 0) {
+                    DistrictGrowthPreview(district, 1)
+                    DistrictOpeningForecast(
+                        district = district,
+                        state = state,
+                        price = district.nextCost,
+                        showWalletShortfall = unlocked,
+                    )
                 }
             }
         },
@@ -868,6 +877,87 @@ private fun LockedDistrictDetails(
         containerColor = Color(0xFF14243A),
         textContentColor = EmpireColors.TextSecondary,
     )
+}
+
+/** The same level-one forecast appears in the map preview and on the real lot. */
+@Composable
+private fun DistrictOpeningForecast(
+    district: Business,
+    state: GameState,
+    price: Double,
+    showWalletShortfall: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    if (district.level != 0 || !price.isFinite() || price <= 0.0) return
+    val manager = remember(district.id, state.hiredManagerIds) {
+        Managers.catalog.firstOrNull { it.businessId == district.id && it.businessId !in state.hiredManagerIds }
+    }
+    val (gains, managedMinute) = remember(
+        district, manager, state.businesses, state.hiredManagerIds, state.upgradeRanks,
+        state.prestigePoints, state.transcendenceMultiplier,
+    ) {
+        val forecast = projectedInvestmentIncome(state, district, 1)
+        val managed = if (manager == null) 0.0 else {
+            val opened = portfolioWithBusinessLevel(state, district.id, 1)
+            OfflineProgress.managerCashPerMinute(
+                district.copy(level = 1), manager, opened.permanentIncomeMultiplier,
+            )
+        }
+        forecast to managed
+    }
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        if (gains.inGame > 0.0) {
+            Text(
+                stringResource(R.string.investment_base_gain, moneyV2(gains.inGame)),
+                color = EmpireColors.Cyan, fontSize = 11.sp,
+            )
+            investmentPaybackDuration(price / gains.inGame)?.let { time ->
+                Text(
+                    stringResource(R.string.city_opening_payback_only, time),
+                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                )
+            }
+        }
+        if (gains.offline > 0.0) {
+            Text(
+                stringResource(
+                    R.string.city_opening_portfolio_offline_gain,
+                    moneyV2(OfflineProgress.cashAtRate(gains.offline, 1.0)),
+                ),
+                color = EmpireColors.Success, fontSize = 11.sp,
+            )
+        }
+        // Opening can improve the existing portfolio before this specific lot
+        // has a manager. Show both facts, rather than substituting one for the other.
+        if (manager != null) {
+            Text(
+                stringResource(R.string.city_opening_manager_for_offline, moneyV2(manager.cost)),
+                color = EmpireColors.TextSecondary, fontSize = 11.sp,
+            )
+            if (managedMinute > 0.0) {
+                val total = EconomyMath.safeAdd(price, manager.cost)
+                Text(
+                    stringResource(R.string.city_opening_automation_plan, moneyV2(total), moneyV2(managedMinute)),
+                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                )
+                val missing = (total - state.cash).coerceAtLeast(0.0)
+                if (showWalletShortfall && missing > 0.0) {
+                    Text(
+                        stringResource(R.string.city_opening_automation_remaining, moneyV2(missing)),
+                        color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                    )
+                }
+            }
+        } else if (gains.offline <= 0.0) {
+            Text(
+                stringResource(R.string.investment_no_offline_gain),
+                color = EmpireColors.TextSecondary, fontSize = 11.sp,
+            )
+        }
+    }
 }
 
 /** Show upcoming construction and skyline changes after the map's first four slots. */
@@ -1905,11 +1995,6 @@ private fun AscendantWorldLot(
         stringResource(R.string.manager_open_business_price, moneyV2(quote.totalCost))
     } else cityPurchaseLabel(quote.count, quote.totalCost)
     val income = readout.businessRate(state.businessIncome(business))
-    val openingGains = if (opening && quote.valid) {
-        remember(state.businesses, state.hiredManagerIds, state.upgradeRanks, state.prestigePoints, state.transcendenceMultiplier, business.id) {
-            projectedInvestmentIncome(state, business, 1)
-        }
-    } else null
     val alignRight = row % 2 != 0
     val haptic = rememberHapticPlayer()
     val buy: () -> Unit = {
@@ -2002,66 +2087,14 @@ private fun AscendantWorldLot(
                 if (opening && quote.valid) {
                     DistrictGrowthPreview(business, 1, Modifier.padding(horizontal = 12.dp).padding(bottom = 7.dp))
                 }
-                openingGains?.let { gains ->
-                    val manager = remember(business.id, state.hiredManagerIds) {
-                        Managers.catalog.firstOrNull { it.businessId == business.id && it.businessId !in state.hiredManagerIds }
-                    }
-                    val managedMinute = remember(
-                        business, manager, state.businesses, state.upgradeRanks,
-                        state.prestigePoints, state.transcendenceMultiplier,
-                    ) {
-                        if (manager == null) 0.0 else {
-                            val opened = portfolioWithBusinessLevel(state, business.id, 1)
-                            OfflineProgress.managerCashPerMinute(
-                                business.copy(level = 1), manager, opened.permanentIncomeMultiplier,
-                            )
-                        }
-                    }
-                    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 9.dp)) {
-                        Text(
-                            stringResource(R.string.investment_base_gain, moneyV2(gains.inGame)),
-                            color = EmpireColors.Cyan,
-                            fontSize = 11.sp,
-                        )
-                        if (gains.inGame > 0) {
-                            investmentPaybackDuration(quote.totalCost / gains.inGame)?.let { time ->
-                                Text(
-                                    stringResource(R.string.city_opening_payback_only, time),
-                                    color = EmpireColors.TextSecondary,
-                                    fontSize = 11.sp,
-                                )
-                            }
-                        }
-                        Text(
-                            when {
-                                gains.offline > 0.0 -> stringResource(R.string.investment_offline_gain, moneyV2(gains.offline))
-                                manager != null -> stringResource(R.string.city_opening_manager_for_offline, moneyV2(manager.cost))
-                                else -> stringResource(R.string.investment_no_offline_gain)
-                            },
-                            color = if (gains.offline > 0.0) EmpireColors.Success else EmpireColors.TextSecondary,
-                            fontSize = 11.sp,
-                        )
-                        if (manager != null && managedMinute > 0.0) {
-                            val automationCost = EconomyMath.safeAdd(quote.totalCost, manager.cost)
-                            val missing = (automationCost - state.cash).coerceAtLeast(0.0)
-                            Text(
-                                stringResource(
-                                    R.string.city_opening_automation_plan,
-                                    moneyV2(automationCost),
-                                    moneyV2(managedMinute),
-                                ),
-                                color = EmpireColors.TextSecondary,
-                                fontSize = 11.sp,
-                            )
-                            if (missing > 0.0) {
-                                Text(
-                                    stringResource(R.string.city_opening_automation_remaining, moneyV2(missing)),
-                                    color = EmpireColors.TextSecondary,
-                                    fontSize = 11.sp,
-                                )
-                            }
-                        }
-                    }
+                if (opening && quote.valid) {
+                    DistrictOpeningForecast(
+                        district = business,
+                        state = state,
+                        price = quote.totalCost,
+                        showWalletShortfall = true,
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 9.dp),
+                    )
                 }
                 if (featured && buyLabel != null) {
                     Button(

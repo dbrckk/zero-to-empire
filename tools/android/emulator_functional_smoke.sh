@@ -2517,7 +2517,10 @@ read -r preview_x preview_y <<<"$preview_point"
 adb shell input tap "$preview_x" "$preview_y"
 assert_ui_snapshot "noah-workshop-preview" \
   "Atelier" "noah-workshop-title" \
-  "Prix de construction :" "noah-workshop-price"
+  "Prix de construction :" "noah-workshop-price" \
+  "Aperçu du bâtiment" "noah-workshop-building" \
+  "En jeu (base)" "noah-workshop-base-output" \
+  "Ouverture seule amortie" "noah-workshop-payback"
 click_resolved_node "Retour à la ville" "noah-workshop-back"
 adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
 import json, math, sys

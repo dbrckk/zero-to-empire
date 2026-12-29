@@ -621,6 +621,11 @@ Status: active — Android pipelines functional; original character art still re
 - Android runs 52636227178 and 52636227189 rejected the foundation helper because Kotlin does not allow vararg Offset. The repaired helper uses a first point and a typed list, preserving all polygon vertices.
 - Staged independently while Android checks finish on the construction draft. Extend the existing French large-text Noah journey to verify the Workshop preview, no debit and no construction. No price, reward or Play release changes.
 
+## Show the same opening forecast before and at construction
+
+- Inspecting a locked or available empty lot shows the actual level-one silhouette, base gain, opening-only payback, and separate manager cost. The featured lot uses the same component. Existing-portfolio offline gains no longer hide the manager requirement for the new district itself.
+- Preserve the no-purchase Workshop check. Add art, base output and opening-only payback to its existing runtime assertions. Staged without a second build while the previous group is running.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
