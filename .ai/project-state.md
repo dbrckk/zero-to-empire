@@ -651,6 +651,11 @@ Status: active — Android pipelines functional; original character art still re
 - A visible empty plot now has an explicit details label and a fixed one-level construction price, including when not affordable. Tapping the art only inspects; building is a separate priced action. Existing operating businesses still use their quick-upgrade mode.
 - Exercise the funded Workshop directly from its map tile and prove it is still empty before the distinct construction click.
 
+## Make the map artwork inspect an operating business too
+
+- Built tiles split the visual target from the quoted quick upgrade. The art opens the district with its current level, base output and manager; the price row remains the explicit one-tap upgrade.
+- The grouped Android journey reopens the completed Workshop directly from its art and confirms level one, Ava and the unchanged debit. No extra build while the earlier gate is running.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

@@ -2644,6 +2644,29 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 35000.0, rel_tol=0, abs_tol=.
 ' || fail "workshop-manager-preview-charged"
 echo "FUNCTIONAL_WORKSHOP_MANAGER_RETURN_PASS=1"
 
+# Reopen the completed building directly from its artwork, not its upgrade price.
+click_resolved_node "Retour à la ville" "workshop-manager-preview-close"
+for attempt in {1..5}; do
+  dump_ui "workshop-built-map-$attempt"
+  if point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/workshop-built-map-$attempt.xml" "Inspecter le commerce : Atelier" --owned-label 2>/dev/null); then
+    break
+  fi
+  (( attempt < 5 )) || fail "workshop-map-built-details-missing"
+  adb shell input swipe 560 1000 560 1400 400
+done
+read -r x y <<<"$point"
+adb shell input tap "$x" "$y"
+assert_ui_snapshot "workshop-built-details" \
+  "Niveau actuel : 1" "workshop-map-reopened-level" \
+  "Voir Ava · recrutement à" "workshop-map-reopened-manager"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][2] == 1 and p["meta"]["totalPurchases"] == 11
+assert math.isclose(p["lifetimeCash"] - p["cash"], 35000.0, rel_tol=0, abs_tol=.01)
+' || fail "workshop-map-built-inspection-charged"
+echo "FUNCTIONAL_CITY_MAP_BUILT_LOT_INSPECTS_PASS=1"
+
 # A real cold-start offline credit can fund the next lot, but its receipt
 # and drilldown cannot build it or debit the wallet without another tap.
 adb shell am force-stop "$PKG"

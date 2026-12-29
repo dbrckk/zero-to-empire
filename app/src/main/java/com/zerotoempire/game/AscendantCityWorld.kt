@@ -859,6 +859,10 @@ private fun DistrictDetails(
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         WorldBusinessVisual(district.id, district.level, 76.dp)
                     }
+                    Text(
+                        stringResource(R.string.city_lot_details_level, district.level),
+                        color = EmpireColors.TextSecondary, fontSize = 12.sp,
+                    )
                     val districtRate = scaledPortfolioIncome(state.businessIncome(district), state.permanentIncomeMultiplier)
                     Text(
                         stringResource(R.string.city_district_opened_income, moneyV2(districtRate)),
@@ -1734,7 +1738,10 @@ private fun AscendantHeroLot(
     val inspectLabel = if (!unlocked) {
         stringResource(R.string.city_map_inspect_lot, businessName(business))
     } else null
-    val actionLabel = inspectLabel ?: cityPurchaseLabel(quote.count, quote.totalCost)
+    val builtInspectLabel = if (unlocked) {
+        stringResource(R.string.city_map_inspect_built, businessName(business))
+    } else null
+    val buyLabel = cityPurchaseLabel(quote.count, quote.totalCost)
     val active = unlocked || affordable
     val accent = if (openingReceipt != null) EmpireColors.Success else if (affordable) EmpireColors.Gold else if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary
     val clock = LocalCityClock.current
@@ -1743,16 +1750,12 @@ private fun AscendantHeroLot(
     EmpirePanel(
         modifier = modifier
             .width(88.dp)
-            .then(if (inspectLabel != null) Modifier.semantics { contentDescription = inspectLabel } else Modifier)
-            .clickable(enabled = !unlocked || affordable, onClickLabel = actionLabel, role = Role.Button) {
-                if (!unlocked) {
-                    onInspect()
-                } else if (vm.buyInvestmentQuote(business.id, business.level, quote.count, quote.totalCost)) {
-                    haptic(HapticFeedbackType.LongPress)
-                } else {
-                    Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
-                }
-            },
+            .then(
+                if (inspectLabel != null) Modifier
+                    .semantics { contentDescription = inspectLabel }
+                    .clickable(onClickLabel = inspectLabel, role = Role.Button, onClick = onInspect)
+                else Modifier,
+            ),
         shape = RoundedCornerShape(16.dp),
         accent = accent,
         strong = true,
@@ -1762,7 +1765,15 @@ private fun AscendantHeroLot(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(48.dp).then(
+                    if (builtInspectLabel != null) Modifier
+                        .semantics { contentDescription = builtInspectLabel }
+                        .clickable(onClickLabel = builtInspectLabel, role = Role.Button, onClick = onInspect)
+                    else Modifier,
+                ),
+                contentAlignment = Alignment.Center,
+            ) {
                 CachedHeroLotLighting(
                     active = active,
                     glow = when {
@@ -1839,7 +1850,20 @@ private fun AscendantHeroLot(
             )
             Spacer(Modifier.height(4.dp))
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().then(
+                    if (unlocked && affordable && buyLabel != null) Modifier
+                        .heightIn(min = 40.dp)
+                        .semantics { contentDescription = buyLabel }
+                        .clickable(onClickLabel = buyLabel, role = Role.Button) {
+                            if (vm.buyInvestmentQuote(business.id, business.level, quote.count, quote.totalCost)) {
+                                haptic(HapticFeedbackType.LongPress)
+                            } else {
+                                Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    else if (unlocked) Modifier.heightIn(min = 40.dp)
+                    else Modifier,
+                ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
