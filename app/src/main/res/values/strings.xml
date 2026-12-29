@@ -320,14 +320,17 @@
     <string name="upgrades_requires_tier">Requires 1 rank in tier %1$d</string>
     <string name="upgrades_gems_progress">%1$d/%2$d GEMS</string>
     <string name="upgrades_need_gems">%1$d GEMS NEEDED</string>
-    <string name="upgrades_earn_gems">EARN GEMS</string>
+    <plurals name="upgrades_earn_shortfall">
+        <item quantity="one">EARN %1$d GEM</item>
+        <item quantity="other">EARN %1$d GEMS</item>
+    </plurals>
     <string name="upgrade_preview_tap">Base per tap: %1$s → %2$s</string>
     <string name="upgrade_preview_income">Base income: %1$s/s → %2$s/s</string>
     <string name="upgrade_preview_income_factor">Base income multiplier: ×%1$s → ×%2$s</string>
     <string name="upgrade_preview_legacy">Legacy multiplier: ×%1$s → ×%2$s</string>
     <string name="upgrade_preview_first_legacy">With one Legacy point: ×%1$s → ×%2$s</string>
     <string name="upgrades_cost_gems">%1$d GEMS</string>
-    <string name="upgrades_invest">INVEST  •  %1$d GEMS</string>
+    <string name="upgrades_invest">INVEST • %1$d GEMS</string>
     <string name="upgrade_tap_name">Golden Touch</string>
     <string name="upgrade_tap_desc" formatted="false">+25% tap value per rank</string>
     <string name="upgrade_income_name">Compound Engine</string>
@@ -697,4 +700,8 @@
     <string name="goals_past_weekly_title">Unclaimed weekly rewards</string>
     <string name="goals_past_weekly_saved">%1$d gems saved from completed challenges in past weeks.</string>
     <string name="goals_past_weekly_claim">COLLECT %1$d GEMS</string>
+    <plurals name="goals_upgrade_collect_gems">
+        <item quantity="one">COLLECT %1$d GEM</item>
+        <item quantity="other">COLLECT %1$d GEMS</item>
+    </plurals>
 </resources>

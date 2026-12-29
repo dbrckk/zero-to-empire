@@ -457,6 +457,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    internal fun claimTrackedUpgradeFunding(shown: UpgradeFundingQuote): Boolean {
+        if (!loaded || shown.count == 0) return false
+        ensureChallengeWeek()
+        val state = _state.value
+        val meta = _meta.value
+        val campaign = readyGoalBundle(
+            Progression.missions(state, meta),
+            Progression.achievements(state, meta),
+            ChallengeRotation.current(state, meta),
+        )
+        val current = upgradeFundingQuote(campaign, ChallengeRotation.pastRewards(meta), state.gems)
+        if (!shown.matches(current) || !goalRewardFitsWallet(state.gems, current.gems.toLong())) return false
+        applyGoalCredit(state, current.markClaimed(meta), current.count, current.gems)
+        return true
+    }
+
     internal fun claimAllGoals(): Int {
         if (!loaded) return 0
         ensureChallengeWeek()

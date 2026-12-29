@@ -450,6 +450,17 @@ Status: active — Android pipelines functional; original character art still re
 - Archived rewards survive both the Android save and the portable save. Roll the old week before crediting offline income so a return after Monday does not retroactively meet last week's wealth target. A temporary backward time-zone jump does not overwrite the current baseline.
 - Android checkpoint: cover a Sunday save, Monday cold start, exact payout, a repeated tap/restart, and keeping the archive through portable backup. Keep the existing emulator gate intact; no release.
 
+## Collect earned gems from the upgrade tracker (2026-12-29)
+
+- The pinned upgrade now offers one explicit credit of available campaign rewards and any carried weekly rewards that fit. No purchase, navigation, ad or unlock happens automatically.
+- Recheck the exact reward IDs and amounts before crediting; changing cash progress alone does not invalidate the offer. A date change or intervening claim cannot grant another set of rewards on the original touch.
+- Validate a tracked shortage with ready older rewards, the resulting balance, and the unchanged lab rank in one Android pass. No release.
+
+## Use an exact upgrade label in the Android gate (2026-12-29)
+
+- The previous gate proved the offline-cap shortcut, then stopped because Android exposed `INVEST • 20 GEMS` with single spaces despite two spaces in the resource. The actual clickable button was visible in the screenshot hierarchy.
+- Use the displayed single-space price and give the free route an explicit shortfall, so the 20-gem Deep Automation route is distinct from 35-gem Legacy Network. Keep the exact debit and both return assertions.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

@@ -1,5 +1,6 @@
 package com.zerotoempire.game
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -354,7 +355,7 @@ private fun UpgradeTreeNode(
                     EmpireGoldButton(
                         text = when {
                             mastered -> stringResource(R.string.upgrades_mastered)
-                            needsGems -> stringResource(R.string.upgrades_earn_gems)
+                            needsGems -> pluralStringResource(R.plurals.upgrades_earn_shortfall, shortfall, shortfall)
                             else -> stringResource(R.string.upgrades_invest, gemCost)
                         },
                         onClick = if (needsGems) onEarnGems else onUpgrade,

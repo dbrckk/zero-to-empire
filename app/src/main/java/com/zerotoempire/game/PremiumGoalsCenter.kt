@@ -68,7 +68,14 @@ private fun Mission.nextAction(): Pair<MissionRoute, Int>? = when (id.substringB
 }
 
 @Composable
-private fun UpgradeGemTargetCard(target: Upgrade, gems: Int, readyGems: Int, onReturn: () -> Unit, onStop: () -> Unit) {
+private fun UpgradeGemTargetCard(
+    target: Upgrade,
+    gems: Int,
+    readyGems: Int,
+    onCollect: () -> Unit,
+    onReturn: () -> Unit,
+    onStop: () -> Unit,
+) {
     val missing = (target.gemCost - gems).coerceAtLeast(0)
     EmpirePanel(
         modifier = Modifier.fillMaxWidth(),
@@ -91,6 +98,13 @@ private fun UpgradeGemTargetCard(target: Upgrade, gems: Int, readyGems: Int, onR
                 Text(
                     pluralStringResource(R.plurals.goals_upgrade_ready_gems, readyGems, readyGems),
                     color = EmpireColors.GoldBright, fontSize = 11.sp,
+                )
+                EmpireGoldButton(
+                    text = pluralStringResource(R.plurals.goals_upgrade_collect_gems, readyGems, readyGems),
+                    onClick = onCollect,
+                    modifier = Modifier.fillMaxWidth(),
+                    textSize = 11,
+                    maxTextLines = 2,
                 )
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -190,10 +204,14 @@ internal fun PremiumGoalsCenter(
 
         if (gemTarget != null) {
             item(key = "upgrade-gem-target") {
+                val funding = upgradeFundingQuote(bundle, pastWeekly, state.gems)
                 UpgradeGemTargetCard(
                     target = gemTarget,
                     gems = state.gems,
-                    readyGems = if (bundle.fitsWallet(state.gems)) bundle.gemTotal else 0,
+                    readyGems = funding.gems,
+                    onCollect = {
+                        if (vm.claimTrackedUpgradeFunding(funding)) haptic(HapticFeedbackType.LongPress)
+                    },
                     onReturn = onReturnToUpgrade,
                     onStop = onStopTrackingUpgrade,
                 )

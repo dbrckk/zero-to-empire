@@ -1367,11 +1367,11 @@ p = json.loads(json.load(sys.stdin)["progress"])
 assert p["gems"] == 20 and p["upgradeRanks"]["offline"] == 2 and p["cash"] > 100.0
 ' || fail "offline-cap-shortcut-spent-or-lost-progress"
 echo "FUNCTIONAL_OFFLINE_CAP_UPGRADE_ROUTE_PASS=1"
-click_resolved_node "INVEST  •  20 GEMS" "offline-cap-buy-exact-rank" --owned-label
+click_resolved_node "INVEST • 20 GEMS" "offline-cap-buy-exact-rank" --owned-label
 assert_ui_snapshot "offline-cap-rank-purchased" \
   "Offline cap: 11 h → 12 h" "offline-cap-purchased-rank" \
-  "EARN GEMS" "offline-cap-free-gem-route"
-click_resolved_node "EARN GEMS" "upgrade-shortfall-open-objectives" --owned-label
+  "EARN 20 GEMS" "offline-cap-free-gem-route"
+click_resolved_node "EARN 20 GEMS" "upgrade-shortfall-open-objectives" --owned-label
 assert_ui_snapshot "upgrade-shortfall-objectives-visible" \
   "COMMAND CENTER" "upgrade-shortfall-command-center" \
   "Upgrade target: Deep Automation" "upgrade-shortfall-keeps-card" \
@@ -1382,7 +1382,7 @@ click_resolved_node "Return to upgrade" "upgrade-shortfall-return-card" --owned-
 assert_ui_snapshot "upgrade-shortfall-return-confirmed" \
   "Deep Automation" "upgrade-shortfall-same-upgrade" \
   "Offline cap: 11 h → 12 h" "upgrade-shortfall-same-forecast"
-click_resolved_node "EARN GEMS" "upgrade-shortfall-reopen-objectives" --owned-label
+click_resolved_node "EARN 20 GEMS" "upgrade-shortfall-reopen-objectives" --owned-label
 assert_ui_contains "Upgrade target: Deep Automation" "upgrade-shortfall-back-target"
 adb shell input keyevent KEYCODE_BACK
 assert_ui_contains "Offline cap: 11 h → 12 h" "upgrade-shortfall-system-back"

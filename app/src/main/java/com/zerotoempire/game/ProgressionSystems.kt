@@ -211,6 +211,46 @@ internal fun readyGoalBundle(
     challenges.filter { it.completed && !it.claimed },
 )
 
+/** Explicit wallet credit from the upgrade tracker, never an upgrade purchase. */
+internal data class UpgradeFundingQuote(
+    val campaign: ReadyGoalBundle,
+    val pastWeekly: List<Pair<String, Int>>,
+) {
+    val count: Int get() = campaign.count + pastWeekly.size
+    val gems: Int get() = (campaign.gemTotal + goalRewardTotal(pastWeekly.map { it.second })).toInt()
+
+    fun markClaimed(meta: PlayerMeta): PlayerMeta {
+        val updated = campaign.updateClaims(meta)
+        val pastIds = pastWeekly.mapTo(mutableSetOf()) { it.first }
+        return updated.copy(
+            claimedChallengeIds = updated.claimedChallengeIds + pastIds,
+            unclaimedPastChallengeIds = updated.unclaimedPastChallengeIds - pastIds,
+        )
+    }
+
+    /** Compare claims, not live progress that may rise while this card is on screen. */
+    fun matches(other: UpgradeFundingQuote): Boolean =
+        gems == other.gems &&
+            campaign.missions.map { it.id to it.rewardGems } == other.campaign.missions.map { it.id to it.rewardGems } &&
+            campaign.achievements.map { it.id to it.rewardGems } == other.campaign.achievements.map { it.id to it.rewardGems } &&
+            campaign.weekly.map { it.id to it.rewardGems } == other.campaign.weekly.map { it.id to it.rewardGems } &&
+            pastWeekly == other.pastWeekly
+}
+
+internal fun upgradeFundingQuote(
+    bundle: ReadyGoalBundle,
+    pastWeekly: List<Pair<String, Int>>,
+    gems: Int,
+): UpgradeFundingQuote {
+    val campaign = if (bundle.fitsWallet(gems)) bundle else ReadyGoalBundle(emptyList(), emptyList(), emptyList())
+    val campaignIds = campaign.weekly.mapTo(mutableSetOf()) { it.id }
+    val carried = ChallengeRotation.pastRewardQuote(
+        pastWeekly.filterNot { it.first in campaignIds },
+        gems.coerceAtLeast(0) + campaign.gemTotal,
+    )
+    return UpgradeFundingQuote(campaign, carried)
+}
+
 /** Preview only rewards whose eligibility actually disappears with this exact reset. */
 internal fun ascensionRewardsAtRisk(
     state: GameState,
