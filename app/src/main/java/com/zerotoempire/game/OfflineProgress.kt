@@ -41,9 +41,18 @@ data class OfflineReward(
 internal data class OfflineReceipt(
     val reward: OfflineReward,
     val additionalCash: Double = 0.0,
+    val additionalPaidSeconds: Long = 0L,
+    val additionalReturns: Int = 0,
 ) {
-    fun withAdditionalCash(credited: Double): OfflineReceipt =
-        copy(additionalCash = EconomyMath.safeAdd(additionalCash, credited))
+    fun withAdditionalReward(credited: OfflineReward): OfflineReceipt {
+        if (!credited.hasEarnings) return this
+        val seconds = credited.paidSeconds.coerceIn(0L, Long.MAX_VALUE - additionalPaidSeconds)
+        return copy(
+            additionalCash = EconomyMath.safeAdd(additionalCash, credited.cash),
+            additionalPaidSeconds = additionalPaidSeconds + seconds,
+            additionalReturns = if (additionalReturns < Int.MAX_VALUE) additionalReturns + 1 else additionalReturns,
+        )
+    }
 }
 
 object OfflineProgress {

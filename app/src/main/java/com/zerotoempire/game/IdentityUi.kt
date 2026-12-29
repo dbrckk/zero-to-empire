@@ -52,8 +52,7 @@ fun EmpireRoot(
         }
         offlineReceipt?.let { receipt ->
             OfflineReturnDialog(
-                reward = receipt.reward,
-                additionalCash = receipt.additionalCash,
+                receipt = receipt,
                 showBonus = adsAllowed && receipt.reward.canDoubleInto(state.cash),
                 rewardedReady = rewardedReady,
                 offlineRank = state.upgradeRanks["offline"] ?: 0,
@@ -71,8 +70,7 @@ fun EmpireRoot(
 
 @Composable
 private fun OfflineReturnDialog(
-    reward: OfflineReward,
-    additionalCash: Double,
+    receipt: OfflineReceipt,
     showBonus: Boolean,
     rewardedReady: Boolean,
     offlineRank: Int,
@@ -81,6 +79,7 @@ private fun OfflineReturnDialog(
     onDouble: () -> Unit,
     onRetryRewarded: () -> Unit,
 ) {
+    val reward = receipt.reward
     val capped = reward.elapsedSeconds > reward.paidSeconds
     val reducedMotion = MotionQuality.reducedMotion(LocalContext.current)
     var showIncomeDetails by remember(reward) { mutableStateOf(false) }
@@ -137,12 +136,24 @@ private fun OfflineReturnDialog(
                         )
                     }
                 }
-                if (additionalCash > 0.0) {
-                    Text(
-                        stringResource(R.string.offline_additional_credit, EmpireNumberFormat.money(additionalCash)),
-                        color = EmpireColors.TextSecondary,
-                        fontSize = 12.sp,
-                    )
+                if (receipt.additionalCash > 0.0) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            stringResource(R.string.offline_additional_credit, EmpireNumberFormat.money(receipt.additionalCash)),
+                            color = EmpireColors.TextPrimary,
+                            fontSize = 12.sp,
+                        )
+                        Text(
+                            pluralStringResource(
+                                R.plurals.offline_additional_returns,
+                                receipt.additionalReturns,
+                                receipt.additionalReturns,
+                                formatOfflineDuration(receipt.additionalPaidSeconds),
+                            ),
+                            color = EmpireColors.TextSecondary,
+                            fontSize = 11.sp,
+                        )
+                    }
                 }
                 if (capped) {
                     Text(
@@ -219,7 +230,11 @@ private fun OfflineReturnDialog(
                 }
                 if (showBonus) {
                     HorizontalDivider(color = EmpireColors.TextSecondary.copy(alpha = .24f))
-                    Text(stringResource(R.string.offline_optional_bonus), color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                    Text(
+                        stringResource(R.string.offline_optional_bonus, EmpireNumberFormat.money(reward.cash)),
+                        color = EmpireColors.TextSecondary,
+                        fontSize = 11.sp,
+                    )
                     // Same button slot before and after the video loads. Retry only
                     // requests inventory; watching still requires a separate tap.
                     TextButton(

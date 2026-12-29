@@ -248,7 +248,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val openReceipt = _offlineReceipt.value
             if (receipt.hasEarnings) {
                 _offlineReceipt.value = when {
-                    openReceipt != null -> openReceipt.withAdditionalCash(receipt.cash)
+                    openReceipt != null -> openReceipt.withAdditionalReward(receipt)
                     receipt.eligible -> OfflineReceipt(receipt)
                     else -> null
                 }

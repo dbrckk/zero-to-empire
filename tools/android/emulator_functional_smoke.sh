@@ -603,7 +603,8 @@ adb shell am start -W -n "$ACT" > "$EVIDENCE/second-offline-return.txt"
 sleep 3
 assert_ui_snapshot "second-offline-receipt" \
   "WELCOME BACK" "second-offline-receipt-open" \
-  "Also credited since this receipt opened: +" "second-offline-credit-visible"
+  "Also credited since this receipt opened: +" "second-offline-credit-visible" \
+  "1 later return" "second-offline-credited-duration"
 python3 - "$EVIDENCE/offline-welcome-dialog.xml" "$EVIDENCE/second-offline-receipt.xml" <<'PYTHON'
 import sys
 import xml.etree.ElementTree as ET

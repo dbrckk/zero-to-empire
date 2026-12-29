@@ -293,6 +293,11 @@ Status: active — Android pipelines functional; original character art still re
 - The city card offers an explicit pause and resume for automatic purchases, reusing the existing saved empire preference. Passive and offline income do not stop; the card does not spend, hire, or set a separate hidden budget. The estimate appears only while purchases are paused and excludes taps, boosts and future spending.
 - The keyed card stays separate from the investment suggestion. The first-expansion smoke exercises the two settings changes and retains the single shop debit/no automatic hiring checks. Run with the next grouped Android gate, not during the base run.
 
+## Offline receipt: separate later returns from the initial bonus
+
+- An open receipt keeps the first amount and duration unchanged. It now shows how many later absences credited more cash and their combined earning duration. Opening or dismissing it does not change earnings.
+- Optional video copy names the extra amount and explicitly restricts it to the original payout. The grant guard and saved state are unchanged. The existing second-return journey now checks the later return breakdown as well as the unchanged first duration.
+
 <!-- AUTO:START -->
 ## Automatic repository state
 
