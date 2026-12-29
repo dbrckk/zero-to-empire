@@ -60,6 +60,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     internal val saveImportStatus: StateFlow<SaveImportStatus> = _saveImportStatus.asStateFlow()
     private var saveJob: Job? = null
     private var saveDirty = false
+    private var checkpointVerificationPending = false
     private val foreground = MutableStateFlow(true)
     private val appForeground: Boolean get() = foreground.value
     @Volatile private var resetTickClock = true
@@ -404,7 +405,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             copyId = "daily_drop",
             copyParams = listOf(reward.gems.toString(), reward.multiplierMinutes.toString()),
         )
-        viewModelScope.launch { persistNow() }
+        checkpointProgressSoon()
         return reward
     }
 
@@ -428,7 +429,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val gems = state.gems + reward
         _state.value = state.copy(gems = gems)
         _meta.value = markClaimed(_meta.value).copy(gems = gems)
-        viewModelScope.launch { persistNow() }
+        checkpointProgressSoon()
         return true
     }
 
@@ -515,7 +516,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             copyId = "goal_batch",
             copyParams = listOf(count.toString(), credited.toString()),
         )
-        viewModelScope.launch { persistNow() }
+        checkpointProgressSoon()
     }
 
     fun claimChallenge(id: String): Boolean {
@@ -808,7 +809,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             trackedUpgradeId = meta.trackedUpgradeId?.takeUnless { it == id },
         )
         _manualPurchaseCue.value += 1
-        viewModelScope.launch { persistNow() }
+        checkpointProgressSoon()
         return true
     }
     private fun grantGems(amount:Int){if(amount>0){_state.value=_state.value.copy(gems=safeGemAdd(_state.value.gems,amount));syncMetaCurrency();scheduleSave()}}
@@ -841,7 +842,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             boostEndsAtMillis = reset.boostEndsAtMillis
         )
         _celebration.value = MajorCelebration("ASCENSION COMPLETE","Legacy power permanently increased.","◇","PRESTIGE", copyId = "ascension_complete")
-        viewModelScope.launch { persistNow() }
+        checkpointProgressSoon()
         return true
     }
 
@@ -925,7 +926,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun syncMetaCurrency(){_meta.value=_meta.value.copy(gems=_state.value.gems)}
     /**
      * Skip the routine debounce for a consequential voluntary action. Save the wallet,
-     * building/manager and earned rewards with the existing atomic recovery checkpoint.
+     * game state and earned rewards with the existing atomic recovery checkpoint.
      */
     private fun checkpointProgressSoon() {
         viewModelScope.launch {
@@ -939,9 +940,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (saveJob?.isActive == true) return
         saveJob = viewModelScope.launch {
             delay(350L)
+            var checkpointFailures = 0
             while (appForeground && saveDirty) {
-                if (!persistNow()) break
-                if (saveDirty) delay(350L)
+                if (!persistNow()) {
+                    if (!checkpointVerificationPending || ++checkpointFailures >= 3) break
+                    delay(1_000L)
+                } else {
+                    checkpointFailures = 0
+                    if (saveDirty) delay(350L)
+                }
             }
         }
     }
@@ -952,11 +959,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (!loaded) return false
         // Capture the economy and delivery ledger together on the ViewModel dispatcher.
         saveDirty = false
+        val verifyBackup = requireBackup || checkpointVerificationPending
+        checkpointVerificationPending = false
         return try {
-            repository.save(_state.value, _meta.value, purchaseCreditLedger.snapshot(), nowMillis, requireBackup)
+            repository.save(_state.value, _meta.value, purchaseCreditLedger.snapshot(), nowMillis, verifyBackup)
             true
         } catch (_: IOException) {
             saveDirty = true
+            // A retry must still verify recovery; a successful DataStore write alone is not enough.
+            if (verifyBackup) checkpointVerificationPending = true
             Log.w("ZeroEmpireSave", "Save unavailable; will retry")
             false
         }

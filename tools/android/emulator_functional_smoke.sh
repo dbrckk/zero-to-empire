@@ -1768,6 +1768,11 @@ click_resolved_node "ASCEND +" "ascension-restart-confirm"
 sleep 4
 assert_ui_contains "A new run begins" "ascension-restart-at-top"
 adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/ascension-after.json"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/ascension-cold-start.txt" || fail "ascension-cold-start"
+dismiss_offline_dialog_if_present "ascension-cold-start-offline"
+assert_ui_contains "A new run begins" "ascension-cold-start-new-run"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/ascension-restarted.json"
 click_resolved_node "Reopen the stand" "ascension-restart-reopen-stand"
 assert_ui_not_contains "Reopen the stand" "ascension-restart-card-completed"
 adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/ascension-reopened.json"
@@ -1775,9 +1780,22 @@ python3 - "$EVIDENCE" <<'PY_ASCENSION_RESTART' || fail "ascension-restart-checkp
 import json, sys
 from pathlib import Path
 folder = Path(sys.argv[1])
-before, reset, reopened = (
-    json.loads(json.loads((folder / f"ascension-{step}.json").read_text())["progress"])
-    for step in ("before", "after", "reopened")
+checkpoints = {
+    step: json.loads((folder / f"ascension-{step}.json").read_text())
+    for step in ("before", "after", "restarted", "reopened")
+}
+before, reset, restarted, reopened = (
+    json.loads(checkpoints[step]["progress"])
+    for step in ("before", "after", "restarted", "reopened")
+)
+for field in ("prestigePoints", "businessLevels", "hiredManagerIds", "gems", "cash", "lifetimeCash", "allTimeCash", "upgradeRanks"):
+    assert restarted[field] == reset[field], field
+for field in ("claimedMissionIds", "claimedAchievementIds", "claimedChallengeIds", "unclaimedPastChallengeIds"):
+    assert set(restarted["meta"][field]) == set(reset["meta"][field]), field
+assert restarted["meta"]["prestigeCount"] == reset["meta"]["prestigeCount"] == before["meta"]["prestigeCount"] + 1
+assert all(
+    set(checkpoint["creditedPurchases"]) == set(checkpoints["before"]["creditedPurchases"])
+    for checkpoint in checkpoints.values()
 )
 assert before["prestigePoints"] == 0 and before["businessLevels"][4] == 1
 assert reset["prestigePoints"] == reopened["prestigePoints"] == 1
@@ -1789,6 +1807,7 @@ assert reopened["businessLevels"][0] == 1 and not any(reopened["businessLevels"]
 PY_ASCENSION_RESTART
 echo "FUNCTIONAL_ASCENSION_REWARDS_RESCUED_PASS=1"
 echo "FUNCTIONAL_ASCENSION_RESTART_PASS=1 legacy=1 stand=1"
+echo "FUNCTIONAL_ASCENSION_COLD_RESTART_PASS=1"
 
 # Check the reverse onboarding order: Maya already hired, stand still closed.
 adb shell am force-stop "$PKG"

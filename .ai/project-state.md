@@ -510,6 +510,11 @@ Status: active — Android pipelines functional; original character art still re
 - If the required recovery write fails, preserve the current state and fall back to the existing save path; no second charge or reward. Android still cannot promise persistence if killed before the write completes.
 - Extend the existing journey after the genuine Maya hire: verify the exact 2,500 debit independently of passive income, guide completion, unchanged delivery ledger and cold restart with Maya producing. Group with the waiting/affordability lot. No Play publication.
 
+## Protect earned gems and Ascension (2026-12-29)
+
+- Daily drops, individual and grouped objective claims, Lab rank purchases and Ascension now request a verified local recovery checkpoint immediately. A failed verification carries into retry; routine production saves stay debounced.
+- The existing Ascension journey now forces a cold start before reopening the stand and compares Legacy, gems, claimed IDs, upgrades and the purchase delivery ledger. Run with the next grouped Android gate, not the current Maya gate. No publication.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
