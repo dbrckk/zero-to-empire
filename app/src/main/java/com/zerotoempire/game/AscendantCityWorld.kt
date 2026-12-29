@@ -845,36 +845,6 @@ private fun InvestmentSavingControl(autoReinvests: Boolean) {
     }
 }
 
-private data class InvestmentIncomeGain(val currentInGameBase: Double, val inGame: Double, val offline: Double)
-
-/** Compare permanent portfolio income before and after the exact quoted purchase. */
-private fun portfolioWithBusinessLevel(state: GameState, businessId: Int, nextLevel: Int): GameState =
-    state.copy(businesses = state.businesses.map { candidate ->
-        if (candidate.id == businessId) candidate.copy(level = nextLevel) else candidate
-    })
-
-private data class InvestmentBaseRates(val inGame: Double, val offline: Double)
-
-private fun baseInvestmentInGameRate(state: GameState): Double =
-    EconomyMath.finite(state.businesses.sumOf(state::businessIncome) * state.permanentIncomeMultiplier)
-
-private fun baseInvestmentRates(state: GameState): InvestmentBaseRates =
-    InvestmentBaseRates(baseInvestmentInGameRate(state), state.automatedBaseIncomePerSecond)
-
-private fun projectedInvestmentIncome(
-    state: GameState,
-    business: Business,
-    nextLevel: Int,
-    baseline: InvestmentBaseRates = baseInvestmentRates(state),
-): InvestmentIncomeGain {
-    val updated = portfolioWithBusinessLevel(state, business.id, nextLevel)
-    return InvestmentIncomeGain(
-        currentInGameBase = baseline.inGame,
-        inGame = EconomyMath.finite(baseInvestmentInGameRate(updated) - baseline.inGame),
-        offline = EconomyMath.finite(updated.automatedBaseIncomePerSecond - baseline.offline),
-    )
-}
-
 @Composable
 private fun InvestmentAlternativeCard(
     quote: InvestmentAlternative,

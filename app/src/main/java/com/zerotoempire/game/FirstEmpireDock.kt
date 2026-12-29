@@ -2,6 +2,7 @@ package com.zerotoempire.game
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,7 +48,12 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
     val goalCost = if (savingForMaya) maya.cost else stand.nextCost
     val canAfford = state.cash >= goalCost
     val shortfall = (goalCost - state.cash).coerceAtLeast(0.0)
-    val foregroundIncome = state.incomePerSecond
+    val portfolioRate = remember(state.businesses, state.hiredManagerIds) {
+        state.businesses.sumOf(state::businessIncome)
+    }
+    val portfolioDepth = remember(state.businesses) { state.portfolioDepthMultiplier }
+    val foregroundIncome = state.ongoingIncomePerSecond(portfolioRate, portfolioDepth)
+    val baseIncome = scaledPortfolioIncome(portfolioRate, state.permanentIncomeMultiplierAtDepth(portfolioDepth))
     val tapValue = state.tapValueAtIncome(foregroundIncome)
     val tapsToGoal = if (!canAfford && tapValue > 0.0) ceil(shortfall / tapValue) else 0.0
     val tapHint = when {
@@ -64,26 +70,36 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
         milestonePrice > 0.0 && state.cash >= milestonePrice
     val shop = state.businesses.firstOrNull { it.id == 1 }
     val shopCost = shop?.nextCost ?: 0.0
-    // Keep Maya the main goal. Show the shop only when spending on its first
-    // level actually saves time at current active production, with no ad assumption.
-    val shopIncomeGain = if (savingForMaya && !canAfford && shop != null && shop.level == 0 &&
-        shopCost > 0.0 && shopCost <= state.cash && foregroundIncome > 0.0 &&
-        ContentUnlocks.isBusinessVisible(shop.id, state.eraLifetimeCash)
+    val shopVisible = shop != null && ContentUnlocks.isBusinessVisible(shop.id, state.eraLifetimeCash)
+    // Only the affordability and estimated time change on a cash tick. Forecast
+    // the same permanent rate as the city advisor, without assuming a boost.
+    val shopForecast = remember(
+        shop, shopVisible, savingForMaya, state.businesses, state.hiredManagerIds,
+        state.upgradeRanks, state.prestigePoints, state.transcendenceMultiplier,
     ) {
-        val afterOpening = state.copy(
-            businesses = state.businesses.map { if (it.id == shop.id) it.copy(level = 1) else it },
-        ).incomePerSecond
-        val secondsSaved = shortfall / foregroundIncome - (shortfall + shopCost) / afterOpening
-        if (afterOpening > foregroundIncome && secondsSaved >= 5.0) afterOpening - foregroundIncome else 0.0
+        if (savingForMaya && shopVisible && shop != null && shop.level == 0) {
+            projectedInvestmentIncome(state, shop, 1)
+        } else null
+    }
+    val shopSecondsSaved = if (!canAfford && shopForecast != null && shopForecast.inGame > 0 &&
+        shopCost > 0 && shopCost <= state.cash && baseIncome > 0.0
+    ) {
+        val afterOpening = baseIncome + shopForecast.inGame
+        shortfall / baseIncome - (shortfall + shopCost) / afterOpening
     } else 0.0
+    val shopTimeSaved = when {
+        !shopSecondsSaved.isFinite() || shopSecondsSaved < 5 -> null
+        shopSecondsSaved < 60 -> stringResource(R.string.investment_payback_seconds, shopSecondsSaved.toInt())
+        else -> stringResource(R.string.first_steps_shop_saved_minutes, (shopSecondsSaved / 60).toInt())
+    }
     val progress = if (savingForMaya) {
         (state.cash / maya.cost).toFloat().coerceIn(0f, 1f)
     } else {
         stand.level.toFloat() / firstMilestone
     }
-    // A rough estimate at the current foreground rate, not a timer or an offline promise.
-    val passiveHint = if (savingForMaya && !canAfford && tapHint == null && foregroundIncome > 0.0) {
-        val minutes = shortfall / foregroundIncome / 60.0
+    // A rough estimate at the permanent foreground rate, not a timer or an offline promise.
+    val passiveHint = if (savingForMaya && !canAfford && tapHint == null && baseIncome > 0.0) {
+        val minutes = shortfall / baseIncome / 60.0
         when {
             minutes <= 1.0 -> stringResource(R.string.first_steps_maya_passive_under_minute)
             minutes <= 99.0 -> stringResource(R.string.first_steps_maya_passive_minutes, ceil(minutes).toInt())
@@ -143,6 +159,7 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                     if (stand.level > 0) {
                         Box(
                             Modifier.padding(top = 4.dp).fillMaxWidth().height(3.dp)
+                                .progressSemantics(progress)
                                 .clip(RoundedCornerShape(2.dp))
                                 .background(EmpireColors.TextSecondary.copy(alpha = .24f))
                         ) {
@@ -169,7 +186,7 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                         textAlign = TextAlign.Center,
                     )
                 }
-            } else if (shop != null && shopIncomeGain > 0.0) {
+            } else if (shop != null && shopForecast != null && shopTimeSaved != null) {
                 TextButton(
                     onClick = { vm.buyInvestmentQuote(shop.id, shop.level, 1, shopCost) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -181,8 +198,12 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                         )
                         Text(
-                            stringResource(R.string.first_steps_shop_active_gain, EmpireNumberFormat.compact(shopIncomeGain)),
+                            stringResource(R.string.first_steps_shop_active_gain, EmpireNumberFormat.compact(shopForecast.inGame)),
                             color = EmpireColors.Cyan, fontSize = 10.sp, textAlign = TextAlign.Center,
+                        )
+                        Text(
+                            stringResource(R.string.first_steps_shop_maya_sooner, shopTimeSaved),
+                            color = EmpireColors.TextSecondary, fontSize = 10.sp, textAlign = TextAlign.Center,
                         )
                     }
                 }

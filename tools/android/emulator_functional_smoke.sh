@@ -1631,7 +1631,8 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], expected, rel_tol=0.0, abs_to
 echo "FUNCTIONAL_FIRST_GUIDE_EXACT_MILESTONE_PASS=1"
 assert_ui_snapshot "guide-shop-before" \
   "Ouvrir l’épicerie" "guide-shop-offer" \
-  "/s en jeu" "guide-shop-active-forecast" \
+  "/s en jeu (base)" "guide-shop-active-forecast" \
+  "plus tôt" "guide-shop-maya-time-saved" \
   "pour recruter Maya" "guide-shop-main-goal"
 click_resolved_node "Ouvrir l’épicerie" "guide-shop-accept"
 assert_ui_not_contains "Ouvrir l’épicerie" "guide-shop-no-repeat"

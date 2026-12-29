@@ -316,6 +316,11 @@ Status: active — Android pipelines functional; original character art still re
 - Noah's goal is now directly beneath the city and above live investment quotes; opening the shop through the advisor reveals it without searching. Its actions come before changing guidance. While the goal is visible it owns the savings control, so pausing or resuming does not insert a duplicate banner above it; the global resume panel returns if the Noah goal is no longer active.
 - The smoke taps from the same capture only in the safe viewport, reads the saved setting, then separately verifies the estimate and resumes purchases. Prices, income, and hire/purchase side effects remain unchanged. Validate the complete grouped route before release; no physical-device claim.
 
+## Honest first-hire ETA
+
+- Maya's no-tap estimate and the optional Corner Shop forecast now use permanent active income, not short-lived boosts or the daily event. The shop comparison factors in its full price and remaining Maya capital; the button shows how much earlier Maya becomes affordable with the game open.
+- The guide reuses the shared investment formula and caches the portfolio forecast across wallet-only updates. Its progress bar exposes progress to accessibility services. The same optional one-level purchase remains guarded by its displayed price, and the smoke checks the new estimate before validating the debit.
+
 <!-- AUTO:START -->
 ## Automatic repository state
 
