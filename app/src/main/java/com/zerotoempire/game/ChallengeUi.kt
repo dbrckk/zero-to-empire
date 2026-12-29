@@ -107,6 +107,8 @@ private fun ChallengeDialog(
     val orderedChallenges = remember(challenges) { ChallengeOrdering.forCommandCenter(challenges) }
     val ready = orderedChallenges.filter { it.completed && !it.claimed }
     val claimable = ready.size
+    val readyTotal = goalRewardTotal(ready.map { it.rewardGems })
+    val fitsBundle = goalRewardFitsWallet(gems, readyTotal)
     val compact = compactGoalLayout()
 
     AlertDialog(
@@ -131,12 +133,21 @@ private fun ChallengeDialog(
                 modifier = Modifier.heightIn(max = 440.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                if (claimable > 1) {
+                if (claimable > 0 && !fitsBundle) {
+                    item(key = "weekly-wallet-capacity") {
+                        Text(
+                            stringResource(R.string.goals_wallet_capacity),
+                            color = EmpireColors.TextSecondary,
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
+                if (claimable > 1 && fitsBundle) {
                     item {
                         EmpireGoldButton(
                             text = stringResource(
                                 R.string.goals_claim_all_count, claimable,
-                                goalBatchCredit(gems, ready.map { it.rewardGems }),
+                                readyTotal,
                             ),
                             onClick = {
                                 if (onClaimAll() > 0) {
@@ -180,7 +191,17 @@ private fun ChallengeDialog(
                             )
                             Spacer(Modifier.height(6.dp))
                             val status: @Composable (Modifier) -> Unit = { layout ->
-                                if (challenge.completed && !challenge.claimed) {
+                                if (challenge.completed && !challenge.claimed &&
+                                    !goalRewardFitsWallet(gems, challenge.rewardGems.toLong())
+                                ) {
+                                    Text(
+                                        stringResource(R.string.goals_wallet_short),
+                                        modifier = layout,
+                                        color = EmpireColors.TextSecondary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                } else if (challenge.completed && !challenge.claimed) {
                                     EmpireGoldButton(
                                         text = stringResource(R.string.goals_claim),
                                         onClick = { if (onClaim(challenge.id)) haptic(HapticFeedbackType.LongPress) },

@@ -170,11 +170,12 @@ object Progression {
     }
 }
 
-/** Wallet cap applied to previews and actual grouped payouts alike. */
-internal fun goalBatchCredit(gems: Int, rewards: List<Int>): Int {
-    val capacity = Int.MAX_VALUE - gems.coerceAtLeast(0)
-    return rewards.sumOf { it.coerceAtLeast(0).toLong() }.coerceAtMost(capacity.toLong()).toInt()
-}
+/** Completed rewards are kept claimable unless their full payout fits. */
+internal fun goalRewardFitsWallet(gems: Int, reward: Long): Boolean =
+    reward in 1L..(Int.MAX_VALUE.toLong() - gems.coerceAtLeast(0))
+
+internal fun goalRewardTotal(rewards: Iterable<Int>): Long =
+    rewards.sumOf { it.coerceAtLeast(0).toLong() }
 
 /** A single receipt across categories; IDs are only unique within their own catalog. */
 internal data class ReadyGoalBundle(
@@ -188,7 +189,7 @@ internal data class ReadyGoalBundle(
     val gemTotal: Int
         get() = missions.sumOf { it.rewardGems } + achievements.sumOf { it.rewardGems } + weekly.sumOf { it.rewardGems }
 
-    fun fitsWallet(wallet: Int): Boolean = gemTotal in 1..(Int.MAX_VALUE - wallet.coerceAtLeast(0))
+    fun fitsWallet(wallet: Int): Boolean = goalRewardFitsWallet(wallet, gemTotal.toLong())
 
     fun canCollect(wallet: Int): Boolean = hasMultipleCategories && fitsWallet(wallet)
 

@@ -81,7 +81,9 @@ internal fun PremiumGoalsCenter(
     val bundle = readyGoalBundle(missions, achievements, ChallengeRotation.current(state, meta, campaignDate))
     var showCompletedMissions by rememberSaveable { mutableStateOf(false) }
     val readyMissions = missions.filter { it.completed && !it.claimed }
-    val nextMission = readyMissions.firstOrNull() ?: missions.firstOrNull { !it.completed && !it.claimed }
+    val nextMission = readyMissions.firstOrNull { goalRewardFitsWallet(state.gems, it.rewardGems.toLong()) }
+        ?: missions.firstOrNull { !it.completed && !it.claimed }
+        ?: readyMissions.firstOrNull()
     val visibleMissions = missions
         .filter { it.id != nextMission?.id && (showCompletedMissions || !it.claimed) }
         .sortedBy { mission ->
@@ -103,6 +105,8 @@ internal fun PremiumGoalsCenter(
     val achievementDone = achievements.count { it.claimed }
     val readyAchievements = achievements.filter { it.unlocked && !it.claimed }
     val achievementReady = readyAchievements.size
+    val missionTotal = goalRewardTotal(readyMissions.map { it.rewardGems })
+    val achievementTotal = goalRewardTotal(readyAchievements.map { it.rewardGems })
     val dynasty = DynastyProgression.status(state, meta)
 
     LazyColumn(
@@ -143,12 +147,24 @@ internal fun PremiumGoalsCenter(
             }
         }
 
+        if (bundle.count > 0 && !bundle.fitsWallet(state.gems)) {
+            item(key = "reward-wallet-capacity") {
+                Text(
+                    stringResource(R.string.goals_wallet_capacity),
+                    color = EmpireColors.TextSecondary,
+                    modifier = Modifier.padding(vertical = 4.dp),
+                    fontSize = 12.sp,
+                )
+            }
+        }
+
         if (nextMission != null) {
             item(key = "mission-focus") {
-                val claimable = nextMission.completed
+                val rewardReady = nextMission.completed
+                val claimable = rewardReady && goalRewardFitsWallet(state.gems, nextMission.rewardGems.toLong())
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        stringResource(if (claimable) R.string.goals_focus_reward else R.string.goals_focus_next),
+                        stringResource(if (rewardReady) R.string.goals_focus_reward else R.string.goals_focus_next),
                         color = if (claimable) EmpireColors.GoldBright else EmpireColors.Cyan,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Black,
@@ -158,17 +174,18 @@ internal fun PremiumGoalsCenter(
                         title = missionTitle(nextMission),
                         subtitle = stringResource(R.string.goals_reward_gems, nextMission.rewardGems),
                         progress = nextMission.fraction,
-                        stateLabel = if (claimable) stringResource(R.string.goals_claim) else null,
-                        progressNote = if (claimable) null else missionProgressNote(nextMission),
+                        stateLabel = if (rewardReady) stringResource(
+                            if (claimable) R.string.goals_claim else R.string.goals_wallet_short,
+                        ) else null,
+                        progressNote = if (rewardReady) null else missionProgressNote(nextMission),
                         enabled = claimable,
                         accent = if (claimable) EmpireColors.Gold else EmpireColors.Cyan,
                         maxTitleLines = 2,
                         onClick = {
-                            haptic(HapticFeedbackType.LongPress)
-                            vm.claimMission(nextMission.id)
+                            if (vm.claimMission(nextMission.id)) haptic(HapticFeedbackType.LongPress)
                         },
                     )
-                    if (!claimable && onOpenMission != null) {
+                    if (!rewardReady && onOpenMission != null) {
                         nextMission.nextAction()?.let { (route, label) ->
                             TextButton(
                                 onClick = { onOpenMission(route) },
@@ -178,15 +195,14 @@ internal fun PremiumGoalsCenter(
                             }
                         }
                     }
-                    if (missionReady > 1) {
+                    if (missionReady > 1 && goalRewardFitsWallet(state.gems, missionTotal)) {
                         EmpireGoldButton(
                             text = stringResource(
                                 R.string.goals_claim_all_count, missionReady,
-                                goalBatchCredit(state.gems, readyMissions.map { it.rewardGems }),
+                                missionTotal,
                             ),
                             onClick = {
-                                haptic(HapticFeedbackType.LongPress)
-                                vm.claimAllMissions()
+                                if (vm.claimAllMissions() > 0) haptic(HapticFeedbackType.LongPress)
                             },
                             modifier = Modifier.fillMaxWidth(),
                             textSize = 11,
@@ -261,7 +277,9 @@ internal fun PremiumGoalsCenter(
         }
 
         item {
-            val claimable = meta.canClaimDailyOn(campaignDay)
+            val rewardReady = meta.canClaimDailyOn(campaignDay)
+            val reward = LoginCalendar.rewardFor(meta.nextDailyStreakOn(campaignDay))
+            val claimable = rewardReady && goalRewardFitsWallet(state.gems, reward.gems.toLong())
             EmpirePanel(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -273,7 +291,11 @@ internal fun PremiumGoalsCenter(
                     val stackClaim = compactGoalLayout()
                     val claim: @Composable (Modifier) -> Unit = { buttonModifier ->
                         EmpireGoldButton(
-                            text = if (claimable) stringResource(R.string.goals_claim) else stringResource(R.string.goals_claimed_short),
+                            text = stringResource(when {
+                                claimable -> R.string.goals_claim
+                                rewardReady -> R.string.goals_wallet_short
+                                else -> R.string.goals_claimed_short
+                            }),
                             onClick = {
                                 if (vm.claimDaily() != null) haptic(HapticFeedbackType.LongPress)
                             },
@@ -299,12 +321,17 @@ internal fun PremiumGoalsCenter(
                                 fontWeight = FontWeight.Black,
                             )
                             Text(
-                                if (claimable) stringResource(R.string.goals_daily_ready) else stringResource(R.string.goals_daily_done),
+                                when {
+                                    !rewardReady -> stringResource(R.string.goals_daily_done)
+                                    !claimable -> stringResource(R.string.goals_daily_wallet_blocked)
+                                    reward.multiplierMinutes > 0 -> stringResource(
+                                        R.string.goals_daily_preview_boost, reward.gems, reward.multiplierMinutes,
+                                    )
+                                    else -> stringResource(R.string.goals_daily_preview, reward.gems)
+                                },
                                 color = if (claimable) EmpireColors.GoldBright else EmpireColors.TextSecondary,
                                 fontSize = 10.sp,
                                 fontWeight = if (claimable) FontWeight.Bold else FontWeight.Normal,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         if (!stackClaim) claim(Modifier.width(100.dp))
@@ -314,7 +341,7 @@ internal fun PremiumGoalsCenter(
                         claim(Modifier.fillMaxWidth())
                     }
                     Spacer(Modifier.height(8.dp))
-                    DailyStreakStrip(meta = meta, claimable = claimable, today = campaignDay)
+                    DailyStreakStrip(meta = meta, claimable = rewardReady, today = campaignDay)
                 }
             }
         }
@@ -340,21 +367,22 @@ internal fun PremiumGoalsCenter(
             }
         }
         items(visibleMissions, key = { it.id }) { mission ->
+            val fitsWallet = goalRewardFitsWallet(state.gems, mission.rewardGems.toLong())
             PremiumGoalCard(
                 title = missionTitle(mission),
                 subtitle = stringResource(R.string.goals_reward_gems, mission.rewardGems),
                 progress = mission.fraction,
                 stateLabel = when {
                     mission.claimed -> stringResource(R.string.goals_done)
+                    mission.completed && !fitsWallet -> stringResource(R.string.goals_wallet_short)
                     mission.completed -> stringResource(R.string.goals_claim)
                     else -> null
                 },
                 progressNote = if (mission.claimed || mission.completed) null else missionProgressNote(mission),
-                enabled = mission.completed && !mission.claimed,
+                enabled = mission.completed && !mission.claimed && fitsWallet,
                 accent = if (mission.completed && !mission.claimed) EmpireColors.Gold else EmpireColors.Cyan,
                 onClick = {
-                    haptic(HapticFeedbackType.LongPress)
-                    vm.claimMission(mission.id)
+                    if (vm.claimMission(mission.id)) haptic(HapticFeedbackType.LongPress)
                 }
             )
         }
@@ -365,16 +393,15 @@ internal fun PremiumGoalsCenter(
                 if (achievementReady > 0) stringResource(if (achievementReady == 1) R.string.goals_achievements_ready else R.string.goals_achievements_ready_plural, achievementReady) else stringResource(R.string.goals_achievements_short)
             )
         }
-        if (achievementReady > 1) {
+        if (achievementReady > 1 && goalRewardFitsWallet(state.gems, achievementTotal)) {
             item {
                 EmpireGoldButton(
                     text = stringResource(
                         R.string.goals_claim_all_count, achievementReady,
-                        goalBatchCredit(state.gems, readyAchievements.map { it.rewardGems }),
+                        achievementTotal,
                     ),
                     onClick = {
-                        haptic(HapticFeedbackType.LongPress)
-                        vm.claimAllAchievements()
+                        if (vm.claimAllAchievements() > 0) haptic(HapticFeedbackType.LongPress)
                     },
                     modifier = Modifier.fillMaxWidth(),
                     textSize = 11,
@@ -383,20 +410,21 @@ internal fun PremiumGoalsCenter(
             }
         }
         items(visibleAchievements, key = { it.id }) { achievement ->
+            val fitsWallet = goalRewardFitsWallet(state.gems, achievement.rewardGems.toLong())
             PremiumGoalCard(
                 title = achievementTitle(achievement),
                 subtitle = achievementDescription(achievement),
                 progress = if (achievement.unlocked) 1f else 0f,
                 stateLabel = when {
                     achievement.claimed -> stringResource(R.string.goals_done)
+                    achievement.unlocked && !fitsWallet -> stringResource(R.string.goals_wallet_short)
                     achievement.unlocked -> stringResource(R.string.goals_reward_gems, achievement.rewardGems)
                     else -> stringResource(R.string.goals_locked)
                 },
-                enabled = achievement.unlocked && !achievement.claimed,
+                enabled = achievement.unlocked && !achievement.claimed && fitsWallet,
                 accent = if (achievement.unlocked) EmpireColors.Violet else EmpireColors.TextSecondary,
                 onClick = {
-                    haptic(HapticFeedbackType.LongPress)
-                    vm.claimAchievement(achievement.id)
+                    if (vm.claimAchievement(achievement.id)) haptic(HapticFeedbackType.LongPress)
                 }
             )
         }
@@ -409,8 +437,7 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean, today: Long) 
     val currentDay = if (claimedToday) {
         ((meta.streakDays.coerceAtLeast(1) - 1) % 7) + 1
     } else {
-        val next = meta.activeStreakOn(today).toLong() + 1L
-        (((next - 1) % 7) + 1).toInt()
+        LoginCalendar.rewardFor(meta.nextDailyStreakOn(today)).day
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {

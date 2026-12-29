@@ -328,11 +328,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun claimDaily(): RewardDay? {
         val today = LocalDate.now().toEpochDay(); val meta = _meta.value
         if (!meta.canClaimDailyOn(today)) return null
-        val nextStreak = safeGemAdd(meta.activeStreakOn(today), 1)
-        val reward = LoginCalendar.rewardFor(nextStreak); val s = _state.value
+        if (!loaded) return null
+        val nextStreak = meta.nextDailyStreakOn(today)
+        val reward = LoginCalendar.rewardFor(nextStreak)
+        val s = _state.value
+        if (!goalRewardFitsWallet(s.gems, reward.gems.toLong())) return null
         val boostBase = maxOf(System.currentTimeMillis(), s.boostEndsAtMillis)
         val boostEnd = if (reward.multiplierMinutes > 0) boostBase + reward.multiplierMinutes * 60_000L else s.boostEndsAtMillis
-        val newGems = safeGemAdd(s.gems, reward.gems)
+        val newGems = s.gems + reward.gems
         _state.value = s.copy(gems = newGems, boostEndsAtMillis = boostEnd)
         _meta.value = meta.copy(gems = newGems, streakDays = nextStreak, lastDailyClaimEpochDay = today, boostEndsAtMillis = boostEnd)
         _celebration.value = MajorCelebration(
@@ -351,8 +354,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun achievements(): List<Achievement> = Progression.achievements(_state.value, _meta.value)
     fun challenges(): List<TimedChallenge> { ensureChallengeWeek(); return ChallengeRotation.current(_state.value, _meta.value) }
 
-    fun claimMission(id: String): Boolean { val m=missions().firstOrNull{it.id==id}?:return false; if(!m.completed||m.claimed)return false; val g=safeGemAdd(_state.value.gems,m.rewardGems);_state.value=_state.value.copy(gems=g); _meta.value=_meta.value.copy(gems=g,claimedMissionIds=_meta.value.claimedMissionIds+id); scheduleSave(); return true }
-    fun claimAchievement(id: String):Boolean { val a=achievements().firstOrNull{it.id==id}?:return false; if(!a.unlocked||a.claimed)return false; val g=safeGemAdd(_state.value.gems,a.rewardGems);_state.value=_state.value.copy(gems=g); _meta.value=_meta.value.copy(gems=g,claimedAchievementIds=_meta.value.claimedAchievementIds+id); scheduleSave(); return true }
+    fun claimMission(id: String): Boolean {
+        val mission = missions().firstOrNull { it.id == id && it.completed && !it.claimed } ?: return false
+        return claimSingleGoal(mission.rewardGems) { it.copy(claimedMissionIds = it.claimedMissionIds + id) }
+    }
+
+    fun claimAchievement(id: String): Boolean {
+        val achievement = achievements().firstOrNull { it.id == id && it.unlocked && !it.claimed } ?: return false
+        return claimSingleGoal(achievement.rewardGems) { it.copy(claimedAchievementIds = it.claimedAchievementIds + id) }
+    }
+
+    private fun claimSingleGoal(reward: Int, markClaimed: (PlayerMeta) -> PlayerMeta): Boolean {
+        val state = _state.value
+        if (!loaded || !goalRewardFitsWallet(state.gems, reward.toLong())) return false
+        val gems = state.gems + reward
+        _state.value = state.copy(gems = gems)
+        _meta.value = markClaimed(_meta.value).copy(gems = gems)
+        viewModelScope.launch { persistNow() }
+        return true
+    }
+
     fun claimAllMissions(): Int = grantGoalBatch(
         missions().filter { it.completed && !it.claimed }.map { it.id to it.rewardGems }
     ) { meta, ids -> meta.copy(claimedMissionIds = meta.claimedMissionIds + ids) }
@@ -377,7 +398,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )
         // Never burn completed objectives to fit a full wallet.
         if (!bundle.canCollect(state.gems)) return 0
-        applyGoalCredit(state, bundle.updateClaims(meta), bundle.count, bundle.gemTotal, saveNow = true)
+        applyGoalCredit(state, bundle.updateClaims(meta), bundle.count, bundle.gemTotal)
         return bundle.count
     }
 
@@ -388,13 +409,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (!loaded || rewards.isEmpty()) return 0
         val unique = rewards.distinctBy { it.first }
         val state = _state.value
-        val credited = goalBatchCredit(state.gems, unique.map { it.second })
+        val total = goalRewardTotal(unique.map { it.second })
+        if (!goalRewardFitsWallet(state.gems, total)) return 0
         val ids = unique.mapTo(mutableSetOf()) { it.first }
-        applyGoalCredit(state, markClaimed(_meta.value, ids), unique.size, credited)
+        applyGoalCredit(state, markClaimed(_meta.value, ids), unique.size, total.toInt())
         return unique.size
     }
 
-    private fun applyGoalCredit(state: GameState, meta: PlayerMeta, count: Int, credited: Int, saveNow: Boolean = false) {
+    private fun applyGoalCredit(state: GameState, meta: PlayerMeta, count: Int, credited: Int) {
         val balance = state.gems + credited
         _state.value = state.copy(gems = balance)
         _meta.value = meta.copy(gems = balance)
@@ -406,10 +428,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             copyId = "goal_batch",
             copyParams = listOf(count.toString(), credited.toString()),
         )
-        if (saveNow) viewModelScope.launch { persistNow() } else scheduleSave()
+        viewModelScope.launch { persistNow() }
     }
 
-    fun claimChallenge(id: String): Boolean { val c=challenges().firstOrNull{it.id==id}?:return false; if(!c.completed||c.claimed)return false; val g=safeGemAdd(_state.value.gems,c.rewardGems);_state.value=_state.value.copy(gems=g); _meta.value=_meta.value.copy(gems=g,claimedChallengeIds=_meta.value.claimedChallengeIds+id); _celebration.value=MajorCelebration("CHALLENGE COMPLETE","+${c.rewardGems} gems earned","★","WEEKLY", copyId = "challenge_complete", copyParams = listOf(c.rewardGems.toString())); scheduleSave(); return true }
+    fun claimChallenge(id: String): Boolean {
+        val challenge = challenges().firstOrNull { it.id == id && it.completed && !it.claimed } ?: return false
+        if (!claimSingleGoal(challenge.rewardGems) { it.copy(claimedChallengeIds = it.claimedChallengeIds + id) }) return false
+        _celebration.value = MajorCelebration(
+            "CHALLENGE COMPLETE", "+${challenge.rewardGems} gems earned", "★", "WEEKLY",
+            copyId = "challenge_complete", copyParams = listOf(challenge.rewardGems.toString()),
+        )
+        return true
+    }
 
     fun applyEntitlements(
         products: Set<StoreProduct>,
@@ -647,7 +677,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val meta = _meta.value
         val bundle = ascensionRewardsAtRisk(before, meta, reset, LocalDate.now())
         if (!bundle.fitsWallet(before.gems)) return 0
-        applyGoalCredit(before, bundle.updateClaims(meta), bundle.count, bundle.gemTotal, saveNow = true)
+        applyGoalCredit(before, bundle.updateClaims(meta), bundle.count, bundle.gemTotal)
         return bundle.gemTotal
     }
 

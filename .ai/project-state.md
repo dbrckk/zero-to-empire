@@ -344,6 +344,12 @@ Status: active — Android pipelines functional; original character art still re
 - The city no longer appends a 178dp spacer designed for an overlapping dock. Both shortcuts now resolve the last real list item. Emulator navigation uses observed viewport bounds for both natural scrolling and the separate district shortcut test.
 - Integrate the staged city rendering changes in the same Android gate. Check the real Ascension card, Maya and Noah routes, investment protections and existing save controls. No Redmi, signing or Play deployment.
 
+## Goals and daily drop: exact claims (2026-12-29)
+
+- The daily drop shows the exact gems and any ×2 duration. The same streak helper drives preview, calendar and claim.
+- Single goal claims and single-category batches no longer mark rewards collected if their full gem payout cannot fit. A blocked large reward does not hide a smaller collectible mission, and completed entries remain eligible until the usual calendar or challenge rules expire.
+- Confirm the daily preview and the existing grouped payout in the next grouped Android gate. This staged lot did not interrupt the Android run for the city candidate.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

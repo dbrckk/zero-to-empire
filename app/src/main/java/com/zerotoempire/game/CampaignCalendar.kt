@@ -33,3 +33,6 @@ internal fun PlayerMeta.canClaimDailyOn(day: Long): Boolean = lastDailyClaimEpoc
 
 internal fun PlayerMeta.activeStreakOn(day: Long): Int =
     if (lastDailyClaimEpochDay >= day - 1) streakDays.coerceAtLeast(0) else 0
+
+internal fun PlayerMeta.nextDailyStreakOn(day: Long): Int =
+    activeStreakOn(day).coerceIn(0, Int.MAX_VALUE - 1) + 1
