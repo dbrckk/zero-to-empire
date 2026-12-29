@@ -541,6 +541,11 @@ Status: active — Android pipelines functional; original character art still re
 - The Objectives shortcut now places the named, unclaimed mission before other goals on that visit, even if another reward becomes ready during the transition. The rank tracked in the Lab is untouched, and Android Back returns to the city. Normal Objectives entry keeps its existing order.
 - Extend the existing journey to check the title on the first visible Objectives screen and the real Android Back action, with no claimed reward. Batch after the running gate.
 
+## Settle a cold offline return only once (2026-12-29)
+
+- If Android backgrounds the game before save loading completes, the first foreground return now owns the entire offline interval. It uses the original saved time and applies the earnings cap once, without an overlapping credit while still off-screen.
+- Cold and warm earned cash and the optional doubling payout use the verified recovery checkpoint and bounded retry. Reward rates, video eligibility and the ordinary save debounce are unchanged. Keep existing short/repeated-return paths and verify the interrupted-load scenario separately on Android.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

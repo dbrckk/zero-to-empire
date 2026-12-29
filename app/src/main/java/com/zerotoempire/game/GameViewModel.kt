@@ -92,12 +92,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             purchaseCreditLedger = PurchaseCreditLedger(save.creditedPurchaseTokens)
             var restored = save.state
             val rolledMeta = ChallengeRotation.rollWeek(restored, save.meta)
-            val reward = OfflineProgress.calculate(restored, save.lastSeenMillis)
-            if (reward.hasEarnings) {
-                val receipt = reward.limitedToWallet(restored.cash)
+            val restoredAt = System.currentTimeMillis()
+            val applyStartupOffline = appForeground
+            val startupReward = if (applyStartupOffline) {
+                OfflineProgress.calculate(restored, save.lastSeenMillis, restoredAt)
+            } else {
+                // A slow load can finish after Android has sent STOP. Defer the full
+                // interval to START, anchored to the saved timestamp, instead of
+                // paying any part of it twice or applying the offline cap twice.
+                backgroundedAtMillis = save.lastSeenMillis
+                null
+            }
+            if (startupReward != null && startupReward.hasEarnings) {
+                val receipt = startupReward.limitedToWallet(restored.cash)
                 restored = restored.copy(
                     cash = EconomyMath.safeAdd(restored.cash, receipt.cash),
-                    lifetimeCash = EconomyMath.safeAdd(restored.lifetimeCash, reward.cash)
+                    lifetimeCash = EconomyMath.safeAdd(restored.lifetimeCash, startupReward.cash)
                 )
                 if (receipt.eligible) _offlineReceipt.value = OfflineReceipt(receipt)
             }
@@ -105,7 +115,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val eraIndex = EmpireEras.current(restored.eraLifetimeCash).index
             _meta.value = rolledMeta.copy(gems = restored.gems, boostEndsAtMillis = restored.boostEndsAtMillis, highestEraSeen = maxOf(save.meta.highestEraSeen, eraIndex))
             _ready.value = true
-            if (appForeground) persistNow()
+            if (applyStartupOffline) {
+                if (startupReward?.hasEarnings == true) persistProgressCheckpoint(restoredAt)
+                else persistNow(restoredAt)
+            }
 
             launch {
                 var previousTickNanos = SystemClock.elapsedRealtimeNanos()
@@ -323,7 +336,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             // Commit the credited balance and its checkpoint together, without waiting
             // for the periodic save or for the player to dismiss the reward dialog.
             viewModelScope.launch {
-                val saved = persistNow(nowMillis)
+                val saved = persistProgressCheckpoint(nowMillis)
                 if (BuildConfig.DEBUG && saved && !reward.eligible && updated.cash > before.cash) {
                     Log.d("ZeroEmpireOffline", "BRIEF_OFFLINE_CREDIT_SAVED")
                 }
@@ -630,7 +643,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             copyId = if (full) "offline_double" else "offline_bonus_capped",
             copyParams = listOf(amount),
         )
-        viewModelScope.launch { persistNow() }
+        checkpointProgressSoon()
     }
     private fun rewardProfitBoost() {
         activateProfitBoost(10)
@@ -956,10 +969,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
      * game state and earned rewards with the existing atomic recovery checkpoint.
      */
     private fun checkpointProgressSoon() {
-        viewModelScope.launch {
-            if (!persistNow(requireBackup = true)) scheduleSave()
-        }
+        viewModelScope.launch { persistProgressCheckpoint() }
     }
+
+    private suspend fun persistProgressCheckpoint(nowMillis: Long = System.currentTimeMillis()): Boolean =
+        persistNow(nowMillis, requireBackup = true).also { saved ->
+            if (!saved) scheduleSave()
+        }
 
     private fun scheduleSave(){
         if (!loaded) return
