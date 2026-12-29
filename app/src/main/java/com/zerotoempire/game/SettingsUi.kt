@@ -44,6 +44,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -160,6 +161,10 @@ fun SettingsDialog(
     val shareChooserTitle = stringResource(R.string.share_chooser_title)
     val musicVolumeLabel = stringResource(R.string.settings_volume, (settings.musicVolume * 100).toInt())
     val sfxVolumeLabel = stringResource(R.string.settings_sfx_volume, (settings.sfxVolume * 100).toInt())
+    var previewUnavailable by remember { mutableStateOf(false) }
+    val canPreviewSfx = settings.sfxEnabled && settings.sfxVolume > 0f
+    DisposableEffect(Unit) { onDispose { GameSfxBus.stopPreview() } }
+
     val sharePayload = rememberEmpireSharePayload(state, meta)
     val copyCurrentSave: () -> String = {
         val payload = vm.exportSave()
@@ -261,6 +266,21 @@ fun SettingsDialog(
                         stateDescription = "${(settings.sfxVolume * 100).toInt()}%"
                     },
                 )
+                SettingsActionRow(
+                    stringResource(if (canPreviewSfx) R.string.settings_sfx_preview else R.string.settings_sfx_preview_muted),
+                    accent = if (canPreviewSfx) EmpireColors.Cyan else EmpireColors.TextSecondary,
+                    enabled = canPreviewSfx,
+                ) {
+                    previewUnavailable = !GameSfxBus.preview()
+                }
+                if (canPreviewSfx && previewUnavailable) {
+                    Text(
+                        stringResource(R.string.settings_sfx_preview_unavailable),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = EmpireColors.TextSecondary,
+                        fontSize = 11.sp,
+                    )
+                }
                 SettingsToggleRow(stringResource(R.string.settings_vibrations), if (settings.hapticsEnabled) onLabel else offLabel, settings.hapticsEnabled) {
                     GameSettings.setHapticsEnabled(!settings.hapticsEnabled)
                 }

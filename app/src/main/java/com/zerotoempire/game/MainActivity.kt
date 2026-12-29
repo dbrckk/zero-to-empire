@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
@@ -43,6 +44,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        volumeControlStream = AudioManager.STREAM_MUSIC
         MotionQuality.refresh(this)
         GameSettings.init(applicationContext)
         registerMotionPolicyReceiver()
@@ -61,8 +63,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        GameSfxBus.setForeground(sfxEngine, true)
         // Re-read animator settings after returning from Android Settings or Developer Options.
         MotionQuality.refresh(this)
+    }
+
+    override fun onPause() {
+        GameSfxBus.setForeground(sfxEngine, false)
+        super.onPause()
     }
 
     override fun onStop() {

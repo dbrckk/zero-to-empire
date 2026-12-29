@@ -360,6 +360,12 @@ Status: active — Android pipelines functional; original character art still re
 - On `6479586`, Android CI passed and the emulator reached both Ascension paths, saved the protected Noah purchase and returned to his goal with Android Back. The emulator transport disappeared on the sixth investment comparison capture after a graphics buffer error. The previous hierarchy confirms the 31s primary quote, not the alternative purchase or bulk debit.
 - Reuse the same built APK in a fresh emulator for the French 120% investment scenarios. Keep both exact debit assertions and fail the workflow unless the main journey and the investment session both succeed. The grouped candidate includes the daily rewards and visible orb work.
 
+## Sound controls and pause behavior (2026-12-29)
+
+- Settings can preview the actual hiring cue, at the selected effects level, without hiring or changing the save. The button explains when effects or volume are off and reports when Android has not started an audio stream.
+- Turning effects off, setting the level to zero or losing foreground stops current effects. Paused cues are not replayed. Android hardware keys adjust media volume on the game screen.
+- Keep this lot off the running draft until the grouped gate completes. Confirm the preview, mute and background behavior on Android; actual audibility needs a phone.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
