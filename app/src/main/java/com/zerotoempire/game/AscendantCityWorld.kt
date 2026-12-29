@@ -621,8 +621,16 @@ internal fun AscendantCityEmpireWorld(
                 }
             }
         }
-        if (visible.size >= 4 && nextLocked != null) {
-            item(key = "city-next-district") { CityNextDistrict(nextLocked, state.eraLifetimeCash) }
+        if (visible.size >= 4 && (nextLocked != null || era.index < EmpireEras.catalog.lastIndex)) {
+            item(key = "city-next-district") {
+                CityExpansionCard(
+                    district = nextLocked,
+                    nextEra = EmpireEras.catalog.getOrNull(era.index + 1),
+                    runCapital = state.lifetimeCash,
+                    eraCapital = state.eraLifetimeCash,
+                    permanentRate = scaledPortfolioIncome(businessRate, readout.permanent),
+                )
+            }
         }
         if (newestDistrict != null) {
             item(key = "city-new-district-heading") {
@@ -723,13 +731,22 @@ private fun AscensionRestartCard(vm: GameViewModel, stand: Business, cash: Doubl
     }
 }
 
-/** Show the unlock target when all four map slots are already occupied. */
+/** Show upcoming construction and skyline changes after the map's first four slots. */
 @Composable
-private fun CityNextDistrict(business: Business, earnedInEra: Double) {
-    val threshold = ContentUnlocks.thresholdForBusiness(business.id)
-    if (!threshold.isFinite() || threshold <= 0.0) return
-    val earned = earnedInEra.coerceIn(0.0, threshold)
-    val progress = (earned / threshold).toFloat()
+private fun CityExpansionCard(
+    district: Business?,
+    nextEra: EmpireEra?,
+    runCapital: Double,
+    eraCapital: Double,
+    permanentRate: Double,
+) {
+    val districtProgress = district?.let {
+        cityExpansionProgress(ContentUnlocks.thresholdForBusiness(it.id), runCapital, eraCapital, permanentRate)
+    }
+    val eraProgress = nextEra?.let {
+        cityExpansionProgress(it.requiredLifetimeCash, runCapital, eraCapital, permanentRate)
+    }
+    if (districtProgress == null && eraProgress == null) return
     EmpirePanel(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp),
         shape = RoundedCornerShape(14.dp),
@@ -737,24 +754,65 @@ private fun CityNextDistrict(business: Business, earnedInEra: Double) {
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                stringResource(R.string.city_next_district, businessName(business)),
-                color = EmpireColors.GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Black,
-            )
-            Text(
-                stringResource(R.string.city_next_district_remaining, moneyV2(threshold - earned)),
-                color = EmpireColors.TextSecondary, fontSize = 11.sp,
-            )
-            EmpireProgressBar(
-                progress = progress, modifier = Modifier.fillMaxWidth(),
-                color = EmpireColors.Cyan, trackColor = EmpireColors.TrackEmpty, height = 5.dp,
-            )
-            Text(
-                stringResource(R.string.city_next_district_opening_cost, moneyV2(business.nextCost)),
-                color = EmpireColors.TextSecondary, fontSize = 11.sp,
-            )
+            if (district != null && districtProgress != null) {
+                CityExpansionMilestone(
+                    title = stringResource(R.string.city_next_district, businessName(district)),
+                    progress = districtProgress,
+                    accent = EmpireColors.Cyan,
+                )
+                Text(
+                    stringResource(R.string.city_next_district_opening_cost, moneyV2(district.nextCost)),
+                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                )
+            }
+            if (nextEra != null && eraProgress != null) {
+                CityExpansionMilestone(
+                    title = stringResource(R.string.city_next_expansion_era, eraName(nextEra)),
+                    progress = eraProgress,
+                    accent = EmpireColors.Violet,
+                )
+            }
+            (districtProgress?.previousBest ?: eraProgress?.previousBest)?.let { preserved ->
+                Text(
+                    stringResource(R.string.city_expansion_previous_best, moneyV2(preserved)),
+                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                )
+            }
+            if (permanentRate <= 0.0) {
+                Text(
+                    stringResource(R.string.city_expansion_no_income),
+                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CityExpansionMilestone(
+    title: String,
+    progress: CityExpansionProgress,
+    accent: Color,
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, color = EmpireColors.GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Black)
+        Text(
+            stringResource(R.string.city_next_district_remaining, moneyV2(progress.remainingThisRun)),
+            color = EmpireColors.TextSecondary, fontSize = 11.sp,
+        )
+        EmpireProgressBar(
+            progress = progress.fractionThisRun, modifier = Modifier.fillMaxWidth(),
+            color = accent, trackColor = EmpireColors.TrackEmpty, height = 5.dp,
+        )
+        progress.secondsAtPermanentRate?.let { seconds ->
+            investmentDuration(seconds)?.let { duration ->
+                Text(
+                    stringResource(R.string.city_expansion_base_eta, duration),
+                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                )
+            }
         }
     }
 }

@@ -480,6 +480,12 @@ Status: active — Android pipelines functional; original character art still re
 - Collect a filtered Lab state: changes to wallet cash and temporary boosts alone no longer redraw the upgrade list. Permanent modifiers, commerce/manager changes, rank and gem changes still update prices and forecasts; transcendence changes remain live at endgame.
 - The next Android gate extends the funded-goal fixture to open Golden Touch from locked Compound Engine and verify unchanged balance and ranks. No hardware frame-rate claim, no release.
 
+## Show the next district and skyline era on honest run progress (2026-12-29)
+
+- District Network now shows the next buildable district and next visual era as separate milestones, with the opening cost kept separate from the lifetime unlock.
+- After Ascension, keep the old record visible, but calculate remaining capital from the current run. An estimate is based on permanent foreground production only (no ad, event, or hypothetical upgrade). If nothing is producing yet, show how to restart instead of a countdown.
+- Existing economy targets and payouts are unchanged. The next grouped Android gate checks both milestones without interrupting the current run. No physical device or Play release.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

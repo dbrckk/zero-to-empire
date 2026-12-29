@@ -1288,7 +1288,7 @@ echo "FUNCTIONAL_CROSS_CATEGORY_GOALS_PASS=1"
     dump_ui "city-next-district-$attempt"
     district_ui="$EVIDENCE/city-next-district-$attempt.xml"
     if grep -Fq 'Next district:' "$district_ui" &&
-       grep -Fq 'more in this era to unlock it.' "$district_ui" &&
+       grep -Fq 'more this run to unlock it.' "$district_ui" &&
        grep -Fq 'Opening price after unlock:' "$district_ui"; then
       break
     fi
@@ -1301,6 +1301,17 @@ echo "FUNCTIONAL_CROSS_CATEGORY_GOALS_PASS=1"
     sleep 1
   done
   echo "FUNCTIONAL_CITY_NEXT_DISTRICT_PASS=1"
+  for attempt in {1..5}; do
+    dump_ui "city-next-era-$attempt"
+    if grep -Fq 'Next era:' "$EVIDENCE/city-next-era-$attempt.xml" &&
+       grep -Fq 'more this run to unlock it.' "$EVIDENCE/city-next-era-$attempt.xml"; then
+      break
+    fi
+    (( attempt < 5 )) || fail "city-next-era-projection-missing"
+    adb shell input swipe 560 1550 560 1180 430
+    sleep 1
+  done
+  echo "FUNCTIONAL_CITY_NEXT_ERA_PASS=1"
   click_node "MANAGERS" "managers-after-city-saving"
   assert_ui_contains "Managers reinvest surplus automatically." "managers-auto-resumed"
   echo "FUNCTIONAL_CITY_SAVING_CONTROL_PASS=1"
