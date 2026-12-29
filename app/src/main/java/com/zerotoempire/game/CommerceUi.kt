@@ -102,7 +102,6 @@ fun CommerceRoot(
     EmpireRoot(
         vm,
         rewardedReady = rewardedReady,
-        onOpenStore = { showStore = true },
         adsAllowed = adsAllowed && BuildConfig.REWARDED_AD_UNIT_ID.isNotBlank(),
         onRetryRewarded = onRetryRewarded,
         cityCovered = showStore || showPrivacyPolicy || status != null,

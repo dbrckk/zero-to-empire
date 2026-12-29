@@ -18,7 +18,7 @@ fun PremiumUpgradeTreeScreen(
     vm: GameViewModel,
     requestedUpgradeId: String? = null,
     onUpgradeRequestHandled: () -> Unit = {},
-    onOpenStore: () -> Unit = {},
+    onEarnGems: () -> Unit = {},
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val nodes = remember(state.upgradeRanks) { UpgradeProgression.nodes(state) }
@@ -36,6 +36,6 @@ fun PremiumUpgradeTreeScreen(
         contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 148.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
-        premiumUpgradeTree(vm, state, nodes, onOpenStore)
+        premiumUpgradeTree(vm, state, nodes, onEarnGems)
     }
 }

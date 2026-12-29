@@ -1367,6 +1367,19 @@ p = json.loads(json.load(sys.stdin)["progress"])
 assert p["gems"] == 20 and p["upgradeRanks"]["offline"] == 2 and p["cash"] > 100.0
 ' || fail "offline-cap-shortcut-spent-or-lost-progress"
 echo "FUNCTIONAL_OFFLINE_CAP_UPGRADE_ROUTE_PASS=1"
+click_resolved_node "INVEST  •  20 GEMS" "offline-cap-buy-exact-rank" --owned-label
+assert_ui_snapshot "offline-cap-rank-purchased" \
+  "Offline cap: 11 h → 12 h" "offline-cap-purchased-rank" \
+  "EARN GEMS" "offline-cap-free-gem-route"
+click_resolved_node "EARN GEMS" "upgrade-shortfall-open-objectives" --owned-label
+assert_ui_contains "COMMAND CENTER" "upgrade-shortfall-objectives-visible"
+assert_ui_not_contains "EMPIRE STORE" "upgrade-shortfall-did-not-open-store"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+p = json.loads(json.load(sys.stdin)["progress"])
+assert p["gems"] == 0 and p["upgradeRanks"]["offline"] == 3
+' || fail "offline-cap-rank-exact-debit"
+echo "FUNCTIONAL_UPGRADE_QUOTE_AND_FREE_GEMS_PASS=1"
 
 # Restore an isolated debug save shaped like a run after ascension.
 # The already-collected wealth goal must not become the next goal.

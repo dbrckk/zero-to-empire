@@ -65,4 +65,43 @@ object UpgradeProgression {
         .filter { it.state != UpgradeNodeState.LOCKED }
         .maxOfOrNull { it.tier }
         ?: 1
+
+    internal fun resolvePurchase(state: GameState, id: String, expectedRank: Int, shownCost: Int): Upgrade? {
+        val upgrade = Upgrades.catalog.firstOrNull { it.id == id } ?: return null
+        if (shownCost != upgrade.gemCost || state.gems < shownCost) return null
+        val node = nodes(state).firstOrNull { it.id == id } ?: return null
+        if (node.rank != expectedRank || node.state == UpgradeNodeState.LOCKED || node.state == UpgradeNodeState.MASTERED) {
+            return null
+        }
+        return upgrade
+    }
+
+    /** Preview exact effects using permanent production only; never simulate spending. */
+    internal fun forecast(state: GameState, node: UpgradeProgressNode): UpgradeForecast? {
+        if (node.rank >= node.maxRank || node.id == "offline") return null
+        val base = if (node.id == "prestige" && state.prestigePoints == 0) state.copy(prestigePoints = 1) else state
+        val next = base.copy(upgradeRanks = base.upgradeRanks + (node.id to (node.rank + 1)))
+        return when (node.id) {
+            "tap" -> UpgradeForecast(
+                UpgradeMetric.BASE_TAP,
+                base.tapValueAtIncome(baseInvestmentInGameRate(base)),
+                next.tapValueAtIncome(baseInvestmentInGameRate(next)),
+            )
+            "income" -> {
+                val current = baseInvestmentInGameRate(base)
+                if (current > 0) UpgradeForecast(UpgradeMetric.BASE_INCOME, current, baseInvestmentInGameRate(next))
+                else UpgradeForecast(UpgradeMetric.INCOME_FACTOR, base.globalUpgradeMultiplier, next.globalUpgradeMultiplier)
+            }
+            "prestige" -> UpgradeForecast(
+                if (state.prestigePoints == 0) UpgradeMetric.FIRST_LEGACY else UpgradeMetric.LEGACY,
+                base.prestigeMultiplier, next.prestigeMultiplier,
+            )
+            else -> null
+        }
+    }
 }
+
+
+internal enum class UpgradeMetric { BASE_TAP, BASE_INCOME, INCOME_FACTOR, LEGACY, FIRST_LEGACY }
+
+internal data class UpgradeForecast(val metric: UpgradeMetric, val before: Double, val after: Double)

@@ -114,7 +114,6 @@ internal fun PremiumZeroToEmpireApp(
     vm: GameViewModel,
     tab: PremiumTab,
     onTabSelected: (PremiumTab) -> Unit,
-    onOpenStore: () -> Unit = {},
     dockContent: @Composable () -> Unit = {},
     cityCovered: Boolean = false,
     requestedUpgradeId: String? = null,
@@ -208,7 +207,7 @@ internal fun PremiumZeroToEmpireApp(
                         }
                         PremiumTab.MANAGERS -> PremiumManagersTab(vm, requestedManagerId, returnToCity)
                         PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(
-                            vm, requestedUpgradeId, onUpgradeRequestHandled, onOpenStore = onOpenStore,
+                            vm, requestedUpgradeId, onUpgradeRequestHandled, onEarnGems = { onTabSelected(PremiumTab.GOALS) },
                         )
                         PremiumTab.GOALS -> PremiumGoalsCenter(vm, campaignDate, onOpenMission = { route ->
                             requestedManagerId = null

@@ -746,7 +746,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    fun buyUpgrade(id:String):Boolean{val s=_state.value;val u=Upgrades.catalog.firstOrNull{it.id==id}?:return false;val r=s.upgradeRanks[id]?:0;if(r>=u.maxRank||s.gems<u.gemCost)return false;_state.value=s.copy(gems=s.gems-u.gemCost,upgradeRanks=s.upgradeRanks+(id to r+1));syncMetaCurrency();scheduleSave();return true}
+    internal fun buyUpgradeQuote(id: String, expectedRank: Int, shownCost: Int): Boolean {
+        if (!loaded) return false
+        val current = _state.value
+        val upgrade = UpgradeProgression.resolvePurchase(current, id, expectedRank, shownCost) ?: return false
+        _state.value = current.copy(
+            gems = current.gems - upgrade.gemCost,
+            upgradeRanks = current.upgradeRanks + (id to (expectedRank + 1)),
+        )
+        syncMetaCurrency()
+        _manualPurchaseCue.value += 1
+        viewModelScope.launch { persistNow() }
+        return true
+    }
     private fun grantGems(amount:Int){if(amount>0){_state.value=_state.value.copy(gems=safeGemAdd(_state.value.gems,amount));syncMetaCurrency();scheduleSave()}}
     fun activateProfitBoost(){requestProfitBoostAd()}
     fun activateProfitBoost(minutes:Int){if(minutes<=0)return;val s=_state.value;val base=maxOf(System.currentTimeMillis(),s.boostEndsAtMillis);val extension=minutes.toLong()*60_000L;val end=if(base>Long.MAX_VALUE-extension)Long.MAX_VALUE else base+extension;_state.value=s.copy(boostEndsAtMillis=end);_meta.value=_meta.value.copy(boostEndsAtMillis=end);scheduleSave()}

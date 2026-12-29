@@ -431,6 +431,12 @@ Status: active — Android pipelines functional; original character art still re
 - Reuse shared cap math and compose visible upgrade cards lazily. Price, unlock conditions, earned amount and optional ad behavior are unchanged.
 - The next grouped emulator run can verify an isolated 12-hour absence at rank 2: 10 hours paid, 11 next, no change to 20 gems or the current rank when following the shortcut.
 
+## See the next lab upgrade before spending gems (2026-12-29)
+
+- Tap, base income, offline cap and Legacy upgrades show their next effect without temporary bonuses. Without a first Ascension, the Legacy example says it assumes one Legacy point.
+- Validate the quoted rank, price, funds and unlock in the game engine. A stale quote cannot buy another rank, and the zero-spend shortcut cannot turn into a purchase during a held tap. Successful in-game purchases save promptly.
+- When gems are missing, the lab leads to Objectives, not the paid store; the regular Store shortcut is still available. The next grouped progression run checks a precise 20-gem debit and the free Objective route.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

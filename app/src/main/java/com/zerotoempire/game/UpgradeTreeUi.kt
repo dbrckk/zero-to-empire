@@ -26,6 +26,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -46,7 +48,7 @@ internal fun LazyListScope.premiumUpgradeTree(
     vm: GameViewModel,
     state: GameState,
     nodes: List<UpgradeProgressNode>,
-    onOpenStore: () -> Unit,
+    onEarnGems: () -> Unit,
 ) {
     item(key = "upgrade-tree-header") {
         val totalRanks = nodes.sumOf { it.maxRank }
@@ -114,12 +116,29 @@ internal fun LazyListScope.premiumUpgradeTree(
     itemsIndexed(nodes, key = { _, node -> node.id }) { index, node ->
         val haptic = rememberHapticPlayer()
         val upgrade = Upgrades.catalog.first { it.id == node.id }
+        val forecast = remember(
+            node, state.businesses, state.hiredManagerIds, state.upgradeRanks, state.prestigePoints,
+            state.transcendenceMultiplier,
+        ) { UpgradeProgression.forecast(state, node) }
         val description = if (node.id == "offline") {
             val current = OfflineProgress.capHours(node.rank)
             OfflineProgress.nextCapHours(node.rank)?.let { next ->
                 stringResource(R.string.upgrade_offline_cap_preview, current, next)
             } ?: stringResource(R.string.offline_cap_maxed, current)
-        } else upgradeDescription(upgrade)
+        } else forecast?.let { preview ->
+            val label = when (preview.metric) {
+                UpgradeMetric.BASE_TAP -> R.string.upgrade_preview_tap
+                UpgradeMetric.BASE_INCOME -> R.string.upgrade_preview_income
+                UpgradeMetric.INCOME_FACTOR -> R.string.upgrade_preview_income_factor
+                UpgradeMetric.LEGACY -> R.string.upgrade_preview_legacy
+                UpgradeMetric.FIRST_LEGACY -> R.string.upgrade_preview_first_legacy
+            }
+            fun format(value: Double): String = when (preview.metric) {
+                UpgradeMetric.BASE_TAP, UpgradeMetric.BASE_INCOME -> EmpireNumberFormat.money(value)
+                else -> EmpireNumberFormat.decimal(value, 3)
+            }
+            stringResource(label, format(preview.before), format(preview.after))
+        } ?: upgradeDescription(upgrade)
         Column {
             if (index > 0) UpgradeConnector(active = node.state != UpgradeNodeState.LOCKED)
             UpgradeTreeNode(
@@ -129,9 +148,9 @@ internal fun LazyListScope.premiumUpgradeTree(
                 node = node,
                 gems = state.gems,
                 onUpgrade = {
-                    if (vm.buyUpgrade(node.id)) haptic(HapticFeedbackType.LongPress)
+                    if (vm.buyUpgradeQuote(node.id, node.rank, upgrade.gemCost)) haptic(HapticFeedbackType.LongPress)
                 },
-                onOpenStore = onOpenStore,
+                onEarnGems = onEarnGems,
             )
         }
     }
@@ -196,7 +215,7 @@ private fun UpgradeTreeNode(
     node: UpgradeProgressNode,
     gems: Int,
     onUpgrade: () -> Unit,
-    onOpenStore: () -> Unit,
+    onEarnGems: () -> Unit,
 ) {
     val mastered = node.state == UpgradeNodeState.MASTERED
     val locked = node.state == UpgradeNodeState.LOCKED
@@ -329,23 +348,23 @@ private fun UpgradeTreeNode(
                 }
                 Spacer(Modifier.height(5.dp))
                 val needsGems = !mastered && shortfall > 0
-                EmpireGoldButton(
-                    text = when {
-                        mastered -> stringResource(R.string.upgrades_mastered)
-                        needsGems -> stringResource(R.string.upgrades_open_store)
-                        else -> stringResource(R.string.upgrades_invest, gemCost)
-                    },
-                    onClick = if (needsGems) onOpenStore else onUpgrade,
-                    enabled = canBuy || needsGems,
-                    modifier = Modifier.fillMaxWidth(),
-                    textSize = 10,
-                    minHeight = 38.dp,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
-                    textColor = null,
-                    leading = if (needsGems) {
-                        { MetaSprite(MetaSpriteKind.STORE, 14.dp) }
-                    } else null,
-                )
+                // A pointer held while the wallet or rank changes cannot switch
+                // from the free Objectives shortcut to a gem purchase.
+                key(node.rank, node.state, needsGems) {
+                    EmpireGoldButton(
+                        text = when {
+                            mastered -> stringResource(R.string.upgrades_mastered)
+                            needsGems -> stringResource(R.string.upgrades_earn_gems)
+                            else -> stringResource(R.string.upgrades_invest, gemCost)
+                        },
+                        onClick = if (needsGems) onEarnGems else onUpgrade,
+                        enabled = canBuy || needsGems,
+                        modifier = Modifier.fillMaxWidth(),
+                        textSize = 10,
+                        minHeight = 48.dp,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                }
             }
         }
     }

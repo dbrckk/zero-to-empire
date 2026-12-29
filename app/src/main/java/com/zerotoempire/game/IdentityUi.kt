@@ -30,7 +30,6 @@ import kotlinx.coroutines.delay
 fun EmpireRoot(
     vm: GameViewModel = viewModel(),
     rewardedReady: Boolean = false,
-    onOpenStore: () -> Unit = {},
     adsAllowed: Boolean = false,
     onRetryRewarded: () -> Unit = {},
     cityCovered: Boolean = false,
@@ -50,7 +49,7 @@ fun EmpireRoot(
             },
             requestedUpgradeId = requestedUpgrade,
             onUpgradeRequestHandled = { requestedUpgrade = null },
-            onOpenStore = onOpenStore, dockContent = dockContent,
+            dockContent = dockContent,
             cityCovered = cityCovered || celebration != null || offlineReceipt != null,
         )
         // A single celebration surface owns major milestone/era feedback. The
