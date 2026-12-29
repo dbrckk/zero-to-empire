@@ -331,6 +331,12 @@ Status: active — Android pipelines functional; original character art still re
 - Android CI 52526527451 passed. Smoke 52526527428 confirmed durable clipboard import, repeat offline credit, city sharing and goal payouts. It stopped before the Noah and investment scenarios after the roster paused purchases: the city had a Noah goal, but no global resume banner. Captures in 18148890423 confirm the setting was paused and the goal had replaced the header access.
 - The global resume control is restored above the city for every paused manager network. Noah stays above the live adviser, and the keyed city content keeps the scrolled goal anchored while the banner changes. The guide forecast, real dock layout and Android Back are included in this single grouped check.
 
+## Lighter city atmosphere
+
+- Keep the stars, colors and both glows. The animated glow now moves as a retained layer, and its shader plus the static sky are cached instead of being rebuilt on every frame. The animated canvas beneath the opaque Scaffold is no longer started.
+- Decorative city actors use the display clock, with a 60 Hz update budget; the cadence pauses offscreen, in Android background, and while Settings covers the city. Fixed visual-review frames and reduced motion are unchanged. This touches neither income nor input pacing.
+- Validate appearance across early and space eras and measure frame pacing on hardware before giving a performance claim. The first-empire Android gate stays on its current commit.
+
 <!-- AUTO:START -->
 ## Automatic repository state
 

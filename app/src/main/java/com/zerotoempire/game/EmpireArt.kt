@@ -4,12 +4,15 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -151,33 +154,50 @@ fun BusinessArtIcon(id: Int, level: Int = 0, iconSize: Dp = 54.dp, modifier: Mod
 fun EmpireAmbientBackdrop(eraIndex: Int, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val reducedMotion = MotionQuality.reducedMotion(context)
-    val lowPower = MotionQuality.lowPowerMode(context)
-    val phase: Float = if (reducedMotion || lowPower) {
-        .5f
-    } else {
+    val starCount = if (MotionQuality.lowPowerMode(context)) 18 else 34
+    val phase = if (reducedMotion) null else {
         val transition = rememberInfiniteTransition(label = "empireAmbient")
-        val animated by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(18_000, easing = LinearEasing)), label = "ambientPhase")
-        animated
+        transition.animateFloat(0f, 1f, infiniteRepeatable(tween(18_000, easing = LinearEasing)), label = "ambientPhase")
     }
-    Canvas(modifier) {
-        val accent = when (eraIndex) {
-            0 -> EmpireArtPalette.Gold
-            1, 2 -> EmpireArtPalette.Cyan
-            3 -> EmpireArtPalette.Violet
-            4 -> EmpireArtPalette.Red
-            5 -> EmpireArtPalette.GoldHot
-            else -> EmpireArtPalette.Magenta
-        }
-        drawRect(Brush.verticalGradient(listOf(EmpireColors.Void, EmpireColors.DeepSpace, EmpireColors.Void)))
-        val starCount = if (lowPower) 18 else 34
-        repeat(starCount) { i ->
-            val x = size.width * (((i * 47) % 101) / 100f)
-            val y = size.height * (((i * 73) % 97) / 100f)
-            drawCircle(EmpireArtPalette.White.copy(alpha = .28f + .12f * (i % 5)), if (i % 7 == 0) 2.2f else 1.1f, Offset(x, y))
-        }
-        val cx = size.width * (.18f + phase * .64f)
-        drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = .16f), Color.Transparent), Offset(cx, size.height * .28f), size.width * .55f), size.width * .55f, Offset(cx, size.height * .28f))
-        drawCircle(Brush.radialGradient(listOf(EmpireArtPalette.Violet.copy(alpha = .10f), Color.Transparent), Offset(size.width * .82f, size.height * .68f), size.width * .48f), size.width * .48f, Offset(size.width * .82f, size.height * .68f))
+    val accent = when (eraIndex) {
+        0 -> EmpireArtPalette.Gold
+        1, 2 -> EmpireArtPalette.Cyan
+        3 -> EmpireArtPalette.Violet
+        4 -> EmpireArtPalette.Red
+        5 -> EmpireArtPalette.GoldHot
+        else -> EmpireArtPalette.Magenta
+    }
+    Box(modifier.clipToBounds()) {
+        Spacer(Modifier.matchParentSize().drawWithCache {
+            val sky = Brush.verticalGradient(listOf(EmpireColors.Void, EmpireColors.DeepSpace, EmpireColors.Void))
+            val stars = List(starCount) { i ->
+                Offset(size.width * (((i * 47) % 101) / 100f), size.height * (((i * 73) % 97) / 100f))
+            }
+            onDrawBehind {
+                drawRect(sky)
+                stars.forEachIndexed { i, point ->
+                    drawCircle(EmpireArtPalette.White.copy(alpha = .28f + .12f * (i % 5)), if (i % 7 == 0) 2.2f else 1.1f, point)
+                }
+            }
+        })
+        Spacer(Modifier.matchParentSize()
+            .graphicsLayer {
+                // Animation only moves this retained layer; it never recomposes
+                // the screen or constructs a fresh shader on every frame.
+                translationX = size.width * ((phase?.value ?: .5f) - .5f) * .64f
+            }
+            .drawWithCache {
+                val center = Offset(size.width * .5f, size.height * .28f)
+                val radius = size.width * .55f
+                val glow = Brush.radialGradient(listOf(accent.copy(alpha = .16f), Color.Transparent), center, radius)
+                onDrawBehind { drawCircle(glow, radius, center) }
+            })
+        Spacer(Modifier.matchParentSize().drawWithCache {
+            val center = Offset(size.width * .82f, size.height * .68f)
+            val radius = size.width * .48f
+            val glow = Brush.radialGradient(listOf(EmpireArtPalette.Violet.copy(alpha = .10f), Color.Transparent), center, radius)
+            onDrawBehind { drawCircle(glow, radius, center) }
+        })
     }
 }
 

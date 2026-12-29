@@ -203,7 +203,7 @@ internal fun AscendantCityEmpireWorld(
     }
     val cityClock = rememberCityWorldClock(
         reducedMotion = reducedMotion,
-        stageVisible = stageOnscreen,
+        stageVisible = stageOnscreen && !showSettings,
     )
     CompositionLocalProvider(LocalCityClock provides cityClock) {
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {

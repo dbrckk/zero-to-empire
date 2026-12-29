@@ -114,8 +114,8 @@ fun GrowthRuntimeRoot(vm: GameViewModel = viewModel()) {
     SfxRuntime(vm)
 
     Box(Modifier.fillMaxSize()) {
-        // Draw ambience first. CommerceRoot contains every interactive surface.
-        EndgameAtmosphere(eraIndex = eraIndex, modifier = Modifier.fillMaxSize())
+        // The visible atmosphere is inside the opaque game Scaffold.
+        // Another animated canvas under it would only add off-screen work.
         CommerceRoot(
             vm,
             rewardedReady = adsAllowed && rewardedReady,
