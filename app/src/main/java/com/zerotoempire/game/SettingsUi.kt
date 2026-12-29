@@ -130,7 +130,6 @@ fun SettingsDialog(
                 try {
                     val preview = readPortableSave(context.contentResolver, uri)
                     if (preview != null) {
-                        showSaveFiles = false
                         status = null
                         pendingImport = preview
                     } else {
@@ -184,8 +183,10 @@ fun SettingsDialog(
         }
     }
     val shareAction = rememberEmpireShareAction(sharePayload)
+    // Keep the scroll position while the preview owns the only settings window.
+    val settingsScroll = rememberScrollState()
 
-    AlertDialog(
+    if (pendingImport == null) AlertDialog(
         onDismissRequest = {
             vm.clearImportNotice()
             onDismiss()
@@ -213,7 +214,7 @@ fun SettingsDialog(
         },
         text = {
             Column(
-                modifier = Modifier.heightIn(max = 500.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.heightIn(max = 500.dp).verticalScroll(settingsScroll),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 if (meta.onboardingCompleted && state.canRestoreFirstEmpireGuide) {
@@ -388,7 +389,7 @@ fun SettingsDialog(
         }
     )
 
-    if (showSaveFiles) {
+    if (showSaveFiles && pendingImport == null) {
         AlertDialog(
             onDismissRequest = { if (!workingWithFile) showSaveFiles = false },
             containerColor = EmpireColors.Void,
@@ -475,14 +476,18 @@ fun SettingsDialog(
     }
 
     pendingImport?.let { preview ->
+        // Compare against a stable opening snapshot, not a balance that changes
+        // every income tick. Copy-current still exports the latest live state.
+        val currentAtReview = remember(preview) { state }
         SaveImportReview(
-            current = state,
+            current = currentAtReview,
             incoming = preview.state,
             documentName = preview.documentName,
             onCopyCurrent = copyCurrentSave,
             onCancel = { pendingImport = null },
             onReplace = {
                 pendingImport = null
+                showSaveFiles = false
                 status = null
                 vm.importSave(preview)
             },

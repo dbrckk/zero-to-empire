@@ -456,6 +456,9 @@ assert_ui_snapshot "settings-import-review-title" \
   "Cash:" "settings-import-review-capital" \
   "Gems:" "settings-import-review-wallet" \
   "Replace local progress" "settings-import-review-actions"
+if grep -Fq 'Empire controls' "$EVIDENCE/settings-import-review-title.xml"; then
+  fail "clipboard-review-overlays-settings"
+fi
 click_node "Copy current save to clipboard" "settings-import-copy-current"
 assert_ui_snapshot "settings-import-backup-copied" \
   "SAVE COPIED TO CLIPBOARD" "settings-import-backup-copied" \
@@ -1573,6 +1576,9 @@ assert_ui_snapshot "portable-import-review" \
   "Vérifier la sauvegarde" "portable-import-review" \
   "Fichier : $portable_name" "portable-import-review-file" \
   "Gemmes :" "portable-import-review-gems"
+if grep -Fq 'Exporter la sauvegarde en fichier' "$EVIDENCE/portable-import-review.xml"; then
+  fail "file-review-overlays-file-controls"
+fi
 adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
 import json, sys
 with open(sys.argv[1], encoding="utf-8") as f:

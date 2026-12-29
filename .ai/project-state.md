@@ -304,6 +304,12 @@ Status: active — Android pipelines functional; original character art still re
 - Rendering now closes a temporary file before renaming it to the final .png in the same cache directory. The Android chooser only receives the final file. The smoke waits for the real chooser and validates dimensions, the final chunk and every chunk checksum; it never sends the image.
 - Run the save/Noah/receipt/investment batch on one candidate. A previous lint runner JVM disappeared, so Android CI must be confirmed again.
 
+## Save preview owns a single window
+
+- Android CI 52431684758 passed. Run 52431587695 failed to capture an accessibility tree after opening clipboard review, but its screenshot showed the review correctly rendered over a second Settings dialog.
+- During review the Settings and file dialogs are now hidden, with scroll position preserved. The comparison uses the game's state at review opening; the separate copy-current action still exports the latest live state. Cancel returns to the originating controls; confirming a file returns to Settings for the durable write result.
+- The smoke still requires the actual preview, currency comparison and explicit confirmation. It now also checks that the underlying controls are absent during review.
+
 <!-- AUTO:START -->
 ## Automatic repository state
 
