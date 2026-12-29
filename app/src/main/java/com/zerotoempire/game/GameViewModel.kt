@@ -64,6 +64,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _saveImportStatus = MutableStateFlow(SaveImportStatus.IDLE)
     internal val saveImportStatus: StateFlow<SaveImportStatus> = _saveImportStatus.asStateFlow()
     private var saveJob: Job? = null
+    private var manualSaveRetryJob: Job? = null
+    private val _saveRetryAvailable = MutableStateFlow(false)
+    internal val saveRetryAvailable: StateFlow<Boolean> = _saveRetryAvailable.asStateFlow()
     private var saveDirty = false
     private var checkpointVerificationPending = false
     private val foreground = MutableStateFlow(true)
@@ -993,6 +996,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { persistProgressCheckpoint() }
     }
 
+    /** Retry only a write. Never replay a purchase, payout, or ascension. */
+    internal fun retryProgressSave() {
+        if (!loaded || !_saveRetryAvailable.value || manualSaveRetryJob?.isActive == true) return
+        manualSaveRetryJob = viewModelScope.launch { persistProgressCheckpoint() }
+    }
+
     private suspend fun persistProgressCheckpoint(nowMillis: Long = System.currentTimeMillis()): Boolean =
         persistNow(nowMillis, requireBackup = true).also { saved ->
             if (!saved) scheduleSave()
@@ -1027,11 +1036,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         checkpointVerificationPending = false
         return try {
             repository.save(_state.value, _meta.value, purchaseCreditLedger.snapshot(), nowMillis, verifyBackup)
+            if (verifyBackup && !checkpointVerificationPending) _saveRetryAvailable.value = false
             true
         } catch (_: IOException) {
             saveDirty = true
+            _saveRetryAvailable.value = true
             // A retry must still verify recovery; a successful DataStore write alone is not enough.
-            if (verifyBackup) checkpointVerificationPending = true
+            checkpointVerificationPending = true
             Log.w("ZeroEmpireSave", "Save unavailable; will retry")
             false
         }

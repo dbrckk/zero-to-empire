@@ -51,7 +51,10 @@ fun EmpireRoot(
             requestedUpgradeId = requestedUpgrade,
             offlineMissionFocusId = offlineMissionFocusId,
             onUpgradeRequestHandled = { requestedUpgrade = null },
-            dockContent = dockContent,
+            dockContent = {
+                SaveRetryStrip(vm)
+                dockContent()
+            },
             cityCovered = cityCovered || celebration != null || offlineReceipt != null,
         )
         // A single celebration surface owns major milestone/era feedback. The
@@ -95,6 +98,40 @@ fun EmpireRoot(
                 onDouble = vm::requestDoubleOfflineAd,
                 onRetryRewarded = onRetryRewarded,
             )
+        }
+    }
+}
+
+@Composable
+private fun SaveRetryStrip(vm: GameViewModel) {
+    val retryAvailable by vm.saveRetryAvailable.collectAsStateWithLifecycle()
+    if (!retryAvailable) return
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        accent = EmpireColors.GoldBright,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                stringResource(R.string.progress_save_not_confirmed),
+                color = EmpireColors.GoldBright,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            Text(
+                stringResource(R.string.progress_save_retry_detail),
+                color = EmpireColors.TextSecondary,
+                fontSize = 11.sp,
+            )
+            TextButton(
+                onClick = vm::retryProgressSave,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.progress_save_retry_action), color = EmpireColors.Cyan)
+            }
         }
     }
 }

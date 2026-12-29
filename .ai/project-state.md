@@ -581,6 +581,11 @@ Status: active — Android pipelines functional; original character art still re
 - Android Emulator Smoke now has a manual benchmark mode: give it the run ID of a successful Android CI and its exact APK commit SHA if different from the benchmark revision. It verifies provenance and uses that already-built debug APK for both unseeded routes on the same isolated emulator.
 - Each route records purchases and elapsed time independently, including missed milestones. Normal pull-request checks are unchanged. No benchmark was run for this documentation/automation update; no pricing decision until the timing evidence exists.
 
+## Tell players when a save could not be confirmed (2026-12-29)
+
+- A failed write now exposes a small, accessible retry banner above navigation. Retrying writes the current session and recovery checkpoint, not another purchase or reward. A confirmed recovery write clears the banner; normal play has no banner or extra layout.
+- Verify later with a debug storage fault and recovery. No extra APK build for this change in isolation.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
