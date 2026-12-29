@@ -6,7 +6,12 @@ source "$SCRIPT_DIR/ui_dump_retry.sh"
 
 PKG="com.zerotoempire.game"
 ACT="$PKG/.MainActivity"
-EVIDENCE="/tmp/zte-functional"
+MODE="${1:-journey}"
+case "$MODE" in
+  journey) EVIDENCE="/tmp/zte-functional" ;;
+  investment) EVIDENCE="/tmp/zte-functional/investment" ;;
+  *) echo "Unsupported smoke mode: $MODE" >&2; exit 2 ;;
+esac
 mkdir -p "$EVIDENCE"
 
 fail() {
@@ -319,11 +324,162 @@ check_no_fatal() {
   fi
 }
 
+purchase_mode_radio() {
+  python3 - "$1" "$2" "${3:-MAX}" <<'PY_MODE'
+import re, sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+for radio in root.iter("node"):
+    if radio.get("checkable") != "true" or not any(
+        n.get("text") == sys.argv[3] for n in radio.iter("node")
+    ):
+        continue
+    if sys.argv[2] == "checked":
+        raise SystemExit(0 if radio.get("checked") == "true" else 1)
+    bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", radio.get("bounds", ""))
+    if bounds and radio.get("clickable") == "true":
+        x1, y1, x2, y2 = map(int, bounds.groups())
+        # Keep the whole control clear of the lower overlay and viewport edge.
+        if x2 > x1 and y2 - y1 >= 90 and 300 < y1 < y2 < 1740:
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+            raise SystemExit(0)
+raise SystemExit(1)
+PY_MODE
+}
+
 APK="app/build/outputs/apk/debug/app-debug.apk"
 test -s "$APK" || fail "apk-missing"
 adb install -r "$APK" >/dev/null
 adb shell pm clear "$PKG" >/dev/null
 adb logcat -c
+if [[ "$MODE" == investment ]]; then
+  # The second emulator is fresh. Use the same real language picker
+  # rather than depending on preferences left by the main journey.
+  adb shell am start -W -n "$ACT" > "$EVIDENCE/start.txt"
+  sleep 5
+  click_node "SETTINGS" "investment-settings"
+  click_node "LANGUAGE" "investment-open-language"
+  click_node "FRANÇAIS" "investment-select-french"
+  click_node "FERMER" "investment-close-settings"
+
+# The final fixture buys the better-value offer at French 120% text.
+# The shorter payback is visible before a single exact debit is persisted.
+(
+  original_font_scale=$(adb shell settings get system font_scale | tr -d '\r')
+  restore_font_scale() {
+    if [[ -z "$original_font_scale" || "$original_font_scale" == "null" ]]; then
+      adb shell settings delete system font_scale >/dev/null
+    else
+      adb shell settings put system font_scale "$original_font_scale"
+    fi
+  }
+  trap restore_font_scale EXIT
+  adb shell am force-stop "$PKG"
+  adb shell settings put system font_scale 1.2
+  [[ "$(adb shell settings get system font_scale | tr -d '\r')" == "1.2" ]] || fail "investment-font-scale-not-applied"
+  adb shell am broadcast --include-stopped-packages -a "$PKG.DEBUG_SMOKE_SEED" \
+    -n "$PKG/.SmokeSeedReceiver" --ez investmentReturn true > "$EVIDENCE/investment-return-seed.txt"
+  adb shell am force-stop "$PKG"
+  adb shell am start -W -n "$ACT" > "$EVIDENCE/investment-return-start.txt" || fail "investment-return-start"
+  sleep 3
+  dismiss_offline_dialog_if_present "investment-return-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
+  primary_seen=false
+  alternative_seen=false
+  for attempt in {1..9}; do
+    dump_ui "investment-return-find-$attempt"
+    offer_ui="$EVIDENCE/investment-return-find-$attempt.xml"
+    if grep -Fq 'NIV 14 → 15' "$offer_ui" &&
+       grep -Fq 'Amorti en 31 s aux revenus de base' "$offer_ui"; then
+      primary_seen=true
+    fi
+    if grep -Fq 'AMORTI PLUS VITE' "$offer_ui" &&
+       grep -Fq 'Amorti en 15 s aux revenus de base' "$offer_ui" &&
+       grep -Fq 'En jeu (base) +' "$offer_ui" &&
+       grep -Fq 'Hors ligne (base) +' "$offer_ui"; then
+      alternative_seen=true
+    fi
+    if "$primary_seen" && "$alternative_seen" &&
+       coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$offer_ui" "Améliorer : Épicerie de quartier ·"); then
+      cp "$offer_ui" "$EVIDENCE/investment-return-offer.xml"
+      break
+    fi
+    (( attempt < 9 )) || fail "investment-return-comparison-not-visible:primary=$primary_seen:alternative=$alternative_seen"
+    if "$primary_seen"; then
+      adb shell input swipe 64 1510 64 1060 420
+    else
+      adb shell input swipe 64 1510 64 810 400
+    fi
+  done
+  read -r offer_x offer_y <<<"$coords"
+  adb shell input tap "$offer_x" "$offer_y"
+  for attempt in {1..6}; do
+    if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p = json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][:2] == [14, 2]
+assert set(p["hiredManagerIds"]) == {0, 1} and p["meta"]["totalPurchases"] == 16
+assert math.isclose(p["lifetimeCash"] - p["cash"], 138.0, rel_tol=0.0, abs_tol=.001)
+'; then break; fi
+    (( attempt < 6 )) || fail "investment-return-single-debit-mismatch"
+    sleep 1
+  done
+  echo "FUNCTIONAL_INVESTMENT_RETURN_PASS=1"
+
+  # Reuse the two districts and larger text. Fund a complete pack on both,
+  # select ×10 in the real UI, then buy just the quoted milestone-crossing pack.
+  adb shell am force-stop "$PKG"
+  adb shell am broadcast --include-stopped-packages -a "$PKG.DEBUG_SMOKE_SEED" \
+    -n "$PKG/.SmokeSeedReceiver" --ez investmentReturn true --ez investmentPack true > "$EVIDENCE/investment-pack-seed.txt"
+  adb shell am force-stop "$PKG"
+  adb shell am start -W -n "$ACT" > "$EVIDENCE/investment-pack-start.txt" || fail "investment-pack-start"
+  sleep 3
+  dismiss_offline_dialog_if_present "investment-pack-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
+  for attempt in {1..9}; do
+    dump_ui "investment-pack-mode-$attempt"
+    if pack_coords=$(purchase_mode_radio "$EVIDENCE/investment-pack-mode-$attempt.xml" coords "×10"); then break; fi
+    (( attempt < 9 )) || fail "investment-pack-mode-not-visible"
+    adb shell input swipe 560 1550 560 1110 430
+  done
+  read -r pack_x pack_y <<<"$pack_coords"
+  adb shell input tap "$pack_x" "$pack_y"
+  dump_ui "investment-pack-mode-selected"
+  purchase_mode_radio "$EVIDENCE/investment-pack-mode-selected.xml" checked "×10" || fail "investment-pack-mode-not-selected"
+  for attempt in {1..7}; do
+    dump_ui "investment-pack-offer-$attempt"
+    pack_ui="$EVIDENCE/investment-pack-offer-$attempt.xml"
+    if grep -Fq 'Bonus de palier ×2' "$pack_ui" &&
+       grep -Fq 'Amorti en 14 s aux revenus de base' "$pack_ui" &&
+       pack_coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$pack_ui" "Acheter 10 niveaux : Épicerie de quartier ·"); then
+      cp "$pack_ui" "$EVIDENCE/investment-pack-offer.xml"
+      break
+    fi
+    (( attempt < 7 )) || fail "investment-pack-milestone-offer-not-visible"
+    adb shell input swipe 560 970 560 1240 420
+  done
+  read -r pack_x pack_y <<<"$pack_coords"
+  adb shell input tap "$pack_x" "$pack_y"
+  for attempt in {1..6}; do
+    if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p = json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][:2] == [14, 11]
+assert p["businessLevels"][2] == 0
+assert set(p["hiredManagerIds"]) == {0, 1} and p["meta"]["totalPurchases"] == 25
+assert math.isclose(p["lifetimeCash"] - p["cash"], 138 * (1.15 ** 10 - 1) / .15, rel_tol=0.0, abs_tol=.001)
+'; then break; fi
+    (( attempt < 6 )) || fail "investment-pack-exact-debit-mismatch"
+    sleep 1
+  done
+  echo "FUNCTIONAL_INVESTMENT_PACK_PASS=1"
+)
+
+
+  check_no_fatal
+  if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
+    fail "investment-anr-detected"
+  fi
+  echo "FUNCTIONAL_INVESTMENT_SMOKE_PASS=1"
+  exit 0
+fi
 adb shell am start -W -n "$ACT" > "$EVIDENCE/start.txt"
 sleep 5
 # Quickstep can reappear between recovery and the next UI dump. Accept
@@ -1293,27 +1449,6 @@ adb shell am start -W -n "$ACT" > "$EVIDENCE/district-opening-restart.txt" || fa
 sleep 3
 dismiss_offline_dialog_if_present "district-opening-offline"
 # The mode label is a non-clickable child of the radio hit area.
-purchase_mode_radio() {
-  python3 - "$1" "$2" "${3:-MAX}" <<'PY_MODE'
-import re, sys, xml.etree.ElementTree as ET
-root = ET.parse(sys.argv[1]).getroot()
-for radio in root.iter("node"):
-    if radio.get("checkable") != "true" or not any(
-        n.get("text") == sys.argv[3] for n in radio.iter("node")
-    ):
-        continue
-    if sys.argv[2] == "checked":
-        raise SystemExit(0 if radio.get("checked") == "true" else 1)
-    bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", radio.get("bounds", ""))
-    if bounds and radio.get("clickable") == "true":
-        x1, y1, x2, y2 = map(int, bounds.groups())
-        # Keep the whole control clear of the lower overlay and viewport edge.
-        if x2 > x1 and y2 - y1 >= 90 and 300 < y1 < y2 < 1740:
-            print((x1 + x2) // 2, (y1 + y2) // 2)
-            raise SystemExit(0)
-raise SystemExit(1)
-PY_MODE
-}
 for attempt in {1..8}; do
   dump_ui "district-max-find-$attempt"
   if max_coords=$(purchase_mode_radio "$EVIDENCE/district-max-find-$attempt.xml" coords); then break; fi
@@ -1805,112 +1940,6 @@ echo "FUNCTIONAL_NOAH_SYSTEM_BACK_PASS=1"
 echo "FUNCTIONAL_FIRST_EXPANSION_MAX_AND_NOAH_PASS=1"
 
 
-# The final fixture buys the better-value offer at French 120% text.
-# The shorter payback is visible before a single exact debit is persisted.
-(
-  original_font_scale=$(adb shell settings get system font_scale | tr -d '\r')
-  restore_font_scale() {
-    if [[ -z "$original_font_scale" || "$original_font_scale" == "null" ]]; then
-      adb shell settings delete system font_scale >/dev/null
-    else
-      adb shell settings put system font_scale "$original_font_scale"
-    fi
-  }
-  trap restore_font_scale EXIT
-  adb shell am force-stop "$PKG"
-  adb shell settings put system font_scale 1.2
-  [[ "$(adb shell settings get system font_scale | tr -d '\r')" == "1.2" ]] || fail "investment-font-scale-not-applied"
-  adb shell am broadcast --include-stopped-packages -a "$PKG.DEBUG_SMOKE_SEED" \
-    -n "$PKG/.SmokeSeedReceiver" --ez investmentReturn true > "$EVIDENCE/investment-return-seed.txt"
-  adb shell am force-stop "$PKG"
-  adb shell am start -W -n "$ACT" > "$EVIDENCE/investment-return-start.txt" || fail "investment-return-start"
-  sleep 3
-  dismiss_offline_dialog_if_present "investment-return-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
-  primary_seen=false
-  alternative_seen=false
-  for attempt in {1..9}; do
-    dump_ui "investment-return-find-$attempt"
-    offer_ui="$EVIDENCE/investment-return-find-$attempt.xml"
-    if grep -Fq 'NIV 14 → 15' "$offer_ui" &&
-       grep -Fq 'Amorti en 31 s aux revenus de base' "$offer_ui"; then
-      primary_seen=true
-    fi
-    if grep -Fq 'AMORTI PLUS VITE' "$offer_ui" &&
-       grep -Fq 'Amorti en 15 s aux revenus de base' "$offer_ui" &&
-       grep -Fq 'En jeu (base) +' "$offer_ui" &&
-       grep -Fq 'Hors ligne (base) +' "$offer_ui"; then
-      alternative_seen=true
-    fi
-    if "$primary_seen" && "$alternative_seen" &&
-       coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$offer_ui" "Améliorer : Épicerie de quartier ·"); then
-      cp "$offer_ui" "$EVIDENCE/investment-return-offer.xml"
-      break
-    fi
-    (( attempt < 9 )) || fail "investment-return-comparison-not-visible:primary=$primary_seen:alternative=$alternative_seen"
-    adb shell input swipe 560 1510 560 1220 430
-  done
-  read -r offer_x offer_y <<<"$coords"
-  adb shell input tap "$offer_x" "$offer_y"
-  for attempt in {1..6}; do
-    if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
-import json, math, sys
-p = json.loads(json.load(sys.stdin)["progress"])
-assert p["businessLevels"][:2] == [14, 2]
-assert set(p["hiredManagerIds"]) == {0, 1} and p["meta"]["totalPurchases"] == 16
-assert math.isclose(p["lifetimeCash"] - p["cash"], 138.0, rel_tol=0.0, abs_tol=.001)
-'; then break; fi
-    (( attempt < 6 )) || fail "investment-return-single-debit-mismatch"
-    sleep 1
-  done
-  echo "FUNCTIONAL_INVESTMENT_RETURN_PASS=1"
-
-  # Reuse the two districts and larger text. Fund a complete pack on both,
-  # select ×10 in the real UI, then buy just the quoted milestone-crossing pack.
-  adb shell am force-stop "$PKG"
-  adb shell am broadcast --include-stopped-packages -a "$PKG.DEBUG_SMOKE_SEED" \
-    -n "$PKG/.SmokeSeedReceiver" --ez investmentReturn true --ez investmentPack true > "$EVIDENCE/investment-pack-seed.txt"
-  adb shell am force-stop "$PKG"
-  adb shell am start -W -n "$ACT" > "$EVIDENCE/investment-pack-start.txt" || fail "investment-pack-start"
-  sleep 3
-  dismiss_offline_dialog_if_present "investment-pack-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
-  for attempt in {1..9}; do
-    dump_ui "investment-pack-mode-$attempt"
-    if pack_coords=$(purchase_mode_radio "$EVIDENCE/investment-pack-mode-$attempt.xml" coords "×10"); then break; fi
-    (( attempt < 9 )) || fail "investment-pack-mode-not-visible"
-    adb shell input swipe 560 1550 560 1110 430
-  done
-  read -r pack_x pack_y <<<"$pack_coords"
-  adb shell input tap "$pack_x" "$pack_y"
-  dump_ui "investment-pack-mode-selected"
-  purchase_mode_radio "$EVIDENCE/investment-pack-mode-selected.xml" checked "×10" || fail "investment-pack-mode-not-selected"
-  for attempt in {1..7}; do
-    dump_ui "investment-pack-offer-$attempt"
-    pack_ui="$EVIDENCE/investment-pack-offer-$attempt.xml"
-    if grep -Fq 'Bonus de palier ×2' "$pack_ui" &&
-       grep -Fq 'Amorti en 14 s aux revenus de base' "$pack_ui" &&
-       pack_coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$pack_ui" "Acheter 10 niveaux : Épicerie de quartier ·"); then
-      cp "$pack_ui" "$EVIDENCE/investment-pack-offer.xml"
-      break
-    fi
-    (( attempt < 7 )) || fail "investment-pack-milestone-offer-not-visible"
-    adb shell input swipe 560 970 560 1240 420
-  done
-  read -r pack_x pack_y <<<"$pack_coords"
-  adb shell input tap "$pack_x" "$pack_y"
-  for attempt in {1..6}; do
-    if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
-import json, math, sys
-p = json.loads(json.load(sys.stdin)["progress"])
-assert p["businessLevels"][:2] == [14, 11]
-assert p["businessLevels"][2] == 0
-assert set(p["hiredManagerIds"]) == {0, 1} and p["meta"]["totalPurchases"] == 25
-assert math.isclose(p["lifetimeCash"] - p["cash"], 138 * (1.15 ** 10 - 1) / .15, rel_tol=0.0, abs_tol=.001)
-'; then break; fi
-    (( attempt < 6 )) || fail "investment-pack-exact-debit-mismatch"
-    sleep 1
-  done
-  echo "FUNCTIONAL_INVESTMENT_PACK_PASS=1"
-)
 
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
@@ -1926,4 +1955,4 @@ echo "FUNCTIONAL_AUTOSAVE_DURABILITY_PASS=1"
 echo "FUNCTIONAL_SAVE_IMPORT_REVIEW_CANCEL_PASS=1"
 echo "FUNCTIONAL_SAVE_IMPORT_COPY_CURRENT_PASS=1"
 echo "FUNCTIONAL_SOAK_PASS=1"
-echo "FUNCTIONAL_SMOKE_PASS=1"
+echo "FUNCTIONAL_MAIN_JOURNEY_PASS=1"

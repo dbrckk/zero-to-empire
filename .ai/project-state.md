@@ -355,6 +355,11 @@ Status: active — Android pipelines functional; original character art still re
 - Orbs appear only in a visible and reachable city slot. Their 14-second collection clock pauses when the slot scrolls out of view, the app goes to the background, or a supported dialog or another tab covers the city. A stale tap cannot collect a different orb.
 - The next grouped emulator run opens the store on detecting an orb, waits longer than the old wall-clock lifetime, then verifies and claims it in the same position. Payout tables and spawn cadence in uninterrupted play are unchanged.
 
+## One build, two emulator sessions (2026-12-29)
+
+- On `6479586`, Android CI passed and the emulator reached both Ascension paths, saved the protected Noah purchase and returned to his goal with Android Back. The emulator transport disappeared on the sixth investment comparison capture after a graphics buffer error. The previous hierarchy confirms the 31s primary quote, not the alternative purchase or bulk debit.
+- Reuse the same built APK in a fresh emulator for the French 120% investment scenarios. Keep both exact debit assertions and fail the workflow unless the main journey and the investment session both succeed. The grouped candidate includes the daily rewards and visible orb work.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
