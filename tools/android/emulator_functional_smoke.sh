@@ -21,6 +21,74 @@ dump_ui() {
   ui_dump_with_retry "$EVIDENCE/$name.xml" || fail "ui-hierarchy-unavailable:$name"
 }
 
+# Both paths start in the actual City list. Search from a fresh hierarchy
+# after each gesture so a dock or moving card cannot intercept a stale tap.
+seek_city_ascension() {
+  local mode="$1" prefix="$2"
+  local attempt action
+  local -a gesture
+  for attempt in {1..9}; do
+    dump_ui "$prefix-$attempt"
+    action=$(python3 - "$EVIDENCE/$prefix-$attempt.xml" "$PKG" "$mode" <<'PY_ASCENSION'
+import re, sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+
+def rect(node):
+    m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+    return tuple(map(int, m.groups())) if m else (0, 0, 0, 0)
+
+views = [n for n in root.iter("node") if n.get("scrollable") == "true" and n.get("package") == sys.argv[2]]
+if not views:
+    sys.exit(2)
+viewport = max(views, key=lambda n: (rect(n)[2] - rect(n)[0]) * (rect(n)[3] - rect(n)[1]))
+x1, y1, x2, y2 = rect(viewport)
+height = y2 - y1
+if height <= 0 or x2 <= x1:
+    sys.exit(2)
+mode = sys.argv[3]
+for node in viewport.iter("node"):
+    if mode == "card":
+        if node.get("text") == "Rebuild. Return stronger.":
+            _, top, _, bottom = rect(node)
+            if y1 <= top < bottom <= y2 and bottom - top >= height * .02:
+                print("found")
+                sys.exit(0)
+        continue
+    if node.get("clickable") != "true" or node.get("enabled") != "true":
+        continue
+    if not any(n.get("text") == "Ascension progress" for n in node.iter("node")):
+        continue
+    left, top, right, bottom = rect(node)
+    cx, cy = (left + right) // 2, (top + bottom) // 2
+    if right > left and bottom > top and x1 < cx < x2 and y1 + height * .08 < cy < y2 - height * .12:
+        print("tap", cx, cy)
+        sys.exit(0)
+# Scroll from the quiet side of the list, outside most buttons and the
+# central city controls. Coordinates follow the measured dock-safe viewport.
+x = x1 + (x2 - x1) * 6 // 100
+print("swipe", x, y1 + height * 83 // 100, x, y1 + height * 25 // 100, 450)
+PY_ASCENSION
+    ) || fail "$prefix-city-viewport-not-found"
+    read -r -a gesture <<<"$action"
+    case "${gesture[0]}" in
+      found)
+        cp "$EVIDENCE/$prefix-$attempt.xml" "$EVIDENCE/$prefix.xml"
+        return
+        ;;
+      tap)
+        adb shell input "${gesture[@]}"
+        return
+        ;;
+      swipe)
+        (( attempt < 9 )) || fail "$prefix-not-visible"
+        adb shell input "${gesture[@]}"
+        sleep 1
+        ;;
+      *) fail "$prefix-invalid-gesture" ;;
+    esac
+  done
+}
+
 click_node() {
   local needle="$1"
   local dump_name="$2"
@@ -634,15 +702,10 @@ echo "FUNCTIONAL_OFFLINE_RECEIPT_PASS=1"
 echo "FUNCTIONAL_OFFLINE_MANAGERS_SHORTCUT_PASS=1"
 click_node "EMPIRE" "offline-return-empire"
 
-# The ascension card lives at the end of the world feed: prove it is reachable
-# in the shipped screen, not only compiled.
-adb shell input swipe 540 1700 540 400 350
-sleep 1
-adb shell input swipe 540 1700 540 400 350
-sleep 1
-adb shell input swipe 540 1700 540 400 350
-sleep 1
-assert_ui_contains "ASCENSION" "ascension-card-visible"
+# Prove the actual card is reachable by scrolling after returning from the
+# managers; wait for its title rather than assuming a fixed gesture count.
+seek_city_ascension card "ascension-card-visible"
+echo "FUNCTIONAL_ASCENSION_SCROLL_REACHABLE_PASS=1"
 
 click_node "STORE" "before-store"
 assert_ui_snapshot "store-open" \
@@ -1178,49 +1241,8 @@ grep -Eq 'Base while away: \+\$?[1-9]' "$EVIDENCE/dormant-manager-producing.xml"
 echo "FUNCTIONAL_MANAGER_OPEN_BUSINESS_PASS=1"
 click_node "EMPIRE" "back-after-dormant-manager"
 
-# Find the real shortcut in the district header. Derive swipes from the
-# scrollable viewport, and never tap a link clipped against the dock.
-for attempt in {1..9}; do
-  dump_ui "ascension-shortcut-$attempt"
-  action=$(python3 - "$EVIDENCE/ascension-shortcut-$attempt.xml" "$PKG" <<'PY_ASCENSION'
-import re, sys, xml.etree.ElementTree as ET
-root = ET.parse(sys.argv[1]).getroot()
-
-def rect(node):
-    m = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
-    return tuple(map(int, m.groups())) if m else (0, 0, 0, 0)
-
-views = [n for n in root.iter("node") if n.get("scrollable") == "true" and n.get("package") == sys.argv[2]]
-if not views:
-    sys.exit(2)
-viewport = max(views, key=lambda n: (rect(n)[2] - rect(n)[0]) * (rect(n)[3] - rect(n)[1]))
-x1, y1, x2, y2 = rect(viewport)
-height = y2 - y1
-if height <= 0 or x2 <= x1:
-    sys.exit(2)
-for node in viewport.iter("node"):
-    if node.get("clickable") != "true" or node.get("enabled") != "true":
-        continue
-    if not any(n.get("text") == "Ascension progress" for n in node.iter("node")):
-        continue
-    left, top, right, bottom = rect(node)
-    cx, cy = (left + right) // 2, (top + bottom) // 2
-    if right > left and bottom > top and x1 < cx < x2 and y1 + height * .08 < cy < y2 - height * .12:
-        print("tap", cx, cy)
-        sys.exit(0)
-x = x1 + (x2 - x1) // 2
-print("swipe", x, y1 + height * 83 // 100, x, y1 + height * 25 // 100, 450)
-PY_ASCENSION
-  ) || fail "ascension-city-viewport-not-found"
-  read -r -a gesture <<<"$action"
-  if [[ "${gesture[0]}" == "tap" ]]; then
-    adb shell input "${gesture[@]}"
-    break
-  fi
-  (( attempt < 9 )) || fail "ascension-progress-shortcut-not-visible"
-  adb shell input "${gesture[@]}"
-  sleep 1
-done
+# Independently verify the District Network shortcut in a later seeded run.
+seek_city_ascension shortcut "ascension-shortcut"
 # The shortcut must reveal the real early-game requirement, without opening
 # the destructive confirmation UI or changing any progress.
 for attempt in {1..4}; do

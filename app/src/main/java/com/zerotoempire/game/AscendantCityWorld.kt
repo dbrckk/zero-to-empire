@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -160,8 +161,8 @@ internal fun AscendantCityEmpireWorld(
     val context = LocalContext.current
     val reducedMotion = MotionQuality.reducedMotion(context)
     val showAscensionProgress: () -> Unit = {
-        // The Ascension card is immediately above the bottom inset spacer.
-        val target = listState.layoutInfo.totalItemsCount - 2
+        // Ascension is the last real entry; the dock already reserves its own space.
+        val target = listState.layoutInfo.totalItemsCount - 1
         if (target >= 0) {
             scope.launch {
                 if (reducedMotion) listState.scrollToItem(target)
@@ -192,7 +193,7 @@ internal fun AscendantCityEmpireWorld(
         val target = when (missionRoute) {
             MissionRoute.CORE -> stageIndex
             MissionRoute.DISTRICTS -> stageIndex + (if (firstShopManager != null) 2 else 1)
-            MissionRoute.ASCENSION -> count - 2
+            MissionRoute.ASCENSION -> count - 1
             MissionRoute.MANAGERS -> 0
         }
         listState.scrollToItem(target.coerceIn(0, count - 1))
@@ -206,7 +207,12 @@ internal fun AscendantCityEmpireWorld(
         stageVisible = stageOnscreen && !showSettings,
     )
     CompositionLocalProvider(LocalCityClock provides cityClock) {
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         item(key = "city-hud") { AscendantCompactHud(state, incomeRate, readout.multiplier, onOpenSettings = { showSettings = true }) }
         // Keep the way back to automatic purchases above the city, even on a
         // small screen or with large text. No extra panel in the default mode.
@@ -619,15 +625,14 @@ internal fun AscendantCityEmpireWorld(
                 item(key = business.id) { AscendantWorldLot(vm, business, state, readout, buyMode, business.id) }
             }
         }
-        item { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
-        item {
+        item(key = "city-ascension-advisor") { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
+        item(key = "city-ascension") {
             Box(Modifier.padding(horizontal = 14.dp)) {
                 PremiumAscensionCard(vm, state, onAscended = {
                     scope.launch { listState.scrollToItem(0) }
                 })
             }
         }
-        item { Spacer(Modifier.height(178.dp)) }
     }
     }
     if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })

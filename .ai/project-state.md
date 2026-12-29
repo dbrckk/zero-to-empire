@@ -338,6 +338,12 @@ Status: active — Android pipelines functional; original character art still re
 - Validate appearance across early and space eras and measure frame pacing on hardware before giving a performance claim. The first-empire Android gate stays on its current commit.
 
 <!-- AUTO:START -->
+## Grouped city candidate: rendering and Ascension (2026-12-29)
+
+- On `dbbfbd6`, Android CI passed and the emulator verified repeated offline returns and its manager shortcut. The subsequent City dump had the Empire tab selected but was still near Power Core and Noah after three fixed swipes; the Ascension card had not been reached.
+- The city no longer appends a 178dp spacer designed for an overlapping dock. Both shortcuts now resolve the last real list item. Emulator navigation uses observed viewport bounds for both natural scrolling and the separate district shortcut test.
+- Integrate the staged city rendering changes in the same Android gate. Check the real Ascension card, Maya and Noah routes, investment protections and existing save controls. No Redmi, signing or Play deployment.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
