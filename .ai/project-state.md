@@ -515,6 +515,12 @@ Status: active — Android pipelines functional; original character art still re
 - Daily drops, individual and grouped objective claims, Lab rank purchases and Ascension now request a verified local recovery checkpoint immediately. A failed verification carries into retry; routine production saves stay debounced.
 - The existing Ascension journey now forces a cold start before reopening the stand and compares Legacy, gems, claimed IDs, upgrades and the purchase delivery ledger. Run with the next grouped Android gate, not the current Maya gate. No publication.
 
+## Measure the real first session (2026-12-29)
+
+- Add an opt-in English debug-emulator journey: `bash tools/android/emulator_functional_smoke.sh first-session`. It reinstalls the existing debug APK and clears its data, only on an isolated Android emulator. It does not seed cash, run ads, tap the Power Core or change economy rules.
+- Use `ZTE_FIRST_SESSION_ROUTE=stand-only` for the control or the default `guided` route for the guide's extra investment suggestions. Save CSV with times since first readable City, pre-purchase cash, dated UI snapshots, and paid Maya receipt in the private save. Compare same-date runs. Polling slows scripted decisions; neither route measures a novice player's behavior.
+- Keep this separate from routine CI. The normal journey uses a debug fixture after the first real stand and cannot measure natural affordability. Budget: 360 s of game/UI time per route, recording a timeout as a missed milestone rather than passing it.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

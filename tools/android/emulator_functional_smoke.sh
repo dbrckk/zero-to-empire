@@ -9,6 +9,23 @@ ACT="$PKG/.MainActivity"
 MODE="${1:-journey}"
 case "$MODE" in
   journey) EVIDENCE="/tmp/zte-functional" ;;
+  first-session)
+    EVIDENCE="$(mktemp -d /tmp/zte-first-session.XXXXXX)"
+    # This mode installs a debug APK and clears its data. Reject any handset.
+    adb_serial="$(adb get-serialno)"
+    if [[ ! "$adb_serial" =~ ^emulator-[0-9]+$ ]] ||
+       [[ "$(adb -s "$adb_serial" shell getprop ro.kernel.qemu | tr -d '\r')" != 1 ]]; then
+      echo "First-session timing requires an isolated Android emulator." >&2
+      exit 2
+    fi
+    export ANDROID_SERIAL="$adb_serial"
+    PACE_ROUTE="${ZTE_FIRST_SESSION_ROUTE:-guided}"
+    case "$PACE_ROUTE" in
+      guided|stand-only) ;;
+      *) echo "Unsupported first-session route: $PACE_ROUTE" >&2; exit 2 ;;
+    esac
+    ;;
+
   progression) EVIDENCE="/tmp/zte-functional/progression" ;;
   investment) EVIDENCE="/tmp/zte-functional/investment" ;;
   *) echo "Unsupported smoke mode: $MODE" >&2; exit 2 ;;
@@ -522,6 +539,67 @@ PY_STARTUP
 done
 timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/initial.png" || fail "initial-screenshot-unavailable"
 echo "FUNCTIONAL_ONBOARDING_PASS=direct-city"
+
+if [[ "$MODE" == first-session ]]; then
+  # The clock starts on the first playable frame we can inspect, not on APK installation.
+  # Use only real UI purchases and foreground production, without Power Core taps.
+  # Calendar events may still apply, so keep the emulator date and starting UI.
+  first_seconds=$SECONDS
+  adb shell date > "$EVIDENCE/emulator-date.txt"
+  printf 'route,event,elapsed_seconds,capital\n' > "$EVIDENCE/timing.csv"
+  echo "FIRST_SESSION_EVIDENCE=$EVIDENCE route=$PACE_ROUTE"
+  snapshot="initial"
+  for ((step = 0; SECONDS - first_seconds < 360; step++)); do
+    ui="$EVIDENCE/$snapshot.xml"
+    label=""
+    coords=""
+    for target in "Open your first stand" "Recruit Maya" "Buy to level " "Upgrade the stand"; do
+      selector=--owned-label
+      [[ "$target" == "Buy to level " ]] && selector=--visible-button-prefix
+      if coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$ui" "$target" "$selector" 2>/dev/null); then
+        label="$target"
+        break
+      fi
+    done
+    if [[ -z "$label" && "$PACE_ROUTE" == guided ]]; then
+      for target in "Open Corner Shop · " "Upgrade Corner Shop · " "Stand to level " "Upgrade stand · "; do
+        if coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$ui" "$target" --visible-button-prefix 2>/dev/null); then
+          label="$target"
+          break
+        fi
+      done
+    fi
+    if [[ -n "$label" ]]; then
+      cash=$(python3 "$SCRIPT_DIR/ui_economy_probe.py" capital "$ui") || fail "first-session-capital:$snapshot"
+      read -r x y <<<"$coords"
+      adb shell input tap "$x" "$y"
+      elapsed=$((SECONDS - first_seconds))
+      printf '%s,%s,%d,%s\n' "$PACE_ROUTE" "$label" "$elapsed" "$cash" >> "$EVIDENCE/timing.csv"
+      if [[ "$label" == "Open your first stand" ]]; then
+        assert_ui_contains "Stand: 1/10" "first-session-stand-open"
+        echo "FIRST_SESSION_STAND_SECONDS=$elapsed"
+      elif [[ "$label" == "Recruit Maya" ]]; then
+        for attempt in 1 2 3; do
+          if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/maya-save.json" &&
+             python3 -c 'import json,sys; p=json.loads(json.load(open(sys.argv[1]))["progress"]); assert 0 in p["hiredManagerIds"] and p["businessLevels"][0] > 0 and p["meta"]["onboardingCompleted"]' "$EVIDENCE/maya-save.json"; then
+            echo "FIRST_SESSION_MAYA_SECONDS=$elapsed"
+            check_no_fatal
+            echo "FUNCTIONAL_FIRST_SESSION_NATURAL_PASS=1"
+            exit 0
+          fi
+          sleep 1
+        done
+        fail "first-session-maya-not-saved"
+      fi
+    else
+      sleep 2
+    fi
+    snapshot="timing-$step"
+    dump_ui "$snapshot"
+  done
+  echo "FIRST_SESSION_MAYA_NOT_REACHED_SECONDS=$((SECONDS - first_seconds))"
+  fail "first-session-maya-time-budget"
+fi
 
 # Real screenshots from the running Android app. Keep them unaltered;
 # debug-emulator previews are NOT a substitute for final production-AAB review.
