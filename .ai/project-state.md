@@ -546,6 +546,11 @@ Status: active — Android pipelines functional; original character art still re
 - If Android backgrounds the game before save loading completes, the first foreground return now owns the entire offline interval. It uses the original saved time and applies the earnings cap once, without an overlapping credit while still off-screen.
 - Cold and warm earned cash and the optional doubling payout use the verified recovery checkpoint and bounded retry. Reward rates, video eligibility and the ordinary save debounce are unchanged. Keep existing short/repeated-return paths and verify the interrupted-load scenario separately on Android.
 
+## Reproduce the interrupted cold load on Android (2026-12-29)
+
+- Add a debug-only, private-file gate to pause after reading the save, let the real Android activity move to the background, then resume processing while still off-screen. Release has no wait, file access or logs.
+- The grouped progression test checks that no save was written before return, a single ten-hour cap was applied, and the same gems, manager and purchase ledger survived. The gate opens automatically if the host disconnects. No new standalone build.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

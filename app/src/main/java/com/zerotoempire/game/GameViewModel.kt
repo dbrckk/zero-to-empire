@@ -88,6 +88,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 Log.w("ZeroEmpireSave", "Save unavailable on startup; progress not overwritten")
                 return@launch
             }
+            val startupSmokeHeld = StartupSmokeGate.awaitIfArmed(getApplication<Application>())
             loadInProgress = false
             purchaseCreditLedger = PurchaseCreditLedger(save.creditedPurchaseTokens)
             var restored = save.state
@@ -115,6 +116,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val eraIndex = EmpireEras.current(restored.eraLifetimeCash).index
             _meta.value = rolledMeta.copy(gems = restored.gems, boostEndsAtMillis = restored.boostEndsAtMillis, highestEraSeen = maxOf(save.meta.highestEraSeen, eraIndex))
             _ready.value = true
+            if (startupSmokeHeld) StartupSmokeGate.reportCompletion(background = !applyStartupOffline)
             if (applyStartupOffline) {
                 if (startupReward?.hasEarnings == true) persistProgressCheckpoint(restoredAt)
                 else persistNow(restoredAt)

@@ -1484,6 +1484,55 @@ fi
 
 # Progression mode starts from authored debug fixtures. It does not depend on
 # saved state, language or screenshots from the earlier emulator session.
+# Hold the loaded snapshot at cold start, let the real lifecycle background
+# the game, then release the debug-only gate while the launcher is still up.
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez offlineCap true > "$EVIDENCE/offline-interrupted-seed.txt"
+adb shell am force-stop "$PKG"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/offline-interrupted-before.json"
+adb shell run-as "$PKG" touch files/smoke-hold-loaded-save
+adb logcat -c
+adb shell am start -n "$ACT" > "$EVIDENCE/offline-interrupted-start.txt" || fail "offline-interrupted-start"
+wait_for_startup_smoke_marker() {
+  local needle="$1"
+  local attempt
+  for attempt in {1..10}; do
+    if timeout 4s adb logcat -d -s ZteStartupSmoke:D > "$EVIDENCE/offline-interrupted-timeline.txt" &&
+       grep -Fq "$needle" "$EVIDENCE/offline-interrupted-timeline.txt"; then
+      return 0
+    fi
+    sleep 1
+  done
+  fail "startup-smoke-marker-missing:$needle"
+}
+wait_for_startup_smoke_marker OFFLINE_LOAD_HELD
+adb shell input keyevent KEYCODE_HOME
+sleep 3
+adb shell run-as "$PKG" rm -f files/smoke-hold-loaded-save
+wait_for_startup_smoke_marker OFFLINE_LOAD_COMPLETED_BACKGROUND=true
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/offline-interrupted-background.json"
+cmp -s "$EVIDENCE/offline-interrupted-before.json" "$EVIDENCE/offline-interrupted-background.json" ||
+  fail "offline-interrupted-saved-before-return"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/offline-interrupted-resume.txt" || fail "offline-interrupted-resume"
+assert_ui_snapshot "offline-interrupted-one-receipt" \
+  "WELCOME BACK" "offline-interrupted-receipt" \
+  "Time paid: 10h 00m out of 12h" "offline-interrupted-single-cap"
+assert_ui_not_contains "Also credited since this receipt opened:" "offline-interrupted-no-overlap"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/offline-interrupted-after.json"
+python3 - "$EVIDENCE/offline-interrupted-before.json" "$EVIDENCE/offline-interrupted-after.json" <<'PY_INTERRUPTED' ||
+import json, sys
+from pathlib import Path
+a, b = [json.loads(Path(path).read_text()) for path in sys.argv[1:]]
+old, new = (json.loads(item["progress"]) for item in (a, b))
+assert b["lastSeenMillis"] > a["lastSeenMillis"]
+assert new["cash"] > old["cash"] and new["gems"] == old["gems"] == 20
+assert new["upgradeRanks"] == old["upgradeRanks"] and new["hiredManagerIds"] == old["hiredManagerIds"]
+assert set(b["creditedPurchases"]) == set(a["creditedPurchases"])
+PY_INTERRUPTED
+  fail "offline-interrupted-checkpoint-mismatch"
+echo "FUNCTIONAL_OFFLINE_INTERRUPTED_COLD_LOAD_PASS=1"
+adb shell am force-stop "$PKG"
+
 # The receipt can lead to the same campaign goal as the Objectives tab,
 # without claiming gems or applying the offline cap upgrade.
 adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
