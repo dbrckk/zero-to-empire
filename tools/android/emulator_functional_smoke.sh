@@ -1372,8 +1372,21 @@ assert_ui_snapshot "offline-cap-rank-purchased" \
   "Offline cap: 11 h → 12 h" "offline-cap-purchased-rank" \
   "EARN GEMS" "offline-cap-free-gem-route"
 click_resolved_node "EARN GEMS" "upgrade-shortfall-open-objectives" --owned-label
-assert_ui_contains "COMMAND CENTER" "upgrade-shortfall-objectives-visible"
+assert_ui_snapshot "upgrade-shortfall-objectives-visible" \
+  "COMMAND CENTER" "upgrade-shortfall-command-center" \
+  "Upgrade target: Deep Automation" "upgrade-shortfall-keeps-card" \
+  "20 more gems needed" "upgrade-shortfall-exact-missing" \
+  "Return to upgrade" "upgrade-shortfall-return-available"
 assert_ui_not_contains "EMPIRE STORE" "upgrade-shortfall-did-not-open-store"
+click_resolved_node "Return to upgrade" "upgrade-shortfall-return-card" --owned-label
+assert_ui_snapshot "upgrade-shortfall-return-confirmed" \
+  "Deep Automation" "upgrade-shortfall-same-upgrade" \
+  "Offline cap: 11 h → 12 h" "upgrade-shortfall-same-forecast"
+click_resolved_node "EARN GEMS" "upgrade-shortfall-reopen-objectives" --owned-label
+assert_ui_contains "Upgrade target: Deep Automation" "upgrade-shortfall-back-target"
+adb shell input keyevent KEYCODE_BACK
+assert_ui_contains "Offline cap: 11 h → 12 h" "upgrade-shortfall-system-back"
+echo "FUNCTIONAL_UPGRADE_GOALS_ROUNDTRIP_PASS=1"
 adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
 import json, sys
 p = json.loads(json.load(sys.stdin)["progress"])

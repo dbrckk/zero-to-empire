@@ -18,7 +18,7 @@ fun PremiumUpgradeTreeScreen(
     vm: GameViewModel,
     requestedUpgradeId: String? = null,
     onUpgradeRequestHandled: () -> Unit = {},
-    onEarnGems: () -> Unit = {},
+    onEarnGems: (String) -> Unit = {},
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val nodes = remember(state.upgradeRanks) { UpgradeProgression.nodes(state) }

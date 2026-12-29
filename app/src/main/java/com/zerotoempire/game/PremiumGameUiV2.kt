@@ -119,6 +119,17 @@ internal fun PremiumZeroToEmpireApp(
     requestedUpgradeId: String? = null,
     onUpgradeRequestHandled: () -> Unit = {},
 ) {
+    var gemTargetId by rememberSaveable { mutableStateOf<String?>(null) }
+    var returnUpgradeId by rememberSaveable { mutableStateOf<String?>(null) }
+    val gemTarget = Upgrades.catalog.firstOrNull { it.id == gemTargetId }
+    val returnToGemUpgrade: () -> Unit = {
+        val upgrade = gemTarget
+        if (upgrade != null) {
+            returnUpgradeId = upgrade.id
+            gemTargetId = null
+            onTabSelected(PremiumTab.UPGRADES)
+        }
+    }
     var missionCityRoute by rememberSaveable { mutableStateOf<MissionRoute?>(null) }
     var requestedManagerId by rememberSaveable { mutableStateOf<Int?>(null) }
     var cityReturnIndex by rememberSaveable { mutableStateOf(0) }
@@ -149,7 +160,10 @@ internal fun PremiumZeroToEmpireApp(
     }
     // A detail reached from the city returns to that spot, not to the launcher.
     // On the city itself Android keeps its normal Back behavior.
-    BackHandler(enabled = tab != PremiumTab.EMPIRE, onBack = returnToCity)
+    BackHandler(enabled = tab != PremiumTab.EMPIRE) {
+        if (tab == PremiumTab.GOALS && gemTarget != null) returnToGemUpgrade()
+        else returnToCity()
+    }
     MaterialTheme(colorScheme = EmpireColorScheme) {
         Scaffold(
             containerColor = EmpireColors.Void,
@@ -207,15 +221,30 @@ internal fun PremiumZeroToEmpireApp(
                         }
                         PremiumTab.MANAGERS -> PremiumManagersTab(vm, requestedManagerId, returnToCity)
                         PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(
-                            vm, requestedUpgradeId, onUpgradeRequestHandled, onEarnGems = { onTabSelected(PremiumTab.GOALS) },
+                            vm,
+                            requestedUpgradeId = requestedUpgradeId ?: returnUpgradeId,
+                            onUpgradeRequestHandled = {
+                                returnUpgradeId = null
+                                onUpgradeRequestHandled()
+                            },
+                            onEarnGems = { upgradeId ->
+                                gemTargetId = upgradeId
+                                onTabSelected(PremiumTab.GOALS)
+                            },
                         )
-                        PremiumTab.GOALS -> PremiumGoalsCenter(vm, campaignDate, onOpenMission = { route ->
-                            requestedManagerId = null
-                            cityReturnIndex = 0
-                            cityReturnOffset = 0
-                            missionCityRoute = route.takeUnless { it == MissionRoute.MANAGERS }
-                            onTabSelected(if (route == MissionRoute.MANAGERS) PremiumTab.MANAGERS else PremiumTab.EMPIRE)
-                        })
+                        PremiumTab.GOALS -> PremiumGoalsCenter(
+                            vm, campaignDate,
+                            gemTarget = gemTarget,
+                            onReturnToUpgrade = returnToGemUpgrade,
+                            onStopTrackingUpgrade = { gemTargetId = null },
+                            onOpenMission = { route ->
+                                requestedManagerId = null
+                                cityReturnIndex = 0
+                                cityReturnOffset = 0
+                                missionCityRoute = route.takeUnless { it == MissionRoute.MANAGERS }
+                                onTabSelected(if (route == MissionRoute.MANAGERS) PremiumTab.MANAGERS else PremiumTab.EMPIRE)
+                            },
+                        )
                     }
                 }
             }

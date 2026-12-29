@@ -1,5 +1,6 @@
 package com.zerotoempire.game
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -39,9 +40,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -64,11 +68,52 @@ private fun Mission.nextAction(): Pair<MissionRoute, Int>? = when (id.substringB
 }
 
 @Composable
+private fun UpgradeGemTargetCard(target: Upgrade, gems: Int, readyGems: Int, onReturn: () -> Unit, onStop: () -> Unit) {
+    val missing = (target.gemCost - gems).coerceAtLeast(0)
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        accent = EmpireColors.Violet,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                stringResource(R.string.goals_upgrade_target, upgradeName(target)),
+                color = EmpireColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Black,
+            )
+            Text(
+                if (missing > 0) pluralStringResource(R.plurals.goals_upgrade_missing_gems, missing, missing)
+                else stringResource(R.string.goals_upgrade_enough_gems),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = if (missing > 0) EmpireColors.TextSecondary else EmpireColors.Cyan,
+                fontSize = 12.sp,
+            )
+            if (missing > 0 && readyGems > 0) {
+                Text(
+                    pluralStringResource(R.plurals.goals_upgrade_ready_gems, readyGems, readyGems),
+                    color = EmpireColors.GoldBright, fontSize = 11.sp,
+                )
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onReturn, modifier = Modifier.weight(1.6f).heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.goals_upgrade_return), color = EmpireColors.Cyan, fontWeight = FontWeight.Bold)
+                }
+                TextButton(onClick = onStop, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.goals_upgrade_stop), color = EmpireColors.TextSecondary)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 internal fun PremiumGoalsCenter(
     vm: GameViewModel,
     campaignDate: LocalDate,
     modifier: Modifier = Modifier,
     onOpenMission: ((MissionRoute) -> Unit)? = null,
+    gemTarget: Upgrade? = null,
+    onReturnToUpgrade: () -> Unit = {},
+    onStopTrackingUpgrade: () -> Unit = {},
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
@@ -132,6 +177,18 @@ internal fun PremiumGoalsCenter(
                     heading(Modifier.weight(1f))
                     ViralShareChip(state, meta, compact = true)
                 }
+            }
+        }
+
+        if (gemTarget != null) {
+            item(key = "upgrade-gem-target") {
+                UpgradeGemTargetCard(
+                    target = gemTarget,
+                    gems = state.gems,
+                    readyGems = if (bundle.fitsWallet(state.gems)) bundle.gemTotal else 0,
+                    onReturn = onReturnToUpgrade,
+                    onStop = onStopTrackingUpgrade,
+                )
             }
         }
 

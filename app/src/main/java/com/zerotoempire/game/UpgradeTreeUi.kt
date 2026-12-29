@@ -48,7 +48,7 @@ internal fun LazyListScope.premiumUpgradeTree(
     vm: GameViewModel,
     state: GameState,
     nodes: List<UpgradeProgressNode>,
-    onEarnGems: () -> Unit,
+    onEarnGems: (String) -> Unit,
 ) {
     item(key = "upgrade-tree-header") {
         val totalRanks = nodes.sumOf { it.maxRank }
@@ -150,7 +150,7 @@ internal fun LazyListScope.premiumUpgradeTree(
                 onUpgrade = {
                     if (vm.buyUpgradeQuote(node.id, node.rank, upgrade.gemCost)) haptic(HapticFeedbackType.LongPress)
                 },
-                onEarnGems = onEarnGems,
+                onEarnGems = { onEarnGems(node.id) },
             )
         }
     }

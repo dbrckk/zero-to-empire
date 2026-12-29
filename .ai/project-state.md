@@ -437,6 +437,12 @@ Status: active — Android pipelines functional; original character art still re
 - Validate the quoted rank, price, funds and unlock in the game engine. A stale quote cannot buy another rank, and the zero-spend shortcut cannot turn into a purchase during a held tap. Successful in-game purchases save promptly.
 - When gems are missing, the lab leads to Objectives, not the paid store; the regular Store shortcut is still available. The next grouped progression run checks a precise 20-gem debit and the free Objective route.
 
+## Keep an upgrade target while earning gems (2026-12-29)
+
+- The free Objectives shortcut carries the actual upgrade. Show exactly what remains to earn and any existing eligible rewards; do not unlock, redeem, spend or start an ad automatically.
+- The player can stop tracking, return with the card action or Android Back, or follow normal mission shortcuts before returning. Opening Objectives directly is unchanged. The planned upgrade returns to the same lazy-list card.
+- The next grouped progression smoke will exercise a 20-gem shortfall, the return button, Android Back and verify there was no second debit.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
