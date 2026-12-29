@@ -35,18 +35,18 @@ internal fun DistrictFoundation(modifier: Modifier = Modifier) {
         val w = size.width
         val h = size.height
         fun p(x: Float, y: Float) = Offset(w * x, h * y)
-        fun polygon(vararg points: Offset) = Path().apply {
-            moveTo(points[0].x, points[0].y)
-            for (point in points.drop(1)) lineTo(point.x, point.y)
+        fun polygon(first: Offset, rest: List<Offset>) = Path().apply {
+            moveTo(first.x, first.y)
+            for (point in rest) lineTo(point.x, point.y)
             close()
         }
         val front = p(.50f, .78f)
         val left = p(.08f, .57f)
         val back = p(.50f, .35f)
         val right = p(.92f, .57f)
-        val slab = polygon(front, left, back, right)
-        val face = polygon(left, front, right, p(.92f, .64f), p(.50f, .86f), p(.08f, .64f))
-        val mark = polygon(p(.50f, .69f), p(.26f, .57f), p(.50f, .45f), p(.74f, .57f))
+        val slab = polygon(front, listOf(left, back, right))
+        val face = polygon(left, listOf(front, right, p(.92f, .64f), p(.50f, .86f), p(.08f, .64f)))
+        val mark = polygon(p(.50f, .69f), listOf(p(.26f, .57f), p(.50f, .45f), p(.74f, .57f)))
         val finish = Brush.verticalGradient(listOf(Color(0xFF53687A), Color(0xFF203449)), h * .35f, h * .78f)
         val lamps = listOf(p(.18f, .57f), p(.82f, .57f))
         val line = w * .021f

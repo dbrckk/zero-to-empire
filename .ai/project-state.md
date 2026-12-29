@@ -618,6 +618,7 @@ Status: active — Android pipelines functional; original character art still re
 ## Connect Noah to the third district
 
 - After the first two districts have both managers, the city shows the Corner Shop’s current base offline output instead of dropping the hiring card. The same spot links to the Workshop estimate, separates the unlock threshold from construction cost, and never spends anything. It disappears when a third business starts or after Ascension.
+- Android runs 52636227178 and 52636227189 rejected the foundation helper because Kotlin does not allow vararg Offset. The repaired helper uses a first point and a typed list, preserving all polygon vertices.
 - Staged independently while Android checks finish on the construction draft. Extend the existing French large-text Noah journey to verify the Workshop preview, no debit and no construction. No price, reward or Play release changes.
 
 ## Automatic repository state
