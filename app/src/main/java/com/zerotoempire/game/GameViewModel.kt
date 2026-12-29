@@ -794,6 +794,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         scheduleSave()
     }
 
+    /** A city shortcut cannot hire for a closed district or at a different price. */
+    internal fun hireOpenedManagerQuote(businessId: Int, shownCost: Double): Boolean {
+        val manager = Managers.catalog.firstOrNull { it.businessId == businessId } ?: return false
+        if (manager.cost != shownCost || _state.value.businesses.none { it.id == businessId && it.level > 0 }) {
+            return false
+        }
+        return hireManager(businessId)
+    }
+
     fun hireManager(businessId: Int): Boolean {
         if (!loaded) return false
         val s = _state.value

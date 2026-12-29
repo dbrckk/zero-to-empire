@@ -371,11 +371,13 @@ internal fun AscendantCityEmpireWorld(
                     manager = firstShopManager,
                     state = state,
                     autoReinvests = settings.autoInvestEnabled,
-                ) {
-                    onOpenDistrictManager(
-                        firstShopManager.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset,
-                    )
-                }
+                    onHire = { vm.hireOpenedManagerQuote(firstShopManager.businessId, firstShopManager.cost) },
+                    onViewManager = {
+                        onOpenDistrictManager(
+                            firstShopManager.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset,
+                        )
+                    },
+                )
             }
         }
         // Make the economy playable without hunting through a long district list.
@@ -980,8 +982,11 @@ private fun FirstExpansionHiringCard(
     manager: Manager,
     state: GameState,
     autoReinvests: Boolean,
+    onHire: () -> Boolean,
     onViewManager: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val haptic = rememberHapticPlayer()
     val cash = state.cash
     val permanentMultiplier = state.permanentIncomeMultiplier
     val estimate = remember(business, manager, permanentMultiplier) {
@@ -1030,6 +1035,21 @@ private fun FirstExpansionHiringCard(
                 Text(
                     stringResource(R.string.first_expansion_view_noah, moneyV2(manager.cost)),
                     color = accent, fontWeight = FontWeight.Bold,
+                )
+            }
+            if (canHire) {
+                EmpireGoldButton(
+                    text = stringResource(R.string.first_expansion_hire_noah_price, moneyV2(manager.cost)),
+                    onClick = {
+                        if (onHire()) {
+                            haptic(HapticFeedbackType.LongPress)
+                            Toast.makeText(context, R.string.first_expansion_noah_hired, Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    maxTextLines = 2,
                 )
             }
             if (!canHire || !autoReinvests) {

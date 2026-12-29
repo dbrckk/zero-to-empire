@@ -135,6 +135,27 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                 )
                 return@runBlocking
             }
+            if (intent.getBooleanExtra("noahCityHire", false)) {
+                val businesses = defaultBusinesses().map { business ->
+                    when (business.id) {
+                        0 -> business.copy(level = 9)
+                        1 -> business.copy(level = 1)
+                        else -> business
+                    }
+                }
+                val capital = Managers.catalog.first { it.businessId == 1 }.cost
+                repository.save(
+                    s = GameState(
+                        cash = capital,
+                        lifetimeCash = capital,
+                        businesses = businesses,
+                        hiredManagerIds = setOf(0),
+                    ),
+                    m = PlayerMeta(totalPurchases = 10L, onboardingCompleted = true),
+                    creditedPurchaseTokens = save.creditedPurchaseTokens,
+                )
+                return@runBlocking
+            }
             if (intent.getBooleanExtra(EXTRA_FIRST_EXPANSION, false)) {
                 val businesses = defaultBusinesses().map { business ->
                     if (business.id == 0) business.copy(level = 9) else business

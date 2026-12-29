@@ -2360,6 +2360,37 @@ done
 echo "FUNCTIONAL_NOAH_SYSTEM_BACK_PASS=1"
 echo "FUNCTIONAL_FIRST_EXPANSION_MAX_AND_NOAH_PASS=1"
 
+# Separate priced purchase from the no-debit consultation above.
+assert_ui_not_contains "Recruter Noah ·" "noah-city-cannot-hire-under-budget"
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez noahCityHire true > "$EVIDENCE/noah-city-hire-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/noah-city-hire-start.txt" || fail "noah-city-hire-start"
+dismiss_offline_dialog_if_present "noah-city-hire-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
+for attempt in {1..6}; do
+  dump_ui "noah-city-hire-$attempt"
+  hire_snapshot="$EVIDENCE/noah-city-hire-$attempt.xml"
+  if grep -Fq 'Voir Noah · recrutement à' "$hire_snapshot" &&
+     hire_point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$hire_snapshot" "Recruter Noah ·" --visible-button-prefix 2>/dev/null); then
+    break
+  fi
+  (( attempt < 6 )) || fail "noah-city-hire-target-not-visible"
+  adb shell input swipe 560 1560 560 1120 420
+done
+read -r hire_x hire_y <<<"$hire_point"
+adb shell input tap "$hire_x" "$hire_y"
+assert_ui_not_contains "Recruter Noah ·" "noah-city-hire-completed"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert set(p["hiredManagerIds"]) == {0, 1}
+assert p["businessLevels"][:3] == [9, 1, 0]
+assert math.isclose(p["lifetimeCash"] - p["cash"], 35000.0, rel_tol=0, abs_tol=.01)
+' || fail "noah-city-hire-wrong-debit-or-progress"
+echo "FUNCTIONAL_NOAH_CITY_HIRE_EXACT_DEBIT_PASS=1"
+
+
 
 
 check_no_fatal
