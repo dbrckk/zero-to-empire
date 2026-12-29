@@ -778,6 +778,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    internal fun trackUpgrade(id: String): Boolean {
+        if (!loaded || UpgradeProgression.trackableId(_state.value, id) == null) return false
+        if (_meta.value.trackedUpgradeId == id) return true
+        _meta.value = _meta.value.copy(trackedUpgradeId = id)
+        viewModelScope.launch { persistNow() }
+        return true
+    }
+
+    internal fun stopTrackingUpgrade(expectedId: String) {
+        if (!loaded || _meta.value.trackedUpgradeId != expectedId) return
+        _meta.value = _meta.value.copy(trackedUpgradeId = null)
+        viewModelScope.launch { persistNow() }
+    }
+
     internal fun buyUpgradeQuote(id: String, expectedRank: Int, shownCost: Int): Boolean {
         if (!loaded) return false
         val current = _state.value
@@ -786,7 +800,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             gems = current.gems - upgrade.gemCost,
             upgradeRanks = current.upgradeRanks + (id to (expectedRank + 1)),
         )
-        syncMetaCurrency()
+        val meta = _meta.value
+        _meta.value = meta.copy(
+            gems = _state.value.gems,
+            trackedUpgradeId = meta.trackedUpgradeId?.takeUnless { it == id },
+        )
         _manualPurchaseCue.value += 1
         viewModelScope.launch { persistNow() }
         return true

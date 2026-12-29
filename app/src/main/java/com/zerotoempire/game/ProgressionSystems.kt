@@ -37,6 +37,7 @@ data class PlayerMeta(
     val claimedAchievementIds: Set<String> = emptySet(),
     val claimedChallengeIds: Set<String> = emptySet(),
     val unclaimedPastChallengeIds: Set<String> = emptySet(),
+    val trackedUpgradeId: String? = null,
     val challengeWeekKey: String = "",
     val challengeWeekTapBase: Long = 0L,
     val challengeWeekPurchaseBase: Long = 0L,

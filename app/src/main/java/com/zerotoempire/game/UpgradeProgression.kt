@@ -66,6 +66,12 @@ object UpgradeProgression {
         .maxOfOrNull { it.tier }
         ?: 1
 
+    internal fun trackableId(state: GameState, id: String?): String? {
+        if (id == null) return null
+        val node = nodes(state).firstOrNull { it.id == id } ?: return null
+        return id.takeIf { node.state == UpgradeNodeState.AVAILABLE || node.state == UpgradeNodeState.IN_PROGRESS }
+    }
+
     internal fun resolvePurchase(state: GameState, id: String, expectedRank: Int, shownCost: Int): Upgrade? {
         val upgrade = Upgrades.catalog.firstOrNull { it.id == id } ?: return null
         if (shownCost != upgrade.gemCost || state.gems < shownCost) return null

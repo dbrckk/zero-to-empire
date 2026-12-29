@@ -1394,6 +1394,32 @@ assert p["gems"] == 0 and p["upgradeRanks"]["offline"] == 3
 ' || fail "offline-cap-rank-exact-debit"
 echo "FUNCTIONAL_UPGRADE_QUOTE_AND_FREE_GEMS_PASS=1"
 
+# A persisted target is a reminder, not a forced startup page or synthetic Back stack.
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+p = json.loads(json.load(sys.stdin)["progress"])
+assert p["meta"]["trackedUpgradeId"] == "offline" and p["gems"] == 0
+' || fail "upgrade-target-durable"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/upgrade-target-restart.txt" || fail "upgrade-target-restart"
+dismiss_offline_dialog_if_present "upgrade-target-restart-offline"
+click_node "GOALS" "upgrade-target-reopen-after-restart"
+assert_ui_snapshot "upgrade-target-retained" \
+  "Upgrade target: Deep Automation" "upgrade-target-restored" \
+  "20 more gems needed" "upgrade-target-no-auto-credit"
+adb shell input keyevent KEYCODE_BACK
+assert_ui_not_contains "COMMAND CENTER" "upgrade-target-normal-system-back"
+assert_ui_not_contains "Deep Automation" "upgrade-target-no-forced-lab"
+click_node "GOALS" "upgrade-target-open-to-stop"
+click_resolved_node "Stop tracking" "upgrade-target-stop" --owned-label
+assert_ui_not_contains "Upgrade target: Deep Automation" "upgrade-target-stopped"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+p = json.loads(json.load(sys.stdin)["progress"])
+assert "trackedUpgradeId" not in p["meta"] and p["gems"] == 0 and p["upgradeRanks"]["offline"] == 3
+' || fail "upgrade-target-stop-durable-no-debit"
+echo "FUNCTIONAL_UPGRADE_TARGET_PERSISTENCE_PASS=1"
+
 # Simulate a cold Monday return with one earned and one unfinished old challenge.
 adb shell am force-stop "$PKG"
 adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \

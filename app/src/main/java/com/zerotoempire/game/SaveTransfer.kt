@@ -48,6 +48,7 @@ object SaveTransfer {
         m.put("claimedAchievementIds", JSONArray(meta.claimedAchievementIds.toList()))
         m.put("claimedChallengeIds", JSONArray(meta.claimedChallengeIds.toList()))
         m.put("challengeWeekKey", meta.challengeWeekKey)
+        UpgradeProgression.trackableId(state, meta.trackedUpgradeId)?.let { m.put("trackedUpgradeId", it) }
         m.put("unclaimedPastChallengeIds", JSONArray(meta.unclaimedPastChallengeIds.toList()))
         m.put("challengeWeekTapBase", meta.challengeWeekTapBase.coerceAtLeast(0L))
         m.put("challengeWeekPurchaseBase", meta.challengeWeekPurchaseBase.coerceAtLeast(0L))
@@ -128,6 +129,7 @@ object SaveTransfer {
                 claimedAchievementIds = stringSet(m, "claimedAchievementIds"),
                 claimedChallengeIds = stringSet(m, "claimedChallengeIds"),
                 challengeWeekKey = m.optString("challengeWeekKey", ""),
+                trackedUpgradeId = UpgradeProgression.trackableId(state, m.optString("trackedUpgradeId", "")),
                 unclaimedPastChallengeIds = stringSet(m, "unclaimedPastChallengeIds")
                     .filterTo(mutableSetOf()) { ChallengeRotation.pastRewardGems(it) != null },
                 challengeWeekTapBase = m.optLong("challengeWeekTapBase", 0L).coerceIn(0L, taps),

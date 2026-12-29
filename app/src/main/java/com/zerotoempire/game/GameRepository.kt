@@ -45,6 +45,7 @@ class GameRepository(private val context: Context) {
         val challenges = stringSetPreferencesKey("claimed_challenges")
         val challengeWeek = stringPreferencesKey("challenge_week")
         val pastChallengeRewards = stringSetPreferencesKey("unclaimed_past_challenges")
+        val trackedUpgrade = stringPreferencesKey("tracked_upgrade")
         val challengeTapBase = longPreferencesKey("challenge_tap_base")
         val challengePurchaseBase = longPreferencesKey("challenge_purchase_base")
         val challengePrestigeBase = intPreferencesKey("challenge_prestige_base")
@@ -143,6 +144,7 @@ class GameRepository(private val context: Context) {
             claimedAchievementIds = p[Keys.achievements] ?: emptySet(),
             claimedChallengeIds = p[Keys.challenges] ?: emptySet(),
             unclaimedPastChallengeIds = p[Keys.pastChallengeRewards] ?: emptySet(),
+            trackedUpgradeId = UpgradeProgression.trackableId(state, p[Keys.trackedUpgrade]),
             challengeWeekKey = storedWeek,
             challengeWeekTapBase = (p[Keys.challengeTapBase] ?: taps).coerceIn(0L, taps),
             challengeWeekPurchaseBase = (p[Keys.challengePurchaseBase] ?: purchases).coerceIn(0L, purchases),
@@ -181,6 +183,9 @@ class GameRepository(private val context: Context) {
             p[Keys.challenges] = m.claimedChallengeIds
             p[Keys.challengeWeek] = m.challengeWeekKey
             p[Keys.pastChallengeRewards] = m.unclaimedPastChallengeIds
+            val trackedUpgrade = UpgradeProgression.trackableId(s, m.trackedUpgradeId)
+            if (trackedUpgrade == null) p.remove(Keys.trackedUpgrade)
+            else p[Keys.trackedUpgrade] = trackedUpgrade
             p[Keys.challengeTapBase] = m.challengeWeekTapBase.coerceAtLeast(0L)
             p[Keys.challengePurchaseBase] = m.challengeWeekPurchaseBase.coerceAtLeast(0L)
             p[Keys.challengePrestigeBase] = m.challengeWeekPrestigeBase.coerceAtLeast(0)

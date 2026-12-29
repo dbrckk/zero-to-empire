@@ -94,6 +94,13 @@ private fun UpgradeGemTargetCard(
                 color = if (missing > 0) EmpireColors.TextSecondary else EmpireColors.Cyan,
                 fontSize = 12.sp,
             )
+            EmpireProgressBar(
+                progress = gems.coerceIn(0, target.gemCost).toFloat() / target.gemCost.coerceAtLeast(1),
+                modifier = Modifier.fillMaxWidth(),
+                color = if (missing > 0) EmpireColors.Violet else EmpireColors.Cyan,
+                trackColor = EmpireColors.TrackEmpty,
+                height = 4.dp,
+            )
             if (missing > 0 && readyGems > 0) {
                 Text(
                     pluralStringResource(R.plurals.goals_upgrade_ready_gems, readyGems, readyGems),

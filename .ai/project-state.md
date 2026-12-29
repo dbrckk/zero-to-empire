@@ -461,6 +461,13 @@ Status: active — Android pipelines functional; original character art still re
 - The previous gate proved the offline-cap shortcut, then stopped because Android exposed `INVEST • 20 GEMS` with single spaces despite two spaces in the resource. The actual clickable button was visible in the screenshot hierarchy.
 - Use the displayed single-space price and give the free route an explicit shortfall, so the 20-gem Deep Automation route is distinct from 35-gem Legacy Network. Keep the exact debit and both return assertions.
 
+## Keep the tracked upgrade between sessions (2026-12-29)
+
+- The exact upgrade pinned from the lab stays in Objectives after changing tabs, after process restart and in the portable save. Show an uncluttered gem progress bar against the actual cost.
+- Stop tracking explicitly or complete the tracked purchase to clear the goal. Other gem transactions, navigation and unrelated upgrades leave it in place. Unknown, locked or mastered IDs are ignored on reload.
+- Only a Goals visit entered from the lab changes Android Back; a normal visit after reopening the app falls back to the city. Preserve the existing open-at-city behavior.
+- Keep the existing Android workflow running. The next batch extends its exact-debit fixture to verify durable tracking, normal Back on a cold launch, and clearing the target without spending. No release.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
