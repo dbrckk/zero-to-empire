@@ -515,15 +515,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             products,
             authoritativePermanentEntitlements
         )
-        val recoveredConsumableGems = (if (StoreProduct.GEM_PACK_SMALL in products) 120 else 0) + (if (StoreProduct.GEM_PACK_MEDIUM in products) 650 else 0)
-        val restoredStarterGems = if (restoredStarter) 250 else 0
-        val totalRecoveredGems = recoveredConsumableGems + restoredStarterGems
-        if (totalRecoveredGems > 0) _state.value = _state.value.copy(gems = safeGemAdd(_state.value.gems, totalRecoveredGems))
+        val restoredStarterGems = if (restoredStarter) StoreProduct.STARTER_PACK.gemAmount else 0
+        if (restoredStarter) _state.value = _state.value.copy(gems = safeGemAdd(_state.value.gems, restoredStarterGems))
         _meta.value = _meta.value.copy(gems = _state.value.gems, adsRemoved = hasRemoveAds, starterPackOwned = hasStarter)
-        if (restoredStarter) activateProfitBoost(30)
-        if (totalRecoveredGems > 0) {
-            val detail = if (restoredStarter) "Starter Pack and purchase rewards restored." else "+$totalRecoveredGems gems restored."
-            _celebration.value = MajorCelebration("PURCHASE RECOVERED", detail, "◆", "STORE", copyId = "purchase_recovered", copyParams = listOf(totalRecoveredGems.toString(), if (restoredStarter) "1" else "0"))
+        if (restoredStarter) {
+            activateProfitBoost(30)
+            _celebration.value = MajorCelebration(
+                "PURCHASE RECOVERED", "Starter Pack and purchase rewards restored.", "◆", "STORE",
+                copyId = "purchase_recovered", copyParams = listOf(restoredStarterGems.toString(), "1"),
+            )
         }
         scheduleSave()
     }
@@ -531,21 +531,30 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     /** Play must keep a consumable recoverable until both credit and receipt are on disk. */
     internal suspend fun persistConsumablePurchase(product: StoreProduct, transactionId: String): Boolean {
         if (!loaded || !product.consumable || transactionId.isBlank()) return false
-        applyPurchase(product, transactionId, announce = false)
+        if (transactionId !in purchaseCreditLedger) {
+            // Do not register an underpaid pack or tell Play to consume it.
+            // Retrying an already credited transaction may persist the ledger
+            // even if its own credit filled the wallet on the previous attempt.
+            if (!product.fitsGemWallet(_state.value.gems)) return false
+            if (purchaseCreditLedger.claim(transactionId)) grantGems(product.gemAmount)
+        }
         // If a previous attempt credited this token in memory but failed to save,
         // the ledger skips the credit and this call retries the same durable snapshot.
         return persistNow(requireBackup = true)
     }
 
-    fun applyPurchase(product: StoreProduct, transactionId: String, announce: Boolean = true) {
-        if (!purchaseCreditLedger.claim(transactionId)) return
+    fun applyPurchase(product: StoreProduct, transactionId: String) {
+        if (product.consumable || !purchaseCreditLedger.claim(transactionId)) return
         when (product) {
             StoreProduct.REMOVE_ADS -> _meta.value = _meta.value.copy(adsRemoved = true)
-            StoreProduct.STARTER_PACK -> if (!_meta.value.starterPackOwned) { _state.value = _state.value.copy(gems = safeGemAdd(_state.value.gems, 250)); _meta.value = _meta.value.copy(gems = _state.value.gems, starterPackOwned = true); activateProfitBoost(30) }
-            StoreProduct.GEM_PACK_SMALL -> grantGems(120)
-            StoreProduct.GEM_PACK_MEDIUM -> grantGems(650)
+            StoreProduct.STARTER_PACK -> if (!_meta.value.starterPackOwned) {
+                _state.value = _state.value.copy(gems = safeGemAdd(_state.value.gems, product.gemAmount))
+                _meta.value = _meta.value.copy(gems = _state.value.gems, starterPackOwned = true)
+                activateProfitBoost(30)
+            }
+            else -> return
         }
-        if (announce) _celebration.value = MajorCelebration("PURCHASE COMPLETE", "Your empire has been upgraded.", "◆", "STORE", copyId = "purchase_complete")
+        _celebration.value = MajorCelebration("PURCHASE COMPLETE", "Your empire has been upgraded.", "◆", "STORE", copyId = "purchase_complete")
         scheduleSave()
     }
 
@@ -723,7 +732,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun buyUpgrade(id:String):Boolean{val s=_state.value;val u=Upgrades.catalog.firstOrNull{it.id==id}?:return false;val r=s.upgradeRanks[id]?:0;if(r>=u.maxRank||s.gems<u.gemCost)return false;_state.value=s.copy(gems=s.gems-u.gemCost,upgradeRanks=s.upgradeRanks+(id to r+1));syncMetaCurrency();scheduleSave();return true}
-    fun grantGems(amount:Int){if(amount>0){_state.value=_state.value.copy(gems=safeGemAdd(_state.value.gems,amount));syncMetaCurrency();scheduleSave()}}
+    private fun grantGems(amount:Int){if(amount>0){_state.value=_state.value.copy(gems=safeGemAdd(_state.value.gems,amount));syncMetaCurrency();scheduleSave()}}
     fun activateProfitBoost(){requestProfitBoostAd()}
     fun activateProfitBoost(minutes:Int){if(minutes<=0)return;val s=_state.value;val base=maxOf(System.currentTimeMillis(),s.boostEndsAtMillis);val extension=minutes.toLong()*60_000L;val end=if(base>Long.MAX_VALUE-extension)Long.MAX_VALUE else base+extension;_state.value=s.copy(boostEndsAtMillis=end);_meta.value=_meta.value.copy(boostEndsAtMillis=end);scheduleSave()}
     internal fun collectRewardsAtRiskBeforeAscension(): Int {

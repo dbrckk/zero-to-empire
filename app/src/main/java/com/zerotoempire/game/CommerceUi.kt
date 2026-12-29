@@ -29,6 +29,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 @Composable
 fun CommerceRoot(
@@ -160,67 +162,77 @@ fun CommerceRoot(
     val diagnosticsAction = if (BuildConfig.DEBUG) {
         { status = LocalBillingDiagnostics.snapshot().toSupportText() }
     } else null
-    if (showStore && activity != null) StoreDialog(
-        owned = owned + buildSet { if (meta.adsRemoved) add(StoreProduct.REMOVE_ADS); if (meta.starterPackOwned) add(StoreProduct.STARTER_PACK) },
-        prices = prices,
-        purchaseInFlight = purchaseInFlight,
-        pendingPurchases = pendingPurchases,
-        onDismiss = { showStore = false },
-        onPrivacyPolicy = { showPrivacyPolicy = true },
-        onPrivacyOptions = openPrivacyOptions,
-        onDiagnostics = diagnosticsAction,
-        onRestore = { billing.restore { result ->
-            val restored = result.products
-            if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }
-            if (purchaseInFlight == null) pendingPurchases = result.pendingProducts
-            vm.applyEntitlements(restored.filterNot { it.consumable }.toSet(), authoritativePermanentEntitlements = result is RestoreResult.Success)
-            status = when (result) {
-                is RestoreResult.Success -> when {
-                    restored.isNotEmpty() -> context.getString(R.string.store_restore_success)
-                    result.pendingProducts.isNotEmpty() -> context.getString(R.string.store_restore_pending)
-                    else -> context.getString(R.string.store_restore_empty)
+    if (showStore && activity != null) {
+        val gemFlow = remember(vm) { vm.state.map { it.gems }.distinctUntilChanged() }
+        val gems by gemFlow.collectAsStateWithLifecycle(initialValue = vm.state.value.gems)
+        StoreDialog(
+            gems = gems,
+            owned = owned + buildSet { if (meta.adsRemoved) add(StoreProduct.REMOVE_ADS); if (meta.starterPackOwned) add(StoreProduct.STARTER_PACK) },
+            prices = prices,
+            purchaseInFlight = purchaseInFlight,
+            pendingPurchases = pendingPurchases,
+            onDismiss = { showStore = false },
+            onPrivacyPolicy = { showPrivacyPolicy = true },
+            onPrivacyOptions = openPrivacyOptions,
+            onDiagnostics = diagnosticsAction,
+            onRestore = { billing.restore { result ->
+                val restored = result.products
+                if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }
+                if (purchaseInFlight == null) pendingPurchases = result.pendingProducts
+                vm.applyEntitlements(restored.filterNot { it.consumable }.toSet(), authoritativePermanentEntitlements = result is RestoreResult.Success)
+                status = when (result) {
+                    is RestoreResult.Success -> when {
+                        restored.isNotEmpty() -> context.getString(R.string.store_restore_success)
+                        result.pendingProducts.isNotEmpty() -> context.getString(R.string.store_restore_pending)
+                        else -> context.getString(R.string.store_restore_empty)
+                    }
+                    is RestoreResult.Failed -> if (restored.isEmpty()) result.reason else context.getString(R.string.store_restore_partial, result.reason)
                 }
-                is RestoreResult.Failed -> if (restored.isEmpty()) result.reason else context.getString(R.string.store_restore_partial, result.reason)
-            }
-        } },
-        onPurchase = { product ->
-            if (purchaseInFlight != null) return@StoreDialog
-            purchaseInFlight = product
-            pendingPurchases = pendingPurchases - product
-            billing.purchase(activity, product) { result ->
-                when (result) {
-                    is PurchaseResult.Success -> {
-                        purchaseInFlight = null
-                        pendingPurchases = pendingPurchases - result.product
-                        if (!result.product.consumable) {
-                            owned = owned + result.product
-                            vm.applyPurchase(result.product, result.transactionId)
+            } },
+            onPurchase = { product ->
+                if (purchaseInFlight != null) return@StoreDialog
+                if (!product.fitsGemWallet(vm.state.value.gems)) {
+                    status = context.getString(R.string.store_gem_space_required, product.gemAmount)
+                    return@StoreDialog
+                }
+                purchaseInFlight = product
+                pendingPurchases = pendingPurchases - product
+                billing.purchase(activity, product) { result ->
+                    when (result) {
+                        is PurchaseResult.Success -> {
+                            purchaseInFlight = null
+                            pendingPurchases = pendingPurchases - result.product
+                            if (!result.product.consumable) {
+                                owned = owned + result.product
+                                vm.applyPurchase(result.product, result.transactionId)
+                            }
+                            status = context.getString(R.string.store_purchase_success)
                         }
-                        status = context.getString(R.string.store_purchase_success)
-                    }
-                    PurchaseResult.Cancelled -> {
-                        purchaseInFlight = null
-                        pendingPurchases = pendingPurchases - product
-                    }
-                    PurchaseResult.Pending -> {
-                        purchaseInFlight = null
-                        pendingPurchases = pendingPurchases + product
-                        status = context.getString(R.string.store_purchase_pending)
-                    }
-                    is PurchaseResult.Failed -> {
-                        purchaseInFlight = null
-                        pendingPurchases = pendingPurchases - product
-                        status = result.reason
+                        PurchaseResult.Cancelled -> {
+                            purchaseInFlight = null
+                            pendingPurchases = pendingPurchases - product
+                        }
+                        PurchaseResult.Pending -> {
+                            purchaseInFlight = null
+                            pendingPurchases = pendingPurchases + product
+                            status = context.getString(R.string.store_purchase_pending)
+                        }
+                        is PurchaseResult.Failed -> {
+                            purchaseInFlight = null
+                            pendingPurchases = pendingPurchases - product
+                            status = result.reason
+                        }
                     }
                 }
             }
-        }
-    )
+        )
+    }
     if (showPrivacyPolicy) PrivacyPolicyDialog(onDismiss = { showPrivacyPolicy = false }, onDiagnostics = diagnosticsAction)
 }
 
 @Composable
 private fun StoreDialog(
+    gems: Int,
     owned: Set<StoreProduct>,
     prices: Map<StoreProduct, String>,
     purchaseInFlight: StoreProduct?,
@@ -286,9 +298,9 @@ private fun StoreDialog(
                     )
                 }
                 StoreRow(stringResource(R.string.store_remove_ads), stringResource(R.string.store_remove_ads_desc), StoreProduct.REMOVE_ADS in owned, prices[StoreProduct.REMOVE_ADS], purchaseInFlight, pendingPurchases, StoreProduct.REMOVE_ADS, MetaSpriteKind.LEGACY, iconRes = R.drawable.zte_store_wave2_ad_shield_final) { onPurchase(StoreProduct.REMOVE_ADS) }
-                StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purchaseInFlight, pendingPurchases, StoreProduct.STARTER_PACK, MetaSpriteKind.BOOST, badge = stringResource(R.string.store_best_value), iconRes = R.drawable.zte_store_wave2_starter_pack_final) { onPurchase(StoreProduct.STARTER_PACK) }
-                StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_120_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_120_final) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
-                StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_650_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_650_final) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
+                StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purchaseInFlight, pendingPurchases, StoreProduct.STARTER_PACK, MetaSpriteKind.BOOST, badge = stringResource(R.string.store_best_value), iconRes = R.drawable.zte_store_wave2_starter_pack_final, fitsWallet = StoreProduct.STARTER_PACK.fitsGemWallet(gems)) { onPurchase(StoreProduct.STARTER_PACK) }
+                StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_120_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_120_final, fitsWallet = StoreProduct.GEM_PACK_SMALL.fitsGemWallet(gems)) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
+                StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_650_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_650_final, fitsWallet = StoreProduct.GEM_PACK_MEDIUM.fitsGemWallet(gems)) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
                 val linkColors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFBCCBFF))
                 Row(
                     Modifier.fillMaxWidth(),
@@ -363,15 +375,17 @@ private fun StoreRow(
     kind: MetaSpriteKind,
     badge: String? = null,
     iconRes: Int? = null,
+    fitsWallet: Boolean = true,
     purchase: () -> Unit
 ) {
     val pending = product in pendingPurchases
     val processing = purchaseInFlight == product && !pending
-    val enabled = !owned && purchaseInFlight == null && !pending
+    val enabled = !owned && purchaseInFlight == null && !pending && fitsWallet
     val actionLabel = when {
         owned -> stringResource(R.string.owned)
         pending -> stringResource(R.string.pending)
         processing -> stringResource(R.string.processing)
+        !fitsWallet -> stringResource(R.string.goals_wallet_short)
         price.isNullOrBlank() -> stringResource(R.string.store_see_price)
         else -> stringResource(R.string.buy)
     }
@@ -404,6 +418,12 @@ private fun StoreRow(
                     }
                     Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 13.sp)
                     Text(subtitle, color = Color(0xFFD6E1EF), fontSize = 11.sp, lineHeight = 15.sp)
+                    if (!owned && !pending && !processing && !fitsWallet) {
+                        Text(
+                            stringResource(R.string.store_gem_space_required, product.gemAmount),
+                            color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                        )
+                    }
                     if (!owned && !price.isNullOrBlank()) {
                         Text(price, color = EmpireColors.GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Black)
                     }

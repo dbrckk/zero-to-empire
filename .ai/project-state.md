@@ -371,6 +371,12 @@ Status: active — Android pipelines functional; original character art still re
 - When automatic purchases are enabled but no producing manager has an automatic next level, the investment area identifies the manual milestone, its price, the funding shortfall and the projected base offline gain for the portfolio. The button focuses the actual manager without spending anything.
 - Reuse the same cached plan as the manager rules. Keep the Maya/Noah handoff and a deliberate reinvestment pause unchanged. Group with the staged audio settings after the current Android run.
 
+## Gem packs: protect the full credit (2026-12-29)
+
+- The store blocks opening a new purchase sheet when the gem pack cannot fit. A consumable delivered asynchronously is not recorded or consumed through Play until the full credit fits and the checkpoint is saved. An already credited token can retry persistence even at the cap, with no second grant.
+- Remove the obsolete list-based restore credit path; permanent ownership restoration stays separate from token-based consumables. This does not change restoration of the historical Starter Pack entitlement.
+- Check normal, exact-fit, one-short, and retry cases in the next grouped gate. Licensed Play delivery is still unverified; no purchases were made.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
