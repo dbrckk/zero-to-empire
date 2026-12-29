@@ -664,16 +664,13 @@ assert_ui_owned_level_present "after-corner-shop-buy"
 click_node "SETTINGS" "before-settings"
 assert_ui_contains "MUSIC" "settings-audio"
 assert_ui_not_contains "Restore first empire guide" "first-guide-not-offered-after-maya"
+click_resolved_node "Backups" "settings-open-backups-for-clipboard" --owned-label
+assert_ui_snapshot "settings-backups-actions" \
+  "EXPORT SAVE TO CLIPBOARD" "settings-backups-export-visible" \
+  "IMPORT SAVE FROM CLIPBOARD" "settings-backups-import-visible"
+assert_ui_not_contains "SFX VOLUME" "settings-backups-no-audio-sliders"
 click_node "EXPORT SAVE TO CLIPBOARD" "settings-export-current"
 # Review the genuine clipboard export; cancel without replacing any progress.
-for attempt in 1 2 3; do
-  dump_ui "settings-import-lookup-$attempt"
-  if grep -Fqi 'IMPORT SAVE FROM CLIPBOARD' "$EVIDENCE/settings-import-lookup-$attempt.xml"; then
-    break
-  fi
-  (( attempt < 3 )) || fail "settings-import-not-visible"
-  adb shell input swipe 500 1250 500 950 350
-done
 click_node "IMPORT SAVE FROM CLIPBOARD" "settings-open-import-review"
 assert_ui_snapshot "settings-import-review-title" \
   "Review the saved empire" "settings-import-review-title" \
@@ -707,13 +704,14 @@ p = json.loads(json.load(sys.stdin)["progress"])
 assert 0 in p["hiredManagerIds"] and p["businessLevels"][0] > 0
 ' || fail "settings-import-checkpoint-lost-manager"
 echo "FUNCTIONAL_SAVE_IMPORT_DURABLE_ACK_PASS=1"
+echo "FUNCTIONAL_BACKUPS_PORTAL_PASS=1"
 # System document picker should be reachable in both directions. Exercise
 # cancellation without touching shared storage or replacing the current save.
 assert_ui_snapshot "settings-save-files-pinned" \
-  "Save files" "settings-save-files-footer" \
+  "Backups" "settings-save-files-footer" \
   "LANGUAGE" "settings-language-footer" \
   "CLOSE" "settings-close-footer"
-click_resolved_node "Save files" "settings-open-save-files" --owned-label
+click_resolved_node "Backups" "settings-open-save-files" --owned-label
 for picker_action in "Export save as a file" "Open a save file"; do
   click_node "$picker_action" "settings-open-document-picker"
   for attempt in 1 2 3; do
@@ -1703,7 +1701,7 @@ PY_DOCUMENT
 
 open_french_save_files() {
   click_node "RÉGLAGES" "$1-settings"
-  click_resolved_node "Fichiers" "$1-save-files" --owned-label
+  click_resolved_node "Sauvegardes" "$1-save-files" --owned-label
 }
 
 open_french_save_files "portable-export"

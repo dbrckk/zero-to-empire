@@ -389,6 +389,12 @@ Status: active — Android pipelines functional; original character art still re
 - Give Restore purchases its own full-width 48 dp target; show the exact number of gems to spend before a blocked pack rather than the pack's full size. Keep ad removal independent of wallet capacity. The Play license-device case matrix now separates delayed consumables from historical Starter Pack restore.
 - Stage these changes without cancelling the active emulator run. No Play transaction, signed artifact or publication.
 
+## Backups without scrolling past audio (2026-12-29)
+
+- On `529175e` the fresh emulator validated both investment offers and their exact debits at French 120%. The main journey was blocked opening clipboard import: all three captures showed the same scroll position, while the gesture changed SFX volume from 85% to 44%.
+- Group file and clipboard transfers under the fixed Backups shortcut; keep settings and the transfer/review dialogs mutually exclusive, preserve transfer cancellation and the durable-write confirmation, and keep reset separate. The updated smoke opens the real Backups control and still exercises both Android document pickers and clipboard confirmation.
+- Integrate with the queued store lint fix and large-text shop changes. No tests on Redmi, no signing or Play upload.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

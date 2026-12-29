@@ -86,12 +86,11 @@ fun SettingsDialog(
     val clipboard = remember(context) {
         context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     }
-    var status by remember { mutableStateOf<String?>(null) }
     var confirmReset by remember { mutableStateOf(false) }
     var showLanguages by remember { mutableStateOf(false) }
     var pendingImport by remember { mutableStateOf<SaveImportPreview?>(null) }
     var showSaveFiles by rememberSaveable { mutableStateOf(false) }
-    var fileNotice by rememberSaveable { mutableStateOf<String?>(null) }
+    var saveTransferNotice by rememberSaveable { mutableStateOf<String?>(null) }
     var workingWithFile by remember { mutableStateOf(false) }
     val fileScope = rememberCoroutineScope()
     val telemetry = remember(context) { LocalGrowthTelemetry(context.applicationContext) }
@@ -112,12 +111,12 @@ fun SettingsDialog(
             fileScope.launch {
                 try {
                     val name = writePortableSave(context.contentResolver, uri, payload)
-                    fileNotice = name?.let { context.getString(R.string.settings_save_file_written_named, it) }
+                    saveTransferNotice = name?.let { context.getString(R.string.settings_save_file_written_named, it) }
                         ?: savedFileLabel
                 } catch (_: IOException) {
-                    fileNotice = fileErrorLabel
+                    saveTransferNotice = fileErrorLabel
                 } catch (_: SecurityException) {
-                    fileNotice = fileErrorLabel
+                    saveTransferNotice = fileErrorLabel
                 } finally {
                     workingWithFile = false
                 }
@@ -131,17 +130,17 @@ fun SettingsDialog(
                 try {
                     val preview = readPortableSave(context.contentResolver, uri)
                     if (preview != null) {
-                        status = null
+                        saveTransferNotice = null
                         pendingImport = preview
                     } else {
-                        fileNotice = invalidLabel
+                        saveTransferNotice = invalidLabel
                     }
                 } catch (_: CharacterCodingException) {
-                    fileNotice = invalidLabel
+                    saveTransferNotice = invalidLabel
                 } catch (_: IOException) {
-                    fileNotice = fileErrorLabel
+                    saveTransferNotice = fileErrorLabel
                 } catch (_: SecurityException) {
-                    fileNotice = fileErrorLabel
+                    saveTransferNotice = fileErrorLabel
                 } finally {
                     workingWithFile = false
                 }
@@ -191,7 +190,7 @@ fun SettingsDialog(
     // Keep the scroll position while the preview owns the only settings window.
     val settingsScroll = rememberScrollState()
 
-    if (pendingImport == null) AlertDialog(
+    if (pendingImport == null && !showSaveFiles) AlertDialog(
         onDismissRequest = {
             vm.clearImportNotice()
             onDismiss()
@@ -211,7 +210,7 @@ fun SettingsDialog(
                 }
                 if (needsSaveRetry) {
                     SettingsActionRow(stringResource(R.string.settings_import_retry_write), accent = EmpireColors.Gold) {
-                        status = null
+                        saveTransferNotice = null
                         vm.retryImportedSave()
                     }
                 }
@@ -285,38 +284,6 @@ fun SettingsDialog(
                     GameSettings.setHapticsEnabled(!settings.hapticsEnabled)
                 }
 
-                SettingsSection(stringResource(R.string.settings_save))
-                SettingsActionRow(stringResource(R.string.settings_export)) {
-                    status = copyCurrentSave()
-                }
-                SettingsActionRow(stringResource(R.string.settings_import), enabled = !savingImport) {
-                    // Only inspect text copied by the player. Never resolve a clipboard URI.
-                    val raw = try {
-                        clipboard?.primaryClip?.takeIf { it.itemCount > 0 }
-                            ?.getItemAt(0)?.text?.toString().orEmpty()
-                    } catch (_: SecurityException) {
-                        status = noClipboardLabel
-                        return@SettingsActionRow
-                    }
-                    val candidate = SaveTransfer.inspectPortable(raw)
-                    if (candidate == null) {
-                        status = invalidLabel
-                    } else {
-                        status = null
-                        pendingImport = candidate
-                    }
-                }
-                status?.let { message ->
-                    Text(
-                        message,
-                        color = EmpireColors.GoldBright,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                }
-                SettingsActionRow(stringResource(R.string.settings_reset), accent = EmpireColors.Gold, enabled = !savingImport) { confirmReset = true }
-
                 SettingsSection(stringResource(R.string.settings_automation))
                 SettingsToggleRow(stringResource(R.string.settings_auto_invest), if (settings.autoInvestEnabled) onLabel else offLabel, settings.autoInvestEnabled) {
                     GameSettings.setAutoInvestEnabled(!settings.autoInvestEnabled)
@@ -334,6 +301,11 @@ fun SettingsDialog(
                 SettingsStatRow(stringResource(R.string.settings_taps), meta.totalTaps.toString())
                 SettingsStatRow(stringResource(R.string.settings_purchases), meta.totalPurchases.toString())
                 SettingsStatRow(stringResource(R.string.settings_dynasty), stringResource(R.string.settings_dynasty_rank, DynastyProgression.status(state, meta).rank.level))
+
+                SettingsSection(stringResource(R.string.settings_save))
+                SettingsActionRow(stringResource(R.string.settings_reset), accent = EmpireColors.Gold, enabled = !savingImport) {
+                    confirmReset = true
+                }
 
                 SettingsSection(stringResource(R.string.settings_community))
                 SettingsActionRow(stringResource(R.string.settings_rate)) {
@@ -362,7 +334,7 @@ fun SettingsDialog(
         confirmButton = {
             // Keep file recovery accessible after a clipboard restore and on
             // small screens without making the player scroll across sliders.
-            val fileLabel = stringResource(R.string.settings_save_files)
+            val backupsLabel = stringResource(R.string.settings_save_files)
             val compactPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -371,12 +343,12 @@ fun SettingsDialog(
             ) {
                 TextButton(
                     onClick = {
-                        fileNotice = null
+                        saveTransferNotice = null
                         showSaveFiles = true
                     },
                     enabled = !savingImport && !workingWithFile,
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                        .semantics { contentDescription = fileLabel },
+                        .semantics { contentDescription = backupsLabel },
                     contentPadding = compactPadding,
                 ) {
                     Text(
@@ -429,21 +401,47 @@ fun SettingsDialog(
                         stringResource(R.string.settings_save_file_export),
                         enabled = !workingWithFile && !savingImport,
                     ) {
-                        fileNotice = null
+                        saveTransferNotice = null
                         try { exportFile.launch("Zero-to-Empire.json") }
-                        catch (_: ActivityNotFoundException) { fileNotice = fileErrorLabel }
+                        catch (_: ActivityNotFoundException) { saveTransferNotice = fileErrorLabel }
                     }
                     SettingsActionRow(
                         stringResource(R.string.settings_save_file_import),
                         enabled = !workingWithFile && !savingImport,
                     ) {
-                        fileNotice = null
+                        saveTransferNotice = null
                         try { importFile.launch(arrayOf("*/*")) }
-                        catch (_: ActivityNotFoundException) { fileNotice = fileErrorLabel }
+                        catch (_: ActivityNotFoundException) { saveTransferNotice = fileErrorLabel }
+                    }
+                    SettingsActionRow(
+                        stringResource(R.string.settings_export),
+                        enabled = !workingWithFile && !savingImport,
+                    ) {
+                        saveTransferNotice = copyCurrentSave()
+                    }
+                    SettingsActionRow(
+                        stringResource(R.string.settings_import),
+                        enabled = !workingWithFile && !savingImport,
+                    ) {
+                        // Only inspect text copied by the player. Never resolve a clipboard URI.
+                        val raw = try {
+                            clipboard?.primaryClip?.takeIf { it.itemCount > 0 }
+                                ?.getItemAt(0)?.text?.toString().orEmpty()
+                        } catch (_: SecurityException) {
+                            saveTransferNotice = noClipboardLabel
+                            return@SettingsActionRow
+                        }
+                        val candidate = SaveTransfer.inspectPortable(raw)
+                        if (candidate == null) {
+                            saveTransferNotice = invalidLabel
+                        } else {
+                            saveTransferNotice = null
+                            pendingImport = candidate
+                        }
                     }
                     val notice = if (workingWithFile) {
                         stringResource(R.string.settings_save_file_working)
-                    } else fileNotice
+                    } else saveTransferNotice
                     notice?.let {
                         Text(
                             it,
@@ -508,7 +506,7 @@ fun SettingsDialog(
             onReplace = {
                 pendingImport = null
                 showSaveFiles = false
-                status = null
+                saveTransferNotice = null
                 vm.importSave(preview)
             },
         )
