@@ -75,8 +75,9 @@ click_resolved_node() {
   local needle="$1"
   local dump_name="$2"
   local coords x y
+  shift 2
   dump_ui "$dump_name"
-  coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/$dump_name.xml" "$needle") || fail "click-target-not-found:$needle"
+  coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/$dump_name.xml" "$needle" "$@") || fail "click-target-not-found:$needle"
   read -r x y <<<"$coords"
   [[ "$x" =~ ^[0-9]+$ && "$y" =~ ^[0-9]+$ ]] || fail "invalid-click-target:$needle:$coords"
   echo "CLICK_RESOLVED_NODE=$needle at=$x,$y"
@@ -485,7 +486,7 @@ assert_ui_snapshot "settings-save-files-pinned" \
   "Save files" "settings-save-files-footer" \
   "LANGUAGE" "settings-language-footer" \
   "CLOSE" "settings-close-footer"
-click_resolved_node "Save files" "settings-open-save-files"
+click_resolved_node "Save files" "settings-open-save-files" --owned-label
 for picker_action in "Export save as a file" "Open a save file"; do
   click_node "$picker_action" "settings-open-document-picker"
   for attempt in 1 2 3; do
@@ -1527,7 +1528,7 @@ PY_DOCUMENT
 
 open_french_save_files() {
   click_node "RÉGLAGES" "$1-settings"
-  click_resolved_node "Fichiers" "$1-save-files"
+  click_resolved_node "Fichiers" "$1-save-files" --owned-label
 }
 
 open_french_save_files "portable-export"

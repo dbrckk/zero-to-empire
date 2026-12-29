@@ -278,6 +278,11 @@ Status: active — Android pipelines functional; original character art still re
 - Android CI 52420160186 compiled successfully. Emulator 52420160192 verified durable clipboard restoration, then stopped before the investment scenario: in three real UI hierarchies the fixed swipe crossed the volume slider and the settings viewport did not move.
 - File export and import now have a fixed footer entry alongside Language and Close. The old below-the-fold duplicate is removed. English and French journeys must open the real file controls without scrolling; retained requirements include picker cancellations, actual JSON export and confirmed roundtrip. No save content or schema changes.
 
+## Settings footer: select the real Compose button
+
+- Android CI 52421950365 passed. Emulator 52421950446 verified durable clipboard restoration and saw all three footer actions, but mistook the Save files accessibility-description child for an independent overlay.
+- The smoke now resolves the named action through its actual enabled clickable parent. The failing hierarchy resolves to (298, 2042) inside that button; the previous overlay resolver remains unchanged for unrelated controls. The real system picker and purchase checks are unchanged.
+
 <!-- AUTO:START -->
 ## Automatic repository state
 

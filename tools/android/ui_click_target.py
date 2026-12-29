@@ -90,12 +90,40 @@ def find_click_target(path: pathlib.Path | str, needle: str) -> tuple[int, int]:
     return _safe_point(clickable, overlays)
 
 
+def find_owned_label_target(path: pathlib.Path | str, label: str) -> tuple[int, int]:
+    # Compose emits text and content-description nodes as children of the
+    # actual button. They describe its surface; they do not occlude it.
+    root = ET.parse(path).getroot()
+    parents = {child: parent for parent in root.iter() for child in parent}
+    wanted = label.strip().casefold()
+    owners = set()
+    for node in root.iter("node"):
+        names = {node.get(key, "").strip().casefold() for key in ("text", "content-desc")}
+        bounds = _bounds(node)
+        if wanted not in names or not bounds or node.get("enabled") != "true":
+            continue
+        owner = node
+        while owner is not None and owner.tag == "node":
+            if owner.get("package") != node.get("package") or owner.get("enabled") != "true":
+                break
+            if owner.get("clickable") == "true":
+                area = _bounds(owner)
+                if area and _contains(area, (bounds[0], bounds[1])) and _contains(area, (bounds[2], bounds[3])):
+                    owners.add(owner)
+                break
+            owner = parents.get(owner)
+    if len(owners) != 1:
+        raise ValueError(f"expected one enabled button owning {label!r}, found {len(owners)}")
+    return _center(_bounds(owners.pop()))
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) != 3:
-        print(f"usage: {argv[0]} <ui.xml> <label>", file=sys.stderr)
+    if len(argv) not in (3, 4) or (len(argv) == 4 and argv[3] != "--owned-label"):
+        print(f"usage: {argv[0]} <ui.xml> <label> [--owned-label]", file=sys.stderr)
         return 2
     try:
-        x, y = find_click_target(argv[1], argv[2])
+        finder = find_owned_label_target if len(argv) == 4 else find_click_target
+        x, y = finder(argv[1], argv[2])
     except (OSError, ET.ParseError, ValueError) as exc:
         print(f"CLICK_TARGET_ERROR={exc}", file=sys.stderr)
         return 1
