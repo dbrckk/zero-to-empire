@@ -471,6 +471,7 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 138.0, rel_tol=0.0, abs_tol=.
     dump_ui "investment-pack-offer-$attempt"
     pack_ui="$EVIDENCE/investment-pack-offer-$attempt.xml"
     if grep -Fq 'Bonus de palier ×2' "$pack_ui" &&
+       grep -Fq 'Aperçu du bâtiment' "$pack_ui" &&
        grep -Fq 'Amorti en 14 s aux revenus de base' "$pack_ui" &&
        pack_coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$pack_ui" "Acheter 10 niveaux : Épicerie de quartier ·" --visible-button-prefix 2>/dev/null); then
       cp "$pack_ui" "$EVIDENCE/investment-pack-offer.xml"
@@ -494,6 +495,7 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 138 * (1.15 ** 10 - 1) / .15,
     sleep 1
   done
   echo "FUNCTIONAL_INVESTMENT_PACK_PASS=1"
+  echo "FUNCTIONAL_DISTRICT_GROWTH_PREVIEW_PASS=1"
 )
 
 

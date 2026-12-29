@@ -556,6 +556,10 @@ internal fun AscendantCityEmpireWorld(
                                 price()
                             }
                         }
+                        DistrictGrowthPreview(
+                            business, nextLevel,
+                            Modifier.padding(horizontal = 14.dp).padding(bottom = 5.dp),
+                        )
                         if (canBuy && buyLabel != null) {
                             Button(
                                 onClick = {
@@ -1506,8 +1510,10 @@ private fun AscendantHeroLot(
                     clock = clock,
                     motionReduced = motionReduced,
                 )
-                Box(Modifier.alpha(if (active) 1f else .92f)) {
-                    WorldBusinessVisual(business.id, business.level, if (active) 46.dp else 42.dp)
+                if (unlocked) {
+                    WorldBusinessVisual(business.id, business.level, 46.dp)
+                } else {
+                    DistrictFoundation(Modifier.size(if (affordable) 46.dp else 42.dp))
                 }
                 if (business.id in state.hiredManagerIds) {
                     val managerName = Managers.catalog.firstOrNull { it.businessId == business.id }?.name.orEmpty()
@@ -1848,7 +1854,8 @@ private fun AscendantWorldLot(
             Column(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
-                        WorldBusinessVisual(business.id, business.level, 68.dp)
+                        if (business.level > 0) WorldBusinessVisual(business.id, business.level, 68.dp)
+                        else DistrictFoundation(Modifier.size(68.dp))
                     }
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
@@ -1904,6 +1911,9 @@ private fun AscendantWorldLot(
                             }
                         }
                     }
+                }
+                if (opening && quote.valid) {
+                    DistrictGrowthPreview(business, 1, Modifier.padding(horizontal = 12.dp).padding(bottom = 7.dp))
                 }
                 openingGains?.let { gains ->
                     val manager = remember(business.id, state.hiredManagerIds) {

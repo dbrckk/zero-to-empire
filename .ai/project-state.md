@@ -351,6 +351,11 @@ Status: active — Android pipelines functional; original character art still re
 
 - Run 52623314034 booted the verified APK but entered the seeded progression suite because the timing route was nested inside the journey-only branch. Both timing routes now share only the fresh startup and must exit before any seeded fixture. Require the stand and a persisted Maya hire with zero Core taps. The previous run yielded no timing evidence and does not justify changes to prices.
 
+## Visible construction reward — 2026-12-29
+
+- Unowned actionable lots show a foundation; opening turns it into the earned authored storefront. The investment adviser and featured opening show a compact before/after only when the exact quote changes the visual tier. Price, quantity and stale-quote rules are unchanged.
+- The French 120% investment pack path should verify the preview and retain its exact debit check. No release or performance claim.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 
