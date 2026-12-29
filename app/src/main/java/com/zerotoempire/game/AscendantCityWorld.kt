@@ -1337,6 +1337,7 @@ internal fun AscendantCityStage(
             modifier = Modifier.fillMaxSize(),
         )
         CityGroundLayer(eraIndex, Modifier.fillMaxSize())
+        CityAvenueFinish(eraIndex, Modifier.fillMaxSize())
         BuiltDistrictLayer(eraIndex, structures, Modifier.fillMaxSize())
         ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize(), visibleLotCount = heroLotCount)
         StreetLampGlow(eraIndex, activeClock, Modifier.fillMaxSize())

@@ -342,6 +342,11 @@ Status: active — Android pipelines functional; original character art still re
 - The City offers an optional postcard once the stand reaches level 10 or at least two districts operate. Its panorama uses the same authored tiers as the live buildings, not locked lots. It does not open a chooser until requested.
 - The 4:5 image contrasts the empty starting plot with the earned skyline. Localized first-evolution/expansion copy and an invitation work without a public link, backend, ad or reward. Retain the Goals route and PNG checks while capturing the City entry in the next grouped Android run. Device readability and audience response are still unmeasured.
 
+## Era arrival and avenue materials — 2026-12-29
+
+- Era changes now show the destination landmark in a localized non-modal notice. The city stays usable, offline receipts keep priority, and motion-reduction policy keeps the notice static. The transition no longer uses a full-screen flash or sweep.
+- Four cached ground treatments distinguish the street, industrial rail, orbital and late-energy phases without adding textures or animations. Verify French era arrival, two real taps, terrain rendering and no replay after restart in grouped Android validation. No device performance claim or Play release.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

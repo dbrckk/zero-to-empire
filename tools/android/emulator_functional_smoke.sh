@@ -2468,6 +2468,45 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 35000.0, rel_tol=0, abs_tol=.
 ' || fail "noah-city-hire-wrong-debit-or-progress"
 echo "FUNCTIONAL_NOAH_CITY_HIRE_EXACT_DEBIT_PASS=1"
 
+# Cross the era naturally with two real taps; the notice must not turn
+# underlying controls off or duplicate itself after a cold start.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez eraArrival true > "$EVIDENCE/era-arrival-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/era-arrival-start.txt" || fail "era-arrival-start"
+dismiss_offline_dialog_if_present "era-arrival-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
+for attempt in {1..5}; do
+  dump_ui "era-arrival-core-$attempt"
+  if core_point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/era-arrival-core-$attempt.xml" "Cœur de puissance" 2>/dev/null); then
+    break
+  fi
+  (( attempt < 5 )) || fail "era-arrival-core-not-visible"
+  adb shell input swipe 560 1510 560 1190 420
+done
+read -r core_x core_y <<<"$core_point"
+adb shell "input tap $core_x $core_y; input tap $core_x $core_y"
+timeout -k 3s 15s adb exec-out screencap -p > "$EVIDENCE/era-arrival.png" || fail "era-arrival-capture-failed"
+assert_ui_snapshot "era-arrival-visible" \
+  "NOUVELLE ÈRE DÉBLOQUÉE" "era-arrival-notice" \
+  "AMBITION LOCALE" "era-arrival-localization"
+for attempt in {1..4}; do
+  if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["meta"]["highestEraSeen"] == 1 and p["meta"]["totalTaps"] == 2, p["meta"]
+assert p["lifetimeCash"] >= 1001 and all(n == 0 for n in p["businessLevels"])
+'; then break; fi
+  (( attempt < 4 )) || fail "era-arrival-two-taps-not-persisted"
+  sleep 1
+done
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/era-arrival-restart.txt" || fail "era-arrival-restart"
+assert_ui_contains "AMBITION LOCALE" "era-arrival-restart-era"
+assert_ui_not_contains "NOUVELLE ÈRE DÉBLOQUÉE" "era-arrival-not-replayed"
+echo "FUNCTIONAL_CITY_ERA_ARRIVAL_PASS=1"
+
+
 
 
 

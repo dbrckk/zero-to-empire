@@ -19,6 +19,15 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         runBlocking(Dispatchers.IO) {
             val repository = GameRepository(context.applicationContext)
             val save = repository.load()
+            if (intent.getBooleanExtra("eraArrival", false)) {
+                val threshold = EmpireEras.catalog[1].requiredLifetimeCash
+                repository.save(
+                    s = GameState(cash = threshold - 1.0, lifetimeCash = threshold - 1.0),
+                    m = PlayerMeta(onboardingCompleted = true),
+                    creditedPurchaseTokens = save.creditedPurchaseTokens,
+                )
+                return@runBlocking
+            }
             if (intent.getBooleanExtra("trackedUpgradeFunding", false)) {
                 val today = java.time.LocalDate.now()
                 val pastWeek = ChallengeRotation.weeklyKey(today.minusWeeks(1))

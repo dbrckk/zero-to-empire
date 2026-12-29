@@ -1,5 +1,6 @@
 package com.zerotoempire.game
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -8,6 +9,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -55,16 +61,19 @@ fun EmpireRoot(
                 SaveRetryStrip(vm)
                 dockContent()
             },
-            cityCovered = cityCovered || celebration != null || offlineReceipt != null,
+            cityCovered = cityCovered || celebration?.let { it.copyId != "new_era" } == true || offlineReceipt != null,
         )
-        // A single celebration surface owns major milestone/era feedback. The
-        // visual-only CinematicRuntimeTransitionOverlay in GrowthRuntime adds a
-        // short, non-blocking punctuation and never duplicates this dialog.
         celebration?.let { item ->
-            CelebrationOverlay(
-                item = item,
-                onDismiss = vm::dismissCelebration
-            )
+            val era = item.eraIndex?.takeIf { item.copyId == "new_era" }?.let { EmpireEras.catalog.getOrNull(it) }
+            if (era != null) {
+                // A receipt has priority. The city otherwise stays playable
+                // underneath this decorative, non-clickable announcement.
+                if (offlineReceipt == null && !cityCovered) {
+                    EraArrivalBanner(item, era, onDismiss = vm::dismissCelebration)
+                }
+            } else {
+                CelebrationOverlay(item, onDismiss = vm::dismissCelebration)
+            }
         }
         offlineReceipt?.let { receipt ->
             val state by vm.state.collectAsStateWithLifecycle()
@@ -387,6 +396,57 @@ private fun formatOfflineDuration(seconds: Long): String {
         hours > 0L -> "${hours}h ${minutes.toString().padStart(2, '0')}m"
         minutes > 0L -> "${minutes}m"
         else -> "${safe}s"
+    }
+}
+
+@Composable
+private fun EraArrivalBanner(item: MajorCelebration, era: EmpireEra, onDismiss: () -> Unit) {
+    val title = eraName(era)
+    val heading = stringResource(R.string.city_era_arrival)
+    val message = eraSubtitle(era)
+    val accent = eraSceneAccent(era.index)
+    val art = shareEraArt(era.index)
+    LaunchedEffect(item) {
+        delay(5500L)
+        onDismiss()
+    }
+    Box(
+        modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(top = 52.dp, start = 16.dp, end = 16.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        EmpirePanel(
+            modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().clearAndSetSemantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = "$heading. $title. $message"
+            },
+            shape = RoundedCornerShape(18.dp),
+            accent = accent,
+            strong = true,
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(60.dp).clip(RoundedCornerShape(10.dp))
+                        .background(Brush.verticalGradient(listOf(accent.copy(alpha = .26f), Color(0xFF0A1426)))),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painterResource(art.near), contentDescription = null,
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(29.dp),
+                        contentScale = ContentScale.Crop, alpha = .62f,
+                    )
+                    Image(painterResource(art.landmark), contentDescription = null, modifier = Modifier.size(54.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(heading, color = EmpireColors.GoldBright, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                    Text(title, color = EmpireColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Black)
+                    Text(message, color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                }
+            }
+        }
     }
 }
 
