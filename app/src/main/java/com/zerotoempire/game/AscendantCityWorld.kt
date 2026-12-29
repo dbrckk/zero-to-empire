@@ -487,24 +487,48 @@ internal fun AscendantCityEmpireWorld(
                 if (autoReinvests && !canBuy) {
                     InvestmentSavingControl(autoReinvests = true)
                 }
-            firstShopManager?.let { manager ->
-                // Route only: the roster still shows Noah's actual offline yield and
-                // requires an explicit hire. Capture the city position for the return.
-                TextButton(
-                    onClick = {
-                        onOpenDistrictManager(
-                            manager.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset,
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 48.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.first_expansion_view_noah, moneyV2(manager.cost)),
-                        color = EmpireColors.Cyan,
-                        fontWeight = FontWeight.Bold,
+                if (canBuy && buyMode == BuyMode.X1 && firstExpansionShop == null && business.level > 0) {
+                    val options = remember(
+                        visible, state.businesses, state.hiredManagerIds, state.upgradeRanks,
+                        state.prestigePoints, state.transcendenceMultiplier,
+                    ) {
+                        if (visible.count { it.level > 0 } < 2) emptyList() else visible.mapNotNull { other ->
+                            if (other.level !in 1 until Int.MAX_VALUE) return@mapNotNull null
+                            val cost = other.nextCost
+                            if (!cost.isFinite() || cost <= 0.0) return@mapNotNull null
+                            val forecast = projectedInvestmentIncome(state, other, other.level + 1)
+                            InvestmentAlternative(other, cost, forecast.inGame, forecast.offline)
+                        }
+                    }
+                    val alternative = chooseInvestmentAlternative(
+                        options, business.id, state.cash, quote.cost, gains.inGame, gains.offline,
                     )
+                    alternative?.let { choice ->
+                        InvestmentAlternativeCard(choice, paybackSeconds) { offer ->
+                            if (!vm.buyInvestmentQuote(offer.business.id, offer.business.level, 1, offer.cost)) {
+                                Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
                 }
-            }
+                firstShopManager?.let { manager ->
+                    // Route only: the roster still shows Noah's actual offline yield and
+                    // requires an explicit hire. Capture the city position for the return.
+                    TextButton(
+                        onClick = {
+                            onOpenDistrictManager(
+                                manager.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset,
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.first_expansion_view_noah, moneyV2(manager.cost)),
+                            color = EmpireColors.Cyan,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
             }
         }
         item { PurchaseModeRailWorld(vm, buyMode) }
@@ -728,6 +752,55 @@ private fun projectedInvestmentIncome(state: GameState, business: Business, next
         inGame = EconomyMath.finite(baseRate(updated) - currentInGameBase),
         offline = EconomyMath.finite(updated.automatedBaseIncomePerSecond - state.automatedBaseIncomePerSecond),
     )
+}
+
+@Composable
+private fun InvestmentAlternativeCard(
+    quote: InvestmentAlternative,
+    primaryPaybackSeconds: Double,
+    onBuy: (InvestmentAlternative) -> Unit,
+) {
+    val fasterPercent = ((1.0 - quote.paybackSeconds / primaryPaybackSeconds) * 100.0)
+        .toInt().coerceIn(0, 99)
+    val name = businessName(quote.business)
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(14.dp),
+        accent = EmpireColors.Cyan,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                stringResource(R.string.investment_alternative_title),
+                color = EmpireColors.Cyan, fontWeight = FontWeight.Black, fontSize = 11.sp,
+            )
+            Text(
+                stringResource(R.string.investment_alternative_comparison, fasterPercent),
+                color = EmpireColors.TextSecondary, fontSize = 11.sp,
+            )
+            Text(
+                stringResource(R.string.investment_base_gain, moneyV2(quote.inGameGain)),
+                color = EmpireColors.TextPrimary, fontSize = 11.sp,
+            )
+            if (quote.offlineGain > 0.0) {
+                Text(
+                    stringResource(R.string.investment_offline_gain, moneyV2(quote.offlineGain)),
+                    color = EmpireColors.Success, fontSize = 11.sp,
+                )
+            }
+            TextButton(
+                onClick = { onBuy(quote) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(
+                    stringResource(R.string.investment_alternative_buy, name, moneyV2(quote.cost)),
+                    color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+    }
 }
 
 @Composable

@@ -62,3 +62,43 @@ internal fun chooseCityInvestment(plans: List<CityInvestmentPlan>, cash: Double)
     }
     return affordable ?: fallback
 }
+
+/** A single-level forecast computed from the same permanent rates as the main card. */
+internal data class InvestmentAlternative(
+    val business: Business,
+    val cost: Double,
+    val inGameGain: Double,
+    val offlineGain: Double,
+) {
+    val paybackSeconds: Double get() = cost / inGameGain
+}
+
+internal fun chooseInvestmentAlternative(
+    options: List<InvestmentAlternative>,
+    primaryId: Int,
+    cash: Double,
+    primaryCost: Double,
+    primaryGain: Double,
+    primaryOffline: Double,
+): InvestmentAlternative? {
+    if (!cash.isFinite() || !primaryCost.isFinite() || !primaryGain.isFinite() || !primaryOffline.isFinite() ||
+        primaryCost <= 0.0 || primaryGain <= 0.0 || cash < primaryCost
+    ) return null
+    val primaryPayback = primaryCost / primaryGain
+    if (!primaryPayback.isFinite() || primaryPayback <= 0.0) return null
+    // Keep the alternative genuinely distinct: at least 20% shorter payback
+    // and no loss of quoted offline yield, with at most twice the first price.
+    var best: InvestmentAlternative? = null
+    for (option in options) {
+        if (option.business.id == primaryId || option.cost !in primaryCost..cash || option.cost / primaryCost > 2.0 ||
+            !option.inGameGain.isFinite() || !option.offlineGain.isFinite() ||
+            option.inGameGain <= primaryGain || option.offlineGain < primaryOffline ||
+            !option.paybackSeconds.isFinite() || option.paybackSeconds > primaryPayback * .8
+        ) continue
+        val previous = best
+        if (previous == null || option.paybackSeconds < previous.paybackSeconds ||
+            (option.paybackSeconds == previous.paybackSeconds && option.cost < previous.cost)
+        ) best = option
+    }
+    return best
+}
