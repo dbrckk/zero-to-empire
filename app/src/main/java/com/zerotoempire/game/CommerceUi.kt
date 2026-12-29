@@ -169,6 +169,7 @@ fun CommerceRoot(
         val gems = gemFlow.collectAsStateWithLifecycle<Int?>(initialValue = null).value
         if (gems != null) StoreDialog(
             gems = gems,
+            starterCreditWaiting = StoreProduct.STARTER_PACK in owned && !meta.starterPackOwned,
             owned = owned + buildSet { if (meta.adsRemoved) add(StoreProduct.REMOVE_ADS); if (meta.starterPackOwned) add(StoreProduct.STARTER_PACK) },
             prices = prices,
             purchaseInFlight = purchaseInFlight,
@@ -181,9 +182,15 @@ fun CommerceRoot(
                 val restored = result.products
                 if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }
                 if (purchaseInFlight == null) pendingPurchases = result.pendingProducts
-                vm.applyEntitlements(restored.filterNot { it.consumable }.toSet(), authoritativePermanentEntitlements = result is RestoreResult.Success)
+                val missingStarterSpace = vm.applyEntitlements(
+                    restored.filterNot { it.consumable }.toSet(),
+                    authoritativePermanentEntitlements = result is RestoreResult.Success,
+                )
                 status = when (result) {
                     is RestoreResult.Success -> when {
+                        missingStarterSpace > 0 -> context.resources.getQuantityString(
+                            R.plurals.store_starter_credit_waiting, missingStarterSpace, missingStarterSpace,
+                        )
                         restored.isNotEmpty() -> context.getString(R.string.store_restore_success)
                         result.pendingProducts.isNotEmpty() -> context.getString(R.string.store_restore_pending)
                         else -> context.getString(R.string.store_restore_empty)
@@ -205,11 +212,15 @@ fun CommerceRoot(
                         is PurchaseResult.Success -> {
                             purchaseInFlight = null
                             pendingPurchases = pendingPurchases - result.product
-                            if (!result.product.consumable) {
+                            val missingStarterSpace = if (!result.product.consumable) {
                                 owned = owned + result.product
                                 vm.applyPurchase(result.product, result.transactionId)
-                            }
-                            status = context.getString(R.string.store_purchase_success)
+                            } else 0
+                            status = if (missingStarterSpace > 0) {
+                                context.resources.getQuantityString(
+                                    R.plurals.store_starter_credit_waiting, missingStarterSpace, missingStarterSpace,
+                                )
+                            } else context.getString(R.string.store_purchase_success)
                         }
                         PurchaseResult.Cancelled -> {
                             purchaseInFlight = null
@@ -236,6 +247,7 @@ fun CommerceRoot(
 @Composable
 private fun StoreDialog(
     gems: Int,
+    starterCreditWaiting: Boolean,
     owned: Set<StoreProduct>,
     prices: Map<StoreProduct, String>,
     purchaseInFlight: StoreProduct?,
@@ -295,7 +307,7 @@ private fun StoreDialog(
                     )
                 }
                 StoreRow(stringResource(R.string.store_remove_ads), stringResource(R.string.store_remove_ads_desc), StoreProduct.REMOVE_ADS in owned, prices[StoreProduct.REMOVE_ADS], purchaseInFlight, pendingPurchases, StoreProduct.REMOVE_ADS, MetaSpriteKind.LEGACY, iconRes = R.drawable.zte_store_wave2_ad_shield_final) { onPurchase(StoreProduct.REMOVE_ADS) }
-                StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purchaseInFlight, pendingPurchases, StoreProduct.STARTER_PACK, MetaSpriteKind.BOOST, badge = stringResource(R.string.store_best_value), iconRes = R.drawable.zte_store_wave2_starter_pack_final, missingWalletSpace = StoreProduct.STARTER_PACK.missingGemWalletSpace(gems)) { onPurchase(StoreProduct.STARTER_PACK) }
+                StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purchaseInFlight, pendingPurchases, StoreProduct.STARTER_PACK, MetaSpriteKind.BOOST, badge = stringResource(R.string.store_best_value), iconRes = R.drawable.zte_store_wave2_starter_pack_final, missingWalletSpace = StoreProduct.STARTER_PACK.missingGemWalletSpace(gems), awaitingCredit = starterCreditWaiting) { onPurchase(StoreProduct.STARTER_PACK) }
                 StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_120_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_120_final, missingWalletSpace = StoreProduct.GEM_PACK_SMALL.missingGemWalletSpace(gems)) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
                 StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_650_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_650_final, missingWalletSpace = StoreProduct.GEM_PACK_MEDIUM.missingGemWalletSpace(gems)) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
                 val linkColors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFBCCBFF))
@@ -373,13 +385,15 @@ private fun StoreRow(
     badge: String? = null,
     iconRes: Int? = null,
     missingWalletSpace: Int = 0,
+    awaitingCredit: Boolean = false,
     purchase: () -> Unit
 ) {
     val pending = product in pendingPurchases
     val processing = purchaseInFlight == product && !pending
     val fitsWallet = missingWalletSpace == 0
-    val enabled = !owned && purchaseInFlight == null && !pending && fitsWallet
+    val enabled = !owned && !awaitingCredit && purchaseInFlight == null && !pending && fitsWallet
     val actionLabel = when {
+        awaitingCredit -> stringResource(R.string.store_starter_credit_label)
         owned -> stringResource(R.string.owned)
         pending -> stringResource(R.string.pending)
         processing -> stringResource(R.string.processing)
@@ -416,7 +430,13 @@ private fun StoreRow(
                     }
                     Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 13.sp)
                     Text(subtitle, color = Color(0xFFD6E1EF), fontSize = 11.sp, lineHeight = 15.sp)
-                    if (!owned && !pending && !processing && !fitsWallet) {
+                    if (awaitingCredit) {
+                        Text(
+                            if (fitsWallet) stringResource(R.string.store_starter_credit_ready)
+                            else pluralStringResource(R.plurals.store_starter_credit_waiting, missingWalletSpace, missingWalletSpace),
+                            color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                        )
+                    } else if (!owned && !pending && !processing && !fitsWallet) {
                         Text(
                             pluralStringResource(R.plurals.store_gem_space_required, missingWalletSpace, missingWalletSpace),
                             color = EmpireColors.TextSecondary, fontSize = 11.sp,

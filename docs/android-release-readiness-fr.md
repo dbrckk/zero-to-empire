@@ -26,7 +26,7 @@ Ne pas désinstaller une installation existante pour simuler une mise à jour. U
 
 - Sur une sauvegarde isolée, tester un lot de 120 gemmes lorsqu'il reste exactement 120 places, puis avec 119 places. Le premier peut s'ouvrir ; le second ne doit pas ouvrir la feuille de paiement et doit indiquer une seule gemme à dépenser. Répéter à 120 % avec le bouton Restaurer les achats.
 - Pour un achat consommable autorisé en environnement de licence, simuler un paiement en attente, remplir ensuite le portefeuille, puis confirmer le paiement. Le jeu ne doit ni créditer une partie du lot ni finaliser la transaction avant d'avoir la place et une sauvegarde durable. Après avoir libéré la place et restauré, confirmer un crédit unique après relance. Un versement différé n'est pas garanti si la transaction expire ou est remboursée.
-- Contrôler séparément le Pack de départ : la prévention avant la feuille Play ne couvre pas aujourd'hui la restauration historique du bonus de 250 gemmes sur un portefeuille plein. Ne pas traiter ce scénario comme validé.
+- Contrôler séparément le Pack de départ : après confirmation Play sur un portefeuille trop plein, le pack apparaît « À créditer », sans bonus partiel ni nouvel achat. Libérer la place puis utiliser Restaurer les achats : 250 gemmes et un seul bonus de production. Relancer et restaurer à nouveau : aucun deuxième crédit. Les packs déjà marqués livrés dans les anciennes sauvegardes ne sont pas redistribués. Ne pas traiter ce scénario comme validé sans un compte de licence.
 
 ## Décision
 

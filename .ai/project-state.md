@@ -401,6 +401,12 @@ Status: active — Android pipelines functional; original character art still re
 - Stop suggesting a purchase once Maya can already be hired. A new recommendation cannot replace a held button's purchase; the existing level and cost guard remains authoritative. No grants, balance change, ads or automatic spending.
 - Keep this lot off the running Backups+Shop candidate. Verify the guide's initial route and available choices during the next grouped gate.
 
+## Deliver the full Starter Pack after a delayed payment (2026-12-29)
+
+- Play still owns the permanent pack once payment is confirmed. If the wallet lacks space, the local delivery bit and balance remain unchanged; the store shows the exact shortfall and a Restore purchases path without a second payment.
+- Checkout and restoration both wait for space for all 250 gems and the normal 30-minute boost. Credit, delivery bit and token ledger where available are saved together. Older accounts already marked delivered are not automatically credited again.
+- Staged after the Maya guide, without cancelling the active Backups+Shop gate. A real licensed-device restore and process restart remain essential; no real charge or Play deployment.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

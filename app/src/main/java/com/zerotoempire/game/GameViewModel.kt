@@ -497,35 +497,39 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return true
     }
 
+    /** Return the exact space still needed for an owned Starter Pack, if its bonus must wait. */
     fun applyEntitlements(
         products: Set<StoreProduct>,
         authoritativePermanentEntitlements: Boolean = false
-    ) {
+    ): Int {
         val hadStarter = _meta.value.starterPackOwned
-        val restoredStarter = StoreProduct.STARTER_PACK in products && !hadStarter
+        val starter = StoreProduct.STARTER_PACK
+        val waitingStarter = starter in products && !hadStarter
+        val missingSpace = if (waitingStarter) starter.missingGemWalletSpace(_state.value.gems) else 0
+        val restoredStarter = waitingStarter && missingSpace == 0
         val hasRemoveAds = PurchaseRecovery.permanentOwned(
             StoreProduct.REMOVE_ADS,
             _meta.value.adsRemoved,
             products,
             authoritativePermanentEntitlements
         )
-        val hasStarter = PurchaseRecovery.permanentOwned(
-            StoreProduct.STARTER_PACK,
-            hadStarter,
-            products,
-            authoritativePermanentEntitlements
-        )
-        val restoredStarterGems = if (restoredStarter) StoreProduct.STARTER_PACK.gemAmount else 0
-        if (restoredStarter) _state.value = _state.value.copy(gems = safeGemAdd(_state.value.gems, restoredStarterGems))
-        _meta.value = _meta.value.copy(gems = _state.value.gems, adsRemoved = hasRemoveAds, starterPackOwned = hasStarter)
+        // Play ownership and local delivery are different facts. Keep the saved
+        // delivery bit false until the entire bonus can be recorded with the wallet.
+        val hasDeliveredStarter = restoredStarter || (hadStarter && PurchaseRecovery.permanentOwned(
+            starter, hadStarter, products, authoritativePermanentEntitlements,
+        ))
+        if (restoredStarter) _state.value = _state.value.copy(gems = _state.value.gems + starter.gemAmount)
+        _meta.value = _meta.value.copy(gems = _state.value.gems, adsRemoved = hasRemoveAds, starterPackOwned = hasDeliveredStarter)
         if (restoredStarter) {
             activateProfitBoost(30)
             _celebration.value = MajorCelebration(
                 "PURCHASE RECOVERED", "Starter Pack and purchase rewards restored.", "◆", "STORE",
-                copyId = "purchase_recovered", copyParams = listOf(restoredStarterGems.toString(), "1"),
+                copyId = "purchase_recovered", copyParams = listOf(starter.gemAmount.toString(), "1"),
             )
+            viewModelScope.launch { persistNow(requireBackup = true) }
         }
         scheduleSave()
+        return missingSpace
     }
 
     /** Play must keep a consumable recoverable until both credit and receipt are on disk. */
@@ -543,19 +547,28 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return persistNow(requireBackup = true)
     }
 
-    fun applyPurchase(product: StoreProduct, transactionId: String) {
-        if (product.consumable || !purchaseCreditLedger.claim(transactionId)) return
+    /** A positive result means Play confirmed the Starter Pack, but no bonus was delivered yet. */
+    fun applyPurchase(product: StoreProduct, transactionId: String): Int {
+        if (product.consumable || transactionId.isBlank()) return 0
+        val needsStarterCredit = product == StoreProduct.STARTER_PACK && !_meta.value.starterPackOwned
+        if (needsStarterCredit) {
+            val missingSpace = product.missingGemWalletSpace(_state.value.gems)
+            if (missingSpace > 0) return missingSpace
+        }
+        if (!purchaseCreditLedger.claim(transactionId)) return 0
         when (product) {
             StoreProduct.REMOVE_ADS -> _meta.value = _meta.value.copy(adsRemoved = true)
-            StoreProduct.STARTER_PACK -> if (!_meta.value.starterPackOwned) {
-                _state.value = _state.value.copy(gems = safeGemAdd(_state.value.gems, product.gemAmount))
+            StoreProduct.STARTER_PACK -> if (needsStarterCredit) {
+                _state.value = _state.value.copy(gems = _state.value.gems + product.gemAmount)
                 _meta.value = _meta.value.copy(gems = _state.value.gems, starterPackOwned = true)
                 activateProfitBoost(30)
             }
-            else -> return
+            else -> return 0
         }
         _celebration.value = MajorCelebration("PURCHASE COMPLETE", "Your empire has been upgraded.", "◆", "STORE", copyId = "purchase_complete")
+        if (needsStarterCredit) viewModelScope.launch { persistNow(requireBackup = true) }
         scheduleSave()
+        return 0
     }
 
     private fun rewardDoubleOffline() {
