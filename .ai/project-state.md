@@ -310,6 +310,12 @@ Status: active — Android pipelines functional; original character art still re
 - During review the Settings and file dialogs are now hidden, with scroll position preserved. The comparison uses the game's state at review opening; the separate copy-current action still exports the latest live state. Cancel returns to the originating controls; confirming a file returns to Settings for the durable write result.
 - The smoke still requires the actual preview, currency comparison and explicit confirmation. It now also checks that the underlying controls are absent during review.
 
+## Stable early hiring goal
+
+- Android CI 52437687336 passed. Emulator 52437687325 passed portable import/export, durable recovery, repeat offline receipts, and complete city PNG sharing. Before the investment scenarios, the Noah switch was tapped at y=1909 with its text clipped at y=1902; the advisor above it changed height by 63 px during the next capture, and the switch remained in its original state.
+- Noah's goal is now directly beneath the city and above live investment quotes; opening the shop through the advisor reveals it without searching. Its actions come before changing guidance. While the goal is visible it owns the savings control, so pausing or resuming does not insert a duplicate banner above it; the global resume panel returns if the Noah goal is no longer active.
+- The smoke taps from the same capture only in the safe viewport, reads the saved setting, then separately verifies the estimate and resumes purchases. Prices, income, and hire/purchase side effects remain unchanged. Validate the complete grouped route before release; no physical-device claim.
+
 <!-- AUTO:START -->
 ## Automatic repository state
 

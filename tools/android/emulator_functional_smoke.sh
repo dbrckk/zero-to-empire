@@ -1679,30 +1679,54 @@ for attempt in {1..6}; do
      grep -Fq 'pour recruter Noah' "$handoff" &&
      grep -Fq 'Après embauche :' "$handoff" &&
      grep -Fq 'Voir Noah · recrutement à' "$handoff"; then break; fi
-  (( attempt < 6 )) || fail "first-expansion-manager-handoff-missing"
-  adb shell input swipe 560 1500 560 1200 400
+  (( attempt < 6 )) || fail "first-expansion-manager-handoff-not-revealed-on-opening"
+  sleep 1
 done
-# The local savings switch uses the existing global auto-buy preference.
-# Check the actual setting in both directions before following the Noah route.
+# Use coordinates from the same hierarchy that proved the target is safely
+# above the dock. A clipped label can exist in XML even when its button
+# midpoint is outside the scroll viewport; never retry the toggle blindly.
+tap_noah_savings_control() {
+  local label="$1" key="$2" attempt snapshot coords x y
+  for attempt in {1..5}; do
+    dump_ui "$key-$attempt"
+    snapshot="$EVIDENCE/$key-$attempt.xml"
+    if coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "$label" --owned-label 2>/dev/null); then
+      read -r x y <<<"$coords"
+      if (( y >= 300 && y <= 1680 )); then
+        echo "CLICK_RESOLVED_NODE=$label at=$x,$y"
+        adb shell input tap "$x" "$y"
+        return
+      fi
+      if (( y < 300 )); then
+        adb shell input swipe 560 1000 560 1290 430
+        continue
+      fi
+    fi
+    adb shell input swipe 560 1500 560 1230 430
+  done
+  fail "$key-not-safely-visible"
+}
+assert_noah_auto_invest() {
+  local expected="$1" attempt
+  for attempt in {1..5}; do
+    if adb exec-out run-as "$PKG" cat shared_prefs/zero_empire_settings.xml |
+       grep -Fq "name=\"auto_invest_enabled\" value=\"$expected\""; then return; fi
+    sleep 1
+  done
+  fail "noah-auto-invest-not-$expected"
+}
+tap_noah_savings_control "Économiser pour Noah" "noah-save-click"
+assert_noah_auto_invest false
 for attempt in {1..5}; do
-  dump_ui "noah-save-control-$attempt"
-  if grep -Fq 'Économiser pour Noah' "$EVIDENCE/noah-save-control-$attempt.xml"; then break; fi
-  (( attempt < 5 )) || fail "noah-save-control-not-visible"
-  adb shell input swipe 560 1500 560 1290 400
+  dump_ui "noah-saving-estimate-$attempt"
+  snapshot="$EVIDENCE/noah-saving-estimate-$attempt.xml"
+  if grep -Fq 'sans nouvel achat' "$snapshot" &&
+     grep -Fq 'Les revenus continuent.' "$snapshot"; then break; fi
+  (( attempt < 5 )) || fail "noah-saving-estimate-not-visible"
+  adb shell input swipe 560 1500 560 1280 430
 done
-click_resolved_node "Économiser pour Noah" "noah-save-click" --owned-label
-assert_ui_contains "sans nouvel achat" "noah-saving-estimate"
-adb exec-out run-as "$PKG" cat shared_prefs/zero_empire_settings.xml |
-  grep -Fq 'name="auto_invest_enabled" value="false"' || fail "noah-savings-not-paused"
-for attempt in {1..5}; do
-  dump_ui "noah-resume-control-$attempt"
-  if grep -Fq 'Relancer les achats automatiques' "$EVIDENCE/noah-resume-control-$attempt.xml"; then break; fi
-  (( attempt < 5 )) || fail "noah-resume-control-not-visible"
-  adb shell input swipe 560 1500 560 1290 400
-done
-click_resolved_node "Relancer les achats automatiques" "noah-resume-click" --owned-label
-adb exec-out run-as "$PKG" cat shared_prefs/zero_empire_settings.xml |
-  grep -Fq 'name="auto_invest_enabled" value="true"' || fail "noah-savings-not-resumed"
+tap_noah_savings_control "Relancer les achats automatiques" "noah-resume-click"
+assert_noah_auto_invest true
 echo "FUNCTIONAL_FIRST_EXPANSION_SAVING_PASS=1"
 for attempt in {1..5}; do
   dump_ui "noah-route-after-saving-$attempt"

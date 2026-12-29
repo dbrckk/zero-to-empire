@@ -172,15 +172,25 @@ internal fun AscendantCityEmpireWorld(
     val reopeningStand = if (state.prestigePoints > 0 && state.businesses.none { it.level > 0 }) {
         state.businesses.firstOrNull { it.id == 0 }
     } else null
-    val reinvestmentPaused = state.hiredManagerIds.isNotEmpty() && !settings.autoInvestEnabled
+    val showReinvestmentBanner = state.hiredManagerIds.isNotEmpty() &&
+        !settings.autoInvestEnabled && firstShopManager == null
     // HUD plus the optional sections that precede the city stage.
-    val stageIndex = 1 + listOf(reinvestmentPaused, ascensionReady, reopeningStand != null).count { it }
+    val stageIndex = 1 + listOf(showReinvestmentBanner, ascensionReady, reopeningStand != null).count { it }
+    var revealNoahAfterOpening by remember { mutableStateOf(false) }
+    LaunchedEffect(revealNoahAfterOpening, firstShopManager, stageIndex) {
+        if (revealNoahAfterOpening && firstShopManager != null) {
+            // The keyed advisor would otherwise keep its position and leave the
+            // newly inserted Noah goal above the screen after opening the shop.
+            listState.requestScrollToItem(stageIndex + 1)
+            revealNoahAfterOpening = false
+        }
+    }
     LaunchedEffect(missionRoute) {
         if (missionRoute == null) return@LaunchedEffect
         val count = snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > 0 }
         val target = when (missionRoute) {
             MissionRoute.CORE -> stageIndex
-            MissionRoute.DISTRICTS -> stageIndex + 1
+            MissionRoute.DISTRICTS -> stageIndex + (if (firstShopManager != null) 2 else 1)
             MissionRoute.ASCENSION -> count - 2
             MissionRoute.MANAGERS -> 0
         }
@@ -199,7 +209,7 @@ internal fun AscendantCityEmpireWorld(
         item { AscendantCompactHud(state, incomeRate, readout.multiplier, onOpenSettings = { showSettings = true }) }
         // Keep the way back to automatic purchases above the city, even on a
         // small screen or with large text. No extra panel in the default mode.
-        if (reinvestmentPaused) {
+        if (showReinvestmentBanner) {
             item(key = "city-reinvestment-paused") { InvestmentSavingControl(autoReinvests = false) }
         }
         if (ascensionReady) {
@@ -300,9 +310,25 @@ internal fun AscendantCityEmpireWorld(
                 )
             }
         }
+        // This goal stays above the live adviser: changes to an affordable MAX
+        // pack must not move either of Noah's touch targets while the player taps.
+        if (firstExpansionShop != null && firstShopManager != null) {
+            item(key = "city-first-shop-hire") {
+                FirstExpansionHiringCard(
+                    business = firstExpansionShop,
+                    manager = firstShopManager,
+                    state = state,
+                    autoReinvests = settings.autoInvestEnabled,
+                ) {
+                    onOpenDistrictManager(
+                        firstShopManager.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset,
+                    )
+                }
+            }
+        }
         // Make the economy playable without hunting through a long district list.
         // Quotes and purchases use the same ViewModel path as every business lot.
-        item {
+        item(key = "city-investment-advisor") {
             val plans = remember(visible, newestDistrict?.id, buyMode) {
                 visible.mapNotNull { business ->
                     // The newly introduced district always opens one level at a time.
@@ -470,7 +496,9 @@ internal fun AscendantCityEmpireWorld(
                         if (canBuy && buyLabel != null) {
                             Button(
                                 onClick = {
-                                    staleQuote = !vm.buyInvestmentQuote(business.id, business.level, quote.count, quote.cost)
+                                    val bought = vm.buyInvestmentQuote(business.id, business.level, quote.count, quote.cost)
+                                    staleQuote = !bought
+                                    if (bought && openingFirstShop) revealNoahAfterOpening = true
                                 },
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 10.dp).heightIn(min = 48.dp),
                                 shape = RoundedCornerShape(12.dp),
@@ -484,7 +512,7 @@ internal fun AscendantCityEmpireWorld(
                         }
                     }
                 }
-                if (autoReinvests && !canBuy) {
+                if (autoReinvests && !canBuy && firstShopManager == null) {
                     InvestmentSavingControl(autoReinvests = true)
                 }
                 // Compare exact, equally sized purchases. Do not compare a partial pack,
@@ -518,20 +546,6 @@ internal fun AscendantCityEmpireWorld(
                             }
                         }
                     }
-                }
-            }
-        }
-        if (firstExpansionShop != null && firstShopManager != null) {
-            item(key = "city-first-shop-hire") {
-                FirstExpansionHiringCard(
-                    business = firstExpansionShop,
-                    manager = firstShopManager,
-                    state = state,
-                    autoReinvests = settings.autoInvestEnabled,
-                ) {
-                    onOpenDistrictManager(
-                        firstShopManager.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset,
-                    )
                 }
             }
         }
@@ -749,23 +763,6 @@ private fun FirstExpansionHiringCard(
                 stringResource(R.string.manager_offline_after_hire, moneyV2(estimate)),
                 color = EmpireColors.Success, fontSize = 11.sp,
             )
-            if (autoReinvests && !canHire) {
-                Text(
-                    stringResource(R.string.first_expansion_noah_reinvestment),
-                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
-                )
-            } else if (!autoReinvests) {
-                Text(
-                    stringResource(R.string.first_expansion_noah_paused),
-                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
-                )
-                savingEta?.let { eta ->
-                    Text(
-                        stringResource(R.string.first_expansion_noah_saving_eta, eta),
-                        color = EmpireColors.TextPrimary, fontSize = 11.sp,
-                    )
-                }
-            }
             TextButton(
                 onClick = onViewManager,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -787,6 +784,23 @@ private fun FirstExpansionHiringCard(
                         ),
                         color = EmpireColors.TextSecondary,
                         fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            if (autoReinvests && !canHire) {
+                Text(
+                    stringResource(R.string.first_expansion_noah_reinvestment),
+                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                )
+            } else if (!autoReinvests) {
+                Text(
+                    stringResource(R.string.first_expansion_noah_paused),
+                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                )
+                savingEta?.let { eta ->
+                    Text(
+                        stringResource(R.string.first_expansion_noah_saving_eta, eta),
+                        color = EmpireColors.TextPrimary, fontSize = 11.sp,
                     )
                 }
             }
