@@ -505,7 +505,7 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 138 * (1.15 ** 10 - 1) / .15,
   exit 0
 fi
 
-if [[ "$MODE" == journey ]]; then
+if [[ "$MODE" == journey || "$MODE" == first-session ]]; then
 adb shell am start -W -n "$ACT" > "$EVIDENCE/start.txt"
 sleep 5
 # Quickstep can reappear between recovery and the next UI dump. Accept
@@ -540,6 +540,7 @@ PY_STARTUP
 done
 timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/initial.png" || fail "initial-screenshot-unavailable"
 echo "FUNCTIONAL_ONBOARDING_PASS=direct-city"
+fi
 
 if [[ "$MODE" == first-session ]]; then
   # The clock starts on the first playable frame we can inspect, not on APK installation.
@@ -550,8 +551,10 @@ if [[ "$MODE" == first-session ]]; then
   printf 'route,event,elapsed_seconds,capital\n' > "$EVIDENCE/timing.csv"
   echo "FIRST_SESSION_EVIDENCE=$EVIDENCE route=$PACE_ROUTE"
   snapshot="initial"
+  stand_verified=0
   for ((step = 0; SECONDS - first_seconds < 360; step++)); do
     ui="$EVIDENCE/$snapshot.xml"
+    cp "$ui" "$EVIDENCE/last-ui.xml"
     label=""
     coords=""
     for target in "Open your first stand" "Recruit Maya" "Buy to level " "Upgrade the stand"; do
@@ -578,11 +581,13 @@ if [[ "$MODE" == first-session ]]; then
       printf '%s,%s,%d,%s\n' "$PACE_ROUTE" "$label" "$elapsed" "$cash" >> "$EVIDENCE/timing.csv"
       if [[ "$label" == "Open your first stand" ]]; then
         assert_ui_contains "Stand: 1/10" "first-session-stand-open"
+        stand_verified=1
         echo "FIRST_SESSION_STAND_SECONDS=$elapsed"
       elif [[ "$label" == "Recruit Maya" ]]; then
+        [[ "$stand_verified" -eq 1 ]] || fail "first-session-stand-not-confirmed"
         for attempt in 1 2 3; do
           if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/maya-save.json" &&
-             python3 -c 'import json,sys; p=json.loads(json.load(open(sys.argv[1]))["progress"]); assert 0 in p["hiredManagerIds"] and p["businessLevels"][0] > 0 and p["meta"]["onboardingCompleted"]' "$EVIDENCE/maya-save.json"; then
+             python3 -c 'import json,sys; p=json.loads(json.load(open(sys.argv[1]))["progress"]); assert 0 in p["hiredManagerIds"] and p["businessLevels"][0] > 0 and p["meta"]["onboardingCompleted"] and p["meta"]["totalTaps"] == 0' "$EVIDENCE/maya-save.json"; then
             echo "FIRST_SESSION_MAYA_SECONDS=$elapsed"
             check_no_fatal
             echo "FUNCTIONAL_FIRST_SESSION_NATURAL_PASS=1"
@@ -602,6 +607,7 @@ if [[ "$MODE" == first-session ]]; then
   fail "first-session-maya-time-budget"
 fi
 
+if [[ "$MODE" == journey ]]; then
 # Real screenshots from the running Android app. Keep them unaltered;
 # debug-emulator previews are NOT a substitute for final production-AAB review.
 mkdir -p "$EVIDENCE/play-store-preview"
@@ -1557,6 +1563,9 @@ echo "FUNCTIONAL_SOAK_PASS=1"
 echo "FUNCTIONAL_EARLY_JOURNEY_PASS=1"
 exit 0
 fi
+
+# No timing-only execution may silently fall through to a seeded fixture.
+[[ "$MODE" == progression ]] || fail "unexpected-progression-mode:$MODE"
 
 # Progression mode starts from authored debug fixtures. It does not depend on
 # saved state, language or screenshots from the earlier emulator session.

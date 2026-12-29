@@ -347,6 +347,10 @@ Status: active — Android pipelines functional; original character art still re
 - Era changes now show the destination landmark in a localized non-modal notice. The city stays usable, offline receipts keep priority, and motion-reduction policy keeps the notice static. The transition no longer uses a full-screen flash or sweep.
 - Four cached ground treatments distinguish the street, industrial rail, orbital and late-energy phases without adding textures or animations. Verify French era arrival, two real taps, terrain rendering and no replay after restart in grouped Android validation. No device performance claim or Play release.
 
+## First-session benchmark routing repair — 2026-12-29
+
+- Run 52623314034 booted the verified APK but entered the seeded progression suite because the timing route was nested inside the journey-only branch. Both timing routes now share only the fresh startup and must exit before any seeded fixture. Require the stand and a persisted Maya hire with zero Core taps. The previous run yielded no timing evidence and does not justify changes to prices.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 
