@@ -2,6 +2,15 @@ name: Android Emulator Smoke
 
 on:
   workflow_dispatch:
+    inputs:
+      first_session_apk_run:
+        description: "Optional: completed Android CI run ID to benchmark without rebuilding"
+        type: string
+        required: false
+      expected_apk_sha:
+        description: "APK commit SHA (defaults to this workflow revision)"
+        type: string
+        required: false
   push:
     branches: [main]
     paths:
@@ -47,6 +56,7 @@ concurrency:
 
 jobs:
   smoke:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.first_session_apk_run == '' }}
     runs-on: ubuntu-latest
     # Three isolated emulator boots share one APK. Leave time for the final
     # investment journey and evidence after early gameplay and recovery pass.
@@ -153,5 +163,72 @@ jobs:
           name: android-emulator-smoke-evidence
           path: |
             /tmp/zte-functional/**
+          if-no-files-found: warn
+          retention-days: 14
+
+  first-session:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.first_session_apk_run != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch and verify the existing debug APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_RUN: ${{ inputs.first_session_apk_run }}
+          EXPECTED_SHA: ${{ inputs.expected_apk_sha }}
+        run: |
+          set -euo pipefail
+          expected="${EXPECTED_SHA:-$GITHUB_SHA}"
+          [[ "$APK_RUN" =~ ^[0-9]+$ && "$expected" =~ ^[0-9a-f]{40}$ ]]
+          mkdir -p "$RUNNER_TEMP/first-session-source" app/build/outputs/apk/debug
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APK_RUN" \
+            | jq -e --arg sha "$expected" --arg repository "$GITHUB_REPOSITORY" '
+                select(.name == "Android CI" and .path == ".github/workflows/android.yml" and
+                       .conclusion == "success" and .head_sha == $sha and .head_repository.full_name == $repository)
+                | {id, name, head_sha, html_url}
+              ' > "$RUNNER_TEMP/first-session-source/apk.json"
+          gh run download "$APK_RUN" --repo "$GITHUB_REPOSITORY" --name debug-apk \
+            --dir app/build/outputs/apk/debug
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/first-session-source/benchmark-revision.txt"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Compare both first-session routes without seeded cash
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          # Each route clears only this disposable emulator's game data.
+          script: >-
+            bash -c 'status=0;
+            ZTE_FIRST_SESSION_ROUTE=stand-only bash tools/android/emulator_functional_smoke.sh first-session || status=1;
+            ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1;
+            exit "$status"'
+
+      - name: Upload first-session observations
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: first-session-observations
+          path: |
+            ${{ runner.temp }}/first-session-source/*
+            /tmp/zte-first-session.*/timing.csv
+            /tmp/zte-first-session.*/emulator-date.txt
           if-no-files-found: warn
           retention-days: 14

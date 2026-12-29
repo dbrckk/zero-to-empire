@@ -576,6 +576,11 @@ Status: active — Android pipelines functional; original character art still re
 - A new district previews the opening-only payback while playing at the permanent rate. The separate manager plan shows what capital is still missing for opening and hiring together, plus the existing offline forecast.
 - No prices or debit paths change. The featured Tech Company journey now checks the two projections and verifies that tapping forecast text does not spend anything.
 
+## Run the first-session benchmark without recompiling (2026-12-29)
+
+- Android Emulator Smoke now has a manual benchmark mode: give it the run ID of a successful Android CI and its exact APK commit SHA if different from the benchmark revision. It verifies provenance and uses that already-built debug APK for both unseeded routes on the same isolated emulator.
+- Each route records purchases and elapsed time independently, including missed milestones. Normal pull-request checks are unchanged. No benchmark was run for this documentation/automation update; no pricing decision until the timing evidence exists.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
