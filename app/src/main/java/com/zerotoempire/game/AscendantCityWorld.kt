@@ -63,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -1394,6 +1395,39 @@ private fun districtPurchaseQuote(business: Business, cash: Double, mode: BuyMod
 }
 
 @Composable
+private fun CachedHeroLotLighting(
+    active: Boolean,
+    glow: Color,
+    clock: CityWorldClock?,
+    motionReduced: Boolean,
+) {
+    Box(Modifier.fillMaxSize().drawWithCache {
+        val w = size.width
+        val h = size.height
+        val groundGlow = Brush.radialGradient(
+            colors = listOf(glow, Color.Transparent),
+            center = Offset(w * .5f, h * .62f),
+            radius = (w * .56f).coerceAtLeast(.01f),
+        )
+        onDrawBehind {
+            drawOval(
+                color = Color.Black.copy(alpha = if (active) .40f else .26f),
+                topLeft = Offset(w * .12f, h * .82f),
+                size = Size(w * .76f, h * .15f),
+            )
+            val pulse = if (motionReduced || clock == null) 1f
+                else .78f + .22f * (0.5f + 0.5f * sin(clock.smoothFrame.value * .035f))
+            drawOval(
+                brush = groundGlow,
+                topLeft = Offset(w * .02f, h * .20f),
+                size = Size(w * .96f, h * .76f),
+                alpha = pulse,
+            )
+        }
+    })
+}
+
+@Composable
 private fun AscendantHeroLot(
     vm: GameViewModel,
     business: Business,
@@ -1432,34 +1466,17 @@ private fun AscendantHeroLot(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val baseY = size.height * .82f
-                    drawOval(
-                        color = Color.Black.copy(alpha = if (active) .40f else .26f),
-                        topLeft = Offset(size.width * .12f, baseY),
-                        size = Size(size.width * .76f, size.height * .15f),
-                    )
-                    val pulse = if (motionReduced || clock == null) {
-                        1f
-                    } else {
-                        .78f + .22f * (0.5f + 0.5f * sin(clock.smoothFrame.value * .035f))
-                    }
-                    val glow = when {
+                CachedHeroLotLighting(
+                    active = active,
+                    glow = when {
                         openingReceipt != null -> EmpireColors.Success.copy(alpha = .46f)
                         affordable -> EmpireColors.GoldBright.copy(alpha = .30f)
                         unlocked -> EmpireColors.Cyan.copy(alpha = .18f)
                         else -> EmpireColors.TextSecondary.copy(alpha = .14f)
-                    }.let { it.copy(alpha = it.alpha * pulse) }
-                    drawOval(
-                        brush = Brush.radialGradient(
-                            colors = listOf(glow, Color.Transparent),
-                            center = Offset(size.width * .5f, size.height * .62f),
-                            radius = size.width * .56f,
-                        ),
-                        topLeft = Offset(size.width * .02f, size.height * .20f),
-                        size = Size(size.width * .96f, size.height * .76f),
-                    )
-                }
+                    },
+                    clock = clock,
+                    motionReduced = motionReduced,
+                )
                 Box(Modifier.alpha(if (active) 1f else .92f)) {
                     WorldBusinessVisual(business.id, business.level, if (active) 46.dp else 42.dp)
                 }

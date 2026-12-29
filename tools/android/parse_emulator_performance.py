@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarize observational Android gfxinfo framestats + meminfo CI evidence.
+"""Summarize observational Android gfxinfo framestats + meminfo evidence.
 
 Does not enforce FPS thresholds: emulator timing is not production-device FPS.
 Missing/malformed samples are explicitly marked unavailable, never reported as zero.
@@ -7,6 +7,7 @@ Missing/malformed samples are explicitly marked unavailable, never reported as z
 
 import argparse
 import json
+import math
 import re
 from pathlib import Path
 
@@ -20,7 +21,7 @@ def percentile(sorted_values, fraction):
     return round(sorted_values[lower] + (sorted_values[upper] - sorted_values[lower]) * (index - lower), 2)
 
 
-def read_frames(raw):
+def read_frames(raw, refresh_hz=None):
     in_profile = False
     fields = None
     durations_ms = []
@@ -66,7 +67,7 @@ def read_frames(raw):
         durations_ms.append(duration_ns / 1_000_000)
     durations_ms.sort()
     count = len(durations_ms)
-    return {
+    summary = {
         'status': 'ok' if count else 'no_eligible_frames' if profile_sections else 'no_profiledata',
         'profile_sections': profile_sections,
         'frames': count,
@@ -83,6 +84,16 @@ def read_frames(raw):
         'over_16_67ms': sum(ms > 16.67 for ms in durations_ms) if count else None,
         'over_16_67ms_pct': round(100 * sum(ms > 16.67 for ms in durations_ms) / count, 2) if count else None,
     }
+    if refresh_hz is not None:
+        interval_ms = 1000 / refresh_hz
+        beyond = sum(ms > interval_ms for ms in durations_ms) if count else None
+        summary['refresh_budget'] = {
+            'reported_hz': refresh_hz,
+            'interval_ms': round(interval_ms, 3),
+            'over_interval_frames': beyond,
+            'over_interval_pct': round(100 * beyond / count, 2) if count else None,
+        }
+    return summary
 
 
 def read_total_pss_kb(raw):
@@ -102,16 +113,26 @@ def main():
     parser.add_argument('--gfxinfo', type=Path, required=True)
     parser.add_argument('--meminfo', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--source', choices=('emulator', 'device'), default='emulator')
+    parser.add_argument('--refresh-hz', type=float, help='Observed display refresh rate for a fixed-rate sample.')
+
     args = parser.parse_args()
+    if args.refresh_hz is not None and (not math.isfinite(args.refresh_hz) or not 1 <= args.refresh_hz <= 1000):
+        parser.error('--refresh-hz must be between 1 and 1000')
+
     gfx = args.gfxinfo.read_text(errors='replace') if args.gfxinfo.is_file() else ''
     mem = args.meminfo.read_text(errors='replace') if args.meminfo.is_file() else ''
     summary = {
         'schema': 1,
-        'source': 'android-emulator-api35-debug-observational',
+        'source': 'android-device-observational' if args.source == 'device' else 'android-emulator-api35-debug-observational',
         'frame_duration_definition': 'FrameCompleted - IntendedVsync, ms',
-        'frame_timings': read_frames(gfx),
+        'frame_timings': read_frames(gfx, args.refresh_hz),
         'memory': {'total_pss_kb': read_total_pss_kb(mem)},
-        'limitations': 'Emulator timing is not device FPS; different hardware/builds cannot be compared directly.',
+        'limitations': (
+            'Frame completion latency is not display FPS or Android jank classification; compare matched runs only.'
+            if args.source == 'device' else
+            'Emulator timing is not device FPS; different hardware/builds cannot be compared directly.'
+        ),
     }
     args.output.write_text(json.dumps(summary, indent=2, sort_keys=True) + '\n')
     print('PERF_EVIDENCE=' + json.dumps({

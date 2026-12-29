@@ -531,6 +531,11 @@ Status: active — Android pipelines functional; original character art still re
 - The receipt now previews the same campaign mission as Objectives, with current progress or the payable gem reward. Opening Objectives is read-only and never triggers a video. Continue to Empire, Managers and the cap-upgrade shortcut remain separate.
 - Extend the existing Android progression journey with a real receipt-to-Objectives click, validating unchanged gems, claims and upgrade rank. Do not start a build for this change in isolation.
 
+## Avoid rebuilding city lighting every frame (2026-12-29)
+
+- Street-lamp cones, paths and gradients and the district ground halo are cached until geometry or palette changes. Existing clock and reduced motion behavior are preserved; only draw opacity still follows the frame state. No economy or touch changes.
+- The observational parser accepts physical-device evidence and an optional observed refresh budget. The Redmi protocol distinguishes latency from FPS and requires matching cold/warm traces. No hardware gain claimed before measurements.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
