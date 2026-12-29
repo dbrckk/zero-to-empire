@@ -1,6 +1,15 @@
 package com.zerotoempire.game
 
 import android.content.Intent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,21 +49,27 @@ internal data class EmpireSharePayload(
 
 @Composable
 internal fun rememberEmpireSharePayload(state: GameState, meta: PlayerMeta): EmpireSharePayload {
+    val skyline = remember(state.businesses) { earnedShareSkyline(state.businesses) }
+    val stand = state.businesses.firstOrNull { it.id == 0 }
+    val firstEvolution = (stand?.level ?: 0) >= 10
+    val ownedDistricts = state.businesses.count { it.level > 0 }
+    val hasSecondDistrict = ownedDistricts > 1
     val milestone = ViralMilestones.latestUnlocked(state.eraLifetimeCash)
-    val headline = if (milestone != null) {
-        shareMilestoneHeadline(milestone)
-    } else {
-        stringResource(R.string.share_early_headline)
+    val headline = when {
+        milestone != null -> shareMilestoneHeadline(milestone)
+        hasSecondDistrict -> stringResource(R.string.share_city_expansion_headline)
+        firstEvolution -> stringResource(R.string.share_city_evolution_headline)
+        else -> stringResource(R.string.share_early_headline)
     }
-    val body = if (milestone != null) {
-        shareMilestoneBody(milestone)
-    } else {
-        stringResource(R.string.share_early_body)
+    val body = when {
+        milestone != null -> shareMilestoneBody(milestone)
+        hasSecondDistrict -> stringResource(R.string.share_city_expansion_body, ownedDistricts)
+        firstEvolution -> stringResource(R.string.share_city_evolution_body)
+        else -> stringResource(R.string.share_early_body)
     }
     val chooserTitle = stringResource(R.string.share_chooser_title)
     val era = EmpireEras.current(state.eraLifetimeCash)
     val dynasty = DynastyProgression.status(state, meta)
-    val ownedDistricts = state.businesses.count { it.level > 0 }
     val signature = stringResource(
         R.string.share_empire_signature,
         eraName(era),
@@ -69,7 +84,7 @@ internal fun rememberEmpireSharePayload(state: GameState, meta: PlayerMeta): Emp
         eraIndex = era.index,
         districtsLabel = stringResource(R.string.share_city_districts, ownedDistricts, state.businesses.size),
         ownedDistricts = ownedDistricts,
-        standBuilt = state.businesses.any { it.id == 0 && it.level > 0 },
+        skyline = skyline,
         genreLabel = stringResource(R.string.share_city_genre),
         headline = headline,
         body = body,
@@ -83,15 +98,74 @@ internal fun rememberEmpireSharePayload(state: GameState, meta: PlayerMeta): Emp
         tagline = stringResource(R.string.share_card_tagline),
         playLabel = stringResource(R.string.share_card_play),
     )
+    val invitation = stringResource(R.string.share_city_invitation)
     val shareText = buildString {
         append(headline)
         append("\n")
         append(body)
         append("\n")
         append(signature)
-        append("\n\nZERO → EMPIRE")
+        append("\n\n")
+        append(invitation)
+        append("\nZERO → EMPIRE")
     }
-    return EmpireSharePayload(card, shareText, chooserTitle, milestone != null)
+    return EmpireSharePayload(card, shareText, chooserTitle, milestone != null || firstEvolution || hasSecondDistrict)
+}
+
+internal fun earnedShareSkyline(businesses: List<Business>): List<Int> {
+    val owned = businesses.filter { it.level > 0 }
+    val featured = owned.maxByOrNull { it.id } ?: return emptyList()
+    val landmarks = owned.asSequence().filter { it.id != featured.id }
+        .sortedByDescending { it.id }.take(2).toList().asReversed()
+    return (landmarks + featured).mapNotNull { canonicalBusinessRasterRes(it.id, it.level) }
+}
+
+@Composable
+internal fun CityProgressPostcard(state: GameState, meta: PlayerMeta) {
+    val payload = rememberEmpireSharePayload(state, meta)
+    val action = rememberEmpireShareAction(payload)
+    val skyline = payload.card.skyline
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+        shape = RoundedCornerShape(18.dp),
+        accent = EmpireColors.Gold,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                stringResource(R.string.share_city_postcard_title),
+                color = EmpireColors.GoldBright, fontSize = 12.sp, fontWeight = FontWeight.Black,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(EmpireColors.Void, EmpireColors.Cyan.copy(alpha = .16f))), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 6.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                skyline.forEachIndexed { index, raster ->
+                    Image(
+                        painter = painterResource(raster), contentDescription = null,
+                        modifier = Modifier.weight(1f, fill = false).size(if (index == skyline.lastIndex) 80.dp else 58.dp),
+                    )
+                }
+            }
+            Text(payload.card.headline, color = EmpireColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(payload.card.districtsLabel, color = EmpireColors.TextSecondary, fontSize = 12.sp)
+            TextButton(
+                onClick = action.perform,
+                enabled = !action.preparing,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            ) {
+                Text(
+                    stringResource(if (action.preparing) R.string.share_card_preparing else R.string.share_city_postcard_action),
+                    color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+    }
 }
 
 internal data class EmpireShareAction(val preparing: Boolean, val perform: () -> Unit)

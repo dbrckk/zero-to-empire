@@ -337,6 +337,11 @@ Status: active — Android pipelines functional; original character art still re
 - Decorative city actors use the display clock, with a 60 Hz update budget; the cadence pauses offscreen, in Android background, and while Settings covers the city. Fixed visual-review frames and reduced motion are unchanged. This touches neither income nor input pacing.
 - Validate appearance across early and space eras and measure frame pacing on hardware before giving a performance claim. The first-empire Android gate stays on its current commit.
 
+## City postcard and organic sharing — 2026-12-29
+
+- The City offers an optional postcard once the stand reaches level 10 or at least two districts operate. Its panorama uses the same authored tiers as the live buildings, not locked lots. It does not open a chooser until requested.
+- The 4:5 image contrasts the empty starting plot with the earned skyline. Localized first-evolution/expansion copy and an invitation work without a public link, backend, ad or reward. Retain the Goals route and PNG checks while capturing the City entry in the next grouped Android run. Device readability and audience response are still unmeasured.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

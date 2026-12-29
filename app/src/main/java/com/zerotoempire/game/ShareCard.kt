@@ -27,7 +27,7 @@ internal data class ShareCardData(
     val eraIndex: Int,
     val districtsLabel: String,
     val ownedDistricts: Int,
-    val standBuilt: Boolean,
+    val skyline: List<Int>,
     val genreLabel: String,
     val headline: String,
     val body: String,
@@ -182,10 +182,13 @@ internal object EmpireShareCard {
         // Local illustrations, not simulated screenshots or future progress.
         val hasProgress = data.eraIndex > 0 || data.ownedDistricts > 0
         if (hasProgress) {
-            drawCityPanel(context, canvas, RectF(72f, 486f, 526f, 853f), 0, data.originLabel, data.originEra, null, false)
-            drawCityPanel(context, canvas, RectF(554f, 486f, 1008f, 853f), data.eraIndex, data.currentLabel, data.eraValue, data.districtsLabel, data.standBuilt)
+            val origin = RectF(72f, 486f, 414f, 853f)
+            val current = RectF(438f, 486f, 1008f, 853f)
+            drawCityPanel(context, canvas, origin, 0, data.originLabel, data.originEra, null, emptyList())
+            drawCityPanel(context, canvas, current, data.eraIndex, data.currentLabel, data.eraValue, data.districtsLabel, data.skyline)
+            drawTransition(canvas, paint, (origin.right + current.left) / 2f, origin.centerY())
         } else {
-            drawCityPanel(context, canvas, RectF(72f, 486f, 1008f, 853f), 0, data.originLabel, data.originEra, data.districtsLabel, false)
+            drawCityPanel(context, canvas, RectF(72f, 486f, 1008f, 853f), 0, data.originLabel, data.originEra, data.districtsLabel, emptyList())
         }
 
         // Divider then three compact stat cards.
@@ -279,7 +282,7 @@ internal object EmpireShareCard {
         label: String,
         eraName: String,
         districts: String?,
-        showStand: Boolean,
+        skyline: List<Int>,
     ) {
         val era = shareEraArt(eraIndex)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -292,10 +295,43 @@ internal object EmpireShareCard {
         val nearRect = RectF(rect.left, rect.top + 55f, rect.right, rect.bottom - 42f)
         drawAsset(context, canvas, era.near, nearRect, paint, cover = true)
         val middle = rect.centerX()
-        drawAsset(context, canvas, era.landmark, RectF(middle - 133f, rect.top + 23f, middle + 133f, rect.bottom - 64f), paint)
-        if (eraIndex == 0 && showStand) {
-            drawAsset(context, canvas, R.drawable.zte_business_00_t0_final,
-                RectF(middle - 126f, rect.top + 87f, middle + 126f, rect.bottom - 56f), paint)
+        if (eraIndex > 0) {
+            drawAsset(context, canvas, era.landmark, RectF(middle - 138f, rect.top + 15f, middle + 138f, rect.bottom - 100f), paint)
+        }
+        // Ground the actual owned sprites against the shared perspective, rather
+        // than implying that a player owns the decorative era landmark.
+        val groundY = rect.bottom - 79f
+        paint.shader = RadialGradient(
+            middle, groundY, rect.width() * .47f,
+            intArrayOf(if (skyline.isEmpty()) c(0x36FFBB79) else c(0x756EEBFF), c(0x006EEBFF)),
+            null, Shader.TileMode.CLAMP,
+        )
+        canvas.drawOval(RectF(rect.left + 18f, groundY - 43f, rect.right - 18f, groundY + 27f), paint)
+        paint.shader = null
+        if (skyline.isEmpty()) {
+            paint.color = c(0x534C8296)
+            val lot = Path().apply {
+                moveTo(middle, groundY - 45f)
+                lineTo(middle + 106f, groundY - 12f)
+                lineTo(middle, groundY + 21f)
+                lineTo(middle - 106f, groundY - 12f)
+                close()
+            }
+            canvas.drawPath(lot, paint)
+            paint.color = c(0xB7FFC987)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 2f
+            canvas.drawPath(lot, paint)
+            paint.style = Paint.Style.FILL
+        } else {
+            // Neighbors sit behind and to the sides; the newest owned family
+            // always anchors the composition in front and remains the largest.
+            skyline.dropLast(1).forEachIndexed { index, raster ->
+                val x = middle + rect.width() * (if (index == 0) -.26f else .26f)
+                drawAsset(context, canvas, raster, RectF(x - 107f, groundY - 190f, x + 107f, groundY + 9f), paint)
+            }
+            drawAsset(context, canvas, skyline.last(),
+                RectF(middle - 152f, groundY - 229f, middle + 152f, groundY + 24f), paint)
         }
         paint.alpha = 255
         paint.shader = LinearGradient(
@@ -324,6 +360,18 @@ internal object EmpireShareCard {
         paint.strokeWidth = 2f
         paint.color = c(0xA1FFD36A)
         canvas.drawRoundRect(rect, 24f, 24f, paint)
+    }
+
+    private fun drawTransition(canvas: Canvas, paint: Paint, x: Float, y: Float) {
+        paint.color = navy
+        canvas.drawCircle(x, y, 22f, paint)
+        paint.color = goldBright
+        paint.strokeWidth = 3f
+        paint.strokeCap = Paint.Cap.ROUND
+        canvas.drawLine(x - 9f, y, x + 9f, y, paint)
+        canvas.drawLine(x + 2f, y - 7f, x + 9f, y, paint)
+        canvas.drawLine(x + 2f, y + 7f, x + 9f, y, paint)
+        paint.strokeCap = Paint.Cap.BUTT
     }
 
     private fun drawAsset(

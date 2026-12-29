@@ -75,8 +75,9 @@ if height <= 0 or x2 <= x1:
     sys.exit(2)
 mode = sys.argv[3]
 for node in viewport.iter("node"):
-    if mode == "card":
-        if node.get("text") == "Rebuild. Return stronger.":
+    if mode in ("card", "postcard"):
+        expected = "Rebuild. Return stronger." if mode == "card" else "Share my before & after"
+        if node.get("text") == expected:
             _, top, _, bottom = rect(node)
             if y1 <= top < bottom <= y2 and bottom - top >= height * .02:
                 print("found")
@@ -1271,6 +1272,12 @@ done
 echo "FUNCTIONAL_CITY_INCOME_SPLIT_PASS=1"
 adb exec-out screencap -p > "$EVIDENCE/investment-preview.png"
 test -s "$EVIDENCE/investment-preview.png" || fail "investment-preview-screenshot-empty"
+
+# Capture the actual City entry point, then retain the independent Goals export.
+seek_city_ascension "postcard" "city-progress-postcard"
+timeout -k 3s 15s adb exec-out screencap -p > "$EVIDENCE/city-progress-postcard.png" || fail "city-postcard-capture-failed"
+test -s "$EVIDENCE/city-progress-postcard.png" || fail "city-postcard-capture-empty"
+echo "FUNCTIONAL_CITY_POSTCARD_ENTRY_PASS=1"
 
 # The industrial fixture has earned Legacy. Inspect the preview and cancel;
 # this route must never spend or reset the prepared state.

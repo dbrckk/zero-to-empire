@@ -687,6 +687,14 @@ internal fun AscendantCityEmpireWorld(
                 }
             }
         }
+        val cityHasPostcard = state.businesses.any { it.id == 0 && it.level >= 10 } ||
+            state.businesses.count { it.level > 0 } >= 2
+        if (cityHasPostcard) {
+            item(key = "city-progress-postcard") {
+                val meta by vm.meta.collectAsStateWithLifecycle()
+                CityProgressPostcard(state, meta)
+            }
+        }
         visible.drop(4).forEach { business ->
             if (business.id != newestDistrict?.id) {
                 item(key = business.id) {
