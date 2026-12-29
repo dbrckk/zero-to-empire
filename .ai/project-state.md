@@ -586,6 +586,11 @@ Status: active — Android pipelines functional; original character art still re
 - A failed write now exposes a small, accessible retry banner above navigation. Retrying writes the current session and recovery checkpoint, not another purchase or reward. A confirmed recovery write clears the banner; normal play has no banner or extra layout.
 - Verify later with a debug storage fault and recovery. No extra APK build for this change in isolation.
 
+## Reproduce a failed write without deleting the last save (2026-12-29)
+
+- The existing first-stand Android journey now temporarily blocks only AtomicFile’s scratch path on a disposable emulator. It verifies the old backup stays intact, the warning and manual retry appear, and the recovered snapshot contains one exact stand purchase with the same gems and payment ledger.
+- Test instrumentation logs only the use of the retry button in debug. Batch on the next Android check; no new publication or rebuild now.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

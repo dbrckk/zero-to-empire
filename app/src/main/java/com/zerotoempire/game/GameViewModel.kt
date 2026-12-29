@@ -999,6 +999,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     /** Retry only a write. Never replay a purchase, payout, or ascension. */
     internal fun retryProgressSave() {
         if (!loaded || !_saveRetryAvailable.value || manualSaveRetryJob?.isActive == true) return
+        if (BuildConfig.DEBUG) Log.d("ZeroEmpireSave", "MANUAL_SAVE_RETRY_REQUESTED")
         manualSaveRetryJob = viewModelScope.launch { persistProgressCheckpoint() }
     }
 

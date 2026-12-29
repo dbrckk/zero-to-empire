@@ -694,8 +694,49 @@ assert_ui_snapshot "first-guide-earn-did-not-buy" \
   "Level 10: stand income ×2" "first-guide-milestone-value"
 echo "FUNCTIONAL_FIRST_GUIDE_EARN_ONLY_PASS=1"
 
-click_node "Open your first stand" "before-street-stand-buy"
-sleep 2
+# Android AtomicFile writes the checkpoint into a sibling .new before
+# renaming it. Make only that temporary path unavailable on this disposable
+# emulator; leave the last good checkpoint and the primary save intact.
+(
+  interrupted_path="files/zero_empire_backup.json.new"
+  adb_serial="$(adb get-serialno)"
+  [[ "$adb_serial" =~ ^emulator-[0-9]+$ ]] || fail "save-retry-requires-emulator"
+  for attempt in 1 2 3 4; do
+    if adb shell run-as "$PKG" mkdir "$interrupted_path" 2>/dev/null; then break; fi
+    (( attempt < 4 )) || fail "save-retry-fixture-unavailable"
+    sleep 1
+  done
+  trap 'adb shell run-as "$PKG" rmdir "$interrupted_path" >/dev/null 2>&1 || true' EXIT
+  adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/save-retry-original.json"
+  click_node "Open your first stand" "before-street-stand-buy"
+  assert_ui_snapshot "save-retry-warning" \
+    "Save not confirmed" "save-retry-visible" \
+    "Retry saving" "save-retry-action"
+  adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/save-retry-while-blocked.json"
+  cmp -s "$EVIDENCE/save-retry-original.json" "$EVIDENCE/save-retry-while-blocked.json" ||
+    fail "save-retry-good-checkpoint-changed"
+  retry_coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/save-retry-warning.xml" "Retry saving" --owned-label) ||
+    fail "save-retry-target-not-resolved"
+  read -r retry_x retry_y <<<"$retry_coords"
+  adb shell "run-as $PKG rmdir $interrupted_path && input tap $retry_x $retry_y"
+  assert_ui_not_contains "Save not confirmed" "save-retry-cleared"
+  timeout 8s adb logcat -d -s ZeroEmpireSave:D > "$EVIDENCE/save-retry-log.txt"
+  grep -Fq 'MANUAL_SAVE_RETRY_REQUESTED' "$EVIDENCE/save-retry-log.txt" || fail "manual-save-retry-not-invoked"
+  adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/save-retry-recovered.json"
+  python3 - "$EVIDENCE/save-retry-original.json" "$EVIDENCE/save-retry-recovered.json" <<'PY_RETRY' ||
+import json, math, sys
+from pathlib import Path
+before, after = [json.loads(Path(path).read_text()) for path in sys.argv[1:]]
+a, b = [json.loads(row["progress"]) for row in (before, after)]
+assert a["businessLevels"][0] == 0 and b["businessLevels"][0] == 1
+assert b["businessLevels"][1:] == a["businessLevels"][1:]
+assert b["meta"]["totalPurchases"] == a["meta"]["totalPurchases"] + 1
+assert math.isclose((b["lifetimeCash"] - b["cash"]) - (a["lifetimeCash"] - a["cash"]), 10.0, abs_tol=.01)
+assert b["gems"] == a["gems"] and set(after["creditedPurchases"]) == set(before["creditedPurchases"])
+PY_RETRY
+    fail "save-retry-replayed-purchase-or-changed-ledger"
+)
+echo "FUNCTIONAL_SAVE_WARNING_RETRY_PASS=1"
 assert_ui_owned_level_present "after-street-stand-buy"
 assert_ui_contains "Stand: 1/10" "first-steps-milestone-progress"
 dump_ui "first-steps-budget"
