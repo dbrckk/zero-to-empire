@@ -498,6 +498,12 @@ Status: active — Android pipelines functional; original character art still re
 - The district preview now stays on the same business as passive earnings unlock it, then shows the build price and missing cash, with no automatic purchase or replacement by another district. The era forecast has its own explanatory text; its check cannot accidentally match the district's number.
 - Retry the grouped gate with the exact Corner Shop threshold and cost as well as the distinct era amount. No publication or physical-device performance claim.
 
+## Explain waiting and protect first-guide actions (2026-12-29)
+
+- The first-empire guide now explains how to afford the current goal: a short tap estimate when near the target, or a coarse seconds/minutes forecast when permanent foreground earnings can help. The forecast excludes temporary bonuses and does not promise offline income.
+- The purchase card has a touch identity for the shown stand level or the Maya hire; the level-10 shortcut likewise stays bound to the exact quote. Unaffordable information is no longer announced as a disabled button. Prices and the hiring rules are unchanged.
+- The existing French pre-Maya emulator journey now checks the foreground wording along with the exact optional shop debit. Do not interrupt the city gate already running. No publication.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

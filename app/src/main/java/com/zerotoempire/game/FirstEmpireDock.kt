@@ -34,7 +34,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlin.math.ceil
 
 /** A play-through guide in the existing dock, not a blocking tutorial screen. */
 @Composable
@@ -63,10 +62,13 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
     val foregroundIncome = state.ongoingIncomePerSecond(portfolioRate, portfolioDepth)
     val baseIncome = scaledPortfolioIncome(portfolioRate, state.permanentIncomeMultiplierAtDepth(portfolioDepth))
     val tapValue = state.tapValueAtIncome(foregroundIncome)
-    val tapsToGoal = if (!canAfford && tapValue > 0.0) ceil(shortfall / tapValue) else 0.0
-    val tapHint = when {
-        tapsToGoal == 1.0 -> stringResource(R.string.first_steps_about_one_tap)
-        tapsToGoal in 2.0..12.0 -> stringResource(R.string.first_steps_about_taps, tapsToGoal.toInt())
+    val funding = firstEmpireFunding(shortfall, tapValue, baseIncome)
+    val fundingHint = when {
+        funding.tapCount == 1 -> stringResource(R.string.first_steps_about_one_tap)
+        funding.tapCount != null -> stringResource(R.string.first_steps_about_taps, funding.tapCount)
+        funding.seconds != null -> stringResource(R.string.first_steps_funding_seconds, funding.seconds)
+        funding.minutes != null -> stringResource(R.string.first_steps_maya_passive_minutes, funding.minutes)
+        funding.earnsInForeground -> stringResource(R.string.first_steps_maya_passive_foreground)
         else -> null
     }
     val levelsToMilestone = firstMilestone - stand.level
@@ -97,15 +99,6 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
     } else {
         stand.level.toFloat() / firstMilestone
     }
-    // A rough estimate at the permanent foreground rate, not a timer or an offline promise.
-    val passiveHint = if (savingForMaya && !canAfford && tapHint == null && baseIncome > 0.0) {
-        val minutes = shortfall / baseIncome / 60.0
-        when {
-            minutes <= 1.0 -> stringResource(R.string.first_steps_maya_passive_under_minute)
-            minutes <= 99.0 -> stringResource(R.string.first_steps_maya_passive_minutes, ceil(minutes).toInt())
-            else -> stringResource(R.string.first_steps_maya_passive_foreground)
-        }
-    } else null
     val permanentMultiplier = state.permanentIncomeMultiplier
     val mayaOfflinePerMinute = remember(stand, maya, permanentMultiplier) {
         OfflineProgress.managerCashPerMinute(stand, maya, permanentMultiplier)
@@ -127,64 +120,69 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
         GameEconomy.milestoneMultiplier(firstMilestone - 1)).toInt()
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
-            EmpirePanel(
-                modifier = Modifier.fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .clickable(enabled = canAfford, role = Role.Button) {
-                        if (savingForMaya) vm.hireManager(maya.businessId)
-                        else vm.buyInvestmentQuote(stand.id, stand.level, 1, goalCost)
-                    },
-                shape = RoundedCornerShape(14.dp),
-                accent = EmpireColors.Gold,
-                strong = true
-            ) {
-                Column(Modifier.padding(horizontal = 11.dp, vertical = 7.dp)) {
-                    Text(title, color = EmpireColors.GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Black)
-                    Text(hint, color = EmpireColors.TextSecondary, fontSize = 11.sp)
-                    if (savingForMaya && mayaOfflinePerMinute > 0.0) {
-                        Text(
-                            stringResource(R.string.manager_offline_after_hire, EmpireNumberFormat.compact(mayaOfflinePerMinute)),
-                            color = EmpireColors.Cyan,
-                            fontSize = 11.sp,
-                        )
-                    }
-                    (tapHint ?: passiveHint)?.let { Text(it, color = EmpireColors.Cyan, fontSize = 11.sp) }
-                    if (!savingForMaya && milestoneFactor > 1) {
-                        Text(
-                            stringResource(R.string.first_steps_milestone_reward, firstMilestone, milestoneFactor),
-                            color = EmpireColors.Cyan,
-                            fontSize = 11.sp,
-                        )
-                    }
-                    if (stand.level > 0) {
-                        Box(
-                            Modifier.padding(top = 4.dp).fillMaxWidth().height(3.dp)
-                                .progressSemantics(progress)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(EmpireColors.TextSecondary.copy(alpha = .24f))
-                        ) {
-                            Box(Modifier.fillMaxWidth(progress).height(3.dp).background(EmpireColors.Gold))
+            // A held stand button cannot become a hire or a different level quote.
+            key(savingForMaya, if (savingForMaya) null else stand.level) {
+                EmpirePanel(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).then(
+                        if (canAfford) Modifier.clickable(role = Role.Button) {
+                            if (savingForMaya) vm.hireManager(maya.businessId)
+                            else vm.buyInvestmentQuote(stand.id, stand.level, 1, goalCost)
+                        } else Modifier,
+                    ),
+                    shape = RoundedCornerShape(14.dp),
+                    accent = EmpireColors.Gold,
+                    strong = true
+                ) {
+                    Column(Modifier.padding(horizontal = 11.dp, vertical = 7.dp)) {
+                        Text(title, color = EmpireColors.GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                        Text(hint, color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                        if (savingForMaya && mayaOfflinePerMinute > 0.0) {
+                            Text(
+                                stringResource(R.string.manager_offline_after_hire, EmpireNumberFormat.compact(mayaOfflinePerMinute)),
+                                color = EmpireColors.Cyan,
+                                fontSize = 11.sp,
+                            )
+                        }
+                        fundingHint?.let { Text(it, color = EmpireColors.Cyan, fontSize = 11.sp) }
+                        if (!savingForMaya && milestoneFactor > 1) {
+                            Text(
+                                stringResource(R.string.first_steps_milestone_reward, firstMilestone, milestoneFactor),
+                                color = EmpireColors.Cyan,
+                                fontSize = 11.sp,
+                            )
+                        }
+                        if (stand.level > 0) {
+                            Box(
+                                Modifier.padding(top = 4.dp).fillMaxWidth().height(3.dp)
+                                    .progressSemantics(progress)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(EmpireColors.TextSecondary.copy(alpha = .24f))
+                            ) {
+                                Box(Modifier.fillMaxWidth(progress).height(3.dp).background(EmpireColors.Gold))
+                            }
                         }
                     }
                 }
             }
             if (showMilestoneShortcut) {
-                TextButton(
-                    onClick = {
-                        vm.buyInvestmentQuote(stand.id, stand.level, levelsToMilestone, milestonePrice)
-                    },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) {
-                    Text(
-                        stringResource(
-                            R.string.first_steps_buy_to_milestone,
-                            firstMilestone, EmpireNumberFormat.compact(milestonePrice),
-                        ),
-                        color = EmpireColors.GoldBright,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                    )
+                key(stand.level, levelsToMilestone) {
+                    TextButton(
+                        onClick = {
+                            vm.buyInvestmentQuote(stand.id, stand.level, levelsToMilestone, milestonePrice)
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            stringResource(
+                                R.string.first_steps_buy_to_milestone,
+                                firstMilestone, EmpireNumberFormat.compact(milestonePrice),
+                            ),
+                            color = EmpireColors.GoldBright,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             } else if (fastTrack != null && timeSaved != null) {
                 val option = fastTrack.option

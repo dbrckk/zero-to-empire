@@ -1993,7 +1993,9 @@ assert_ui_snapshot "guide-shop-before" \
   "Ouvrir l’épicerie" "guide-shop-offer" \
   "/s en jeu (base)" "guide-shop-active-forecast" \
   "plus tôt" "guide-shop-maya-time-saved" \
-  "pour recruter Maya" "guide-shop-main-goal"
+  "pour recruter Maya" "guide-shop-main-goal" \
+  "jeu ouvert." "guide-maya-funding-foreground"
+echo "FUNCTIONAL_FIRST_GUIDE_FUNDING_FOREGROUND_PASS=1"
 python3 - "$EVIDENCE/guide-shop-before.xml" <<'PY_GUIDE_VIEWPORT'
 import re, sys, xml.etree.ElementTree as ET
 nodes = list(ET.parse(sys.argv[1]).iter("node"))
