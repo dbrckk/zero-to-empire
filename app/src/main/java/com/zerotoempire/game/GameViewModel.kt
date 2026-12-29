@@ -405,11 +405,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         scheduleSave()
     }
 
-    fun claimDaily(): RewardDay? {
-        val today = LocalDate.now().toEpochDay(); val meta = _meta.value
+    fun claimDaily(): RewardDay? = claimDailyOn(LocalDate.now().toEpochDay())
+
+    /** A pointer held through a local-day rollover cannot collect a different day's reward. */
+    internal fun claimDailyQuote(shownDay: Long, shownOffer: DailyRewardOffer): RewardDay? {
+        val today = LocalDate.now().toEpochDay()
+        if (today != shownDay || !shownOffer.claimable) return null
+        return claimDailyOn(today, expectedOffer = shownOffer)
+    }
+
+    private fun claimDailyOn(today: Long, expectedOffer: DailyRewardOffer? = null): RewardDay? {
         if (!loaded) return null
+        val meta = _meta.value
         val s = _state.value
         val offer = dailyRewardOffer(meta, s.gems, today)?.takeIf { it.claimable } ?: return null
+        if (expectedOffer != null && offer != expectedOffer) return null
         val nextStreak = offer.nextStreak
         val reward = offer.reward
         val boostBase = maxOf(System.currentTimeMillis(), s.boostEndsAtMillis)

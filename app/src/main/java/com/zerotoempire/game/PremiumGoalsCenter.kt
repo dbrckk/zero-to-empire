@@ -432,12 +432,14 @@ internal fun PremiumGoalsCenter(
                     val claim: @Composable (Modifier) -> Unit = { buttonModifier ->
                         EmpireGoldButton(
                             text = stringResource(when {
-                                claimable -> R.string.goals_claim
+                                claimable -> R.string.goals_daily_claim_action
                                 rewardReady -> R.string.goals_wallet_short
                                 else -> R.string.goals_claimed_short
                             }),
                             onClick = {
-                                if (vm.claimDaily() != null) haptic(HapticFeedbackType.LongPress)
+                                if (offer != null && vm.claimDailyQuote(campaignDay, offer) != null) {
+                                    haptic(HapticFeedbackType.LongPress)
+                                }
                             },
                             enabled = claimable,
                             modifier = buttonModifier.heightIn(min = 48.dp),

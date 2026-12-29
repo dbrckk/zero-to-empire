@@ -566,6 +566,11 @@ Status: active — Android pipelines functional; original character art still re
 - The Objectives dot, daily calendar and claim action use one daily offer: a full wallet cannot advertise an actionable reward. The card gives the exact gem space needed; no prize is lost or partially delivered.
 - After today's claim, show tomorrow's scheduled gem and boost amounts without changing the table, rollover, or requiring an ad. Group Android validation; no new build for the copy alone.
 
+## Bind the daily claim to the visible day and amount (2026-12-29)
+
+- The daily button now names its reward and validates the displayed local day and offer before crediting it. A tap held across midnight cannot silently claim tomorrow’s prize.
+- The existing enlarged-text Android journey now checks the confirmed five-gem credit and tomorrow’s seven-gem preview. Keep this for the next grouped run, not a standalone compile.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
