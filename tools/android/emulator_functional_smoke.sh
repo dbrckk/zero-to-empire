@@ -1420,6 +1420,38 @@ assert "trackedUpgradeId" not in p["meta"] and p["gems"] == 0 and p["upgradeRank
 ' || fail "upgrade-target-stop-durable-no-debit"
 echo "FUNCTIONAL_UPGRADE_TARGET_PERSISTENCE_PASS=1"
 
+# The pinned goal can fund itself from two earned sources, but does not buy the rank.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez trackedUpgradeFunding true > "$EVIDENCE/upgrade-funding-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/upgrade-funding-launch.txt" || fail "upgrade-funding-launch"
+click_node "GOALS" "upgrade-funding-open"
+assert_ui_snapshot "upgrade-funding-quote" \
+  "Upgrade target: Deep Automation" "upgrade-funding-target" \
+  "17 more gems needed" "upgrade-funding-shortfall" \
+  "ADD 25 GEMS TO WALLET" "upgrade-funding-exact-credit"
+click_resolved_node "ADD 25 GEMS TO WALLET" "upgrade-funding-collect" --owned-label
+assert_ui_contains "Enough gems for this rank." "upgrade-funding-enough"
+assert_ui_not_contains "ADD 25 GEMS TO WALLET" "upgrade-funding-no-repeat"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+p = json.loads(json.load(sys.stdin)["progress"])
+m = p["meta"]
+assert p["gems"] == 28 and p["upgradeRanks"]["offline"] == 2 and m["trackedUpgradeId"] == "offline"
+assert m["claimedMissionIds"] == ["tap_50"] and m["unclaimedPastChallengeIds"] == []
+assert len(m["claimedChallengeIds"]) == 1 and m["claimedChallengeIds"][0].endswith(":tap")
+' || fail "upgrade-funding-durable-without-purchase"
+click_resolved_node "Return to upgrade" "upgrade-funding-return" --owned-label
+click_resolved_node "INVEST • 20 GEMS" "upgrade-funding-explicit-purchase" --owned-label
+assert_ui_contains "Offline cap: 11 h → 12 h" "upgrade-funding-purchased-rank"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+p = json.loads(json.load(sys.stdin)["progress"])
+assert p["gems"] == 8 and p["upgradeRanks"]["offline"] == 3 and "trackedUpgradeId" not in p["meta"]
+' || fail "upgrade-funding-purchase-clears-target"
+echo "FUNCTIONAL_UPGRADE_FUNDING_WALLET_ONLY_PASS=1"
+
 # Simulate a cold Monday return with one earned and one unfinished old challenge.
 adb shell am force-stop "$PKG"
 adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \

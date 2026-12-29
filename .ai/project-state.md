@@ -468,6 +468,12 @@ Status: active — Android pipelines functional; original character art still re
 - Only a Goals visit entered from the lab changes Android Back; a normal visit after reopening the app falls back to the city. Preserve the existing open-at-city behavior.
 - Keep the existing Android workflow running. The next batch extends its exact-debit fixture to verify durable tracking, normal Back on a cold launch, and clearing the target without spending. No release.
 
+## Verify funding separately from buying (2026-12-29)
+
+- The previous Android gate passed the 20-gem debit, both return actions, and the Monday reward payout.
+- Make the tracked reward button explicitly add gems to the balance, not imply it purchases the rank. Keep the existing separate lab action.
+- Exercise a restored target with 3 gems and two earned sources (5 from a mission, 20 from last week). Verify 28 gems with unchanged rank after collecting, then 8 gems and a cleared target only after the explicit lab purchase.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
