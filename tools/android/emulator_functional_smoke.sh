@@ -1480,14 +1480,32 @@ click_document_node() {
     dump_ui "$evidence-$attempt"
     if coords=$(python3 - "$EVIDENCE/$evidence-$attempt.xml" "$label" <<'PY_DOCUMENT'
 import re, sys, xml.etree.ElementTree as ET
-nodes = ET.parse(sys.argv[1]).iter("node")
+root = ET.parse(sys.argv[1]).getroot()
+label = sys.argv[2].casefold()
+packages = {"com.android.documentsui", "com.google.android.documentsui"}
+def resource(node):
+    return node.get("resource-id", "").rsplit("/", 1)[-1]
+
+# The drawer and the obscured toolbar can both expose "Downloads".
+# Only the drawer's root entry actually changes location and closes it.
+roots = next((node for node in root.iter("node") if resource(node) == "roots_list"
+              and node.get("package") in packages), None)
+if label == "downloads":
+    if roots is None:
+        raise SystemExit(1)
+    nodes = roots.iter("node")
+else:
+    if roots is not None:
+        raise SystemExit(1)
+    nodes = root.iter("node")
 found = []
 for node in nodes:
-    if node.get("package") not in {"com.android.documentsui", "com.google.android.documentsui"}:
+    if node.get("package") not in packages:
         continue
-    if sys.argv[2].casefold() not in {
-        node.get("text", "").strip().casefold(), node.get("content-desc", "").strip().casefold()
-    } or node.get("enabled") == "false":
+    if label not in {node.get("text", "").strip().casefold(),
+                     node.get("content-desc", "").strip().casefold()} or node.get("enabled") != "true":
+        continue
+    if label == "save" and (resource(node) != "button1" or node.get("clickable") != "true"):
         continue
     bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
     if bounds:

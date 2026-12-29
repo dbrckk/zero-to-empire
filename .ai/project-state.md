@@ -153,6 +153,11 @@ Status: active — Android pipelines functional; original character art still re
 - Android CI 52410982840 and emulator 52410982764 both stopped before gameplay on `474ef5f`: Settings used the Compose `TextOverflow` symbol without its import. The corrected batch also routes a document provider's URI rejection to the existing localized file error instead of crashing. Cancellation and missing optional filename metadata retain their prior behavior.
 - Re-run one Android gate on the exact new head. Check the real Downloads export, preview and restore as well as both opening-guide assertions. The previous green head does not establish those new scenarios. No Play release.
 
+## Downloads picker correction
+
+- Android CI 52412804737 passed on `114aad6`. Emulator 52412804782 passed French restart and startup recovery, then exposed two Android controls both labelled Downloads. Its captured hierarchy shows the navigation drawer remained open when the smoke attempted Save, so the app never received a selected file.
+- The smoke now scopes Downloads to the drawer root list and requires the drawer to be closed before tapping the actual Save button or an import file. Fresh verification still requires the real JSON and restore checkpoint; the correction does not change gameplay or bypass the picker. The next grouped run also covers the staged Maya–shop–Noah continuation.
+
 ## First expansion after Maya
 
 - In the first run, while Maya is the only manager and no later business is open, the existing investment card presents the Corner Shop opening at its true single-level price. It stays a saving target when unaffordable, and does not inherit MAX or milestone mode. The same guarded quote handles the debit; no buy is automatic.
