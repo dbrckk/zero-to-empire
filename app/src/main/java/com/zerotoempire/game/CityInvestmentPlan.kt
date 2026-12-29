@@ -135,3 +135,53 @@ internal fun projectedInvestmentIncome(
         offline = EconomyMath.finite(updated.automatedBaseIncomePerSecond - baseline.offline),
     )
 }
+
+internal data class FirstManagerInvestment(val business: Business, val count: Int, val cost: Double, val baseGain: Double)
+internal data class FirstManagerFastTrack(val option: FirstManagerInvestment, val secondsSaved: Double)
+
+/** Only the first two districts are candidates; nothing new is unlocked by this guide. */
+internal fun firstManagerInvestmentOptions(
+    state: GameState,
+    stand: Business,
+    visibleShop: Business?,
+    baseIncome: Double,
+): List<FirstManagerInvestment> {
+    val baseline = InvestmentBaseRates(baseIncome, state.automatedBaseIncomePerSecond)
+    return buildList {
+        fun addQuote(business: Business, count: Int) {
+            if (count <= 0 || count > Int.MAX_VALUE - business.level) return
+            val price = BulkPurchase.cost(business, count)
+            if (!price.isFinite() || price <= 0.0) return
+            val gain = projectedInvestmentIncome(state, business, business.level + count, baseline).inGame
+            if (gain.isFinite() && gain > 0.0) add(FirstManagerInvestment(business, count, price, gain))
+        }
+        // Keep shop opening first on a tie, then the least costly stand quote.
+        visibleShop?.let { addQuote(it, 1) }
+        addQuote(stand, 1)
+        stand.nextMilestone?.let { level ->
+            val count = level - stand.level
+            if (count in 2..15) addQuote(stand, count)
+        }
+    }
+}
+
+/** Rank by time left until Maya after spending the quoted capital, not by raw revenue. */
+internal fun bestFirstManagerInvestment(
+    options: List<FirstManagerInvestment>,
+    cash: Double,
+    shortfall: Double,
+    baseIncome: Double,
+): FirstManagerFastTrack? {
+    if (shortfall <= 0.0 || baseIncome <= 0.0 || !baseIncome.isFinite()) return null
+    val waitWithoutPurchase = shortfall / baseIncome
+    var best: FirstManagerFastTrack? = null
+    for (option in options) {
+        if (option.cost > cash) continue
+        val waitWithPurchase = (shortfall + option.cost) / (baseIncome + option.baseGain)
+        val saved = waitWithoutPurchase - waitWithPurchase
+        if (saved.isFinite() && saved >= 5.0 && saved > (best?.secondsSaved ?: 0.0)) {
+            best = FirstManagerFastTrack(option, saved)
+        }
+    }
+    return best
+}

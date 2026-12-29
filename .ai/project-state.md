@@ -395,6 +395,12 @@ Status: active — Android pipelines functional; original character art still re
 - Group file and clipboard transfers under the fixed Backups shortcut; keep settings and the transfer/review dialogs mutually exclusive, preserve transfer cancellation and the durable-write confirmation, and keep reset separate. The updated smoke opens the real Backups control and still exercises both Android document pickers and clipboard confirmation.
 - Integrate with the queued store lint fix and large-text shop changes. No tests on Redmi, no signing or Play upload.
 
+## Reach Maya sooner without changing prices (2026-12-29)
+
+- Before the first hire, compare saving alone with one exact investment: the unlocked shop, one stand level, or a nearby stand milestone. Show only a funded quote that saves at least five seconds at permanent rates after including the full cost. Temporary boosts, taps and offline earnings are not assumed.
+- Stop suggesting a purchase once Maya can already be hired. A new recommendation cannot replace a held button's purchase; the existing level and cost guard remains authoritative. No grants, balance change, ads or automatic spending.
+- Keep this lot off the running Backups+Shop candidate. Verify the guide's initial route and available choices during the next grouped gate.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

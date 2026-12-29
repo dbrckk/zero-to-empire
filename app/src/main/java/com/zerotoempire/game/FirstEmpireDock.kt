@@ -17,6 +17,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,28 +70,20 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
     val showMilestoneShortcut = !savingForMaya && milestonePrice.isFinite() &&
         milestonePrice > 0.0 && state.cash >= milestonePrice
     val shop = state.businesses.firstOrNull { it.id == 1 }
-    val shopCost = shop?.nextCost ?: 0.0
     val shopVisible = shop != null && ContentUnlocks.isBusinessVisible(shop.id, state.eraLifetimeCash)
-    // Only the affordability and estimated time change on a cash tick. Forecast
-    // the same permanent rate as the city advisor, without assuming a boost.
-    val shopForecast = remember(
-        shop, shopVisible, savingForMaya, state.businesses, state.hiredManagerIds,
-        state.upgradeRanks, state.prestigePoints, state.transcendenceMultiplier,
+    val options = remember(
+        stand, shop, shopVisible, savingForMaya, state.businesses, state.hiredManagerIds,
+        state.upgradeRanks, state.prestigePoints, state.transcendenceMultiplier, baseIncome,
     ) {
-        if (savingForMaya && shopVisible && shop != null && shop.level == 0) {
-            projectedInvestmentIncome(state, shop, 1)
-        } else null
+        if (savingForMaya && baseIncome > 0) firstManagerInvestmentOptions(state, stand, shop?.takeIf { shopVisible }, baseIncome)
+        else emptyList()
     }
-    val shopSecondsSaved = if (!canAfford && shopForecast != null && shopForecast.inGame > 0 &&
-        shopCost > 0 && shopCost <= state.cash && baseIncome > 0.0
-    ) {
-        val afterOpening = baseIncome + shopForecast.inGame
-        shortfall / baseIncome - (shortfall + shopCost) / afterOpening
-    } else 0.0
-    val shopTimeSaved = when {
-        !shopSecondsSaved.isFinite() || shopSecondsSaved < 5 -> null
-        shopSecondsSaved < 60 -> stringResource(R.string.investment_payback_seconds, shopSecondsSaved.toInt())
-        else -> stringResource(R.string.first_steps_shop_saved_minutes, (shopSecondsSaved / 60).toInt())
+    val fastTrack = if (!canAfford && baseIncome > 0) {
+        bestFirstManagerInvestment(options, state.cash, shortfall, baseIncome)
+    } else null
+    val timeSaved = fastTrack?.secondsSaved?.let { seconds ->
+        if (seconds < 60) stringResource(R.string.investment_payback_seconds, seconds.toInt())
+        else stringResource(R.string.first_steps_shop_saved_minutes, (seconds / 60).toInt())
     }
     val progress = if (savingForMaya) {
         (state.cash / maya.cost).toFloat().coerceIn(0f, 1f)
@@ -186,25 +179,43 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                         textAlign = TextAlign.Center,
                     )
                 }
-            } else if (shop != null && shopForecast != null && shopTimeSaved != null) {
-                TextButton(
-                    onClick = { vm.buyInvestmentQuote(shop.id, shop.level, 1, shopCost) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            stringResource(R.string.first_steps_open_shop, EmpireNumberFormat.compact(shopCost)),
-                            color = EmpireColors.GoldBright, fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                        )
-                        Text(
-                            stringResource(R.string.first_steps_shop_active_gain, EmpireNumberFormat.compact(shopForecast.inGame)),
-                            color = EmpireColors.Cyan, fontSize = 10.sp, textAlign = TextAlign.Center,
-                        )
-                        Text(
-                            stringResource(R.string.first_steps_shop_maya_sooner, shopTimeSaved),
-                            color = EmpireColors.TextSecondary, fontSize = 10.sp, textAlign = TextAlign.Center,
-                        )
+            } else if (fastTrack != null && timeSaved != null) {
+                val option = fastTrack.option
+                val cost = EmpireNumberFormat.compact(option.cost)
+                val label = when {
+                    option.business.level == 0 -> stringResource(R.string.first_steps_open_shop, cost)
+                    option.count > 1 -> stringResource(
+                        R.string.first_steps_stand_fast_milestone,
+                        option.business.level + option.count, cost,
+                    )
+                    option.business.id == stand.id -> stringResource(R.string.first_steps_stand_fast_upgrade, cost)
+                    else -> stringResource(R.string.first_steps_shop_fast_upgrade, cost)
+                }
+                // A pointer held while the preferred option changes must not buy a different quote.
+                key(option.business.id, option.business.level, option.count) {
+                    TextButton(
+                        onClick = {
+                            vm.buyInvestmentQuote(option.business.id, option.business.level, option.count, option.cost)
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                label,
+                                color = EmpireColors.GoldBright,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                            )
+                            Text(
+                                stringResource(R.string.first_steps_shop_active_gain, EmpireNumberFormat.compact(option.baseGain)),
+                                color = EmpireColors.Cyan, fontSize = 10.sp, textAlign = TextAlign.Center,
+                            )
+                            Text(
+                                stringResource(R.string.first_steps_shop_maya_sooner, timeSaved),
+                                color = EmpireColors.TextSecondary, fontSize = 10.sp, textAlign = TextAlign.Center,
+                            )
+                        }
                     }
                 }
             }
