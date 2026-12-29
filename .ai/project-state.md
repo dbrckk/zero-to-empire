@@ -425,6 +425,12 @@ Status: active — Android pipelines functional; original character art still re
 - Group the staged Maya, store and Power Core changes in one run. Install the same build on three fresh sessions: ordinary onboarding/backups/offline, seeded later progression/recovery, and French investment quotes at 120%. The combined marker requires all three, with no assertions removed.
 - Differentiate an ADB transport loss from a hierarchy failure while the device is still connected. No device performance, signing, or publishing claim.
 
+## Reach the offline upgrade directly from a capped receipt (2026-12-29)
+
+- The capped return receipt shows the next payable duration and opens the actual Deep Automation card without spending. The card reports its current and next cap, and a fully upgraded empire no longer sees a promise that it can extend the cap.
+- Reuse shared cap math and compose visible upgrade cards lazily. Price, unlock conditions, earned amount and optional ad behavior are unchanged.
+- The next grouped emulator run can verify an isolated 12-hour absence at rank 2: 10 hours paid, 11 next, no change to 20 gems or the current rank when following the shortcut.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

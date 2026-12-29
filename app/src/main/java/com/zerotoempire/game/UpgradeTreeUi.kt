@@ -6,7 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -41,20 +42,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-@Composable
-fun PremiumUpgradeTree(
+internal fun LazyListScope.premiumUpgradeTree(
     vm: GameViewModel,
     state: GameState,
-    modifier: Modifier = Modifier,
-    onOpenStore: () -> Unit = {},
+    nodes: List<UpgradeProgressNode>,
+    onOpenStore: () -> Unit,
 ) {
-    val nodes = UpgradeProgression.nodes(state)
-    val haptic = rememberHapticPlayer()
-    val overall = UpgradeProgression.overallProgress(state)
-    val mastered = UpgradeProgression.masteredCount(state)
-    val unlockedTier = UpgradeProgression.unlockedTier(state)
-
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(0.dp)) {
+    item(key = "upgrade-tree-header") {
+        val totalRanks = nodes.sumOf { it.maxRank }
+        val overall = if (totalRanks > 0) nodes.sumOf { it.rank }.toFloat() / totalRanks else 1f
+        val mastered = nodes.count { it.state == UpgradeNodeState.MASTERED }
+        val unlockedTier = nodes.lastOrNull { it.state != UpgradeNodeState.LOCKED }?.tier ?: 1
         EmpirePanel(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
@@ -112,18 +110,26 @@ fun PremiumUpgradeTree(
             }
         }
 
-        nodes.forEachIndexed { index, node ->
+    }
+    itemsIndexed(nodes, key = { _, node -> node.id }) { index, node ->
+        val haptic = rememberHapticPlayer()
+        val upgrade = Upgrades.catalog.first { it.id == node.id }
+        val description = if (node.id == "offline") {
+            val current = OfflineProgress.capHours(node.rank)
+            OfflineProgress.nextCapHours(node.rank)?.let { next ->
+                stringResource(R.string.upgrade_offline_cap_preview, current, next)
+            } ?: stringResource(R.string.offline_cap_maxed, current)
+        } else upgradeDescription(upgrade)
+        Column {
             if (index > 0) UpgradeConnector(active = node.state != UpgradeNodeState.LOCKED)
-            val upgrade = Upgrades.catalog.first { it.id == node.id }
             UpgradeTreeNode(
                 upgradeName = upgradeName(upgrade),
-                description = upgradeDescription(upgrade),
+                description = description,
                 gemCost = upgrade.gemCost,
                 node = node,
                 gems = state.gems,
                 onUpgrade = {
-                    haptic(HapticFeedbackType.LongPress)
-                    vm.buyUpgrade(node.id)
+                    if (vm.buyUpgrade(node.id)) haptic(HapticFeedbackType.LongPress)
                 },
                 onOpenStore = onOpenStore,
             )
@@ -251,7 +257,7 @@ private fun UpgradeTreeNode(
                         color = if (locked) Color(0xFFF0F5FC) else EmpireColors.TextPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Black,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(

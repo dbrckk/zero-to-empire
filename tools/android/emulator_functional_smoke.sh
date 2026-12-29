@@ -1346,6 +1346,28 @@ fi
 
 # Progression mode starts from authored debug fixtures. It does not depend on
 # saved state, language or screenshots from the earlier emulator session.
+# Twelve hours away with rank 2 are capped at ten hours. Follow the
+# shortcut and verify the actual next upgrade without paying for it.
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez offlineCap true > "$EVIDENCE/offline-cap-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/offline-cap-start.txt" || fail "offline-cap-start"
+sleep 3
+assert_ui_snapshot "offline-cap-receipt" \
+  "Time paid: 10h 00m out of 12h" "offline-cap-credits-ten-hours" \
+  "See the next upgrade · 11 h cap" "offline-cap-next-upgrade"
+click_node "See the next upgrade" "offline-cap-open-upgrade"
+assert_ui_snapshot "offline-cap-upgrade-card" \
+  "Deep Automation" "offline-cap-upgrade-name" \
+  "Offline cap: 10 h → 11 h" "offline-cap-rank-forecast"
+assert_ui_not_contains "WELCOME BACK" "offline-cap-receipt-dismissed"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+p = json.loads(json.load(sys.stdin)["progress"])
+assert p["gems"] == 20 and p["upgradeRanks"]["offline"] == 2 and p["cash"] > 100.0
+' || fail "offline-cap-shortcut-spent-or-lost-progress"
+echo "FUNCTIONAL_OFFLINE_CAP_UPGRADE_ROUTE_PASS=1"
+
 # Restore an isolated debug save shaped like a run after ascension.
 # The already-collected wealth goal must not become the next goal.
 adb shell am force-stop "$PKG"

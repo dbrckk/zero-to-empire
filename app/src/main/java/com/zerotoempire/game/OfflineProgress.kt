@@ -57,6 +57,12 @@ internal data class OfflineReceipt(
 
 object OfflineProgress {
     private const val OFFLINE_RATE = .75
+    private const val BASE_CAP_HOURS = 8
+    private const val MAX_EXTRA_HOURS = 8
+
+    internal fun capHours(rank: Int): Int = BASE_CAP_HOURS + rank.coerceIn(0, MAX_EXTRA_HOURS)
+    internal fun nextCapHours(rank: Int): Int? =
+        capHours(rank).takeIf { it < BASE_CAP_HOURS + MAX_EXTRA_HOURS }?.plus(1)
 
     internal fun cashAtRate(incomePerSecond: Double, seconds: Double): Double =
         EconomyMath.finite(incomePerSecond * seconds * OFFLINE_RATE)
@@ -76,8 +82,7 @@ object OfflineProgress {
     ): OfflineReward {
         if (lastSeenMillis <= 0 || nowMillis <= lastSeenMillis) return OfflineReward(0,0,0.0)
         val elapsed = ((nowMillis-lastSeenMillis)/1000L).coerceAtLeast(0)
-        val extraHours = (state.upgradeRanks["offline"] ?: 0).coerceIn(0,8)
-        val capSeconds = (8L+extraHours)*3600L
+        val capSeconds = capHours(state.upgradeRanks["offline"] ?: 0) * 3600L
         val paid = min(elapsed,capSeconds)
         if (paid <= 0) return OfflineReward(elapsed, paid, 0.0)
         val automatedBase = state.automatedBaseIncomePerSecond

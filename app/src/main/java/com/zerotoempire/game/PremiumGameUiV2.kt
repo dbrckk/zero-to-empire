@@ -117,6 +117,8 @@ internal fun PremiumZeroToEmpireApp(
     onOpenStore: () -> Unit = {},
     dockContent: @Composable () -> Unit = {},
     cityCovered: Boolean = false,
+    requestedUpgradeId: String? = null,
+    onUpgradeRequestHandled: () -> Unit = {},
 ) {
     var missionCityRoute by rememberSaveable { mutableStateOf<MissionRoute?>(null) }
     var requestedManagerId by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -205,7 +207,9 @@ internal fun PremiumZeroToEmpireApp(
                             onTabSelected(PremiumTab.MANAGERS)
                         }
                         PremiumTab.MANAGERS -> PremiumManagersTab(vm, requestedManagerId, returnToCity)
-                        PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm, onOpenStore = onOpenStore)
+                        PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(
+                            vm, requestedUpgradeId, onUpgradeRequestHandled, onOpenStore = onOpenStore,
+                        )
                         PremiumTab.GOALS -> PremiumGoalsCenter(vm, campaignDate, onOpenMission = { route ->
                             requestedManagerId = null
                             cityReturnIndex = 0

@@ -19,6 +19,25 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         runBlocking(Dispatchers.IO) {
             val repository = GameRepository(context.applicationContext)
             val save = repository.load()
+            if (intent.getBooleanExtra(EXTRA_OFFLINE_CAP, false)) {
+                val businesses = defaultBusinesses().map { business ->
+                    if (business.id == 0) business.copy(level = 10) else business
+                }
+                repository.save(
+                    s = GameState(
+                        cash = 100.0,
+                        lifetimeCash = 100.0,
+                        businesses = businesses,
+                        hiredManagerIds = setOf(0),
+                        upgradeRanks = mapOf("offline" to 2),
+                        gems = 20,
+                    ),
+                    m = PlayerMeta(onboardingCompleted = true),
+                    creditedPurchaseTokens = save.creditedPurchaseTokens,
+                    now = System.currentTimeMillis() - 12L * 3_600_000L,
+                )
+                return@runBlocking
+            }
             if (intent.getBooleanExtra(EXTRA_DISTRICT_OPENING, false)) {
                 val businesses = defaultBusinesses()
                 val tech = businesses.first { it.id == 4 }
@@ -178,6 +197,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_SEED = "com.zerotoempire.game.DEBUG_SMOKE_SEED"
+        private const val EXTRA_OFFLINE_CAP = "offlineCap"
         private const val EXTRA_DISTRICT_OPENING = "districtOpening"
         private const val EXTRA_GUIDE_MILESTONE = "guideMilestone"
         private const val EXTRA_INVESTMENT_RETURN = "investmentReturn"

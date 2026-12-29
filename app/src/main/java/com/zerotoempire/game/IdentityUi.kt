@@ -40,10 +40,16 @@ fun EmpireRoot(
     val celebration by vm.celebration.collectAsStateWithLifecycle()
     val offlineReceipt by vm.offlineReceipt.collectAsStateWithLifecycle()
     var tab by remember { mutableStateOf(PremiumTab.EMPIRE) }
+    var requestedUpgrade by remember { mutableStateOf<String?>(null) }
 
     Box(Modifier.fillMaxSize()) {
         PremiumZeroToEmpireApp(
-            vm, tab, onTabSelected = { tab = it },
+            vm, tab, onTabSelected = {
+                if (it != PremiumTab.UPGRADES) requestedUpgrade = null
+                tab = it
+            },
+            requestedUpgradeId = requestedUpgrade,
+            onUpgradeRequestHandled = { requestedUpgrade = null },
             onOpenStore = onOpenStore, dockContent = dockContent,
             cityCovered = cityCovered || celebration != null || offlineReceipt != null,
         )
@@ -67,6 +73,11 @@ fun EmpireRoot(
                     vm.dismissOfflineReward()
                     tab = PremiumTab.MANAGERS
                 },
+                onOpenOfflineUpgrade = {
+                    vm.dismissOfflineReward()
+                    requestedUpgrade = "offline"
+                    tab = PremiumTab.UPGRADES
+                },
                 onDouble = vm::requestDoubleOfflineAd,
                 onRetryRewarded = onRetryRewarded,
             )
@@ -82,6 +93,7 @@ private fun OfflineReturnDialog(
     offlineRank: Int,
     onCollect: () -> Unit,
     onOpenManagers: () -> Unit,
+    onOpenOfflineUpgrade: () -> Unit,
     onDouble: () -> Unit,
     onRetryRewarded: () -> Unit,
 ) {
@@ -162,11 +174,20 @@ private fun OfflineReturnDialog(
                     }
                 }
                 if (capped) {
-                    Text(
-                        stringResource(R.string.offline_cap, 8 + offlineRank.coerceIn(0, 8)),
-                        color = EmpireColors.Cyan,
-                        fontSize = 11.sp
-                    )
+                    val nextCap = OfflineProgress.nextCapHours(offlineRank)
+                    if (nextCap != null) {
+                        TextButton(onClick = onOpenOfflineUpgrade, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            Text(
+                                stringResource(R.string.offline_open_cap_upgrade, nextCap),
+                                color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    } else {
+                        Text(
+                            stringResource(R.string.offline_cap_maxed, OfflineProgress.capHours(offlineRank)),
+                            color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                        )
+                    }
                 }
                 val sourceLabel = if (reward.managerRunBusinesses == 0) {
                     stringResource(R.string.offline_manager_note)
