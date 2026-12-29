@@ -2566,16 +2566,24 @@ adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
 adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/workshop-build-start.txt" || fail "workshop-build-start"
 dismiss_offline_dialog_if_present "workshop-build-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
+# Inspect the map tile even though its whole construction cost is available.
+# Opening a plot's details must never invoke the bulk or one-level buy path.
 for attempt in {1..5}; do
   dump_ui "workshop-build-route-$attempt"
-  if point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/workshop-build-route-$attempt.xml" "Voir le prochain quartier : Atelier" --visible-button-prefix 2>/dev/null); then
+  if point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/workshop-build-route-$attempt.xml" "Inspecter le terrain : Atelier" --owned-label 2>/dev/null); then
     break
   fi
-  (( attempt < 5 )) || fail "workshop-build-route-not-visible"
-  adb shell input swipe 560 1540 560 1140 400
+  (( attempt < 5 )) || fail "workshop-map-plot-not-visible"
+  adb shell input swipe 560 1510 560 1180 400
 done
 read -r x y <<<"$point"
 adb shell input tap "$x" "$y"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][2] == 0 and p["meta"]["totalPurchases"] == 10
+' || fail "workshop-map-inspection-spent"
+echo "FUNCTIONAL_CITY_MAP_EMPTY_LOT_INSPECTS_PASS=1"
 dump_ui "workshop-build-exact-quote"
 build_label=$(python3 - "$EVIDENCE/workshop-build-exact-quote.xml" <<'PY_QUOTE'
 import re, sys, xml.etree.ElementTree as ET

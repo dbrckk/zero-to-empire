@@ -362,6 +362,7 @@ internal fun AscendantCityEmpireWorld(
                         business = business,
                         state = state,
                         mode = buyMode,
+                        onInspect = { inspectedLotId = business.id },
                         modifier = Modifier.offset(x = position.x, y = position.y),
                         openingReceipt = openingReceipt?.takeIf { it.businessId == business.id },
                     )
@@ -1720,14 +1721,20 @@ private fun AscendantHeroLot(
     business: Business,
     state: GameState,
     mode: BuyMode,
+    onInspect: () -> Unit,
     modifier: Modifier,
     openingReceipt: DistrictOpeningReceipt?,
 ) {
     val context = LocalContext.current
-    val quote = districtPurchaseQuote(business, state.cash, mode)
-    val affordable = quote.valid && quote.totalCost > 0.0 && state.cash >= quote.totalCost
-    val buyLabel = cityPurchaseLabel(quote.count, quote.totalCost)
     val unlocked = business.level > 0
+    // An empty tile is a map landmark, not a bulk purchase control.
+    val quote = if (unlocked) districtPurchaseQuote(business, state.cash, mode)
+        else BulkQuote(1, BulkPurchase.cost(business, 1))
+    val affordable = quote.valid && quote.totalCost > 0.0 && state.cash >= quote.totalCost
+    val inspectLabel = if (!unlocked) {
+        stringResource(R.string.city_map_inspect_lot, businessName(business))
+    } else null
+    val actionLabel = inspectLabel ?: cityPurchaseLabel(quote.count, quote.totalCost)
     val active = unlocked || affordable
     val accent = if (openingReceipt != null) EmpireColors.Success else if (affordable) EmpireColors.Gold else if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary
     val clock = LocalCityClock.current
@@ -1736,8 +1743,11 @@ private fun AscendantHeroLot(
     EmpirePanel(
         modifier = modifier
             .width(88.dp)
-            .clickable(enabled = affordable, onClickLabel = buyLabel, role = Role.Button) {
-                if (vm.buyInvestmentQuote(business.id, business.level, quote.count, quote.totalCost)) {
+            .then(if (inspectLabel != null) Modifier.semantics { contentDescription = inspectLabel } else Modifier)
+            .clickable(enabled = !unlocked || affordable, onClickLabel = actionLabel, role = Role.Button) {
+                if (!unlocked) {
+                    onInspect()
+                } else if (vm.buyInvestmentQuote(business.id, business.level, quote.count, quote.totalCost)) {
                     haptic(HapticFeedbackType.LongPress)
                 } else {
                     Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
@@ -1808,7 +1818,7 @@ private fun AscendantHeroLot(
                     ) {
                         Text("✓", color = EmpireColors.Success, fontSize = 11.sp, fontWeight = FontWeight.Black)
                     }
-                } else if (!active && quote.count > 0) {
+                } else if (unlocked && !active && quote.count > 0) {
                     Box(
                         Modifier
                             .align(Alignment.TopEnd)
@@ -1834,12 +1844,21 @@ private fun AscendantHeroLot(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    stringResource(R.string.city_level_short, business.level),
+                    if (unlocked) stringResource(R.string.city_level_short, business.level)
+                    else stringResource(R.string.city_map_lot_info),
                     color = if (unlocked) EmpireColors.Cyan else Color(0xFFC9D7E8),
                     fontSize = 8.5.sp,
                     fontWeight = FontWeight.Bold,
                 )
-                if (quote.count > 0) {
+                if (!unlocked && quote.valid) {
+                    Text(
+                        moneyV2(quote.totalCost),
+                        modifier = Modifier.weight(1f),
+                        color = if (affordable) EmpireColors.GoldBright else EmpireColors.TextSecondary,
+                        fontSize = 8.5.sp, fontWeight = FontWeight.Black,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                } else if (quote.count > 0) {
                     HeroBuyTag(
                         count = quote.count,
                         cost = moneyV2(quote.cost),
