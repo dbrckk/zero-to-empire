@@ -610,6 +610,11 @@ Status: active — Android pipelines functional; original character art still re
 - The existing first-stand Android journey now temporarily blocks only AtomicFile’s scratch path on a disposable emulator. It verifies the old backup stays intact, the warning and manual retry appear, and the recovered snapshot contains one exact stand purchase with the same gems and payment ledger.
 - Test instrumentation logs only the use of the retry button in debug. Batch on the next Android check; no new publication or rebuild now.
 
+## Group the construction preview with Android smoke recovery (2026-12-29)
+
+- Run 52629041671 proved save retry and postcard sharing. The journey lost its emulator transport; the progression artifact also showed the offline dialog shifting 122 px between button resolution and the tap. The revised check resolves the same receipt action again without relaxing destination, debit or mission checks, and captures host state before a dead emulator is replaced.
+- Include the unbuilt foundations and the before/after building preview in the next draft validation. Check the era banner and exact growth preview in addition to the complete smoke marker. No rollout or physical-device claim.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

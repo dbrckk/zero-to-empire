@@ -34,6 +34,17 @@ mkdir -p "$EVIDENCE"
 
 fail() {
   echo "FUNCTIONAL_SMOKE_ERROR=$*" >&2
+  # A disconnected emulator cannot supply an app screenshot. Preserve host
+  # evidence before the workflow stops or replaces that emulator.
+  if [[ "$(timeout -k 2s 6s adb get-state 2>/dev/null || true)" != device ]]; then
+    {
+      timeout -k 2s 6s adb devices -l || true
+      free -m || true
+      ps -C qemu-system-x86_64,emulator,adb -o pid,etimes,stat,rss,comm || true
+      if [[ -r /sys/fs/cgroup/memory.events ]]; then cat /sys/fs/cgroup/memory.events; fi
+    } > "$EVIDENCE/transport-failure.txt" 2>&1
+    exit 1
+  fi
   timeout -k 5s 25s adb logcat -d > "$EVIDENCE/logcat-failure.txt" || true
   timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/failure.png" || true
   exit 1
@@ -1626,24 +1637,34 @@ adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
   -a "$PKG.DEBUG_SMOKE_SEED" --ez offlineCap true > "$EVIDENCE/offline-objective-seed.txt"
 adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/offline-objective-start.txt" || fail "offline-objective-start"
-for attempt in 1 2 3 4; do
+# The dialog can translate while the startup window insets settle. Resolve
+# the button anew if a tap left the same receipt open; never repeat a purchase
+# or reward claim. Once the receipt closes, only assert the destination.
+objective_tapped=false
+for attempt in {1..5}; do
   dump_ui_with_launcher_recovery "offline-objective-$attempt"
   objective_ui="$EVIDENCE/offline-objective-$attempt.xml"
+  if ! grep -Fq 'WELCOME BACK' "$objective_ui"; then
+    if "$objective_tapped"; then break; fi
+    sleep 1
+    continue
+  fi
   if grep -Fq 'Earn 100K total cash' "$objective_ui" &&
      objective_point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$objective_ui" "VIEW OBJECTIVES" --visible-button-prefix 2>/dev/null); then
-    break
-  fi
-  (( attempt < 4 )) || fail "offline-objective-missing"
-  if grep -Fq 'WELCOME BACK' "$objective_ui"; then
+    read -r objective_x objective_y <<<"$objective_point"
+    echo "OFFLINE_OBJECTIVE_TAP attempt=$attempt x=$objective_x y=$objective_y"
+    adb shell input tap "$objective_x" "$objective_y"
+    objective_tapped=true
+  else
     adb shell input swipe 560 1435 560 1025 380
   fi
   sleep 1
 done
-read -r objective_x objective_y <<<"$objective_point"
-adb shell input tap "$objective_x" "$objective_y"
+"$objective_tapped" || fail "offline-objective-missing"
 assert_ui_snapshot "offline-objective-direct" \
   "COMMAND CENTER" "offline-objective-open" \
-  "Earn 100K total cash" "offline-objective-same-mission-visible"
+  "Earn 100K total cash" "offline-objective-same-mission-visible" ||
+  fail "offline-objective-wrong-destination"
 assert_ui_not_contains "WELCOME BACK" "offline-objective-receipt-dismissed"
 adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
 import json, sys
