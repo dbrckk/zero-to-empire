@@ -1452,6 +1452,21 @@ assert p["gems"] == 8 and p["upgradeRanks"]["offline"] == 3 and "trackedUpgradeI
 ' || fail "upgrade-funding-purchase-clears-target"
 echo "FUNCTIONAL_UPGRADE_FUNDING_WALLET_ONLY_PASS=1"
 
+# A locked branch tells the player what it needs and jumps to an investable card.
+click_node "GOALS" "upgrade-prerequisite-leave-lab"
+click_node "UPGRADES" "upgrade-prerequisite-fresh-lab"
+assert_ui_snapshot "upgrade-prerequisite-explained" \
+  "Compound Engine" "upgrade-prerequisite-locked-card" \
+  "Requires 1 rank in Golden Touch" "upgrade-prerequisite-explicit-name"
+click_resolved_node "View Golden Touch" "upgrade-prerequisite-open" --owned-label
+assert_ui_contains "Golden Touch" "upgrade-prerequisite-visible"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+p = json.loads(json.load(sys.stdin)["progress"])
+assert p["gems"] == 8 and p["upgradeRanks"]["tap"] == 0 and p["upgradeRanks"]["income"] == 0
+' || fail "upgrade-prerequisite-navigation-must-not-spend"
+echo "FUNCTIONAL_UPGRADE_PREREQUISITE_ROUTE_PASS=1"
+
 # Simulate a cold Monday return with one earned and one unfinished old challenge.
 adb shell am force-stop "$PKG"
 adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \

@@ -474,6 +474,12 @@ Status: active — Android pipelines functional; original character art still re
 - Make the tracked reward button explicitly add gems to the balance, not imply it purchases the rank. Keep the existing separate lab action.
 - Exercise a restored target with 3 gems and two earned sources (5 from a mission, 20 from last week). Verify 28 gems with unchanged rank after collecting, then 8 gems and a cleared target only after the explicit lab purchase.
 
+## Explain locked ranks and skip balance-only Lab redraws (2026-12-29)
+
+- A locked card names the required earlier upgrade. A secondary action scrolls to the first reachable prerequisite and never invests or takes gems, including when several tiers are still locked.
+- Collect a filtered Lab state: changes to wallet cash and temporary boosts alone no longer redraw the upgrade list. Permanent modifiers, commerce/manager changes, rank and gem changes still update prices and forecasts; transcendence changes remain live at endgame.
+- The next Android gate extends the funded-goal fixture to open Golden Touch from locked Compound Engine and verify unchanged balance and ranks. No hardware frame-rate claim, no release.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

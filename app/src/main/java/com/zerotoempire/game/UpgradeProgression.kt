@@ -52,6 +52,23 @@ object UpgradeProgression {
         }
     }
 
+    /** Skip balance-only ticks; permanent forecasts and gem actions retain all their inputs. */
+    internal fun sameLabView(previous: GameState, current: GameState): Boolean =
+        previous.gems == current.gems &&
+            previous.prestigePoints == current.prestigePoints &&
+            previous.upgradeRanks == current.upgradeRanks &&
+            previous.businesses == current.businesses &&
+            previous.hiredManagerIds == current.hiredManagerIds &&
+            previous.transcendenceMultiplier == current.transcendenceMultiplier
+
+    /** For a locked branch, navigate to the first rank the player can actually invest in. */
+    internal fun actionablePrerequisite(nodes: List<UpgradeProgressNode>, index: Int): String? {
+        if (index !in 1 until nodes.size || nodes[index].state != UpgradeNodeState.LOCKED) return null
+        return (index - 1 downTo 0).firstNotNullOfOrNull { prerequisite ->
+            nodes[prerequisite].takeIf { it.state == UpgradeNodeState.AVAILABLE }?.id
+        }
+    }
+
     fun overallProgress(state: GameState): Float {
         val nodes = nodes(state)
         val totalRanks = nodes.sumOf { it.maxRank }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,6 +26,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -50,6 +52,7 @@ internal fun LazyListScope.premiumUpgradeTree(
     state: GameState,
     nodes: List<UpgradeProgressNode>,
     onEarnGems: (String) -> Unit,
+    onOpenPrerequisite: (String) -> Unit,
 ) {
     item(key = "upgrade-tree-header") {
         val totalRanks = nodes.sumOf { it.maxRank }
@@ -140,6 +143,9 @@ internal fun LazyListScope.premiumUpgradeTree(
             }
             stringResource(label, format(preview.before), format(preview.after))
         } ?: upgradeDescription(upgrade)
+        val directRequirement = Upgrades.catalog.getOrNull(index - 1)
+        val reachable = UpgradeProgression.actionablePrerequisite(nodes, index)
+            ?.let { id -> Upgrades.catalog.firstOrNull { it.id == id } }
         Column {
             if (index > 0) UpgradeConnector(active = node.state != UpgradeNodeState.LOCKED)
             UpgradeTreeNode(
@@ -152,6 +158,9 @@ internal fun LazyListScope.premiumUpgradeTree(
                     if (vm.buyUpgradeQuote(node.id, node.rank, upgrade.gemCost)) haptic(HapticFeedbackType.LongPress)
                 },
                 onEarnGems = { onEarnGems(node.id) },
+                requirementName = directRequirement?.let { upgradeName(it) },
+                routeName = reachable?.let { upgradeName(it) },
+                onOpenPrerequisite = { reachable?.let { onOpenPrerequisite(it.id) } },
             )
         }
     }
@@ -217,6 +226,9 @@ private fun UpgradeTreeNode(
     gems: Int,
     onUpgrade: () -> Unit,
     onEarnGems: () -> Unit,
+    requirementName: String?,
+    routeName: String?,
+    onOpenPrerequisite: () -> Unit,
 ) {
     val mastered = node.state == UpgradeNodeState.MASTERED
     val locked = node.state == UpgradeNodeState.LOCKED
@@ -298,13 +310,25 @@ private fun UpgradeTreeNode(
                     UpgradeLockGlyph(Modifier.size(12.dp), color = Color(0xFFE8F0FA))
                     Spacer(Modifier.width(5.dp))
                     Text(
-                        stringResource(R.string.upgrades_requires_tier, (node.tier - 1).coerceAtLeast(1)),
+                        if (requirementName != null) stringResource(R.string.upgrades_requires_named_rank, requirementName)
+                        else stringResource(R.string.upgrades_requires_tier, (node.tier - 1).coerceAtLeast(1)),
                         color = Color(0xFFE8F0FA),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
+                }
+                if (routeName != null) {
+                    TextButton(
+                        onClick = onOpenPrerequisite,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.upgrades_open_named_prerequisite, routeName),
+                            color = EmpireColors.Cyan,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
             }
 
