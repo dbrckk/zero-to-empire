@@ -413,6 +413,12 @@ Status: active — Android pipelines functional; original character art still re
 - Do not let a disconnected query report old ownership. Release waiting controls with a retry message on disconnect; display manual restore progress and block duplicate restore or purchase taps while it runs.
 - Stage after the Starter Pack changes. No real Play event was triggered; test pending confirmation, overlapping restoration and a later authoritative query on a licensed device before release.
 
+## Power Core: real tap receipts and gentler feedback (2026-12-29)
+
+- The flying coin value now uses the amount actually added to the wallet, not the current estimate, which can move as a boost expires. Reduced-motion mode uses a short static receipt, and TalkBack gets feedback on the same action without a moving duplicate.
+- The guide earn button uses the same credited amount and the vibration preference. The normal floating number uses compositing for its animation instead of remeasuring text each frame. No tap values or balance rules changed.
+- Stage after Maya and billing changes. Verify normal/reduced motion and haptics on Android in a grouped gate; emulator timing alone does not measure Redmi FPS.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

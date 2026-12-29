@@ -600,8 +600,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _celebration.value = MajorCelebration("OVERDRIVE ACTIVE", "All profits doubled for 10 minutes.", "⚡", "REWARDED", copyId = "overdrive")
     }
 
-    fun tap() {
-        if (!loaded) return
+    /** Return the amount this tap actually added to the wallet for display. */
+    fun tap(): Double {
+        if (!loaded) return 0.0
         ensureChallengeWeek()
         val s=_state.value
         // A boost may expire between lookups. Credit the same captured value
@@ -612,6 +613,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             lifetimeCash = EconomyMath.safeAdd(s.lifetimeCash, creditedTap),
         )
         _state.value=u; _meta.value=_meta.value.copy(totalTaps=(_meta.value.totalTaps+1).coerceAtLeast(_meta.value.totalTaps)); checkEraUnlock(u); scheduleSave()
+        return (u.cash - s.cash).coerceAtLeast(0.0)
     }
 
     fun buy(id: Int) { buyBulk(id, _buyMode.value) }

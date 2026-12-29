@@ -18,12 +18,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -35,6 +40,8 @@ import kotlin.math.ceil
 @Composable
 internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val haptic = rememberHapticPlayer()
+    var lastGuideTap by remember { mutableStateOf<Double?>(null) }
     val stand = state.businesses.first { it.id == 0 }
     val maya = Managers.catalog.first { it.businessId == 0 }
     val firstMilestone = GameEconomy.nextMilestoneLevel(0) ?: 10
@@ -222,7 +229,19 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
         }
         // This target always earns; it never becomes a buy or hire button as money arrives.
         Column(Modifier.weight(.52f), horizontalAlignment = Alignment.CenterHorizontally) {
-            TextButton(onClick = vm::tap, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            val tapReceipt = lastGuideTap?.let { amount ->
+                if (amount > 0) stringResource(R.string.power_core_tap_receipt, EmpireNumberFormat.compact(amount))
+                else stringResource(R.string.power_core_tap_no_change)
+            }
+            TextButton(
+                onClick = {
+                    val received = vm.tap()
+                    lastGuideTap = received
+                    if (received > 0) haptic(HapticFeedbackType.TextHandleMove)
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .semantics { if (tapReceipt != null) stateDescription = tapReceipt },
+            ) {
                 Text(
                     stringResource(R.string.first_steps_earn_per_tap, EmpireNumberFormat.compact(tapValue)),
                     color = EmpireColors.GoldBright,

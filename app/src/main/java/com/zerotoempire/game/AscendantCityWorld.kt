@@ -71,6 +71,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,6 +80,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 private const val CITY_STAGE_KEY = "empire-city-stage"
 
@@ -1744,7 +1746,7 @@ private fun AscendantWorldLot(
 private fun AscendantCorePlaza(
     eraIndex: Int,
     tapValue: Double,
-    tap: () -> Unit,
+    tap: () -> Double,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -1764,6 +1766,17 @@ private fun AscendantCorePlaza(
         }
     }
     var tapSerial by remember { mutableIntStateOf(0) }
+    var creditedTap by remember { mutableStateOf<Double?>(null) }
+    var showReceipt by remember { mutableStateOf(false) }
+    val tapReceipt = creditedTap?.let { amount ->
+        if (amount > 0) stringResource(R.string.power_core_tap_receipt, moneyV2(amount))
+        else stringResource(R.string.power_core_tap_no_change)
+    }
+    LaunchedEffect(tapSerial) {
+        if (tapSerial == 0) return@LaunchedEffect
+        delay(1_200)
+        showReceipt = false
+    }
     val cyanPulseSheet = remember(context.resources) {
         ImageBitmap.imageResource(context.resources, R.drawable.zte_fx_05_final)
     }
@@ -1787,11 +1800,13 @@ private fun AscendantCorePlaza(
                 dstSize = IntSize(side, side),
             )
         }
-        PowerCoreTapImpact(
-            serial = tapSerial,
-            eraIndex = coreIndex,
-            modifier = Modifier.size(134.dp),
-        )
+        if (creditedTap?.let { it > 0 } == true && motionEnabled) {
+            PowerCoreTapImpact(
+                serial = tapSerial,
+                eraIndex = coreIndex,
+                modifier = Modifier.size(134.dp),
+            )
+        }
         Box(
             Modifier
                 .size(97.dp)
@@ -1806,11 +1821,16 @@ private fun AscendantCorePlaza(
         EmpirePanel(
             modifier = Modifier
                 .size(90.dp)
-                .semantics { contentDescription = coreLabel }
+                .semantics {
+                    contentDescription = coreLabel
+                    if (showReceipt && tapReceipt != null) stateDescription = tapReceipt
+                }
                 .clickable(role = Role.Button) {
-                    haptic(HapticFeedbackType.TextHandleMove)
+                    val received = tap()
+                    creditedTap = received
+                    showReceipt = true
+                    if (received > 0) haptic(HapticFeedbackType.TextHandleMove)
                     tapSerial += 1
-                    tap()
                 },
             shape = CircleShape,
             accent = EmpireColors.GoldBright,
@@ -1828,19 +1848,24 @@ private fun AscendantCorePlaza(
                 }
             }
         }
-        EmpireTapBurst(
-            serial = tapSerial,
-            text = "+${moneyV2(tapValue)}",
-            accent = EmpireColors.GoldBright,
-            modifier = Modifier.align(Alignment.TopCenter).size(120.dp),
-        )
+        val received = creditedTap
+        if (received != null && received > 0 && motionEnabled) {
+            EmpireTapBurst(
+                serial = tapSerial,
+                text = "+${moneyV2(received)}",
+                accent = EmpireColors.GoldBright,
+                modifier = Modifier.align(Alignment.TopCenter).size(120.dp),
+            )
+        }
         EmpirePanel(
             modifier = Modifier.align(Alignment.BottomCenter),
             shape = RoundedCornerShape(10.dp),
             accent = EmpireColors.GoldBright,
         ) {
             Text(
-                stringResource(R.string.power_core_label, moneyV2(tapValue)),
+                if (showReceipt && (!motionEnabled || received == 0.0)) {
+                    tapReceipt ?: stringResource(R.string.power_core_label, moneyV2(tapValue))
+                } else stringResource(R.string.power_core_label, moneyV2(tapValue)),
                 Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                 color = EmpireColors.GoldBright,
                 fontSize = 10.5.sp,
