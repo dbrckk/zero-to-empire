@@ -131,6 +131,22 @@ internal fun AscendantCityEmpireWorld(
         val nextHidden = state.businesses.firstOrNull { !ContentUnlocks.isBusinessVisible(it.id, bracket) }
         visibleBusinesses to nextHidden
     }
+    // After the first hire, expose one concrete expansion instead of repeatedly
+    // suggesting cheaper stand upgrades. End the handoff once another district
+    // beyond the shop is operating or Noah (or another manager) is hired.
+    val firstExpansionShop = remember(visible, state.businesses, state.hiredManagerIds, state.prestigePoints) {
+        if (state.prestigePoints == 0 && state.hiredManagerIds == setOf(0) &&
+            state.businesses.any { it.id == 0 && it.level > 0 } &&
+            state.businesses.none { it.id > 1 && it.level > 0 }
+        ) visible.firstOrNull { it.id == 1 } else null
+    }
+    val firstShopOpeningPlan = remember(firstExpansionShop) {
+        firstExpansionShop?.takeIf { it.level == 0 }?.let { CityInvestmentPlan.create(it, BuyMode.X1) }
+    }
+    val firstShopManager = remember(firstExpansionShop?.level) {
+        if ((firstExpansionShop?.level ?: 0) > 0) Managers.catalog.firstOrNull { it.businessId == 1 }
+        else null
+    }
     val newestDistrict = visible.lastOrNull()?.takeIf { visible.size > 4 }
     val era = EmpireEras.current(state.eraLifetimeCash)
     var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -290,13 +306,17 @@ internal fun AscendantCityEmpireWorld(
                     CityInvestmentPlan.create(business, mode)
                 }
             }
-            val nextInvestment = chooseCityInvestment(plans, state.cash)
+            val openingQuote = firstShopOpeningPlan?.quote(state.cash, EconomyMath.finite(state.cash))
+            val nextInvestment = openingQuote ?: chooseCityInvestment(plans, state.cash)
             nextInvestment?.let { quote ->
                 val business = quote.business
                 var staleQuote by remember(business.id) { mutableStateOf(false) }
                 val canBuy = quote.canBuy
                 val nextLevel = business.level + quote.count
-                val buyLabel = cityPurchaseLabel(quote.count, quote.cost)
+                val openingFirstShop = openingQuote != null
+                val buyLabel = if (openingFirstShop) {
+                    stringResource(R.string.first_expansion_open, moneyV2(quote.cost))
+                } else cityPurchaseLabel(quote.count, quote.cost)
                 val milestoneFactor = remember(business.level, nextLevel) {
                     val before = GameEconomy.milestoneMultiplier(business.level)
                     val after = GameEconomy.milestoneMultiplier(nextLevel)
@@ -352,7 +372,8 @@ internal fun AscendantCityEmpireWorld(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    stringResource(R.string.city_level_transition, business.level, nextLevel),
+                                    if (openingFirstShop) stringResource(R.string.first_expansion_reason)
+                                    else stringResource(R.string.city_level_transition, business.level, nextLevel),
                                     color = EmpireColors.Cyan,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
@@ -460,6 +481,24 @@ internal fun AscendantCityEmpireWorld(
                 if (autoReinvests && !canBuy) {
                     InvestmentSavingControl(autoReinvests = true)
                 }
+            firstShopManager?.let { manager ->
+                // Route only: the roster still shows Noah's actual offline yield and
+                // requires an explicit hire. Capture the city position for the return.
+                TextButton(
+                    onClick = {
+                        onOpenDistrictManager(
+                            manager.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset,
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.first_expansion_view_noah, moneyV2(manager.cost)),
+                        color = EmpireColors.Cyan,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
             }
         }
         item { PurchaseModeRailWorld(vm, buyMode) }
