@@ -48,6 +48,7 @@ object SaveTransfer {
         m.put("claimedAchievementIds", JSONArray(meta.claimedAchievementIds.toList()))
         m.put("claimedChallengeIds", JSONArray(meta.claimedChallengeIds.toList()))
         m.put("challengeWeekKey", meta.challengeWeekKey)
+        m.put("unclaimedPastChallengeIds", JSONArray(meta.unclaimedPastChallengeIds.toList()))
         m.put("challengeWeekTapBase", meta.challengeWeekTapBase.coerceAtLeast(0L))
         m.put("challengeWeekPurchaseBase", meta.challengeWeekPurchaseBase.coerceAtLeast(0L))
         m.put("challengeWeekPrestigeBase", meta.challengeWeekPrestigeBase.coerceAtLeast(0))
@@ -127,6 +128,8 @@ object SaveTransfer {
                 claimedAchievementIds = stringSet(m, "claimedAchievementIds"),
                 claimedChallengeIds = stringSet(m, "claimedChallengeIds"),
                 challengeWeekKey = m.optString("challengeWeekKey", ""),
+                unclaimedPastChallengeIds = stringSet(m, "unclaimedPastChallengeIds")
+                    .filterTo(mutableSetOf()) { ChallengeRotation.pastRewardGems(it) != null },
                 challengeWeekTapBase = m.optLong("challengeWeekTapBase", 0L).coerceIn(0L, taps),
                 challengeWeekPurchaseBase = m.optLong("challengeWeekPurchaseBase", 0L).coerceIn(0L, purchases),
                 challengeWeekPrestigeBase = m.optInt("challengeWeekPrestigeBase", 0).coerceIn(0, prestigeCount),

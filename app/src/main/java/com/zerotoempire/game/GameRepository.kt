@@ -44,6 +44,7 @@ class GameRepository(private val context: Context) {
         val achievements = stringSetPreferencesKey("claimed_achievements")
         val challenges = stringSetPreferencesKey("claimed_challenges")
         val challengeWeek = stringPreferencesKey("challenge_week")
+        val pastChallengeRewards = stringSetPreferencesKey("unclaimed_past_challenges")
         val challengeTapBase = longPreferencesKey("challenge_tap_base")
         val challengePurchaseBase = longPreferencesKey("challenge_purchase_base")
         val challengePrestigeBase = intPreferencesKey("challenge_prestige_base")
@@ -117,9 +118,7 @@ class GameRepository(private val context: Context) {
         val taps = (p[Keys.taps] ?: 0L).coerceAtLeast(0L)
         val purchases = (p[Keys.purchases] ?: 0L).coerceAtLeast(0L)
         val prestigeCount = (p[Keys.prestigeCount] ?: 0).coerceAtLeast(0)
-        val currentWeek = ChallengeRotation.weeklyKey()
         val storedWeek = p[Keys.challengeWeek] ?: ""
-        val sameWeek = storedWeek == currentWeek
 
         val state = GameState(
             cash = cash,
@@ -143,10 +142,11 @@ class GameRepository(private val context: Context) {
             claimedMissionIds = p[Keys.missions] ?: emptySet(),
             claimedAchievementIds = p[Keys.achievements] ?: emptySet(),
             claimedChallengeIds = p[Keys.challenges] ?: emptySet(),
-            challengeWeekKey = currentWeek,
-            challengeWeekTapBase = if (sameWeek) (p[Keys.challengeTapBase] ?: taps).coerceIn(0L, taps) else taps,
-            challengeWeekPurchaseBase = if (sameWeek) (p[Keys.challengePurchaseBase] ?: purchases).coerceIn(0L, purchases) else purchases,
-            challengeWeekPrestigeBase = if (sameWeek) (p[Keys.challengePrestigeBase] ?: prestigeCount).coerceIn(0, prestigeCount) else prestigeCount,
+            unclaimedPastChallengeIds = p[Keys.pastChallengeRewards] ?: emptySet(),
+            challengeWeekKey = storedWeek,
+            challengeWeekTapBase = (p[Keys.challengeTapBase] ?: taps).coerceIn(0L, taps),
+            challengeWeekPurchaseBase = (p[Keys.challengePurchaseBase] ?: purchases).coerceIn(0L, purchases),
+            challengeWeekPrestigeBase = (p[Keys.challengePrestigeBase] ?: prestigeCount).coerceIn(0, prestigeCount),
             onboardingCompleted = p[Keys.onboarding] ?: false,
             highestEraSeen = (p[Keys.highestEra] ?: 0).coerceIn(0, EmpireEras.catalog.lastIndex),
             adsRemoved = p[Keys.adsRemoved] ?: false,
@@ -180,6 +180,7 @@ class GameRepository(private val context: Context) {
             p[Keys.achievements] = m.claimedAchievementIds
             p[Keys.challenges] = m.claimedChallengeIds
             p[Keys.challengeWeek] = m.challengeWeekKey
+            p[Keys.pastChallengeRewards] = m.unclaimedPastChallengeIds
             p[Keys.challengeTapBase] = m.challengeWeekTapBase.coerceAtLeast(0L)
             p[Keys.challengePurchaseBase] = m.challengeWeekPurchaseBase.coerceAtLeast(0L)
             p[Keys.challengePrestigeBase] = m.challengeWeekPrestigeBase.coerceAtLeast(0)

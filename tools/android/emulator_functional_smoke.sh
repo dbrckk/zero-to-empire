@@ -1394,6 +1394,31 @@ assert p["gems"] == 0 and p["upgradeRanks"]["offline"] == 3
 ' || fail "offline-cap-rank-exact-debit"
 echo "FUNCTIONAL_UPGRADE_QUOTE_AND_FREE_GEMS_PASS=1"
 
+# Simulate a cold Monday return with one earned and one unfinished old challenge.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez weeklyCarryover true > "$EVIDENCE/weekly-carryover-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/weekly-carryover-launch.txt" || fail "weekly-carryover-launch"
+click_node "GOALS" "weekly-carryover-goals"
+assert_ui_contains "20 gems saved from completed challenges in past weeks." "weekly-carryover-only-earned"
+click_resolved_node "COLLECT 20 GEMS" "weekly-carryover-collect" --owned-label
+assert_ui_not_contains "Unclaimed weekly rewards" "weekly-carryover-reward-cleared"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+p = json.loads(json.load(sys.stdin)["progress"])
+m = p["meta"]
+assert p["gems"] == 23 and m["unclaimedPastChallengeIds"] == []
+assert m["challengeWeekTapBase"] == 502 and m["challengeWeekPurchaseBase"] == 149
+assert len(m["claimedChallengeIds"]) == 1 and m["claimedChallengeIds"][0].endswith(":tap")
+assert not m["claimedChallengeIds"][0].startswith(m["challengeWeekKey"] + ":")
+' || fail "weekly-carryover-durable-exact-credit"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/weekly-carryover-repeat.txt" || fail "weekly-carryover-repeat-launch"
+click_node "GOALS" "weekly-carryover-repeat-goals"
+assert_ui_not_contains "Unclaimed weekly rewards" "weekly-carryover-no-duplicate"
+echo "FUNCTIONAL_WEEKLY_REWARD_CARRYOVER_PASS=1"
+
 # Restore an isolated debug save shaped like a run after ascension.
 # The already-collected wealth goal must not become the next goal.
 adb shell am force-stop "$PKG"

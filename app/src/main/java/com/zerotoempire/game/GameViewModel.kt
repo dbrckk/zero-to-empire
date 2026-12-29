@@ -85,6 +85,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             loadInProgress = false
             purchaseCreditLedger = PurchaseCreditLedger(save.creditedPurchaseTokens)
             var restored = save.state
+            val rolledMeta = ChallengeRotation.rollWeek(restored, save.meta)
             val reward = OfflineProgress.calculate(restored, save.lastSeenMillis)
             if (reward.hasEarnings) {
                 val receipt = reward.limitedToWallet(restored.cash)
@@ -96,7 +97,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             _state.value = restored
             val eraIndex = EmpireEras.current(restored.eraLifetimeCash).index
-            _meta.value = save.meta.copy(gems = restored.gems, boostEndsAtMillis = restored.boostEndsAtMillis, highestEraSeen = maxOf(save.meta.highestEraSeen, eraIndex))
+            _meta.value = rolledMeta.copy(gems = restored.gems, boostEndsAtMillis = restored.boostEndsAtMillis, highestEraSeen = maxOf(save.meta.highestEraSeen, eraIndex))
             _ready.value = true
             if (appForeground) persistNow()
 
@@ -118,6 +119,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     val s = _state.value
                     val gain = EconomyMath.finite(ongoingIncome(s) * elapsedSeconds)
                     if (gain > 0.0) {
+                        // Attribute the crossing of the weekly wealth threshold to the live week.
+                        if (s.lifetimeCash < ChallengeRotation.WEEKLY_WEALTH_TARGET &&
+                            EconomyMath.safeAdd(s.lifetimeCash, gain) >= ChallengeRotation.WEEKLY_WEALTH_TARGET
+                        ) ensureChallengeWeek()
                         val updated = s.copy(
                             cash = EconomyMath.safeAdd(s.cash, gain),
                             lifetimeCash = EconomyMath.safeAdd(s.lifetimeCash, gain)
@@ -288,6 +293,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
 
+        ensureChallengeWeek()
         val reward = OfflineProgress.calculate(_state.value, startedAt, nowMillis)
         if (reward.hasEarnings) {
             val before = _state.value
@@ -369,15 +375,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun canClaimDaily(): Boolean = _meta.value.canClaimDailyOn(LocalDate.now().toEpochDay())
 
     fun ensureChallengeWeek() {
-        val key = ChallengeRotation.weeklyKey()
-        val m = _meta.value
-        if (m.challengeWeekKey == key) return
-        _meta.value = m.copy(
-            challengeWeekKey = key,
-            challengeWeekTapBase = m.totalTaps,
-            challengeWeekPurchaseBase = m.totalPurchases,
-            challengeWeekPrestigeBase = m.prestigeCount
-        )
+        if (!loaded) return
+        val meta = _meta.value
+        val rolled = ChallengeRotation.rollWeek(_state.value, meta)
+        if (rolled === meta) return
+        _meta.value = rolled
         scheduleSave()
     }
 
@@ -441,6 +443,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun claimAllChallenges(): Int = grantGoalBatch(
         challenges().filter { it.completed && !it.claimed }.map { it.id to it.rewardGems }
     ) { meta, ids -> meta.copy(claimedChallengeIds = meta.claimedChallengeIds + ids) }
+
+    internal fun claimPastWeeklyRewards(shownIds: List<String>): Int {
+        if (!loaded || shownIds.isEmpty()) return 0
+        ensureChallengeWeek()
+        val shown = shownIds.toHashSet()
+        val rewards = ChallengeRotation.pastRewards(_meta.value).filter { it.first in shown }
+        return grantGoalBatch(rewards) { meta, ids ->
+            meta.copy(
+                unclaimedPastChallengeIds = meta.unclaimedPastChallengeIds - ids,
+                claimedChallengeIds = meta.claimedChallengeIds + ids,
+            )
+        }
+    }
 
     internal fun claimAllGoals(): Int {
         if (!loaded) return 0
@@ -712,6 +727,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             purchases += 1
         }
         val completed = updated ?: return
+        ensureChallengeWeek()
         _state.value = s.copy(cash = cash.coerceAtLeast(0.0), businesses = completed)
         _meta.value = _meta.value.copy(
             totalPurchases = safeLongAdd(_meta.value.totalPurchases, purchases)
@@ -809,7 +825,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             starterPackOwned = _meta.value.starterPackOwned
         )
         _state.value = importedState
-        _meta.value = sanitizedMeta
+        _meta.value = ChallengeRotation.rollWeek(importedState, sanitizedMeta)
         rewardedGate.cancel()
         _offlineReceipt.value = null
         orbRewardJob?.cancel()

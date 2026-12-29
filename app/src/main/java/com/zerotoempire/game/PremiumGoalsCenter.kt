@@ -152,6 +152,14 @@ internal fun PremiumGoalsCenter(
     val achievementReady = readyAchievements.size
     val missionTotal = goalRewardTotal(readyMissions.map { it.rewardGems })
     val achievementTotal = goalRewardTotal(readyAchievements.map { it.rewardGems })
+    val pastWeekly = remember(meta.unclaimedPastChallengeIds, meta.claimedChallengeIds) {
+        ChallengeRotation.pastRewards(meta)
+    }
+    val pastWeeklyQuote = remember(pastWeekly, state.gems) {
+        ChallengeRotation.pastRewardQuote(pastWeekly, state.gems)
+    }
+    val pastWeeklyTotal = goalRewardTotal(pastWeekly.map { it.second })
+    val pastWeeklyPayable = goalRewardTotal(pastWeeklyQuote.map { it.second })
     val dynasty = DynastyProgression.status(state, meta)
 
     LazyColumn(
@@ -212,6 +220,43 @@ internal fun PremiumGoalsCenter(
                     modifier = Modifier.padding(vertical = 4.dp),
                     fontSize = 12.sp,
                 )
+            }
+        }
+
+        if (pastWeekly.isNotEmpty()) {
+            item(key = "past-weekly-rewards") {
+                EmpirePanel(modifier = Modifier.fillMaxWidth(), accent = EmpireColors.Gold) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            stringResource(R.string.goals_past_weekly_title),
+                            color = EmpireColors.TextPrimary,
+                            fontWeight = FontWeight.Black,
+                        )
+                        Text(
+                            stringResource(R.string.goals_past_weekly_saved, pastWeeklyTotal),
+                            color = EmpireColors.TextSecondary,
+                            fontSize = 12.sp,
+                        )
+                        if (pastWeeklyQuote.isNotEmpty()) {
+                            EmpireGoldButton(
+                                text = stringResource(R.string.goals_past_weekly_claim, pastWeeklyPayable),
+                                onClick = {
+                                    if (vm.claimPastWeeklyRewards(pastWeeklyQuote.map { it.first }) > 0) {
+                                        haptic(HapticFeedbackType.LongPress)
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                maxTextLines = 2,
+                            )
+                        } else {
+                            Text(
+                                stringResource(R.string.goals_wallet_capacity),
+                                color = EmpireColors.TextSecondary,
+                                fontSize = 12.sp,
+                            )
+                        }
+                    }
+                }
             }
         }
 

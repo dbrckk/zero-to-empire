@@ -19,6 +19,21 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         runBlocking(Dispatchers.IO) {
             val repository = GameRepository(context.applicationContext)
             val save = repository.load()
+            if (intent.getBooleanExtra("weeklyCarryover", false)) {
+                val previous = ChallengeRotation.weeklyKey(java.time.LocalDate.now().minusWeeks(1))
+                repository.save(
+                    s = GameState(cash = 100.0, lifetimeCash = 100.0, gems = 3),
+                    m = PlayerMeta(
+                        totalTaps = 502,
+                        challengeWeekTapBase = 2,
+                        totalPurchases = 149,
+                        challengeWeekKey = previous,
+                        onboardingCompleted = true,
+                    ),
+                    creditedPurchaseTokens = save.creditedPurchaseTokens,
+                )
+                return@runBlocking
+            }
             if (intent.getBooleanExtra(EXTRA_OFFLINE_CAP, false)) {
                 val businesses = defaultBusinesses().map { business ->
                     if (business.id == 0) business.copy(level = 10) else business

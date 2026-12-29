@@ -443,6 +443,13 @@ Status: active — Android pipelines functional; original character art still re
 - The player can stop tracking, return with the card action or Android Back, or follow normal mission shortcuts before returning. Opening Objectives directly is unchanged. The planned upgrade returns to the same lazy-list card.
 - The next grouped progression smoke will exercise a 20-gem shortfall, the return button, Android Back and verify there was no second debit.
 
+## Keep earned weekly rewards through Monday (2026-12-29)
+
+- Previously, loading the next week replaced the old counters before checking earned but unclaimed challenges. Preserve completed payouts at week rollover, not unfinished progress, and show a claim card in Objectives.
+- Payout amounts still come from the challenge catalog. If the wallet is nearly full, claim only whole rewards that fit; other rewards stay available. Claim IDs and balance are persisted together, and no reward is granted automatically.
+- Archived rewards survive both the Android save and the portable save. Roll the old week before crediting offline income so a return after Monday does not retroactively meet last week's wealth target. A temporary backward time-zone jump does not overwrite the current baseline.
+- Android checkpoint: cover a Sunday save, Monday cold start, exact payout, a repeated tap/restart, and keeping the archive through portable backup. Keep the existing emulator gate intact; no release.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
