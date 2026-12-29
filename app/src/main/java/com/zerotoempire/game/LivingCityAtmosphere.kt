@@ -15,6 +15,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlin.math.sin
 
+private data class CityWindowLight(
+    val position: Offset,
+    val radius: Float,
+    val color: Color,
+    val speed: Float,
+    val phaseOffset: Float,
+)
+
 /** Petites lumières chaudes/froides sur la skyline ; statiques en mouvement réduit. */
 @Composable
 internal fun TwilightWindowLights(
@@ -28,31 +36,33 @@ internal fun TwilightWindowLights(
     val lowPower = MotionQuality.lowPowerMode(context)
     val atmosphere = eraAtmosphere(eraIndex)
     val accent = atmosphere.accent
-    Canvas(modifier) {
+    Box(modifier.drawWithCache {
         val w = size.width
-        val h = size.height
-        val frame = if (reduced || clock == null) 0f else clock.smoothFrame.value
-        val horizon = h * CitySceneLayout.HORIZON_Y
-        val prosperityValue = prosperity.coerceIn(0f, 1f)
-        val lit = .72f + .28f * prosperityValue
+        val horizon = size.height * CitySceneLayout.HORIZON_Y
+        val lit = .72f + .28f * prosperity.coerceIn(0f, 1f)
         val count = if (lowPower) 6 else (atmosphere.lightDensity + 8).coerceAtMost(24)
-        repeat(count) { i ->
+        val lights = List(count) { i ->
             val seed = i * 37 + 11
-            val x = w * (((seed * 73) % 1000) / 1000f)
-            val y = horizon * (.42f + ((seed * 19) % 100) / 100f * .42f)
-            val twinkle = if (reduced) {
-                .24f * lit
-            } else {
-                (.16f + .22f * (0.5f + 0.5f * sin(frame * (.018f + (i % 5) * .004f) + i * 1.7f))) * lit
-            }
-            val dotColor = if (i % 4 == 0) accent else atmosphere.warmLight
-            drawCircle(
-                color = dotColor.copy(alpha = twinkle),
+            CityWindowLight(
+                position = Offset(
+                    w * (((seed * 73) % 1000) / 1000f),
+                    horizon * (.42f + ((seed * 19) % 100) / 100f * .42f),
+                ),
                 radius = (1.8f + (i % 3) * .55f).dp.toPx(),
-                center = Offset(x, y),
+                color = if (i % 4 == 0) accent else atmosphere.warmLight,
+                speed = .018f + (i % 5) * .004f,
+                phaseOffset = i * 1.7f,
             )
         }
-    }
+        onDrawBehind {
+            val frame = if (reduced || clock == null) 0f else clock.smoothFrame.value
+            lights.forEach { light ->
+                val twinkle = if (reduced) .24f * lit
+                    else (.16f + .22f * (0.5f + 0.5f * sin(frame * light.speed + light.phaseOffset))) * lit
+                drawCircle(light.color.copy(alpha = twinkle), radius = light.radius, center = light.position)
+            }
+        }
+    })
 }
 
 /** Poussières/braises lentes dans la rue ; jamais de mouvement en mode réduit. */

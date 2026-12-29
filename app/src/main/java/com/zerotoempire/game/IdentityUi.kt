@@ -35,7 +35,6 @@ fun EmpireRoot(
     cityCovered: Boolean = false,
     dockContent: @Composable () -> Unit = {},
 ) {
-    val state by vm.state.collectAsStateWithLifecycle()
     val celebration by vm.celebration.collectAsStateWithLifecycle()
     val offlineReceipt by vm.offlineReceipt.collectAsStateWithLifecycle()
     var tab by remember { mutableStateOf(PremiumTab.EMPIRE) }
@@ -65,6 +64,7 @@ fun EmpireRoot(
             )
         }
         offlineReceipt?.let { receipt ->
+            val state by vm.state.collectAsStateWithLifecycle()
             val meta by vm.meta.collectAsStateWithLifecycle()
             val mission = nextCampaignMission(Progression.missions(state, meta), state.gems)
             OfflineReturnDialog(

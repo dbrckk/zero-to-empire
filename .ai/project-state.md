@@ -556,6 +556,11 @@ Status: active — Android pipelines functional; original character art still re
 - Once the Corner Shop is open and Noah is affordable, the first-expansion card offers one explicit, priced hire in place. The existing read-only manager profile remains available. The engine rechecks the open shop, the price and the current balance, then uses the existing hiring checkpoint.
 - Add a French Android scenario that separates a budget shortfall and a no-debit profile visit from a single live city hire with a 35,000 debit. Keep the current Android cohort running unchanged.
 
+## Reuse sky and skyline visuals while the city moves (2026-12-29)
+
+- Cache fog and aurora brushes, translating the whole drawing operation to preserve their authored tracks. Cache window positions and radii so each frame only changes the twinkle. The root keeps the extra wallet subscription only while the offline receipt is visible.
+- Keep existing reduced-motion and battery-saver branches. Compare the early and late city screenshots on the next grouped Android gate, and measure Redmi performance separately.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
