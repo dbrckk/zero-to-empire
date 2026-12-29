@@ -1664,6 +1664,34 @@ for attempt in {1..6}; do
   (( attempt < 6 )) || fail "first-expansion-manager-handoff-missing"
   adb shell input swipe 560 1500 560 1200 400
 done
+# The local savings switch uses the existing global auto-buy preference.
+# Check the actual setting in both directions before following the Noah route.
+for attempt in {1..5}; do
+  dump_ui "noah-save-control-$attempt"
+  if grep -Fq 'Économiser pour Noah' "$EVIDENCE/noah-save-control-$attempt.xml"; then break; fi
+  (( attempt < 5 )) || fail "noah-save-control-not-visible"
+  adb shell input swipe 560 1500 560 1290 400
+done
+click_resolved_node "Économiser pour Noah" "noah-save-click" --owned-label
+assert_ui_contains "sans nouvel achat" "noah-saving-estimate"
+adb exec-out run-as "$PKG" cat shared_prefs/zero_empire_settings.xml |
+  grep -Fq 'name="auto_invest_enabled" value="false"' || fail "noah-savings-not-paused"
+for attempt in {1..5}; do
+  dump_ui "noah-resume-control-$attempt"
+  if grep -Fq 'Relancer les achats automatiques' "$EVIDENCE/noah-resume-control-$attempt.xml"; then break; fi
+  (( attempt < 5 )) || fail "noah-resume-control-not-visible"
+  adb shell input swipe 560 1500 560 1290 400
+done
+click_resolved_node "Relancer les achats automatiques" "noah-resume-click" --owned-label
+adb exec-out run-as "$PKG" cat shared_prefs/zero_empire_settings.xml |
+  grep -Fq 'name="auto_invest_enabled" value="true"' || fail "noah-savings-not-resumed"
+echo "FUNCTIONAL_FIRST_EXPANSION_SAVING_PASS=1"
+for attempt in {1..5}; do
+  dump_ui "noah-route-after-saving-$attempt"
+  if grep -Fq 'Voir Noah · recrutement à' "$EVIDENCE/noah-route-after-saving-$attempt.xml"; then break; fi
+  (( attempt < 5 )) || fail "noah-route-after-saving-not-visible"
+  adb shell input swipe 560 990 560 1230 400
+done
 click_resolved_node "Voir Noah · recrutement à" "first-expansion-view-noah"
 for attempt in {1..4}; do
   dump_ui "first-expansion-noah-card-$attempt"

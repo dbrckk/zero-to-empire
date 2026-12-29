@@ -519,18 +519,19 @@ internal fun AscendantCityEmpireWorld(
                         }
                     }
                 }
-                if (firstExpansionShop != null && firstShopManager != null) {
-                    FirstExpansionHiringCard(
-                        business = firstExpansionShop,
-                        manager = firstShopManager,
-                        cash = state.cash,
-                        permanentMultiplier = state.permanentIncomeMultiplier,
-                        autoReinvests = autoReinvests,
-                    ) {
-                        onOpenDistrictManager(
-                            firstShopManager.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset,
-                        )
-                    }
+            }
+        }
+        if (firstExpansionShop != null && firstShopManager != null) {
+            item(key = "city-first-shop-hire") {
+                FirstExpansionHiringCard(
+                    business = firstExpansionShop,
+                    manager = firstShopManager,
+                    state = state,
+                    autoReinvests = settings.autoInvestEnabled,
+                ) {
+                    onOpenDistrictManager(
+                        firstShopManager.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset,
+                    )
                 }
             }
         }
@@ -703,16 +704,23 @@ private fun CityNextDistrict(business: Business, earnedInEra: Double) {
 private fun FirstExpansionHiringCard(
     business: Business,
     manager: Manager,
-    cash: Double,
-    permanentMultiplier: Double,
+    state: GameState,
     autoReinvests: Boolean,
     onViewManager: () -> Unit,
 ) {
+    val cash = state.cash
+    val permanentMultiplier = state.permanentIncomeMultiplier
     val estimate = remember(business, manager, permanentMultiplier) {
         OfflineProgress.managerCashPerMinute(business, manager, permanentMultiplier)
     }
     val missing = (manager.cost - cash).coerceAtLeast(0.0)
     val canHire = missing == 0.0
+    val savingEta = if (!canHire && !autoReinvests) {
+        val rate = remember(state.businesses, state.hiredManagerIds, permanentMultiplier) {
+            baseInvestmentInGameRate(state)
+        }
+        if (rate > 0.0) investmentDuration(missing / rate) else null
+    } else null
     val accent = if (canHire) EmpireColors.GoldBright else EmpireColors.Cyan
     EmpirePanel(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
@@ -746,6 +754,17 @@ private fun FirstExpansionHiringCard(
                     stringResource(R.string.first_expansion_noah_reinvestment),
                     color = EmpireColors.TextSecondary, fontSize = 11.sp,
                 )
+            } else if (!autoReinvests) {
+                Text(
+                    stringResource(R.string.first_expansion_noah_paused),
+                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                )
+                savingEta?.let { eta ->
+                    Text(
+                        stringResource(R.string.first_expansion_noah_saving_eta, eta),
+                        color = EmpireColors.TextPrimary, fontSize = 11.sp,
+                    )
+                }
             }
             TextButton(
                 onClick = onViewManager,
@@ -755,6 +774,21 @@ private fun FirstExpansionHiringCard(
                     stringResource(R.string.first_expansion_view_noah, moneyV2(manager.cost)),
                     color = accent, fontWeight = FontWeight.Bold,
                 )
+            }
+            if (!canHire || !autoReinvests) {
+                TextButton(
+                    onClick = { GameSettings.setAutoInvestEnabled(!autoReinvests) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        stringResource(
+                            if (autoReinvests) R.string.first_expansion_noah_start_saving
+                            else R.string.first_expansion_noah_stop_saving,
+                        ),
+                        color = EmpireColors.TextSecondary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
         }
     }

@@ -288,6 +288,11 @@ Status: active — Android pipelines functional; original character art still re
 - The city shows the exact cash shortfall, funding progress and the shop's base offline income after hiring Noah. The estimate uses the same calculation as the manager roster, with no temporary boosts, purchase or hire. If reinvestment is active, the card explains that available capital can be spent on upgrades.
 - The existing first-expansion journey now also requires the funding and offline forecast to be visible before opening the read-only roster route. Existing purchase checks remain unchanged. This branch is staged separately while the parent emulator check runs.
 
+## First shop: save for Noah without stopping production
+
+- The city card offers an explicit pause and resume for automatic purchases, reusing the existing saved empire preference. Passive and offline income do not stop; the card does not spend, hire, or set a separate hidden budget. The estimate appears only while purchases are paused and excludes taps, boosts and future spending.
+- The keyed card stays separate from the investment suggestion. The first-expansion smoke exercises the two settings changes and retains the single shop debit/no automatic hiring checks. Run with the next grouped Android gate, not during the base run.
+
 <!-- AUTO:START -->
 ## Automatic repository state
 
