@@ -673,13 +673,45 @@ assert_ui_snapshot "first-steps-maya-action" \
   "Recruit Maya" "first-steps-maya-action" \
   "After hiring: +" "first-steps-maya-offline-preview"
 echo "FUNCTIONAL_FIRST_GUIDE_MAYA_PREVIEW_PASS=1"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/maya-checkpoint-before.json"
 click_node "Recruit Maya" "before-guided-maya-hire"
+# Confirm the same snapshot contains the new manager, price debit and guide completion.
+for attempt in 1 2 3; do
+  adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/maya-checkpoint-after.json"
+  if python3 - "$EVIDENCE/maya-checkpoint-before.json" "$EVIDENCE/maya-checkpoint-after.json" <<'PY_MAYA_CHECKPOINT'
+import json, math, sys
+with open(sys.argv[1]) as f: before = json.load(f)
+with open(sys.argv[2]) as f: after = json.load(f)
+a, b = json.loads(before["progress"]), json.loads(after["progress"])
+assert 0 not in a["hiredManagerIds"]
+assert b["hiredManagerIds"] == [0] and b["businessLevels"][0] > 0
+assert b["meta"]["onboardingCompleted"] is True
+assert set(before["creditedPurchases"]) == set(after["creditedPurchases"])
+# Passive production affects both counters equally. Reinvestment may already
+# have bought stand levels, but cannot open or change a different business.
+old_level, new_level = a["businessLevels"][0], b["businessLevels"][0]
+assert 1 <= old_level <= new_level <= 10
+assert a["businessLevels"][1:] == b["businessLevels"][1:]
+assert b["meta"]["totalPurchases"] - a["meta"]["totalPurchases"] == new_level - old_level
+reinvested = math.fsum(10.0 * 1.15**level for level in range(old_level, new_level))
+charged = (b["lifetimeCash"] - b["cash"]) - (a["lifetimeCash"] - a["cash"]) - reinvested
+assert math.isclose(charged, 2500.0, rel_tol=0.0, abs_tol=.01), charged
+PY_MAYA_CHECKPOINT
+  then break; fi
+  (( attempt < 3 )) || fail "maya-hire-not-in-recovery-checkpoint"
+  sleep 1
+done
+# Cold restart without leaving normally, then verify the restored manager and guide.
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/maya-checkpoint-cold-start.txt" || fail "maya-checkpoint-cold-start"
 sleep 2
+dismiss_offline_dialog_if_present "maya-checkpoint-offline"
 assert_ui_not_contains "Hide guide" "guide-ends-after-maya"
 click_node "MANAGERS" "check-hired-manager"
 assert_ui_snapshot "after-manager-hire" \
   "HIRED" "after-manager-hire" \
   "Base while away:" "manager-offline-rate"
+echo "FUNCTIONAL_FRESH_MAYA_CHECKPOINT_PASS=1"
 click_node "EMPIRE" "return-empire-after-manager"
 click_node "Corner Shop" "before-corner-shop-buy"
 sleep 2

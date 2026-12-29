@@ -504,6 +504,12 @@ Status: active — Android pipelines functional; original character art still re
 - The purchase card has a touch identity for the shown stand level or the Maya hire; the level-10 shortcut likewise stays bound to the exact quote. Unaffordable information is no longer announced as a disabled button. Prices and the hiring rules are unchanged.
 - The existing French pre-Maya emulator journey now checks the foreground wording along with the exact optional shop debit. Do not interrupt the city gate already running. No publication.
 
+## Checkpoint manual hires and first construction immediately (2026-12-29)
+
+- Manual manager hires, openings and milestone rewards now request an immediate DataStore and verified recovery snapshot, including the same debit, guide state, rewards and purchase-delivery ledger. Ordinary level purchases and tick-driven income still use the existing debounce.
+- If the required recovery write fails, preserve the current state and fall back to the existing save path; no second charge or reward. Android still cannot promise persistence if killed before the write completes.
+- Extend the existing journey after the genuine Maya hire: verify the exact 2,500 debit independently of passive income, guide completion, unchanged delivery ledger and cold restart with Maya producing. Group with the waiting/affordability lot. No Play publication.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

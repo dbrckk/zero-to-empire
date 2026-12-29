@@ -709,7 +709,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             // Complete the same goal whichever came first: hiring Maya or opening the stand.
             completeFirstManagerGuide(_state.value, showReceipt = crossed.isEmpty())
         }
-        scheduleSave(); return BulkQuote(actualCount, actualCost)
+        // Openings and milestone rewards are material, even if the player leaves immediately.
+        if (b.level == 0 || crossed.isNotEmpty()) checkpointProgressSoon() else scheduleSave()
+        return BulkQuote(actualCount, actualCost)
     }
 
     private var autoInvestPlan: ManagerReinvestmentPlan? = null
@@ -760,7 +762,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val updated = s.copy(cash = s.cash - manager.cost, hiredManagerIds = s.hiredManagerIds + businessId)
         _state.value = updated
         if (businessId == 0) completeFirstManagerGuide(updated)
-        scheduleSave()
+        checkpointProgressSoon()
         return true
     }
 
@@ -921,6 +923,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun checkEraUnlock(s:GameState){val era=EmpireEras.current(s.eraLifetimeCash);if(era.index>_meta.value.highestEraSeen){_meta.value=_meta.value.copy(highestEraSeen=era.index);_celebration.value=Celebrations.era(era);scheduleSave()}}
     private fun syncMetaCurrency(){_meta.value=_meta.value.copy(gems=_state.value.gems)}
+    /**
+     * Skip the routine debounce for a consequential voluntary action. Save the wallet,
+     * building/manager and earned rewards with the existing atomic recovery checkpoint.
+     */
+    private fun checkpointProgressSoon() {
+        viewModelScope.launch {
+            if (!persistNow(requireBackup = true)) scheduleSave()
+        }
+    }
+
     private fun scheduleSave(){
         if (!loaded) return
         saveDirty = true
