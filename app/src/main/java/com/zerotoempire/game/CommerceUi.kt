@@ -1,5 +1,6 @@
 package com.zerotoempire.game
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
@@ -164,8 +165,9 @@ fun CommerceRoot(
     } else null
     if (showStore && activity != null) {
         val gemFlow = remember(vm) { vm.state.map { it.gems }.distinctUntilChanged() }
-        val gems by gemFlow.collectAsStateWithLifecycle(initialValue = vm.state.value.gems)
-        StoreDialog(
+        // Wait for the first lifecycle-aware balance instead of presenting a guessed wallet.
+        val gems = gemFlow.collectAsStateWithLifecycle<Int?>(initialValue = null).value
+        if (gems != null) StoreDialog(
             gems = gems,
             owned = owned + buildSet { if (meta.adsRemoved) add(StoreProduct.REMOVE_ADS); if (meta.starterPackOwned) add(StoreProduct.STARTER_PACK) },
             prices = prices,
@@ -191,8 +193,9 @@ fun CommerceRoot(
             } },
             onPurchase = { product ->
                 if (purchaseInFlight != null) return@StoreDialog
-                if (!product.fitsGemWallet(vm.state.value.gems)) {
-                    status = context.getString(R.string.store_gem_space_required, product.gemAmount)
+                val missingSpace = product.missingGemWalletSpace(vm.state.value.gems)
+                if (missingSpace > 0) {
+                    status = context.resources.getQuantityString(R.plurals.store_gem_space_required, missingSpace, missingSpace)
                     return@StoreDialog
                 }
                 purchaseInFlight = product
@@ -249,31 +252,25 @@ private fun StoreDialog(
         containerColor = EmpireColors.Void,
         shape = RoundedCornerShape(24.dp),
         title = {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                MetaSprite(MetaSpriteKind.STORE, 32.dp)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.store_title), color = EmpireColors.Gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
-                Spacer(Modifier.weight(1f))
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    MetaSprite(MetaSpriteKind.STORE, 32.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.store_title), color = EmpireColors.Gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                }
                 TextButton(
                     onClick = onRestore,
                     enabled = purchaseInFlight == null,
-                    modifier = Modifier
-                        .heightIn(min = 34.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         .border(1.dp, Color.White.copy(alpha = .30f), RoundedCornerShape(9.dp)),
                     shape = RoundedCornerShape(9.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     colors = ButtonDefaults.textButtonColors(
                         contentColor = EmpireColors.TextPrimary.copy(alpha = .92f),
                         disabledContentColor = EmpireColors.LockedInk,
                     ),
                 ) {
-                    Text(
-                        stringResource(R.string.restore_purchases),
-                        fontWeight = FontWeight.Black,
-                        fontSize = 8.5.sp,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
+                    Text(stringResource(R.string.restore_purchases), fontWeight = FontWeight.Bold, fontSize = 11.sp)
                 }
             }
         },
@@ -298,9 +295,9 @@ private fun StoreDialog(
                     )
                 }
                 StoreRow(stringResource(R.string.store_remove_ads), stringResource(R.string.store_remove_ads_desc), StoreProduct.REMOVE_ADS in owned, prices[StoreProduct.REMOVE_ADS], purchaseInFlight, pendingPurchases, StoreProduct.REMOVE_ADS, MetaSpriteKind.LEGACY, iconRes = R.drawable.zte_store_wave2_ad_shield_final) { onPurchase(StoreProduct.REMOVE_ADS) }
-                StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purchaseInFlight, pendingPurchases, StoreProduct.STARTER_PACK, MetaSpriteKind.BOOST, badge = stringResource(R.string.store_best_value), iconRes = R.drawable.zte_store_wave2_starter_pack_final, fitsWallet = StoreProduct.STARTER_PACK.fitsGemWallet(gems)) { onPurchase(StoreProduct.STARTER_PACK) }
-                StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_120_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_120_final, fitsWallet = StoreProduct.GEM_PACK_SMALL.fitsGemWallet(gems)) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
-                StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_650_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_650_final, fitsWallet = StoreProduct.GEM_PACK_MEDIUM.fitsGemWallet(gems)) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
+                StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purchaseInFlight, pendingPurchases, StoreProduct.STARTER_PACK, MetaSpriteKind.BOOST, badge = stringResource(R.string.store_best_value), iconRes = R.drawable.zte_store_wave2_starter_pack_final, missingWalletSpace = StoreProduct.STARTER_PACK.missingGemWalletSpace(gems)) { onPurchase(StoreProduct.STARTER_PACK) }
+                StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_120_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_120_final, missingWalletSpace = StoreProduct.GEM_PACK_SMALL.missingGemWalletSpace(gems)) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
+                StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_650_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_650_final, missingWalletSpace = StoreProduct.GEM_PACK_MEDIUM.missingGemWalletSpace(gems)) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
                 val linkColors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFBCCBFF))
                 Row(
                     Modifier.fillMaxWidth(),
@@ -375,11 +372,12 @@ private fun StoreRow(
     kind: MetaSpriteKind,
     badge: String? = null,
     iconRes: Int? = null,
-    fitsWallet: Boolean = true,
+    missingWalletSpace: Int = 0,
     purchase: () -> Unit
 ) {
     val pending = product in pendingPurchases
     val processing = purchaseInFlight == product && !pending
+    val fitsWallet = missingWalletSpace == 0
     val enabled = !owned && purchaseInFlight == null && !pending && fitsWallet
     val actionLabel = when {
         owned -> stringResource(R.string.owned)
@@ -420,7 +418,7 @@ private fun StoreRow(
                     Text(subtitle, color = Color(0xFFD6E1EF), fontSize = 11.sp, lineHeight = 15.sp)
                     if (!owned && !pending && !processing && !fitsWallet) {
                         Text(
-                            stringResource(R.string.store_gem_space_required, product.gemAmount),
+                            pluralStringResource(R.plurals.store_gem_space_required, missingWalletSpace, missingWalletSpace),
                             color = EmpireColors.TextSecondary, fontSize = 11.sp,
                         )
                     }

@@ -22,6 +22,12 @@ Ne pas désinstaller une installation existante pour simuler une mise à jour. U
 4. **Lisibilité et fluidité.** Vérifier les écrans Ville, Objectifs et Gérants en français et à 120 % de taille de police. Sur une partie d'au moins dix minutes, noter les ralentissements et la chauffe en plus de la cadence, puis vérifier les réglages de son, vibration et mouvements réduits. Pas de note de fluidité basée seulement sur l'émulateur.
 5. **Services Play, séparément.** Sur un compte de licence autorisé et sans dépense réelle, contrôler achat en attente, interruption, restauration et absence de double versement ; comparer le reçu au solde. Pour la publicité facultative, contrôler indisponibilité, annulation et succès : le revenu de base ne doit jamais dépendre du réseau ni d'une vidéo. Pour les détails de sauvegarde, voir [Fiabilité Android](android-save-reliability.md).
 
+### Cas limites à couvrir pour la boutique
+
+- Sur une sauvegarde isolée, tester un lot de 120 gemmes lorsqu'il reste exactement 120 places, puis avec 119 places. Le premier peut s'ouvrir ; le second ne doit pas ouvrir la feuille de paiement et doit indiquer une seule gemme à dépenser. Répéter à 120 % avec le bouton Restaurer les achats.
+- Pour un achat consommable autorisé en environnement de licence, simuler un paiement en attente, remplir ensuite le portefeuille, puis confirmer le paiement. Le jeu ne doit ni créditer une partie du lot ni finaliser la transaction avant d'avoir la place et une sauvegarde durable. Après avoir libéré la place et restauré, confirmer un crédit unique après relance. Un versement différé n'est pas garanti si la transaction expire ou est remboursée.
+- Contrôler séparément le Pack de départ : la prévention avant la feuille Play ne couvre pas aujourd'hui la restauration historique du bonus de 250 gemmes sur un portefeuille plein. Ne pas traiter ce scénario comme validé.
+
 ## Décision
 
 - **Bloquant :** perte ou duplication de progression, sortie inopinée, écran inaccessible, annonce de gain différente du solde, ou publicité imposée pour poursuivre.

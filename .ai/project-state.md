@@ -383,6 +383,12 @@ Status: active — Android pipelines functional; original character art still re
 - Shorten the redundant payback sentence, use a compact centered purchase label while retaining a 48 dp minimum, and require the complete owning button to be visible before the emulator taps either investment quote. Keep all price, level and debit assertions.
 - Group this with staged hiring audio, city milestone guidance and full gem credit. No signed release or Play upload.
 
+## Shop at large text and wallet capacity (2026-12-29)
+
+- Android CI on `529175e` compiled the candidate but blocked on reading StateFlow.value during composition. Start the store from its first lifecycle-observed gem balance, preserving the authoritative read at checkout.
+- Give Restore purchases its own full-width 48 dp target; show the exact number of gems to spend before a blocked pack rather than the pack's full size. Keep ad removal independent of wallet capacity. The Play license-device case matrix now separates delayed consumables from historical Starter Pack restore.
+- Stage these changes without cancelling the active emulator run. No Play transaction, signed artifact or publication.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
