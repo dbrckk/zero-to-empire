@@ -93,79 +93,68 @@ fun CommerceRoot(
             }
         }
     } else null
-    Box(Modifier.fillMaxSize()) {
-        EmpireRoot(
-            vm,
-            rewardedReady = rewardedReady,
-            onOpenStore = { showStore = true },
-            adsAllowed = adsAllowed && BuildConfig.REWARDED_AD_UNIT_ID.isNotBlank(),
-            onRetryRewarded = onRetryRewarded,
-        )
-        if (activity != null) {
-            val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
+    EmpireRoot(
+        vm,
+        rewardedReady = rewardedReady,
+        onOpenStore = { showStore = true },
+        adsAllowed = adsAllowed && BuildConfig.REWARDED_AD_UNIT_ID.isNotBlank(),
+        onRetryRewarded = onRetryRewarded,
+        dockContent = {
+            if (activity != null) {
+                val dock = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 56.dp + navBottom)
-                    .height(160.dp)
                     .background(
                         Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            .58f to EmpireColors.Void.copy(alpha = .82f),
-                            1f to EmpireColors.Void.copy(alpha = .98f),
+                            listOf(EmpireColors.Void.copy(alpha = .94f), EmpireColors.Void)
                         )
                     )
-            )
-            val dock = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, bottom = 78.dp + navBottom)
-            if (!meta.onboardingCompleted) {
-                FirstEmpireDock(vm, dock)
-            } else {
-                Row(
-                    modifier = dock,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    EmpireDockButton(
-                        label = stringResource(R.string.store),
-                        onClick = { GameSfxBus.play(PremiumSfxCue.UI, .7f); showStore = true },
-                        modifier = Modifier.weight(1f),
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                if (!meta.onboardingCompleted) {
+                    FirstEmpireDock(vm, dock)
+                } else {
+                    Row(
+                        modifier = dock,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        MetaSprite(MetaSpriteKind.STORE, 22.dp)
-                    }
-                    val boostReady = adsAllowed && rewardedReady
-                    EmpireDockButton(
-                        label = stringResource(when {
-                            boostReady -> R.string.boost_cta
-                            adsAllowed -> R.string.boost_check
-                            else -> R.string.boost_unavailable
-                        }),
-                        onClick = {
-                            if (boostReady) {
-                                GameSfxBus.play(PremiumSfxCue.UI, .7f)
-                                vm.requestProfitBoostAd()
-                            } else if (adsAllowed) {
-                                // A retry only loads the offer; it never schedules a video to open later.
-                                onRetryRewarded()
-                                boostToast.value?.cancel()
-                                boostToast.value = Toast.makeText(context, R.string.boost_check_message, Toast.LENGTH_SHORT)
-                                    .also { it.show() }
-                            }
-                        },
-                        enabled = adsAllowed,
-                        highlighted = boostReady,
-                        accent = EmpireColors.Cyan,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        MetaSprite(MetaSpriteKind.BOOST, 22.dp, active = boostReady)
+                        EmpireDockButton(
+                            label = stringResource(R.string.store),
+                            onClick = { GameSfxBus.play(PremiumSfxCue.UI, .7f); showStore = true },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            MetaSprite(MetaSpriteKind.STORE, 22.dp)
+                        }
+                        val boostReady = adsAllowed && rewardedReady
+                        EmpireDockButton(
+                            label = stringResource(when {
+                                boostReady -> R.string.boost_cta
+                                adsAllowed -> R.string.boost_check
+                                else -> R.string.boost_unavailable
+                            }),
+                            onClick = {
+                                if (boostReady) {
+                                    GameSfxBus.play(PremiumSfxCue.UI, .7f)
+                                    vm.requestProfitBoostAd()
+                                } else if (adsAllowed) {
+                                    // A retry only loads the offer; it never schedules a video to open later.
+                                    onRetryRewarded()
+                                    boostToast.value?.cancel()
+                                    boostToast.value = Toast.makeText(context, R.string.boost_check_message, Toast.LENGTH_SHORT)
+                                        .also { it.show() }
+                                }
+                            },
+                            enabled = adsAllowed,
+                            highlighted = boostReady,
+                            accent = EmpireColors.Cyan,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            MetaSprite(MetaSpriteKind.BOOST, 22.dp, active = boostReady)
+                        }
                     }
                 }
             }
-        }
-    }
+        },
+    )
     status?.let { message -> AlertDialog(onDismissRequest = { status = null }, confirmButton = { TextButton(onClick = { status = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text("OK") } }, text = { Text(message) }) }
     val diagnosticsAction = if (BuildConfig.DEBUG) {
         { status = LocalBillingDiagnostics.snapshot().toSupportText() }

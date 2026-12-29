@@ -1634,6 +1634,20 @@ assert_ui_snapshot "guide-shop-before" \
   "/s en jeu (base)" "guide-shop-active-forecast" \
   "plus tôt" "guide-shop-maya-time-saved" \
   "pour recruter Maya" "guide-shop-main-goal"
+python3 - "$EVIDENCE/guide-shop-before.xml" <<'PY_GUIDE_VIEWPORT'
+import re, sys, xml.etree.ElementTree as ET
+nodes = list(ET.parse(sys.argv[1]).iter("node"))
+def bounds(node):
+    coordinates = re.findall(r"\d+", node.get("bounds", ""))
+    return tuple(map(int, coordinates)) if len(coordinates) == 4 else (0, 0, 0, 0)
+scrolling = [bounds(n) for n in nodes if n.get("scrollable") == "true"
+             and n.get("package") == "com.zerotoempire.game"]
+guide = [bounds(n) for n in nodes if n.get("text", "").startswith("Gagne +")]
+assert scrolling and guide, "city viewport or guide earn control missing"
+viewport = max(scrolling, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
+assert all(b[1] >= viewport[3] for b in guide), (viewport, guide)
+PY_GUIDE_VIEWPORT
+echo "FUNCTIONAL_FIRST_GUIDE_CLEAR_VIEWPORT_PASS=1"
 click_resolved_node "Ouvrir l’épicerie" "guide-shop-accept"
 assert_ui_not_contains "Ouvrir l’épicerie" "guide-shop-no-repeat"
 adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
@@ -1752,6 +1766,17 @@ assert p["businessLevels"][:2] == [9, 1]
 assert p["hiredManagerIds"] == [0] and p["meta"]["totalPurchases"] == 10
 assert math.isclose(p["lifetimeCash"] - p["cash"], 120.0, rel_tol=0.0, abs_tol=.001)
 ' || fail "first-expansion-single-debit-or-noah-preview-mismatch"
+# Android Back from the focused manager returns to the same city goal.
+adb shell input keyevent KEYCODE_BACK
+for attempt in {1..4}; do
+  dump_ui "noah-system-back-$attempt"
+  returned="$EVIDENCE/noah-system-back-$attempt.xml"
+  if grep -Fq 'PROCHAIN RECRUTEMENT : NOAH' "$returned" &&
+     ! grep -Fq 'Retour au quartier' "$returned"; then break; fi
+  (( attempt < 4 )) || fail "noah-android-back-did-not-return-to-city"
+  sleep 1
+done
+echo "FUNCTIONAL_NOAH_SYSTEM_BACK_PASS=1"
 echo "FUNCTIONAL_FIRST_EXPANSION_MAX_AND_NOAH_PASS=1"
 
 

@@ -1,5 +1,7 @@
 package com.zerotoempire.game
 
+import androidx.activity.compose.BackHandler
+
 import android.widget.Toast
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
@@ -113,6 +115,7 @@ internal fun PremiumZeroToEmpireApp(
     tab: PremiumTab,
     onTabSelected: (PremiumTab) -> Unit,
     onOpenStore: () -> Unit = {},
+    dockContent: @Composable () -> Unit = {},
 ) {
     var missionCityRoute by rememberSaveable { mutableStateOf<MissionRoute?>(null) }
     var requestedManagerId by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -134,17 +137,33 @@ internal fun PremiumZeroToEmpireApp(
     }
     val lastDailyClaim by lastDailyClaimFlow.collectAsStateWithLifecycle(initialValue = Long.MAX_VALUE)
     val dailyReady = lastDailyClaim < campaignDate.toEpochDay()
+    val returnToCity: () -> Unit = {
+        if (tab != PremiumTab.MANAGERS || requestedManagerId == null) {
+            cityReturnIndex = 0
+            cityReturnOffset = 0
+        }
+        missionCityRoute = null
+        onTabSelected(PremiumTab.EMPIRE)
+    }
+    // A detail reached from the city returns to that spot, not to the launcher.
+    // On the city itself Android keeps its normal Back behavior.
+    BackHandler(enabled = tab != PremiumTab.EMPIRE, onBack = returnToCity)
     MaterialTheme(colorScheme = EmpireColorScheme) {
         Scaffold(
             containerColor = EmpireColors.Void,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
-                PremiumNav(tab, dailyReady) { target ->
-                    missionCityRoute = null
-                    requestedManagerId = null
-                    cityReturnIndex = 0
-                    cityReturnOffset = 0
-                    onTabSelected(target)
+                // Measure the real dock and navigation as part of the layout.
+                // Large-font guide buttons can no longer cover the scroll viewport.
+                Column {
+                    dockContent()
+                    PremiumNav(tab, dailyReady) { target ->
+                        missionCityRoute = null
+                        requestedManagerId = null
+                        cityReturnIndex = 0
+                        cityReturnOffset = 0
+                        onTabSelected(target)
+                    }
                 }
             },
         ) { padding ->
@@ -153,7 +172,7 @@ internal fun PremiumZeroToEmpireApp(
                     .fillMaxSize()
                     .padding(padding)
                     .statusBarsPadding()
-                    .padding(bottom = 72.dp)
+                    .padding(bottom = 6.dp)
             ) {
                 EmpireAmbientBackdrop(eraIndex, Modifier.fillMaxSize())
                 val context = LocalContext.current
@@ -183,9 +202,7 @@ internal fun PremiumZeroToEmpireApp(
                             requestedManagerId = businessId
                             onTabSelected(PremiumTab.MANAGERS)
                         }
-                        PremiumTab.MANAGERS -> PremiumManagersTab(vm, requestedManagerId) {
-                            onTabSelected(PremiumTab.EMPIRE)
-                        }
+                        PremiumTab.MANAGERS -> PremiumManagersTab(vm, requestedManagerId, returnToCity)
                         PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm, onOpenStore = onOpenStore)
                         PremiumTab.GOALS -> PremiumGoalsCenter(vm, campaignDate, onOpenMission = { route ->
                             requestedManagerId = null

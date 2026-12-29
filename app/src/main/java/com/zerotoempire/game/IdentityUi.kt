@@ -33,6 +33,7 @@ fun EmpireRoot(
     onOpenStore: () -> Unit = {},
     adsAllowed: Boolean = false,
     onRetryRewarded: () -> Unit = {},
+    dockContent: @Composable () -> Unit = {},
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val celebration by vm.celebration.collectAsStateWithLifecycle()
@@ -40,7 +41,10 @@ fun EmpireRoot(
     var tab by remember { mutableStateOf(PremiumTab.EMPIRE) }
 
     Box(Modifier.fillMaxSize()) {
-        PremiumZeroToEmpireApp(vm, tab, onTabSelected = { tab = it }, onOpenStore = onOpenStore)
+        PremiumZeroToEmpireApp(
+            vm, tab, onTabSelected = { tab = it },
+            onOpenStore = onOpenStore, dockContent = dockContent,
+        )
         // A single celebration surface owns major milestone/era feedback. The
         // visual-only CinematicRuntimeTransitionOverlay in GrowthRuntime adds a
         // short, non-blocking punctuation and never duplicates this dialog.

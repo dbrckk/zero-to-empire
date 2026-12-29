@@ -321,6 +321,11 @@ Status: active — Android pipelines functional; original character art still re
 - Maya's no-tap estimate and the optional Corner Shop forecast now use permanent active income, not short-lived boosts or the daily event. The shop comparison factors in its full price and remaining Maya capital; the button shows how much earlier Maya becomes affordable with the game open.
 - The guide reuses the shared investment formula and caches the portfolio forecast across wallet-only updates. Its progress bar exposes progress to accessibility services. The same optional one-level purchase remains guarded by its displayed price, and the smoke checks the new estimate before validating the debit.
 
+## Dock layout and Android Back
+
+- The guide, Store, and Boost controls now occupy real space in the Scaffold, instead of floating above game buttons. The city scroll area resizes to the dock's measured height, with the system navigation inset applied once. That keeps controls reachable without shrinking text on smaller devices.
+- Android Back on a secondary tab returns to the city; from a focused manager it keeps the original city scroll position. Android Back on the city still behaves normally. Smoke checks the viewport against the guide and returns from Noah using the system Back button.
+
 <!-- AUTO:START -->
 ## Automatic repository state
 
