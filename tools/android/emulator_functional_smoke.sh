@@ -1313,8 +1313,9 @@ for attempt in {1..4}; do
   dump_ui "district-nova-card-$attempt"
   roster="$EVIDENCE/district-nova-card-$attempt.xml"
   if grep -Fq 'text="District: Tech Company"' "$roster"; then break; fi
-  (( attempt < 4 )) || fail "district-nova-assignment-missing"
-  adb shell input swipe 560 1540 560 1230 420
+  # The focused route must reveal the actual card without a player scroll.
+  (( attempt < 4 )) || fail "district-nova-direct-card-missing"
+  sleep 1
 done
 python3 - "$roster" <<'PY_NOVA'
 import sys, xml.etree.ElementTree as ET
@@ -1323,6 +1324,7 @@ visible = [n.get("text") for n in ET.parse(sys.argv[1]).iter("node") if n.get("t
 if not visible or visible[0] != "Nova":
     raise SystemExit(f"expected Nova first, got {visible}")
 PY_NOVA
+echo "FUNCTIONAL_MANAGER_ROUTE_DIRECT_PASS=1"
 
 # Inspect only the isolated debug fixture's own checkpoint. Cash and lifetime
 # grow together as soon as the district earns, so their difference is the debit.

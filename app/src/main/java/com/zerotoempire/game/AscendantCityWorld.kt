@@ -143,6 +143,10 @@ internal fun AscendantCityEmpireWorld(
     val firstShopOpeningPlan = remember(firstExpansionShop) {
         firstExpansionShop?.takeIf { it.level == 0 }?.let { CityInvestmentPlan.create(it, BuyMode.X1) }
     }
+    val shopReserveProtected = remember(firstShopOpeningPlan, state.businesses, state.hiredManagerIds) {
+        firstShopOpeningPlan != null &&
+            ManagerReinvestmentPlan.create(state.businesses, state.hiredManagerIds).reservedFor?.id == 1
+    }
     val firstShopManager = remember(firstExpansionShop?.level) {
         if ((firstExpansionShop?.level ?: 0) > 0) Managers.catalog.firstOrNull { it.businessId == 1 }
         else null
@@ -332,6 +336,8 @@ internal fun AscendantCityEmpireWorld(
                 val autoReinvests = state.hiredManagerIds.isNotEmpty() && settings.autoInvestEnabled
                 val waitLabel = when {
                     canBuy -> null
+                    autoReinvests && openingFirstShop && shopReserveProtected ->
+                        stringResource(R.string.first_expansion_reserve)
                     autoReinvests -> stringResource(R.string.investment_auto_saving_notice)
                     gains.currentInGameBase <= 0.0 -> null
                     else -> {

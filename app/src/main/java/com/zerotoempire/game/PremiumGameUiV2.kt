@@ -61,6 +61,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -97,6 +98,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 internal enum class PremiumTab(@param:StringRes val labelRes: Int) {
     EMPIRE(R.string.tab_empire),
@@ -418,6 +420,15 @@ private fun PremiumManagersTab(vm: GameViewModel, requestedManagerId: Int?, onBa
         })
     }
     val rosterState = rememberLazyListState()
+    // The requested manager is sorted first, but the network summary can fill
+    // a small screen. Land on the card itself, not just the roster tab.
+    val requestedIndex = visible.indexOfFirst { it.businessId == requestedManagerId }
+    LaunchedEffect(rosterState, requestedManagerId, requestedIndex) {
+        if (requestedManagerId == null || requestedIndex < 0) return@LaunchedEffect
+        val target = requestedIndex + 2 // Roster title and network summary.
+        snapshotFlow { rosterState.layoutInfo.totalItemsCount }.first { it > target }
+        rosterState.scrollToItem(target)
+    }
     val rosterScope = rememberCoroutineScope()
     val reducedMotion = MotionQuality.reducedMotion(LocalContext.current)
     PremiumListShell(

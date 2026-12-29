@@ -157,6 +157,7 @@ Status: active — Android pipelines functional; original character art still re
 
 - In the first run, while Maya is the only manager and no later business is open, the existing investment card presents the Corner Shop opening at its true single-level price. It stays a saving target when unaffordable, and does not inherit MAX or milestone mode. The same guarded quote handles the debit; no buy is automatic.
 - After opening the shop, the ordinary advisor returns and a price-labelled shortcut opens Noah's actual roster card without hiring him. The shortcut leaves when another manager joins or a later business opens. No unlock thresholds, prices, save schema or ad rules changed.
+- If Maya actually reserves the shop budget, the saving card now explains that the opening stays in the player's hands. The district-to-manager route lands directly on the requested card, even when the network summary fills the screen. The existing Nova journey now requires a direct landing without a manual scroll.
 - Next grouped Android check: only Maya and stand open, verify insufficient funds and then single opening despite MAX; shop already open, verify Noah route and no spend until explicit hire. Also check the transition at 120% text and a returning mature portfolio. Device timing and Play release remain out of scope.
 
 ## Working
