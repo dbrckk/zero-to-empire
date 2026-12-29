@@ -69,11 +69,16 @@ internal object EmpireShareCard {
             val bitmap = render(context, data)
             var pendingFile: File? = null
             try {
-                val file = File.createTempFile("zero_to_empire_", ".png", dir)
-                pendingFile = file
-                FileOutputStream(file).use { out ->
+                // A .png in the share cache is always a completed image. The
+                // staging file is not sent to FileProvider or the chooser.
+                val staged = File.createTempFile("zero_to_empire_", ".pending", dir)
+                pendingFile = staged
+                FileOutputStream(staged).use { out ->
                     check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out))
                 }
+                val file = File(dir, "${staged.nameWithoutExtension}.png")
+                check(!file.exists() && staged.renameTo(file)) { "Could not finalize share card" }
+                pendingFile = file
                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
                 Intent(Intent.ACTION_SEND).apply {
                     type = "image/png"

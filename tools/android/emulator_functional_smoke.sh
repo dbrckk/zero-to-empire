@@ -892,26 +892,8 @@ assert_ui_not_contains "CONFIRM ASCENSION" "ascension-preview-closed"
 # Exercise the real exporter in the industrial save without sharing to any app.
 click_node "GOALS" "before-city-share"
 click_node "SHARE MILESTONE" "before-city-share-tap"
-SHARE_PNG=""
-for attempt in 1 2 3 4 5; do
-  SHARE_PNG=$(adb shell run-as "$PKG" ls -t cache/share 2>/dev/null | tr -d '\r' | grep -m1 -E '^zero_to_empire_[0-9]+\.png$' || true)
-  if [[ -n "$SHARE_PNG" ]] && adb shell run-as "$PKG" test -s "cache/share/$SHARE_PNG"; then
-    break
-  fi
-  sleep 2
-done
-[[ -n "$SHARE_PNG" ]] || fail "share-image-not-produced"
-adb exec-out run-as "$PKG" cat "cache/share/$SHARE_PNG" > "$EVIDENCE/city-share.png"
-python3 - "$EVIDENCE/city-share.png" <<'PY_SHARE'
-import struct, sys
-from pathlib import Path
-p = Path(sys.argv[1]).read_bytes()
-assert p[:8] == b"\x89PNG\r\n\x1a\n" and p[12:16] == b"IHDR"
-assert struct.unpack(">II", p[16:24]) == (1080, 1350)
-assert p[-8:-4] == b"IEND"
-PY_SHARE
-# The renderer can create the PNG before Android even draws the chooser.
-# Require the Android chooser to be the resumed activity before recording it.
+# The completed PNG must be handed to the real system chooser. Wait for it
+# before reading the private file; no app receives or posts shared content.
 chooser_started=0
 for attempt in 1 2 3 4 5 6; do
   timeout -k 3s 10s adb shell dumpsys activity activities > "$EVIDENCE/city-share-chooser-activity.txt" || true
@@ -922,6 +904,35 @@ for attempt in 1 2 3 4 5 6; do
   sleep 1
 done
 [[ "$chooser_started" -eq 1 ]] || fail "share-chooser-not-resumed"
+SHARE_PNG=$(adb shell run-as "$PKG" ls -t cache/share | tr -d '\r' | sed -n '/^zero_to_empire_[0-9][0-9]*\.png$/p' | sed -n '1p')
+[[ -n "$SHARE_PNG" ]] || fail "share-image-not-produced"
+adb exec-out run-as "$PKG" cat "cache/share/$SHARE_PNG" > "$EVIDENCE/city-share.png"
+python3 - "$EVIDENCE/city-share.png" <<'PY_SHARE'
+import struct
+import sys
+import zlib
+from pathlib import Path
+
+p = Path(sys.argv[1]).read_bytes()
+assert p[:8] == b"\x89PNG\r\n\x1a\n" and p[12:16] == b"IHDR", "not a PNG"
+assert struct.unpack(">II", p[16:24]) == (1080, 1350), "unexpected card size"
+i = 8
+seen_idat = False
+while i + 12 <= len(p):
+    size = struct.unpack_from(">I", p, i)[0]
+    end = i + 12 + size
+    assert end <= len(p), "truncated PNG chunk"
+    name = p[i + 4:i + 8]
+    crc = struct.unpack_from(">I", p, end - 4)[0]
+    assert zlib.crc32(p[i + 4:end - 4]) == crc, "bad PNG checksum"
+    seen_idat |= name == b"IDAT"
+    i = end
+    if name == b"IEND":
+        assert size == 0 and i == len(p) and seen_idat, "invalid PNG ending"
+        break
+else:
+    raise AssertionError("PNG end not found")
+PY_SHARE
 sleep 1
 timeout -k 3s 15s adb exec-out screencap -p > "$EVIDENCE/city-share-chooser.png" || fail "share-chooser-capture-failed"
 test -s "$EVIDENCE/city-share-chooser.png" || fail "share-chooser-capture-empty"

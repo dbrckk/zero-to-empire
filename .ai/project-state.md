@@ -298,6 +298,12 @@ Status: active — Android pipelines functional; original character art still re
 - An open receipt keeps the first amount and duration unchanged. It now shows how many later absences credited more cash and their combined earning duration. Opening or dismissing it does not change earnings.
 - Optional video copy names the extra amount and explicitly restricts it to the original payout. The grant guard and saved state are unchanged. The existing second-return journey now checks the later return breakdown as well as the unchanged first duration.
 
+## Share card is only visible after the PNG is complete
+
+- Run 52428113478 validated the Settings shortcut and both picker cancellations. It later read an in-progress 213,366-byte share image with the right 1080×1350 header but no IEND chunk, before the app finished encoding it.
+- Rendering now closes a temporary file before renaming it to the final .png in the same cache directory. The Android chooser only receives the final file. The smoke waits for the real chooser and validates dimensions, the final chunk and every chunk checksum; it never sends the image.
+- Run the save/Noah/receipt/investment batch on one candidate. A previous lint runner JVM disappeared, so Android CI must be confirmed again.
+
 <!-- AUTO:START -->
 ## Automatic repository state
 
