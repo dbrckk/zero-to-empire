@@ -109,7 +109,7 @@ internal fun chooseInvestmentAlternative(
 internal data class InvestmentIncomeGain(val currentInGameBase: Double, val inGame: Double, val offline: Double)
 
 /** Compare permanent portfolio income before and after the exact quoted purchase. */
-private fun portfolioWithBusinessLevel(state: GameState, businessId: Int, nextLevel: Int): GameState =
+internal fun portfolioWithBusinessLevel(state: GameState, businessId: Int, nextLevel: Int): GameState =
     state.copy(businesses = state.businesses.map { candidate ->
         if (candidate.id == businessId) candidate.copy(level = nextLevel) else candidate
     })
