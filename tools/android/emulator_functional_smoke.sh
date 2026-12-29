@@ -564,6 +564,22 @@ before uploading screenshots to the Play Console.
 EOF
 
 
+# The first locked map lot previews the earning threshold and the separate
+# build price. Inspecting it and pressing Android Back must not spend or earn.
+click_resolved_node "Unlock details: Corner Shop" "before-locked-district-details"
+DETAILS_CASH_BEFORE=$(python3 "$SCRIPT_DIR/ui_economy_probe.py" capital "$EVIDENCE/before-locked-district-details.xml")
+assert_ui_snapshot "locked-district-details" \
+  "Unlock target:" "locked-district-earning-target" \
+  "Opening price after unlock:" "locked-district-build-price" \
+  "Back to the city" "locked-district-dismiss-action"
+adb shell input keyevent 4
+dump_ui "after-locked-district-details"
+DETAILS_CASH_AFTER=$(python3 "$SCRIPT_DIR/ui_economy_probe.py" capital "$EVIDENCE/after-locked-district-details.xml")
+[[ "$DETAILS_CASH_BEFORE" == "$DETAILS_CASH_AFTER" ]] || fail "locked-district-details-changed-cash"
+grep -Fq 'Open your first stand' "$EVIDENCE/after-locked-district-details.xml" || fail "locked-district-details-changed-first-stand"
+! grep -Fq 'Unlock target:' "$EVIDENCE/after-locked-district-details.xml" || fail "locked-district-details-back-dismissal"
+echo "FUNCTIONAL_CITY_LOCKED_DISTRICT_PREVIEW_PASS=1"
+
 # POWER CORE has a non-clickable text label layered over part of its clickable
 # surface. Resolve the nearby clickable node and deliberately choose an uncovered
 # point, then prove that one real UI tap increased visible capital.

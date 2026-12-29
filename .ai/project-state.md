@@ -486,6 +486,12 @@ Status: active — Android pipelines functional; original character art still re
 - After Ascension, keep the old record visible, but calculate remaining capital from the current run. An estimate is based on permanent foreground production only (no ad, event, or hypothetical upgrade). If nothing is producing yet, show how to restart instead of a countdown.
 - Existing economy targets and payouts are unchanged. The next grouped Android gate checks both milestones without interrupting the current run. No physical device or Play release.
 
+## Explain the first locked districts directly on the city map (2026-12-29)
+
+- The first locked map tile is now an inspectable button. The localized preview separates the free total-earnings unlock from its first construction price, exposes current-run progress and permanent-rate guidance, and explains that spending cash does not lower cumulative production.
+- Opening or closing the preview cannot click the Core, open a business, or retarget to another district. A newly unlocked district dismisses its old locked preview; an open modal pauses city visual effects through the existing visibility gate.
+- The next grouped early Android journey opens Corner Shop before earning or buying, checks both amounts are explained, then presses Android Back and confirms no balance or onboarding change. Keep the existing workflow in flight intact.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

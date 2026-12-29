@@ -22,6 +22,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -40,6 +42,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
@@ -165,6 +168,12 @@ internal fun AscendantCityEmpireWorld(
     val newestDistrict = visible.lastOrNull()?.takeIf { visible.size > 4 }
     val era = EmpireEras.current(state.eraLifetimeCash)
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    // A detail popup belongs to one district, never the next lot that takes its place.
+    var inspectedLotId by remember { mutableStateOf<Int?>(null) }
+    val inspectedLot = nextLocked?.takeIf { it.id == inspectedLotId }
+    LaunchedEffect(nextLocked?.id) {
+        if (inspectedLotId != nextLocked?.id) inspectedLotId = null
+    }
     val listState = rememberLazyListState(initialListIndex, initialListOffset)
     val scope = rememberCoroutineScope()
     val ascensionReady = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
@@ -230,7 +239,7 @@ internal fun AscendantCityEmpireWorld(
             visibleSpots
         }
     }
-    val cityInteractive = !showSettings && !cityCovered
+    val cityInteractive = !showSettings && !cityCovered && inspectedLot == null
     DisposableEffect(vm, cityInteractive, orbSpotsVisible) {
         vm.setGoldenOrbVisibleSpots(if (cityInteractive) orbSpotsVisible else 0)
         onDispose { vm.setGoldenOrbVisibleSpots(0) }
@@ -335,7 +344,8 @@ internal fun AscendantCityEmpireWorld(
                     val position = heroLotOffset(slot, maxWidth, maxHeight)
                     AscendantLockedLot(
                         business = nextLocked,
-                        eraLifetimeCash = state.eraLifetimeCash,
+                        runCapital = state.lifetimeCash,
+                        onInspect = { inspectedLotId = nextLocked.id },
                         modifier = Modifier.offset(x = position.x, y = position.y),
                     )
                 }
@@ -684,6 +694,15 @@ internal fun AscendantCityEmpireWorld(
     }
     }
     if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })
+    if (!cityCovered && !showSettings && inspectedLot != null) {
+        LockedDistrictDetails(
+            district = inspectedLot,
+            runCapital = state.lifetimeCash,
+            eraCapital = state.eraLifetimeCash,
+            permanentRate = scaledPortfolioIncome(businessRate, readout.permanent),
+            dismiss = { inspectedLotId = null },
+        )
+    }
 }
 
 @Composable
@@ -729,6 +748,54 @@ private fun AscensionRestartCard(vm: GameViewModel, stand: Business, cash: Doubl
             }
         }
     }
+}
+
+/** Map inspection is read-only: the unlock and the first actual purchase stay separate. */
+@Composable
+private fun LockedDistrictDetails(
+    district: Business,
+    runCapital: Double,
+    eraCapital: Double,
+    permanentRate: Double,
+    dismiss: () -> Unit,
+) {
+    val threshold = ContentUnlocks.thresholdForBusiness(district.id)
+    val progress = cityExpansionProgress(threshold, runCapital, eraCapital, permanentRate) ?: return
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(businessName(district), color = EmpireColors.GoldBright) },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                CityExpansionMilestone(
+                    title = stringResource(R.string.city_district_unlock_heading, moneyV2(threshold)),
+                    progress = progress,
+                    accent = EmpireColors.GoldBright,
+                )
+                Text(stringResource(R.string.city_district_unlock_not_a_purchase))
+                progress.previousBest?.let {
+                    Text(stringResource(R.string.city_expansion_previous_best, moneyV2(it)))
+                }
+                Text(
+                    stringResource(R.string.city_next_district_opening_cost, moneyV2(district.nextCost)),
+                    color = EmpireColors.TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                )
+                if (permanentRate <= 0.0) {
+                    Text(stringResource(R.string.city_district_start_producing))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = dismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.city_district_back_to_city))
+            }
+        },
+        containerColor = Color(0xFF14243A),
+        textContentColor = EmpireColors.TextSecondary,
+    )
 }
 
 /** Show upcoming construction and skyline changes after the map's first four slots. */
@@ -1567,13 +1634,19 @@ private fun DistrictMapName(business: Business, color: Color, fontSize: androidx
 @Composable
 private fun AscendantLockedLot(
     business: Business,
-    eraLifetimeCash: Double,
+    runCapital: Double,
+    onInspect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val threshold = ContentUnlocks.thresholdForBusiness(business.id)
-    val unlockProgress = if (threshold.isFinite() && threshold > 0.0) (eraLifetimeCash / threshold).toFloat().coerceIn(0f, 1f) else 0f
+    val earned = runCapital.takeIf(Double::isFinite)?.coerceAtLeast(0.0) ?: 0.0
+    val unlockProgress = if (threshold.isFinite() && threshold > 0.0) (earned / threshold).toFloat().coerceIn(0f, 1f) else 0f
+    val detailsLabel = stringResource(R.string.city_district_inspect, businessName(business))
     EmpirePanel(
-        modifier = modifier.width(88.dp),
+        modifier = modifier.width(88.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClickLabel = detailsLabel, role = Role.Button, onClick = onInspect)
+            .semantics { contentDescription = detailsLabel },
         shape = RoundedCornerShape(16.dp),
         accent = EmpireColors.Gold.copy(alpha = .72f),
     ) {
@@ -1608,25 +1681,15 @@ private fun AscendantLockedLot(
                 trackColor = EmpireColors.TrackEmpty,
                 height = 5.dp,
             )
-            Spacer(Modifier.height(1.dp))
+            Spacer(Modifier.height(3.dp))
             Text(
-                stringResource(R.string.lot_unlock_lifetime),
-                color = EmpireColors.GoldBright.copy(alpha = .94f),
-                fontSize = 7.5.sp,
+                stringResource(R.string.city_district_details),
+                color = EmpireColors.Cyan,
+                fontSize = 9.sp,
                 fontWeight = FontWeight.Black,
-                letterSpacing = .5.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                MetaSprite(MetaSpriteKind.CASH, 9.dp)
-                Text(
-                    stringResource(R.string.lot_unlock_progress, moneyV2(eraLifetimeCash), moneyV2(threshold)),
-                    color = Color(0xFFEEF4FB),
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    softWrap = false,
-                )
-            }
         }
     }
 }
