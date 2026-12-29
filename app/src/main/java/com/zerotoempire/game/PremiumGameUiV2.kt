@@ -145,8 +145,13 @@ internal fun PremiumZeroToEmpireApp(
     var requestedManagerId by rememberSaveable { mutableStateOf<Int?>(null) }
     var cityReturnIndex by rememberSaveable { mutableStateOf(0) }
     var cityReturnOffset by rememberSaveable { mutableStateOf(0) }
+    var managerOpenedFromPreview by rememberSaveable { mutableStateOf(false) }
+    var cityReturnLotId by rememberSaveable { mutableStateOf<Int?>(null) }
     LaunchedEffect(tab) {
-        if (tab != PremiumTab.MANAGERS) requestedManagerId = null
+        if (tab != PremiumTab.MANAGERS) {
+            requestedManagerId = null
+            managerOpenedFromPreview = false
+        }
     }
     val buyMode by vm.buyMode.collectAsStateWithLifecycle()
     val eraFlow = remember(vm) {
@@ -164,6 +169,7 @@ internal fun PremiumZeroToEmpireApp(
     }
     val dailyReady by dailyReadyFlow.collectAsStateWithLifecycle(initialValue = false)
     val returnToCity: () -> Unit = {
+        cityReturnLotId = requestedManagerId.takeIf { tab == PremiumTab.MANAGERS && managerOpenedFromPreview }
         if (tab != PremiumTab.MANAGERS || requestedManagerId == null) {
             cityReturnIndex = 0
             cityReturnOffset = 0
@@ -193,6 +199,7 @@ internal fun PremiumZeroToEmpireApp(
                         requestedManagerId = null
                         cityReturnIndex = 0
                         cityReturnOffset = 0
+                        cityReturnLotId = null
                         onTabSelected(target)
                     }
                 }
@@ -228,10 +235,13 @@ internal fun PremiumZeroToEmpireApp(
                             missionRoute = missionCityRoute,
                             cityCovered = cityCovered || tab != PremiumTab.EMPIRE,
                             onMissionRouteHandled = { missionCityRoute = null },
-                        ) { businessId, index, offset ->
+                            returnInspectedLotId = cityReturnLotId,
+                            onInspectedLotRestored = { cityReturnLotId = null },
+                        ) { businessId, index, offset, fromPreview ->
                             cityReturnIndex = index
                             cityReturnOffset = offset
                             requestedManagerId = businessId
+                            managerOpenedFromPreview = fromPreview
                             onTabSelected(PremiumTab.MANAGERS)
                         }
                         PremiumTab.MANAGERS -> PremiumManagersTab(vm, requestedManagerId, returnToCity)

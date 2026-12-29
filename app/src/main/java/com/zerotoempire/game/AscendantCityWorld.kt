@@ -121,7 +121,9 @@ internal fun AscendantCityEmpireWorld(
     missionRoute: MissionRoute? = null,
     onMissionRouteHandled: () -> Unit = {},
     cityCovered: Boolean = false,
-    onOpenDistrictManager: (Int, Int, Int) -> Unit = { _, _, _ -> },
+    returnInspectedLotId: Int? = null,
+    onInspectedLotRestored: () -> Unit = {},
+    onOpenDistrictManager: (Int, Int, Int, Boolean) -> Unit = { _, _, _, _ -> },
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by GameSettings.state.collectAsStateWithLifecycle()
@@ -187,7 +189,13 @@ internal fun AscendantCityEmpireWorld(
     val era = EmpireEras.current(state.eraLifetimeCash)
     var showSettings by rememberSaveable { mutableStateOf(false) }
     // Keep an open preview tied to the same district even if idle income unlocks it.
-    var inspectedLotId by remember { mutableStateOf<Int?>(null) }
+    var inspectedLotId by rememberSaveable { mutableStateOf<Int?>(null) }
+    LaunchedEffect(returnInspectedLotId, cityCovered) {
+        if (returnInspectedLotId != null && !cityCovered) {
+            inspectedLotId = returnInspectedLotId
+            onInspectedLotRestored()
+        }
+    }
     val inspectedLot = remember(inspectedLotId, state.businesses) {
         inspectedLotId?.let { id -> state.businesses.firstOrNull { it.id == id } }
     }
@@ -388,7 +396,7 @@ internal fun AscendantCityEmpireWorld(
                     onHire = { vm.hireOpenedManagerQuote(firstShopManager.businessId, firstShopManager.cost) },
                     onViewManager = {
                         onOpenDistrictManager(
-                            firstShopManager.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset,
+                            firstShopManager.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, false,
                         )
                     },
                 )
@@ -413,7 +421,7 @@ internal fun AscendantCityEmpireWorld(
             item(key = "city-manual-reinvestment-gate") {
                 CityManualReinvestmentGate(state, manualReinvestmentGate) {
                     onOpenDistrictManager(
-                        manualReinvestmentGate.id, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset,
+                        manualReinvestmentGate.id, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, false,
                     )
                 }
             }
@@ -705,6 +713,7 @@ internal fun AscendantCityEmpireWorld(
                                 manager.businessId,
                                 listState.firstVisibleItemIndex,
                                 listState.firstVisibleItemScrollOffset,
+                                false,
                             )
                         },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 48.dp),
@@ -755,6 +764,11 @@ internal fun AscendantCityEmpireWorld(
             permanentRate = scaledPortfolioIncome(businessRate, readout.permanent),
             state = state,
             onBuild = vm::buyDistrictOpeningQuote,
+            onViewManager = {
+                onOpenDistrictManager(
+                    inspectedLot.id, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, true,
+                )
+            },
             dismiss = { inspectedLotId = null },
         )
     }
@@ -814,6 +828,7 @@ private fun DistrictDetails(
     permanentRate: Double,
     state: GameState,
     onBuild: (Int, Double) -> Boolean,
+    onViewManager: () -> Unit,
     dismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -822,6 +837,8 @@ private fun DistrictDetails(
     val canShowBuild = district.level == 0 && price.isFinite() && price > 0.0
     val threshold = ContentUnlocks.thresholdForBusiness(district.id)
     val unlocked = ContentUnlocks.isBusinessVisible(district.id, eraCapital)
+    val manager = remember(district.id) { Managers.catalog.firstOrNull { it.businessId == district.id } }
+    val managed = district.id in state.hiredManagerIds
     val progress = cityExpansionProgress(threshold, runCapital, eraCapital, permanentRate)
     AlertDialog(
         onDismissRequest = dismiss,
@@ -841,6 +858,18 @@ private fun DistrictDetails(
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         color = EmpireColors.Success, fontWeight = FontWeight.Bold,
                     )
+                    if (manager != null) {
+                        val multiplier = state.permanentIncomeMultiplier
+                        val offlineMinute = remember(district, manager, multiplier) {
+                            OfflineProgress.managerCashPerMinute(district, manager, multiplier)
+                        }
+                        Text(
+                            if (managed) stringResource(R.string.manager_offline_base, moneyV2(offlineMinute))
+                            else stringResource(R.string.manager_offline_after_hire, moneyV2(offlineMinute)),
+                            color = if (managed) EmpireColors.Success else EmpireColors.TextSecondary,
+                            fontSize = 12.sp,
+                        )
+                    }
                 } else if (progress != null) {
                     CityExpansionMilestone(
                         title = stringResource(R.string.city_district_unlock_heading, moneyV2(threshold)),
@@ -898,6 +927,18 @@ private fun DistrictDetails(
                         enabled = state.cash >= price,
                         maxTextLines = 2,
                     )
+                }
+                if (district.level > 0 && manager != null) {
+                    TextButton(
+                        onClick = onViewManager,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            if (managed) stringResource(R.string.city_district_manage_action, manager.name)
+                            else stringResource(R.string.city_district_view_manager, manager.name, moneyV2(manager.cost)),
+                            color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
                 TextButton(onClick = dismiss, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.city_district_back_to_city))

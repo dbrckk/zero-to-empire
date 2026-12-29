@@ -2585,6 +2585,34 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 35000.0, rel_tol=0, abs_tol=.
 done
 echo "FUNCTIONAL_WORKSHOP_PREVIEW_BUILD_ONCE_PASS=1"
 
+click_resolved_node "Voir Ava · recrutement à" "workshop-view-ava"
+for attempt in {1..5}; do
+  dump_ui "workshop-ava-$attempt"
+  snapshot="$EVIDENCE/workshop-ava-$attempt.xml"
+  if grep -Fq 'text="Ava"' "$snapshot" &&
+     grep -Fq 'Retour au quartier' "$snapshot" &&
+     grep -Fq 'Après embauche :' "$snapshot"; then break; fi
+  (( attempt < 5 )) || fail "workshop-manager-preview-wrong-target"
+  sleep 1
+done
+adb shell input keyevent KEYCODE_BACK
+for attempt in {1..5}; do
+  dump_ui "workshop-manager-back-$attempt"
+  snapshot="$EVIDENCE/workshop-manager-back-$attempt.xml"
+  if grep -Fq 'Ouvert ·' "$snapshot" &&
+     grep -Fq 'Voir Ava · recrutement à' "$snapshot" &&
+     grep -Fq 'Retour à la ville' "$snapshot"; then break; fi
+  (( attempt < 5 )) || fail "workshop-manager-back-did-not-restore-preview"
+  sleep 1
+done
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][2] == 1 and set(p["hiredManagerIds"]) == {0, 1}
+assert math.isclose(p["lifetimeCash"] - p["cash"], 35000.0, rel_tol=0, abs_tol=.01)
+' || fail "workshop-manager-preview-charged"
+echo "FUNCTIONAL_WORKSHOP_MANAGER_RETURN_PASS=1"
+
 # Cross the era naturally with two real taps; the notice must not turn
 # underlying controls off or duplicate itself after a cold start.
 adb shell am force-stop "$PKG"

@@ -631,6 +631,11 @@ Status: active — Android pipelines functional; original character art still re
 - A separate priced action opens exactly level one of an available and affordable lot. The ViewModel rejects locked, changed and already-open lots. Inspection and Back still do not pay; the open panel replaces the purchase button with the real building and its base income.
 - Extend the existing French preview to distinguish locked, unaffordable and purchased states. The disposable fixture checks a 1,500 Workshop cost, one level and unchanged manager roster. Stage alongside forecasts for a grouped Android check.
 
+## Continue from a completed construction to its manager
+
+- A built lot shows the actual base offline rate if managed, or what its manager would add. Consultation opens the exact roster card without paying; both Back and Return to district restore the same property details, not the top of the city.
+- Extend the existing French Workshop route to inspect Ava and return to the same built lot with the roster and debit unchanged. Keep this on the construction branch until one Android gate can cover it all.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
