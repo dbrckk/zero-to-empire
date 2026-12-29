@@ -704,6 +704,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return commitBusinessPurchase(s, b, BulkQuote(shownCount, cost)).valid
     }
 
+    /** A map preview may open an unlocked, empty lot at its exact shown price once. */
+    internal fun buyDistrictOpeningQuote(id: Int, shownCost: Double): Boolean {
+        val current = _state.value
+        val lot = current.businesses.firstOrNull { it.id == id } ?: return false
+        if (lot.level != 0 || !ContentUnlocks.isBusinessVisible(id, current.eraLifetimeCash)) return false
+        if (BulkPurchase.cost(lot, 1) != shownCost) return false
+        return buyInvestmentQuote(id, expectedLevel = 0, shownCount = 1, shownCost = shownCost)
+    }
+
     private fun commitBusinessPurchase(s: GameState, b: Business, quote: BulkQuote): BulkQuote {
         val id = b.id
         val newLevel = if (b.level > Int.MAX_VALUE - quote.count) Int.MAX_VALUE else b.level + quote.count

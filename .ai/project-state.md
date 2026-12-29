@@ -626,6 +626,11 @@ Status: active — Android pipelines functional; original character art still re
 - Inspecting a locked or available empty lot shows the actual level-one silhouette, base gain, opening-only payback, and separate manager cost. The featured lot uses the same component. Existing-portfolio offline gains no longer hide the manager requirement for the new district itself.
 - Preserve the no-purchase Workshop check. Add art, base output and opening-only payback to its existing runtime assertions. Staged without a second build while the previous group is running.
 
+## Let the player build without leaving the district preview
+
+- A separate priced action opens exactly level one of an available and affordable lot. The ViewModel rejects locked, changed and already-open lots. Inspection and Back still do not pay; the open panel replaces the purchase button with the real building and its base income.
+- Extend the existing French preview to distinguish locked, unaffordable and purchased states. The disposable fixture checks a 1,500 Workshop cost, one level and unchanged manager roster. Stage alongside forecasts for a grouped Android check.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

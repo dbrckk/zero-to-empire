@@ -671,6 +671,8 @@ assert_ui_snapshot "locked-district-details" \
   "Unlock target: 40.0 in total earnings" "locked-district-earning-target" \
   "Opening price after unlock: 120." "locked-district-build-price" \
   "Back to the city" "locked-district-dismiss-action"
+! grep -Fq 'Build level 1 ·' "$EVIDENCE/locked-district-details.xml" ||
+  fail "locked-district-build-action-visible"
 adb shell input keyevent 4
 dump_ui "after-locked-district-details"
 DETAILS_CASH_AFTER=$(python3 "$SCRIPT_DIR/ui_economy_probe.py" capital "$EVIDENCE/after-locked-district-details.xml")
@@ -2521,6 +2523,9 @@ assert_ui_snapshot "noah-workshop-preview" \
   "Aperçu du bâtiment" "noah-workshop-building" \
   "En jeu (base)" "noah-workshop-base-output" \
   "Ouverture seule amortie" "noah-workshop-payback"
+if python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/noah-workshop-preview.xml" "Construire le niveau 1 ·" --visible-button-prefix >/dev/null 2>&1; then
+  fail "under-budget-workshop-build-enabled"
+fi
 click_resolved_node "Retour à la ville" "noah-workshop-back"
 adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
 import json, math, sys
@@ -2529,6 +2534,56 @@ assert p["businessLevels"][2] == 0 and p["meta"]["totalPurchases"] == 10
 assert math.isclose(p["lifetimeCash"] - p["cash"], 35000.0, rel_tol=0, abs_tol=.01)
 ' || fail "noah-workshop-consultation-charged"
 echo "FUNCTIONAL_NOAH_NEXT_DISTRICT_PREVIEW_PASS=1"
+
+# With the required budget, the new button can buy one level only and
+# leaves the manager roster untouched. Use a disposable seeded emulator.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez fundedWorkshopPreview true > "$EVIDENCE/workshop-build-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/workshop-build-start.txt" || fail "workshop-build-start"
+dismiss_offline_dialog_if_present "workshop-build-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
+for attempt in {1..5}; do
+  dump_ui "workshop-build-route-$attempt"
+  if point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/workshop-build-route-$attempt.xml" "Voir le prochain quartier : Atelier" --visible-button-prefix 2>/dev/null); then
+    break
+  fi
+  (( attempt < 5 )) || fail "workshop-build-route-not-visible"
+  adb shell input swipe 560 1540 560 1140 400
+done
+read -r x y <<<"$point"
+adb shell input tap "$x" "$y"
+dump_ui "workshop-build-exact-quote"
+build_label=$(python3 - "$EVIDENCE/workshop-build-exact-quote.xml" <<'PY_QUOTE'
+import re, sys, xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).iter('node'):
+    label = n.get("text", "").strip()
+    if label.startswith("Construire le niveau 1 ·"):
+        assert re.search(r"1[.,]5(?:0+)?\s*[kK]|1[ \u00a0\u202f]?500", label), label
+        print(label)
+        break
+else:
+    raise SystemExit("Missing priced workshop action")
+PY_QUOTE
+) || fail "workshop-build-price-wrong"
+click_resolved_node "$build_label" "workshop-build-buy" --visible-button-prefix
+assert_ui_snapshot "workshop-build-complete" \
+  "Ouvert ·" "workshop-level-one-feedback" \
+  "Retour à la ville" "workshop-build-close-stays-visible"
+! grep -Fq 'Construire le niveau 1 ·' "$EVIDENCE/workshop-build-complete.xml" ||
+  fail "workshop-build-action-repeated"
+for attempt in {1..5}; do
+  if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][:3] == [9, 1, 1]
+assert p["meta"]["totalPurchases"] == 11 and set(p["hiredManagerIds"]) == {0, 1}
+assert math.isclose(p["lifetimeCash"] - p["cash"], 35000.0, rel_tol=0, abs_tol=.01)
+' 2>/dev/null; then break; fi
+  (( attempt < 5 )) || fail "workshop-build-not-exactly-one-debit"
+  sleep 1
+done
+echo "FUNCTIONAL_WORKSHOP_PREVIEW_BUILD_ONCE_PASS=1"
 
 # Cross the era naturally with two real taps; the notice must not turn
 # underlying controls off or duplicate itself after a cold start.

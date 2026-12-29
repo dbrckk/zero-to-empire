@@ -748,12 +748,13 @@ internal fun AscendantCityEmpireWorld(
     }
     if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })
     if (!cityCovered && !showSettings && inspectedLot != null) {
-        LockedDistrictDetails(
+        DistrictDetails(
             district = inspectedLot,
             runCapital = state.lifetimeCash,
             eraCapital = state.eraLifetimeCash,
             permanentRate = scaledPortfolioIncome(businessRate, readout.permanent),
             state = state,
+            onBuild = vm::buyDistrictOpeningQuote,
             dismiss = { inspectedLotId = null },
         )
     }
@@ -804,16 +805,21 @@ private fun AscensionRestartCard(vm: GameViewModel, stand: Business, cash: Doubl
     }
 }
 
-/** Map inspection is read-only: the unlock and the first actual purchase stay separate. */
+/** Opening the preview costs nothing; only its separately priced build action can buy. */
 @Composable
-private fun LockedDistrictDetails(
+private fun DistrictDetails(
     district: Business,
     runCapital: Double,
     eraCapital: Double,
     permanentRate: Double,
     state: GameState,
+    onBuild: (Int, Double) -> Boolean,
     dismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val haptic = rememberHapticPlayer()
+    val price = BulkPurchase.cost(district, 1)
+    val canShowBuild = district.level == 0 && price.isFinite() && price > 0.0
     val threshold = ContentUnlocks.thresholdForBusiness(district.id)
     val unlocked = ContentUnlocks.isBusinessVisible(district.id, eraCapital)
     val progress = cityExpansionProgress(threshold, runCapital, eraCapital, permanentRate)
@@ -825,7 +831,17 @@ private fun LockedDistrictDetails(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (progress != null) {
+                if (district.level > 0) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        WorldBusinessVisual(district.id, district.level, 76.dp)
+                    }
+                    val districtRate = scaledPortfolioIncome(state.businessIncome(district), state.permanentIncomeMultiplier)
+                    Text(
+                        stringResource(R.string.city_district_opened_income, moneyV2(districtRate)),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = EmpireColors.Success, fontWeight = FontWeight.Bold,
+                    )
+                } else if (progress != null) {
                     CityExpansionMilestone(
                         title = stringResource(R.string.city_district_unlock_heading, moneyV2(threshold)),
                         progress = progress,
@@ -836,7 +852,7 @@ private fun LockedDistrictDetails(
                         Text(stringResource(R.string.city_expansion_previous_best, moneyV2(it)))
                     }
                     Text(
-                        stringResource(R.string.city_next_district_opening_cost, moneyV2(district.nextCost)),
+                        stringResource(R.string.city_next_district_opening_cost, moneyV2(price)),
                         color = EmpireColors.TextPrimary,
                         fontWeight = FontWeight.Bold,
                     )
@@ -850,8 +866,8 @@ private fun LockedDistrictDetails(
                         fontWeight = FontWeight.Bold,
                     )
                     if (district.level == 0) {
-                        Text(stringResource(R.string.city_district_ready_price, moneyV2(district.nextCost)))
-                        val shortfall = district.nextCost - state.cash
+                        Text(stringResource(R.string.city_district_ready_price, moneyV2(price)))
+                        val shortfall = price - state.cash
                         if (shortfall > 0.0) {
                             Text(stringResource(R.string.city_district_ready_shortfall, moneyV2(shortfall)))
                         }
@@ -863,15 +879,29 @@ private fun LockedDistrictDetails(
                     DistrictOpeningForecast(
                         district = district,
                         state = state,
-                        price = district.nextCost,
+                        price = price,
                         showWalletShortfall = unlocked,
                     )
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = dismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.city_district_back_to_city))
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                if (unlocked && canShowBuild) {
+                    EmpireGoldButton(
+                        text = stringResource(R.string.city_district_build_price_action, moneyV2(price)),
+                        onClick = {
+                            if (onBuild(district.id, price)) haptic(HapticFeedbackType.TextHandleMove)
+                            else Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        enabled = state.cash >= price,
+                        maxTextLines = 2,
+                    )
+                }
+                TextButton(onClick = dismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.city_district_back_to_city))
+                }
             }
         },
         containerColor = Color(0xFF14243A),
