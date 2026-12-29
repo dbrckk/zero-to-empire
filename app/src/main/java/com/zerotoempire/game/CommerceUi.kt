@@ -99,6 +99,7 @@ fun CommerceRoot(
         onOpenStore = { showStore = true },
         adsAllowed = adsAllowed && BuildConfig.REWARDED_AD_UNIT_ID.isNotBlank(),
         onRetryRewarded = onRetryRewarded,
+        cityCovered = showStore || showPrivacyPolicy || status != null,
         dockContent = {
             if (activity != null) {
                 val dock = Modifier

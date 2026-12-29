@@ -350,6 +350,11 @@ Status: active — Android pipelines functional; original character art still re
 - Single goal claims and single-category batches no longer mark rewards collected if their full gem payout cannot fit. A blocked large reward does not hide a smaller collectible mission, and completed entries remain eligible until the usual calendar or challenge rules expire.
 - Confirm the daily preview and the existing grouped payout in the next grouped Android gate. This staged lot did not interrupt the Android run for the city candidate.
 
+## Golden orb: visible play time (2026-12-29)
+
+- Orbs appear only in a visible and reachable city slot. Their 14-second collection clock pauses when the slot scrolls out of view, the app goes to the background, or a supported dialog or another tab covers the city. A stale tap cannot collect a different orb.
+- The next grouped emulator run opens the store on detecting an orb, waits longer than the old wall-clock lifetime, then verifies and claims it in the same position. Payout tables and spawn cadence in uninterrupted play are unchanged.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

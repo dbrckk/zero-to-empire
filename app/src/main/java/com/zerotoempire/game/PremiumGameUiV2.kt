@@ -116,6 +116,7 @@ internal fun PremiumZeroToEmpireApp(
     onTabSelected: (PremiumTab) -> Unit,
     onOpenStore: () -> Unit = {},
     dockContent: @Composable () -> Unit = {},
+    cityCovered: Boolean = false,
 ) {
     var missionCityRoute by rememberSaveable { mutableStateOf<MissionRoute?>(null) }
     var requestedManagerId by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -195,6 +196,7 @@ internal fun PremiumZeroToEmpireApp(
                         PremiumTab.EMPIRE -> AscendantCityEmpireWorld(
                             vm, buyMode, cityReturnIndex, cityReturnOffset,
                             missionRoute = missionCityRoute,
+                            cityCovered = cityCovered || tab != PremiumTab.EMPIRE,
                             onMissionRouteHandled = { missionCityRoute = null },
                         ) { businessId, index, offset ->
                             cityReturnIndex = index

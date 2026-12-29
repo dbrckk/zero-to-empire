@@ -860,22 +860,10 @@ assert_ui_contains "Power Core" "era2-power-core"
 adb exec-out screencap -p > "$EVIDENCE/stage-era2.png"
 test -s "$EVIDENCE/stage-era2.png" || fail "era2-screenshot-empty"
 
-# Active-play bonus: the golden orb spawns within ~70s and rewards a tap.
-orb_seen=0
-for attempt in $(seq 1 40); do
-  dump_ui "golden-orb-wait-$attempt"
-  if python3 - "$EVIDENCE/golden-orb-wait-$attempt.xml" <<'PY_ORB_PROBE'
-import sys,xml.etree.ElementTree as ET
-for n in ET.parse(sys.argv[1]).getroot().iter('node'):
-    label=(n.attrib.get('text','')+' '+n.attrib.get('content-desc','')).lower()
-    if 'golden orb' in label:
-        raise SystemExit(0)
-raise SystemExit(1)
-PY_ORB_PROBE
-  then
-    # Use this same observed node right away, so repeated UI dumps cannot
-    # consume the short window between seeing the orb and tapping it.
-    coords=$(python3 - "$EVIDENCE/golden-orb-wait-$attempt.xml" <<'PY_ORB_TARGET'
+# Active-play bonus: confirm the same orb survives longer than its full
+# visible lifetime under the store, then claim it through the real scene.
+golden_orb_target() {
+  python3 - "$1" <<'PY_ORB_TARGET'
 import re,sys,xml.etree.ElementTree as ET
 for n in ET.parse(sys.argv[1]).getroot().iter('node'):
     if n.get('content-desc','').strip().lower() != 'golden orb: tap for a bonus':
@@ -885,18 +873,33 @@ for n in ET.parse(sys.argv[1]).getroot().iter('node'):
         continue
     x1,y1,x2,y2=map(int,match.groups())
     if x2 > x1 and y2 > y1:
-        # Use the visible orb above its caption; never select a nearby commerce button.
         print((x1+x2)//2, y1+(y2-y1)//3)
         break
 else:
     raise SystemExit(1)
 PY_ORB_TARGET
-    ) || continue
+}
+orb_seen=0
+for attempt in $(seq 1 40); do
+  dump_ui "golden-orb-wait-$attempt"
+  snapshot="$EVIDENCE/golden-orb-wait-$attempt.xml"
+  if orb_before=$(golden_orb_target "$snapshot"); then
+    # Use the same observed tree for the Store dock control: no extra
+    # hierarchy round trip burns the visible countdown before the modal.
+    store_target=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "STORE" --owned-label) || fail "golden-orb-store-target"
+    read -r store_x store_y <<<"$store_target"
+    adb shell input tap "$store_x" "$store_y"
+    assert_ui_contains "EMPIRE STORE" "golden-orb-store-open"
+    sleep 16
+    click_node "CLOSE" "golden-orb-store-close"
+    dump_ui "golden-orb-resumed"
+    coords=$(golden_orb_target "$EVIDENCE/golden-orb-resumed.xml") || fail "golden-orb-did-not-resume"
+    [[ "$coords" == "$orb_before" ]] || fail "golden-orb-resumed-at-different-spot"
     read -r orb_x orb_y <<<"$coords"
-    [[ "$orb_x" =~ ^[0-9]+$ && "$orb_y" =~ ^[0-9]+$ ]] || fail "golden-orb-invalid-bounds"
     adb shell input tap "$orb_x" "$orb_y"
     orb_seen=1
     echo "GOLDEN_ORB_VISIBLE attempt=$attempt"
+    echo "FUNCTIONAL_GOLDEN_ORB_MODAL_PAUSE_PASS=1"
     break
   fi
   sleep 2

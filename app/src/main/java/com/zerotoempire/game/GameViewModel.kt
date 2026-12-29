@@ -42,6 +42,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val goldenOrbReward: StateFlow<GoldenOrbReward?> = _goldenOrbReward.asStateFlow()
     private val _manualPurchaseCue = MutableStateFlow(0L)
     val manualPurchaseCue: StateFlow<Long> = _manualPurchaseCue.asStateFlow()
+    private val orbSurfaceActive = MutableStateFlow(false)
+    private var orbVisibleSpots = 0
+    private var orbExpiryJob: Job? = null
+    private var orbVisibleDeadline = 0L
+    private var orbRemainingMillis = 0L
     private var orbSequence = 0
     private var orbRewardJob: Job? = null
 
@@ -160,7 +165,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun goldenOrbLoop() {
         while (true) {
             delay(46_000L + Random.nextLong(0L, 24_000L))
-            if (!appForeground || ongoingIncome(_state.value) <= 0.0 || _goldenOrb.value != null) continue
+            orbSurfaceActive.first { it }
+            if (!orbSurfaceActive.value || ongoingIncome(_state.value) <= 0.0 || _goldenOrb.value != null) continue
+            val spots = (0 until GOLDEN_ORB_SPOT_COUNT).filter { (orbVisibleSpots and (1 shl it)) != 0 }
+            if (spots.isEmpty()) continue
             val roll = Random.nextInt(100)
             val kind = when {
                 roll < 45 -> GoldenOrbKind.CASH_SURGE
@@ -171,21 +179,63 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val orb = GoldenOrb(
                 id = orbSequence,
                 kind = kind,
-                spot = Random.nextInt(4),
-                expiresAtMillis = System.currentTimeMillis() + 14_000L,
+                spot = spots.random(),
             )
+            orbRemainingMillis = 14_000L
             _goldenOrb.value = orb
-            viewModelScope.launch {
-                delay(14_200L)
-                if (_goldenOrb.value?.id == orb.id) _goldenOrb.value = null
+            syncGoldenOrbClock()
+        }
+    }
+
+    internal fun setGoldenOrbVisibleSpots(spots: Int) {
+        if (orbVisibleSpots == spots) return
+        orbVisibleSpots = spots
+        syncGoldenOrbClock()
+    }
+
+    private fun syncGoldenOrbClock() {
+        val cityUsable = appForeground && _offlineReceipt.value == null
+        orbSurfaceActive.value = cityUsable && orbVisibleSpots != 0
+        val orb = _goldenOrb.value ?: return
+        val active = cityUsable && (orbVisibleSpots and (1 shl orb.spot)) != 0
+        val now = SystemClock.elapsedRealtime()
+        if (!active && orbVisibleDeadline != 0L) {
+            orbExpiryJob?.cancel()
+            orbExpiryJob = null
+            orbRemainingMillis = (orbVisibleDeadline - now).coerceAtLeast(0L)
+            orbVisibleDeadline = 0L
+            if (orbRemainingMillis == 0L) clearGoldenOrb()
+        } else if (active && orbVisibleDeadline == 0L) {
+            if (orbRemainingMillis <= 0L) {
+                clearGoldenOrb()
+                return
+            }
+            orbVisibleDeadline = now + orbRemainingMillis
+            orbExpiryJob = viewModelScope.launch {
+                delay(orbRemainingMillis)
+                if (_goldenOrb.value?.id == orb.id) {
+                    // Do not cancel the expiry coroutine from inside itself.
+                    orbExpiryJob = null
+                    clearGoldenOrb()
+                }
             }
         }
     }
 
-    fun claimGoldenOrb(): Boolean {
-        val orb = _goldenOrb.value ?: return false
+    private fun clearGoldenOrb() {
+        orbExpiryJob?.cancel()
+        orbExpiryJob = null
+        orbVisibleDeadline = 0L
+        orbRemainingMillis = 0L
         _goldenOrb.value = null
-        if (System.currentTimeMillis() > orb.expiresAtMillis) return false
+    }
+
+    fun claimGoldenOrb(orbId: Int): Boolean {
+        val orb = _goldenOrb.value?.takeIf { it.id == orbId } ?: return false
+        if (!orbSurfaceActive.value || orbVisibleDeadline == 0L) return false
+        val expired = SystemClock.elapsedRealtime() >= orbVisibleDeadline
+        clearGoldenOrb()
+        if (expired) return false
         val s = _state.value
         val reward = when (orb.kind) {
             GoldenOrbKind.CASH_SURGE -> {
@@ -222,6 +272,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (!appForeground) return
         resetTickClock = true
         foreground.value = false
+        syncGoldenOrbClock()
         backgroundedAtMillis = nowMillis
         if (loaded) viewModelScope.launch { persistNow(nowMillis) }
     }
@@ -232,7 +283,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         backgroundedAtMillis = 0L
         resetTickClock = true
         foreground.value = true
-        if (!loaded || startedAt <= 0L || nowMillis <= startedAt) return
+        if (!loaded || startedAt <= 0L || nowMillis <= startedAt) {
+            syncGoldenOrbClock()
+            return
+        }
 
         val reward = OfflineProgress.calculate(_state.value, startedAt, nowMillis)
         if (reward.hasEarnings) {
@@ -263,6 +317,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+        syncGoldenOrbClock()
     }
 
     fun setBuyMode(mode: BuyMode) { _buyMode.value = mode }
@@ -279,6 +334,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun dismissOfflineReward() {
         rewardedGate.cancel(RewardPlacement.DOUBLE_OFFLINE_EARNINGS)
         _offlineReceipt.value = null
+        syncGoldenOrbClock()
     }
 
     fun requestDoubleOfflineAd() {
@@ -504,6 +560,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )
         _state.value = updated
         _offlineReceipt.value = null
+        syncGoldenOrbClock()
         checkEraUnlock(updated)
         val full = credited == reward.cash
         val amount = EmpireNumberFormat.compact(credited)
@@ -686,6 +743,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         ensureChallengeWeek()
         rewardedGate.cancel()
         _offlineReceipt.value = null
+        clearGoldenOrb()
+        orbRewardJob?.cancel()
+        _goldenOrbReward.value = null
         _state.value = reset
         _buyMode.value = BuyMode.X1
         _meta.value = _meta.value.copy(
@@ -717,7 +777,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         rewardedGate.cancel()
         _offlineReceipt.value = null
         orbRewardJob?.cancel()
-        _goldenOrb.value = null
+        clearGoldenOrb()
         _goldenOrbReward.value = null
         _celebration.value = null
         _buyMode.value = BuyMode.X1
@@ -767,7 +827,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             _offlineReceipt.value = null
             _celebration.value = null
             _buyMode.value = BuyMode.X1
-            _goldenOrb.value = null
+            clearGoldenOrb()
             _goldenOrbReward.value = null
             if (loaded) persistNow()
         }

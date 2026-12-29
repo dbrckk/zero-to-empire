@@ -46,6 +46,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.CompositionLocalProvider
@@ -110,6 +111,7 @@ internal fun AscendantCityEmpireWorld(
     initialListOffset: Int = 0,
     missionRoute: MissionRoute? = null,
     onMissionRouteHandled: () -> Unit = {},
+    cityCovered: Boolean = false,
     onOpenDistrictManager: (Int, Int, Int) -> Unit = { _, _, _ -> },
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -202,9 +204,32 @@ internal fun AscendantCityEmpireWorld(
     val stageOnscreen by remember(listState) {
         derivedStateOf { listState.layoutInfo.visibleItemsInfo.any { it.key == CITY_STAGE_KEY } }
     }
+    val orb by vm.goldenOrb.collectAsStateWithLifecycle()
+    val orbReward by vm.goldenOrbReward.collectAsStateWithLifecycle()
+    val orbSpotsVisible by remember(listState) {
+        derivedStateOf {
+            val layout = listState.layoutInfo
+            val stage = layout.visibleItemsInfo.firstOrNull { it.key == CITY_STAGE_KEY }
+                ?: return@derivedStateOf 0
+            var visibleSpots = 0
+            for (spot in 0 until GOLDEN_ORB_SPOT_COUNT) {
+                val center = stage.offset + stage.size * goldenOrbVerticalFraction(spot)
+                // Include space for the touch target and its caption.
+                if (center - stage.size * .13f >= layout.viewportStartOffset &&
+                    center + stage.size * .16f <= layout.viewportEndOffset
+                ) visibleSpots = visibleSpots or (1 shl spot)
+            }
+            visibleSpots
+        }
+    }
+    val cityInteractive = !showSettings && !cityCovered
+    DisposableEffect(vm, cityInteractive, orbSpotsVisible) {
+        vm.setGoldenOrbVisibleSpots(if (cityInteractive) orbSpotsVisible else 0)
+        onDispose { vm.setGoldenOrbVisibleSpots(0) }
+    }
     val cityClock = rememberCityWorldClock(
         reducedMotion = reducedMotion,
-        stageVisible = stageOnscreen && !showSettings,
+        stageVisible = stageOnscreen && cityInteractive,
     )
     CompositionLocalProvider(LocalCityClock provides cityClock) {
     LazyColumn(
@@ -307,11 +332,9 @@ internal fun AscendantCityEmpireWorld(
                     )
                 }
                 AscendantCorePlaza(eraIndex = era.index, tapValue = coreTap, tap = vm::tap, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
-                val orb by vm.goldenOrb.collectAsStateWithLifecycle()
-                val orbReward by vm.goldenOrbReward.collectAsStateWithLifecycle()
                 GoldenOrbOverlay(
-                    orb = orb,
-                    reward = orbReward,
+                    orb = orb?.takeIf { cityInteractive && (orbSpotsVisible and (1 shl it.spot)) != 0 },
+                    reward = orbReward.takeIf { cityInteractive },
                     onClaim = vm::claimGoldenOrb,
                     modifier = Modifier.fillMaxSize(),
                 )

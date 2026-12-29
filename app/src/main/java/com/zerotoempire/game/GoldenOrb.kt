@@ -43,8 +43,17 @@ data class GoldenOrb(
     val id: Int,
     val kind: GoldenOrbKind,
     val spot: Int,
-    val expiresAtMillis: Long,
 )
+
+internal const val GOLDEN_ORB_SPOT_COUNT = 4
+
+internal fun goldenOrbVerticalFraction(spot: Int): Float =
+    when (spot.mod(GOLDEN_ORB_SPOT_COUNT)) {
+        0 -> .365f
+        1 -> .485f
+        2 -> .605f
+        else -> .725f
+    }
 
 data class GoldenOrbReward(
     val kind: GoldenOrbKind,
@@ -59,18 +68,17 @@ data class GoldenOrbReward(
 internal fun GoldenOrbOverlay(
     orb: GoldenOrb?,
     reward: GoldenOrbReward?,
-    onClaim: () -> Boolean,
+    onClaim: (Int) -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val clock = LocalCityClock.current
     val haptic = rememberHapticPlayer()
     val desc = stringResource(R.string.golden_orb_desc)
-    val spots = listOf(.50f to .365f, .50f to .485f, .50f to .605f, .50f to .725f)
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         if (orb != null) {
-            val spot = spots[orb.spot % spots.size]
+            val orbY = goldenOrbVerticalFraction(orb.spot)
             val orbSize = (maxWidth * .18f).coerceIn(58.dp, 78.dp)
             val effect = when (orb.kind) {
                 GoldenOrbKind.CASH_SURGE -> CanonicalFx.INCOME_PICKUP_SPARKLE
@@ -86,11 +94,11 @@ internal fun GoldenOrbOverlay(
             Column(
                 modifier = Modifier
                     .offset(
-                        x = (maxWidth * spot.first - orbSize / 2).coerceIn(0.dp, (maxWidth - orbSize).coerceAtLeast(0.dp)),
-                        y = (maxHeight * spot.second - orbSize / 2).coerceIn(0.dp, (maxHeight - orbSize).coerceAtLeast(0.dp)),
+                        x = ((maxWidth - orbSize) / 2).coerceIn(0.dp, (maxWidth - orbSize).coerceAtLeast(0.dp)),
+                        y = (maxHeight * orbY - orbSize / 2).coerceIn(0.dp, (maxHeight - orbSize).coerceAtLeast(0.dp)),
                     )
                     .clickable(role = Role.Button) {
-                        if (onClaim()) {
+                        if (onClaim(orb.id)) {
                             haptic(HapticFeedbackType.LongPress)
                             GameSfxBus.play(PremiumSfxCue.REWARD, .9f)
                         }
@@ -168,8 +176,8 @@ internal fun GoldenOrbOverlay(
                 GoldenOrbKind.PROFIT_BOOST -> stringResource(R.string.golden_orb_boost, reward.minutes)
                 GoldenOrbKind.GEM_DROP -> stringResource(R.string.golden_orb_gems, reward.gems)
             }
-            val spot = spots[reward.spot.mod(spots.size)]
-            val receiptOffset = (maxHeight * spot.second - 20.dp)
+            val orbY = goldenOrbVerticalFraction(reward.spot)
+            val receiptOffset = (maxHeight * orbY - 20.dp)
                 .coerceIn(0.dp, (maxHeight - 60.dp).coerceAtLeast(0.dp))
             EmpirePanel(
                 modifier = Modifier

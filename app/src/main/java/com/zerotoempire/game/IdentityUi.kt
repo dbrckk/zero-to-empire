@@ -33,6 +33,7 @@ fun EmpireRoot(
     onOpenStore: () -> Unit = {},
     adsAllowed: Boolean = false,
     onRetryRewarded: () -> Unit = {},
+    cityCovered: Boolean = false,
     dockContent: @Composable () -> Unit = {},
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -44,6 +45,7 @@ fun EmpireRoot(
         PremiumZeroToEmpireApp(
             vm, tab, onTabSelected = { tab = it },
             onOpenStore = onOpenStore, dockContent = dockContent,
+            cityCovered = cityCovered || celebration != null || offlineReceipt != null,
         )
         // A single celebration surface owns major milestone/era feedback. The
         // visual-only CinematicRuntimeTransitionOverlay in GrowthRuntime adds a
