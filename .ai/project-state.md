@@ -407,6 +407,12 @@ Status: active — Android pipelines functional; original character art still re
 - Checkout and restoration both wait for space for all 250 gems and the normal 30-minute boost. Credit, delivery bit and token ledger where available are saved together. Older accounts already marked delivered are not automatically credited again.
 - Staged after the Maya guide, without cancelling the active Backups+Shop gate. A real licensed-device restore and process restart remain essential; no real charge or Play deployment.
 
+## Recover shopping history without erasing a recent confirmation (2026-12-29)
+
+- A restore can start before a delayed permanent purchase completes and finish later, after it has processed consumables. Merge permanent confirmations from that same query window before reporting ownership, and clear the corresponding stale pending flags. The next fresh query remains authoritative; repeated consumable records are not collapsed.
+- Do not let a disconnected query report old ownership. Release waiting controls with a retry message on disconnect; display manual restore progress and block duplicate restore or purchase taps while it runs.
+- Stage after the Starter Pack changes. No real Play event was triggered; test pending confirmation, overlapping restoration and a later authoritative query on a licensed device before release.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

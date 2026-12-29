@@ -34,4 +34,23 @@ object PurchaseRecovery {
         restoredProducts: Set<StoreProduct>,
         authoritative: Boolean
     ): Boolean = product in restoredProducts || (!authoritative && currentOwned)
+
+    /**
+     * A restore may finish after a more recent PURCHASED callback, especially
+     * while its consumables settle. Merge only the permanent confirmations
+     * observed during that query; keep duplicate consumable deliveries intact.
+     */
+    internal fun withConcurrentConfirmations(
+        result: RestoreResult,
+        confirmedDuringRestore: Set<StoreProduct>,
+    ): RestoreResult {
+        val permanent = confirmedDuringRestore.filterNot { it.consumable }.toSet()
+        if (permanent.isEmpty()) return result
+        val products = result.products + permanent.filterNot { it in result.products }
+        val pending = result.pendingProducts - permanent
+        return when (result) {
+            is RestoreResult.Success -> result.copy(products = products, pendingProducts = pending)
+            is RestoreResult.Failed -> result.copy(products = products, pendingProducts = pending)
+        }
+    }
 }

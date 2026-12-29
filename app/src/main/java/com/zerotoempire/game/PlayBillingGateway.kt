@@ -36,6 +36,7 @@ class PlayBillingGateway(
     private var connecting = false
     private var restoreInFlight = false
     private var restoreRunId = 0L
+    private var confirmedDuringRestore: MutableSet<StoreProduct>? = null
     private val settlementScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val settlementsInFlight = mutableSetOf<String>()
 
@@ -87,7 +88,9 @@ class PlayBillingGateway(
 
             override fun onBillingServiceDisconnected() {
                 connecting = false
-                restoreInFlight = false
+                // Invalidate the older snapshot and release manual waiters;
+                // otherwise the UI can stay locked until another lifecycle event.
+                failAllRestores(context.getString(R.string.store_restore_connection_lost))
             }
         })
     }
@@ -96,6 +99,7 @@ class PlayBillingGateway(
         settlementScope.cancel()
         settlementsInFlight.clear()
         restoreRunId++
+        confirmedDuringRestore = null
         restoreCallbacks.clear()
         restoreInFlight = false
         connecting = false
@@ -195,6 +199,7 @@ class PlayBillingGateway(
             return
         }
         restoreInFlight = true
+        confirmedDuringRestore = mutableSetOf()
         val runId = ++restoreRunId
         val params = QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()
         billingClient.queryPurchasesAsync(params) { result, purchases ->
@@ -272,20 +277,23 @@ class PlayBillingGateway(
 
     private fun finishRestore(runId: Long, result: RestoreResult) {
         if (runId != restoreRunId) return
+        val merged = PurchaseRecovery.withConcurrentConfirmations(result, confirmedDuringRestore.orEmpty())
+        confirmedDuringRestore = null
         val callbacks = restoreCallbacks.toList()
         restoreCallbacks.clear()
         restoreInFlight = false
         callbacks.forEachIndexed { index, callback ->
-            val products = PurchaseRecovery.deliveryForWaiter(result.products, index)
-            callback(when (result) {
-                is RestoreResult.Success -> result.copy(products = products)
-                is RestoreResult.Failed -> result.copy(products = products)
+            val products = PurchaseRecovery.deliveryForWaiter(merged.products, index)
+            callback(when (merged) {
+                is RestoreResult.Success -> merged.copy(products = products)
+                is RestoreResult.Failed -> merged.copy(products = products)
             })
         }
     }
 
     private fun failAllRestores(reason: String) {
         restoreRunId++
+        confirmedDuringRestore = null
         val callbacks = restoreCallbacks.toList()
         restoreCallbacks.clear()
         restoreInFlight = false
@@ -314,6 +322,9 @@ class PlayBillingGateway(
                 }
             }
             Purchase.PurchaseState.PURCHASED -> {
+                if (!product.consumable && purchase.purchaseToken.isNotBlank()) {
+                    confirmedDuringRestore?.add(product)
+                }
                 val deferred = deferredPurchases[purchase.purchaseToken]?.takeIf { it.product == product }
                 val activeCallback = if (expectedProduct != null) pendingResult else null
                 when {

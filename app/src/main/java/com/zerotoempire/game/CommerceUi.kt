@@ -20,7 +20,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -53,6 +55,7 @@ fun CommerceRoot(
     var owned by remember { mutableStateOf<Set<StoreProduct>>(emptySet()) }
     var prices by remember { mutableStateOf<Map<StoreProduct, String>>(emptyMap()) }
     var purchaseInFlight by remember { mutableStateOf<StoreProduct?>(null) }
+    var restoringManually by remember { mutableStateOf(false) }
     var pendingPurchases by remember { mutableStateOf<Set<StoreProduct>>(emptySet()) }
     var status by remember { mutableStateOf<String?>(null) }
     var adsAllowed by remember { mutableStateOf(false) }
@@ -173,33 +176,39 @@ fun CommerceRoot(
             owned = owned + buildSet { if (meta.adsRemoved) add(StoreProduct.REMOVE_ADS); if (meta.starterPackOwned) add(StoreProduct.STARTER_PACK) },
             prices = prices,
             purchaseInFlight = purchaseInFlight,
+            restoringManually = restoringManually,
             pendingPurchases = pendingPurchases,
             onDismiss = { showStore = false },
             onPrivacyPolicy = { showPrivacyPolicy = true },
             onPrivacyOptions = openPrivacyOptions,
             onDiagnostics = diagnosticsAction,
-            onRestore = { billing.restore { result ->
-                val restored = result.products
-                if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }
-                if (purchaseInFlight == null) pendingPurchases = result.pendingProducts
-                val missingStarterSpace = vm.applyEntitlements(
-                    restored.filterNot { it.consumable }.toSet(),
-                    authoritativePermanentEntitlements = result is RestoreResult.Success,
-                )
-                status = when (result) {
-                    is RestoreResult.Success -> when {
-                        missingStarterSpace > 0 -> context.resources.getQuantityString(
-                            R.plurals.store_starter_credit_waiting, missingStarterSpace, missingStarterSpace,
-                        )
-                        restored.isNotEmpty() -> context.getString(R.string.store_restore_success)
-                        result.pendingProducts.isNotEmpty() -> context.getString(R.string.store_restore_pending)
-                        else -> context.getString(R.string.store_restore_empty)
+            onRestore = {
+                if (restoringManually || purchaseInFlight != null) return@StoreDialog
+                restoringManually = true
+                billing.restore { result ->
+                    restoringManually = false
+                    val restored = result.products
+                    if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }
+                    if (purchaseInFlight == null) pendingPurchases = result.pendingProducts
+                    val missingStarterSpace = vm.applyEntitlements(
+                        restored.filterNot { it.consumable }.toSet(),
+                        authoritativePermanentEntitlements = result is RestoreResult.Success,
+                    )
+                    status = when (result) {
+                        is RestoreResult.Success -> when {
+                            missingStarterSpace > 0 -> context.resources.getQuantityString(
+                                R.plurals.store_starter_credit_waiting, missingStarterSpace, missingStarterSpace,
+                            )
+                            restored.isNotEmpty() -> context.getString(R.string.store_restore_success)
+                            result.pendingProducts.isNotEmpty() -> context.getString(R.string.store_restore_pending)
+                            else -> context.getString(R.string.store_restore_empty)
+                        }
+                        is RestoreResult.Failed -> if (restored.isEmpty()) result.reason else context.getString(R.string.store_restore_partial, result.reason)
                     }
-                    is RestoreResult.Failed -> if (restored.isEmpty()) result.reason else context.getString(R.string.store_restore_partial, result.reason)
                 }
-            } },
+            },
             onPurchase = { product ->
-                if (purchaseInFlight != null) return@StoreDialog
+                if (purchaseInFlight != null || restoringManually) return@StoreDialog
                 val missingSpace = product.missingGemWalletSpace(vm.state.value.gems)
                 if (missingSpace > 0) {
                     status = context.resources.getQuantityString(R.plurals.store_gem_space_required, missingSpace, missingSpace)
@@ -251,6 +260,7 @@ private fun StoreDialog(
     owned: Set<StoreProduct>,
     prices: Map<StoreProduct, String>,
     purchaseInFlight: StoreProduct?,
+    restoringManually: Boolean,
     pendingPurchases: Set<StoreProduct>,
     onDismiss: () -> Unit,
     onPrivacyPolicy: () -> Unit,
@@ -272,7 +282,7 @@ private fun StoreDialog(
                 }
                 TextButton(
                     onClick = onRestore,
-                    enabled = purchaseInFlight == null,
+                    enabled = purchaseInFlight == null && !restoringManually,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         .border(1.dp, Color.White.copy(alpha = .30f), RoundedCornerShape(9.dp)),
                     shape = RoundedCornerShape(9.dp),
@@ -282,7 +292,11 @@ private fun StoreDialog(
                         disabledContentColor = EmpireColors.LockedInk,
                     ),
                 ) {
-                    Text(stringResource(R.string.restore_purchases), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text(
+                        stringResource(if (restoringManually) R.string.store_restore_working else R.string.restore_purchases),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        fontWeight = FontWeight.Bold, fontSize = 11.sp,
+                    )
                 }
             }
         },
@@ -306,10 +320,10 @@ private fun StoreDialog(
                         fontWeight = FontWeight.Bold
                     )
                 }
-                StoreRow(stringResource(R.string.store_remove_ads), stringResource(R.string.store_remove_ads_desc), StoreProduct.REMOVE_ADS in owned, prices[StoreProduct.REMOVE_ADS], purchaseInFlight, pendingPurchases, StoreProduct.REMOVE_ADS, MetaSpriteKind.LEGACY, iconRes = R.drawable.zte_store_wave2_ad_shield_final) { onPurchase(StoreProduct.REMOVE_ADS) }
-                StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purchaseInFlight, pendingPurchases, StoreProduct.STARTER_PACK, MetaSpriteKind.BOOST, badge = stringResource(R.string.store_best_value), iconRes = R.drawable.zte_store_wave2_starter_pack_final, missingWalletSpace = StoreProduct.STARTER_PACK.missingGemWalletSpace(gems), awaitingCredit = starterCreditWaiting) { onPurchase(StoreProduct.STARTER_PACK) }
-                StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_120_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_120_final, missingWalletSpace = StoreProduct.GEM_PACK_SMALL.missingGemWalletSpace(gems)) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
-                StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_650_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_650_final, missingWalletSpace = StoreProduct.GEM_PACK_MEDIUM.missingGemWalletSpace(gems)) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
+                StoreRow(stringResource(R.string.store_remove_ads), stringResource(R.string.store_remove_ads_desc), StoreProduct.REMOVE_ADS in owned, prices[StoreProduct.REMOVE_ADS], purchaseInFlight, pendingPurchases, StoreProduct.REMOVE_ADS, MetaSpriteKind.LEGACY, iconRes = R.drawable.zte_store_wave2_ad_shield_final, restoreBusy = restoringManually) { onPurchase(StoreProduct.REMOVE_ADS) }
+                StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purchaseInFlight, pendingPurchases, StoreProduct.STARTER_PACK, MetaSpriteKind.BOOST, badge = stringResource(R.string.store_best_value), iconRes = R.drawable.zte_store_wave2_starter_pack_final, missingWalletSpace = StoreProduct.STARTER_PACK.missingGemWalletSpace(gems), awaitingCredit = starterCreditWaiting, restoreBusy = restoringManually) { onPurchase(StoreProduct.STARTER_PACK) }
+                StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_120_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_120_final, missingWalletSpace = StoreProduct.GEM_PACK_SMALL.missingGemWalletSpace(gems), restoreBusy = restoringManually) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
+                StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_650_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_650_final, missingWalletSpace = StoreProduct.GEM_PACK_MEDIUM.missingGemWalletSpace(gems), restoreBusy = restoringManually) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
                 val linkColors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFBCCBFF))
                 Row(
                     Modifier.fillMaxWidth(),
@@ -386,12 +400,13 @@ private fun StoreRow(
     iconRes: Int? = null,
     missingWalletSpace: Int = 0,
     awaitingCredit: Boolean = false,
+    restoreBusy: Boolean = false,
     purchase: () -> Unit
 ) {
     val pending = product in pendingPurchases
     val processing = purchaseInFlight == product && !pending
     val fitsWallet = missingWalletSpace == 0
-    val enabled = !owned && !awaitingCredit && purchaseInFlight == null && !pending && fitsWallet
+    val enabled = !owned && !awaitingCredit && purchaseInFlight == null && !pending && fitsWallet && !restoreBusy
     val actionLabel = when {
         awaitingCredit -> stringResource(R.string.store_starter_credit_label)
         owned -> stringResource(R.string.owned)
