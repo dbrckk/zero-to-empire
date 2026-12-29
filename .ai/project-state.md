@@ -641,6 +641,11 @@ Status: active — Android pipelines functional; original character art still re
 - The City card opens a half-resolution preview made by the same renderer as the 1080×1350 export. It freezes the displayed milestone, pauses the city's visual clock underneath, and neither writes a file nor opens the chooser until an explicit share.
 - The grouped Android gate checks visible local art, closing without cache output, and keeps the separate full PNG + chooser assertions.
 
+## Let a genuine offline payout lead to a real construction choice
+
+- When the original receipt moves the next unbuilt district from unavailable or unaffordable to ready, offer its exact preview. Opening the preview never buys; the separate priced action remains the only way to spend. Existing receipt caps, optional ads, reward collection and previews remain intact.
+- Exercise a cold start after a funded Workshop absence, checking the precise route, the real credited wallet and no new building, manager or debit.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

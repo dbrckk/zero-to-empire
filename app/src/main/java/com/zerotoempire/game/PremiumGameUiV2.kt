@@ -120,6 +120,8 @@ internal fun PremiumZeroToEmpireApp(
     requestedUpgradeId: String? = null,
     onUpgradeRequestHandled: () -> Unit = {},
     offlineMissionFocusId: String? = null,
+    requestedDistrictId: Int? = null,
+    onDistrictRequestHandled: () -> Unit = {},
 ) {
     // Keep the durable goal separate from this particular back-stack entry.
     val gemTargetFlow = remember(vm) { vm.meta.map { it.trackedUpgradeId }.distinctUntilChanged() }
@@ -235,8 +237,11 @@ internal fun PremiumZeroToEmpireApp(
                             missionRoute = missionCityRoute,
                             cityCovered = cityCovered || tab != PremiumTab.EMPIRE,
                             onMissionRouteHandled = { missionCityRoute = null },
-                            returnInspectedLotId = cityReturnLotId,
-                            onInspectedLotRestored = { cityReturnLotId = null },
+                            returnInspectedLotId = requestedDistrictId ?: cityReturnLotId,
+                            onInspectedLotRestored = {
+                                if (requestedDistrictId != null) onDistrictRequestHandled()
+                                cityReturnLotId = null
+                            },
                         ) { businessId, index, offset, fromPreview ->
                             cityReturnIndex = index
                             cityReturnOffset = offset

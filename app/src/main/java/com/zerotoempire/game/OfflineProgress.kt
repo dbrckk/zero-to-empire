@@ -37,12 +37,24 @@ data class OfflineReward(
     }
 }
 
+/** Report a real readiness transition, not just a district that was already affordable. */
+internal fun offlineConstructionOpportunity(before: GameState, after: GameState): Int? {
+    if (after.cash <= before.cash || before.businesses.none { it.level > 0 }) return null
+    val next = before.businesses.firstOrNull { it.id > 0 && it.level == 0 } ?: return null
+    val price = BulkPurchase.cost(next, 1)
+    if (!price.isFinite() || price <= 0.0) return null
+    val wasReady = before.cash >= price && ContentUnlocks.isBusinessVisible(next.id, before.eraLifetimeCash)
+    val isReady = after.cash >= price && ContentUnlocks.isBusinessVisible(next.id, after.eraLifetimeCash)
+    return next.id.takeIf { isReady && !wasReady }
+}
+
 /** Keep the ad quote tied to the first receipt, even across another background gap. */
 internal data class OfflineReceipt(
     val reward: OfflineReward,
     val additionalCash: Double = 0.0,
     val additionalPaidSeconds: Long = 0L,
     val additionalReturns: Int = 0,
+    val readyDistrictId: Int? = null,
 ) {
     fun withAdditionalReward(credited: OfflineReward): OfflineReceipt {
         if (!credited.hasEarnings) return this

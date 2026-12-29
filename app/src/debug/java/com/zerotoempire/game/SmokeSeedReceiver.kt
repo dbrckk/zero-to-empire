@@ -16,6 +16,13 @@ class SmokeSeedReceiver : BroadcastReceiver() {
             ?.coerceIn(0.0, EconomyMath.MAX_VALUE)
             ?: DEFAULT_CASH.toDouble()
 
+        val overnightWorkshop = intent.getBooleanExtra("overnightWorkshopPreview", false)
+        if (overnightWorkshop) {
+            // Isolate the disclosed payout from unrelated automatic upgrades.
+            GameSettings.init(context.applicationContext)
+            GameSettings.setAutoInvestEnabled(false)
+        }
+
         runBlocking(Dispatchers.IO) {
             val repository = GameRepository(context.applicationContext)
             val save = repository.load()
@@ -145,7 +152,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                 return@runBlocking
             }
             val fundedWorkshop = intent.getBooleanExtra("fundedWorkshopPreview", false)
-            if (fundedWorkshop || intent.getBooleanExtra("noahCityHire", false)) {
+            if (overnightWorkshop || fundedWorkshop || intent.getBooleanExtra("noahCityHire", false)) {
                 val businesses = defaultBusinesses().map { business ->
                     when (business.id) {
                         0 -> business.copy(level = 9)
@@ -156,13 +163,18 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                 val capital = Managers.catalog.first { it.businessId == 1 }.cost
                 repository.save(
                     s = GameState(
-                        cash = if (fundedWorkshop) businesses.first { it.id == 2 }.nextCost else capital,
+                        cash = when {
+                            overnightWorkshop -> 0.0
+                            fundedWorkshop -> businesses.first { it.id == 2 }.nextCost
+                            else -> capital
+                        },
                         lifetimeCash = capital,
                         businesses = businesses,
-                        hiredManagerIds = if (fundedWorkshop) setOf(0, 1) else setOf(0),
+                        hiredManagerIds = if (overnightWorkshop || fundedWorkshop) setOf(0, 1) else setOf(0),
                     ),
                     m = PlayerMeta(totalPurchases = 10L, onboardingCompleted = true),
                     creditedPurchaseTokens = save.creditedPurchaseTokens,
+                    now = System.currentTimeMillis() - if (overnightWorkshop) 180_000L else 0L,
                 )
                 return@runBlocking
             }

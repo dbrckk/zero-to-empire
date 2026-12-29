@@ -2636,6 +2636,41 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 35000.0, rel_tol=0, abs_tol=.
 ' || fail "workshop-manager-preview-charged"
 echo "FUNCTIONAL_WORKSHOP_MANAGER_RETURN_PASS=1"
 
+# A real cold-start offline credit can fund the next lot, but its receipt
+# and drilldown cannot build it or debit the wallet without another tap.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez overnightWorkshopPreview true > "$EVIDENCE/workshop-offline-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/workshop-offline-start.txt" || fail "workshop-offline-start"
+for attempt in {1..5}; do
+  dump_ui_with_launcher_recovery "workshop-offline-receipt-$attempt"
+  snapshot="$EVIDENCE/workshop-offline-receipt-$attempt.xml"
+  if ! grep -Fq 'BON RETOUR' "$snapshot"; then
+    if [[ "${offline_workshop_tapped:-false}" == true ]]; then break; fi
+  elif point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "Voir le quartier financé hors ligne : Atelier" --visible-button-prefix 2>/dev/null); then
+    read -r x y <<<"$point"
+    adb shell input tap "$x" "$y"
+    offline_workshop_tapped=true
+  else
+    adb shell input swipe 560 1510 560 1110 420
+  fi
+  sleep 1
+done
+[[ "${offline_workshop_tapped:-false}" == true ]] || fail "workshop-offline-route-missing"
+assert_ui_snapshot "workshop-offline-preview" \
+  "Atelier" "workshop-offline-opened-right-preview" \
+  "Prix de construction :" "workshop-offline-price"
+assert_ui_not_contains "BON RETOUR" "workshop-offline-receipt-closed"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["cash"] >= 1500 and p["businessLevels"][:3] == [9, 1, 0]
+assert p["meta"]["totalPurchases"] == 10 and set(p["hiredManagerIds"]) == {0, 1}
+assert math.isclose(p["lifetimeCash"] - p["cash"], 35000.0, rel_tol=0, abs_tol=.01)
+' || fail "workshop-offline-preview-spent"
+echo "FUNCTIONAL_OFFLINE_FUNDED_DISTRICT_PREVIEW_PASS=1"
+
 # Cross the era naturally with two real taps; the notice must not turn
 # underlying controls off or duplicate itself after a cold start.
 adb shell am force-stop "$PKG"

@@ -46,16 +46,20 @@ fun EmpireRoot(
     var tab by remember { mutableStateOf(PremiumTab.EMPIRE) }
     var requestedUpgrade by remember { mutableStateOf<String?>(null) }
     var offlineMissionFocusId by remember { mutableStateOf<String?>(null) }
+    var offlineDistrictFocusId by remember { mutableStateOf<Int?>(null) }
 
     Box(Modifier.fillMaxSize()) {
         PremiumZeroToEmpireApp(
             vm, tab, onTabSelected = {
                 if (it != PremiumTab.UPGRADES) requestedUpgrade = null
                 offlineMissionFocusId = null
+                offlineDistrictFocusId = null
                 tab = it
             },
             requestedUpgradeId = requestedUpgrade,
             offlineMissionFocusId = offlineMissionFocusId,
+            requestedDistrictId = offlineDistrictFocusId,
+            onDistrictRequestHandled = { offlineDistrictFocusId = null },
             onUpgradeRequestHandled = { requestedUpgrade = null },
             dockContent = {
                 SaveRetryStrip(vm)
@@ -79,8 +83,19 @@ fun EmpireRoot(
             val state by vm.state.collectAsStateWithLifecycle()
             val meta by vm.meta.collectAsStateWithLifecycle()
             val mission = nextCampaignMission(Progression.missions(state, meta), state.gems)
+            val readyDistrict = remember(receipt.readyDistrictId, state.businesses) {
+                state.businesses.firstOrNull { it.id == receipt.readyDistrictId && it.level == 0 }
+            }
             OfflineReturnDialog(
                 receipt = receipt,
+                readyDistrict = readyDistrict,
+                onInspectDistrict = { id ->
+                    vm.dismissOfflineReward()
+                    offlineMissionFocusId = null
+                    requestedUpgrade = null
+                    offlineDistrictFocusId = id
+                    tab = PremiumTab.EMPIRE
+                },
                 showBonus = adsAllowed && receipt.reward.canDoubleInto(state.cash),
                 rewardedReady = rewardedReady,
                 offlineRank = state.upgradeRanks["offline"] ?: 0,
@@ -148,6 +163,8 @@ private fun SaveRetryStrip(vm: GameViewModel) {
 @Composable
 private fun OfflineReturnDialog(
     receipt: OfflineReceipt,
+    readyDistrict: Business?,
+    onInspectDistrict: (Int) -> Unit,
     showBonus: Boolean,
     rewardedReady: Boolean,
     offlineRank: Int,
@@ -317,6 +334,17 @@ private fun OfflineReturnDialog(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {
                     Text(stringResource(R.string.offline_open_managers), color = EmpireColors.Cyan, fontWeight = FontWeight.Bold)
+                }
+                if (readyDistrict != null) {
+                    TextButton(
+                        onClick = { onInspectDistrict(readyDistrict.id) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.offline_inspect_ready_district, businessName(readyDistrict)),
+                            color = EmpireColors.GoldBright, fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
                 if (mission != null) {
                     OfflineMissionHandoff(mission, missionRewardFits, onOpenGoals)

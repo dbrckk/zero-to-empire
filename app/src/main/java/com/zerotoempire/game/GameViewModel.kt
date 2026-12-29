@@ -108,12 +108,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 null
             }
             if (startupReward != null && startupReward.hasEarnings) {
-                val receipt = startupReward.limitedToWallet(restored.cash)
+                val beforeOffline = restored
+                val receipt = startupReward.limitedToWallet(beforeOffline.cash)
                 restored = restored.copy(
                     cash = EconomyMath.safeAdd(restored.cash, receipt.cash),
                     lifetimeCash = EconomyMath.safeAdd(restored.lifetimeCash, startupReward.cash)
                 )
-                if (receipt.eligible) _offlineReceipt.value = OfflineReceipt(receipt)
+                if (receipt.eligible) {
+                    _offlineReceipt.value = OfflineReceipt(
+                        receipt, readyDistrictId = offlineConstructionOpportunity(beforeOffline, restored),
+                    )
+                }
             }
             _state.value = restored
             val eraIndex = EmpireEras.current(restored.eraLifetimeCash).index
@@ -333,7 +338,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (receipt.hasEarnings) {
                 _offlineReceipt.value = when {
                     openReceipt != null -> openReceipt.withAdditionalReward(receipt)
-                    receipt.eligible -> OfflineReceipt(receipt)
+                    receipt.eligible -> OfflineReceipt(
+                        receipt, readyDistrictId = offlineConstructionOpportunity(before, updated),
+                    )
                     else -> null
                 }
             }
