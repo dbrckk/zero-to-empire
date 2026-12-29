@@ -519,21 +519,16 @@ internal fun AscendantCityEmpireWorld(
                         }
                     }
                 }
-                firstShopManager?.let { manager ->
-                    // Route only: the roster still shows Noah's actual offline yield and
-                    // requires an explicit hire. Capture the city position for the return.
-                    TextButton(
-                        onClick = {
-                            onOpenDistrictManager(
-                                manager.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset,
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 48.dp),
+                if (firstExpansionShop != null && firstShopManager != null) {
+                    FirstExpansionHiringCard(
+                        business = firstExpansionShop,
+                        manager = firstShopManager,
+                        cash = state.cash,
+                        permanentMultiplier = state.permanentIncomeMultiplier,
+                        autoReinvests = autoReinvests,
                     ) {
-                        Text(
-                            stringResource(R.string.first_expansion_view_noah, moneyV2(manager.cost)),
-                            color = EmpireColors.Cyan,
-                            fontWeight = FontWeight.Bold,
+                        onOpenDistrictManager(
+                            firstShopManager.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset,
                         )
                     }
                 }
@@ -704,6 +699,67 @@ private fun CityNextDistrict(business: Business, earnedInEra: Double) {
 }
 
 /** A separate action: this never purchases a business level. */
+@Composable
+private fun FirstExpansionHiringCard(
+    business: Business,
+    manager: Manager,
+    cash: Double,
+    permanentMultiplier: Double,
+    autoReinvests: Boolean,
+    onViewManager: () -> Unit,
+) {
+    val estimate = remember(business, manager, permanentMultiplier) {
+        OfflineProgress.managerCashPerMinute(business, manager, permanentMultiplier)
+    }
+    val missing = (manager.cost - cash).coerceAtLeast(0.0)
+    val canHire = missing == 0.0
+    val accent = if (canHire) EmpireColors.GoldBright else EmpireColors.Cyan
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(14.dp),
+        accent = accent,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                stringResource(R.string.first_expansion_noah_goal),
+                color = accent, fontSize = 11.sp, fontWeight = FontWeight.Black,
+            )
+            Text(
+                if (canHire) stringResource(R.string.manager_ready_status)
+                else stringResource(R.string.first_expansion_noah_remaining, moneyV2(missing)),
+                color = EmpireColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            )
+            EmpireProgressBar(
+                progress = (cash / manager.cost).coerceIn(0.0, 1.0).toFloat(),
+                modifier = Modifier.fillMaxWidth(),
+                color = accent, trackColor = EmpireColors.TrackEmpty, height = 5.dp,
+            )
+            Text(
+                stringResource(R.string.manager_offline_after_hire, moneyV2(estimate)),
+                color = EmpireColors.Success, fontSize = 11.sp,
+            )
+            if (autoReinvests && !canHire) {
+                Text(
+                    stringResource(R.string.first_expansion_noah_reinvestment),
+                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                )
+            }
+            TextButton(
+                onClick = onViewManager,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(
+                    stringResource(R.string.first_expansion_view_noah, moneyV2(manager.cost)),
+                    color = accent, fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun InvestmentSavingControl(autoReinvests: Boolean) {
     val haptic = rememberHapticPlayer()

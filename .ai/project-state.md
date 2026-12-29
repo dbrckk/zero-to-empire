@@ -283,6 +283,11 @@ Status: active — Android pipelines functional; original character art still re
 - Android CI 52421950365 passed. Emulator 52421950446 verified durable clipboard restoration and saw all three footer actions, but mistook the Save files accessibility-description child for an independent overlay.
 - The smoke now resolves the named action through its actual enabled clickable parent. The failing hierarchy resolves to (298, 2042) inside that button; the previous overlay resolver remains unchanged for unrelated controls. The real system picker and purchase checks are unchanged.
 
+## First shop: show why Noah matters
+
+- The city shows the exact cash shortfall, funding progress and the shop's base offline income after hiring Noah. The estimate uses the same calculation as the manager roster, with no temporary boosts, purchase or hire. If reinvestment is active, the card explains that available capital can be spent on upgrades.
+- The existing first-expansion journey now also requires the funding and offline forecast to be visible before opening the read-only roster route. Existing purchase checks remain unchanged. This branch is staged separately while the parent emulator check runs.
+
 <!-- AUTO:START -->
 ## Automatic repository state
 

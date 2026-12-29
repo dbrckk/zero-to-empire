@@ -1656,7 +1656,11 @@ done
 click_resolved_node "Ouvrir l’épicerie ·" "first-expansion-open-once"
 for attempt in {1..6}; do
   dump_ui "first-expansion-handoff-$attempt"
-  if grep -Fq 'Voir Noah · recrutement à' "$EVIDENCE/first-expansion-handoff-$attempt.xml"; then break; fi
+  handoff="$EVIDENCE/first-expansion-handoff-$attempt.xml"
+  if grep -Fq 'PROCHAIN RECRUTEMENT : NOAH' "$handoff" &&
+     grep -Fq 'pour recruter Noah' "$handoff" &&
+     grep -Fq 'Après embauche :' "$handoff" &&
+     grep -Fq 'Voir Noah · recrutement à' "$handoff"; then break; fi
   (( attempt < 6 )) || fail "first-expansion-manager-handoff-missing"
   adb shell input swipe 560 1500 560 1200 400
 done
