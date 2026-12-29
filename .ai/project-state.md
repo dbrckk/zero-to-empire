@@ -521,6 +521,11 @@ Status: active — Android pipelines functional; original character art still re
 - Use `ZTE_FIRST_SESSION_ROUTE=stand-only` for the control or the default `guided` route for the guide's extra investment suggestions. Save CSV with times since first readable City, pre-purchase cash, dated UI snapshots, and paid Maya receipt in the private save. Compare same-date runs. Polling slows scripted decisions; neither route measures a novice player's behavior.
 - Keep this separate from routine CI. The normal journey uses a debug fixture after the first real stand and cannot measure natural affordability. Budget: 360 s of game/UI time per route, recording a timeout as a missed milestone rather than passing it.
 
+## Show what a new district earns (2026-12-29)
+
+- A manually opened district gets a nine-second confirmation: an accessible check mark on the city map, or a base production receipt in the district list. It keeps existing controls in place, adds no render loop and never treats temporary boosts as base income.
+- The existing Tech Company journey now checks the receipt after a real opening and still verifies one purchase, the exact debit and the route to Nova. No balances or upgrade rules change.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

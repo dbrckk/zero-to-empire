@@ -21,6 +21,8 @@ import kotlin.random.Random
 
 internal enum class SaveImportStatus { IDLE, WRITING, SAVED, UNSAVED }
 
+internal data class DistrictOpeningReceipt(val businessId: Int, val baseIncomePerSecond: Double)
+
 class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = GameRepository(application.applicationContext)
 
@@ -32,6 +34,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     internal val offlineReceipt: StateFlow<OfflineReceipt?> = _offlineReceipt.asStateFlow()
     private val _celebration = MutableStateFlow<MajorCelebration?>(null)
     val celebration: StateFlow<MajorCelebration?> = _celebration.asStateFlow()
+    private val _districtOpening = MutableStateFlow<DistrictOpeningReceipt?>(null)
+    internal val districtOpening: StateFlow<DistrictOpeningReceipt?> = _districtOpening.asStateFlow()
+    private var districtOpeningExpiry: Job? = null
     private val _buyMode = MutableStateFlow(BuyMode.X1)
     val buyMode: StateFlow<BuyMode> = _buyMode.asStateFlow()
     private val _rewardedRequests = MutableSharedFlow<RewardedRequest>(extraBufferCapacity = 1)
@@ -710,9 +715,28 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             // Complete the same goal whichever came first: hiring Maya or opening the stand.
             completeFirstManagerGuide(_state.value, showReceipt = crossed.isEmpty())
         }
+        if (b.level == 0) showDistrictOpening(updatedBusiness, _state.value)
         // Openings and milestone rewards are material, even if the player leaves immediately.
         if (b.level == 0 || crossed.isNotEmpty()) checkpointProgressSoon() else scheduleSave()
         return BulkQuote(actualCount, actualCost)
+    }
+
+    private fun showDistrictOpening(business: Business, state: GameState) {
+        clearDistrictOpening()
+        _districtOpening.value = DistrictOpeningReceipt(
+            business.id,
+            scaledPortfolioIncome(state.businessIncome(business), state.permanentIncomeMultiplier),
+        )
+        districtOpeningExpiry = viewModelScope.launch {
+            delay(9_000)
+            _districtOpening.value = null
+        }
+    }
+
+    private fun clearDistrictOpening() {
+        districtOpeningExpiry?.cancel()
+        districtOpeningExpiry = null
+        _districtOpening.value = null
     }
 
     private var autoInvestPlan: ManagerReinvestmentPlan? = null
@@ -830,6 +854,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun prestige(): Boolean {
         val reset = Progression.prestigeReset(_state.value) ?: return false
         ensureChallengeWeek()
+        clearDistrictOpening()
         rewardedGate.cancel()
         _offlineReceipt.value = null
         clearGoldenOrb()
@@ -863,6 +888,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )
         _state.value = importedState
         _meta.value = ChallengeRotation.rollWeek(importedState, sanitizedMeta)
+        clearDistrictOpening()
         rewardedGate.cancel()
         _offlineReceipt.value = null
         orbRewardJob?.cancel()
@@ -906,6 +932,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             saveJob = null
             saveDirty = false
             // Reset the empire, not Play's delivery history. Persist both in one write.
+            clearDistrictOpening()
             rewardedGate.cancel()
             val previousMeta = _meta.value
             _state.value = GameState()

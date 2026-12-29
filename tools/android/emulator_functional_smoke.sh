@@ -543,7 +543,7 @@ echo "FUNCTIONAL_ONBOARDING_PASS=direct-city"
 if [[ "$MODE" == first-session ]]; then
   # The clock starts on the first playable frame we can inspect, not on APK installation.
   # Use only real UI purchases and foreground production, without Power Core taps.
-  # Calendar events may still apply, so keep the emulator date and starting UI.
+  # Calendar events and earned milestone boosts may still apply.
   first_seconds=$SECONDS
   adb shell date > "$EVIDENCE/emulator-date.txt"
   printf 'route,event,elapsed_seconds,capital\n' > "$EVIDENCE/timing.csv"
@@ -1785,6 +1785,10 @@ done
 click_node "To earn offline from this district" "district-tap-forecast"
 assert_ui_contains "OPEN BUSINESS · 500K" "district-still-closed"
 click_node "OPEN BUSINESS · 500K" "district-buy-one"
+dump_ui "district-opening-receipt"
+grep -Eq 'Open · [1-9][0-9.]*[KMB]?/s base' "$EVIDENCE/district-opening-receipt.xml" ||
+  fail "district-opening-receipt-missing"
+echo "FUNCTIONAL_CITY_OPENING_RECEIPT_PASS=1"
 for attempt in {1..4}; do
   dump_ui "district-manager-find-$attempt"
   if grep -Fq 'View Nova · hiring cost' "$EVIDENCE/district-manager-find-$attempt.xml"; then break; fi

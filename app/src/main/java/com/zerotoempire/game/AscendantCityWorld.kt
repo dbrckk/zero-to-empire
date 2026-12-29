@@ -122,6 +122,9 @@ internal fun AscendantCityEmpireWorld(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by GameSettings.state.collectAsStateWithLifecycle()
+    val lastOpening by vm.districtOpening.collectAsStateWithLifecycle()
+    val openingReceipt = lastOpening.takeUnless { cityCovered }
+
     // A cash tick changes neither the business list nor its manager assignments.
     val depth = remember(state.businesses) { state.portfolioDepthMultiplier }
     val businessRate = remember(state.businesses, state.hiredManagerIds) {
@@ -336,6 +339,7 @@ internal fun AscendantCityEmpireWorld(
                         state = state,
                         mode = buyMode,
                         modifier = Modifier.offset(x = position.x, y = position.y),
+                        openingReceipt = openingReceipt?.takeIf { it.businessId == business.id },
                     )
                 }
                 if (nextLocked != null && visible.size < 4) {
@@ -651,7 +655,10 @@ internal fun AscendantCityEmpireWorld(
                 )
             }
             item(key = newestDistrict.id) {
-                AscendantWorldLot(vm, newestDistrict, state, readout, buyMode, newestDistrict.id, featured = true)
+                AscendantWorldLot(
+                    vm, newestDistrict, state, readout, buyMode, newestDistrict.id, featured = true,
+                    openingReceipt = openingReceipt?.takeIf { it.businessId == newestDistrict.id },
+                )
             }
             val manager = if (newestDistrict.level > 0 && newestDistrict.id !in state.hiredManagerIds) {
                 Managers.catalog.firstOrNull { it.businessId == newestDistrict.id }
@@ -679,7 +686,12 @@ internal fun AscendantCityEmpireWorld(
         }
         visible.drop(4).forEach { business ->
             if (business.id != newestDistrict?.id) {
-                item(key = business.id) { AscendantWorldLot(vm, business, state, readout, buyMode, business.id) }
+                item(key = business.id) {
+                    AscendantWorldLot(
+                        vm, business, state, readout, buyMode, business.id,
+                        openingReceipt = openingReceipt?.takeIf { it.businessId == business.id },
+                    )
+                }
             }
         }
         item(key = "city-ascension-advisor") { AscensionAdvisor(state, Modifier.padding(horizontal = 14.dp)) }
@@ -1388,6 +1400,7 @@ private fun AscendantHeroLot(
     state: GameState,
     mode: BuyMode,
     modifier: Modifier,
+    openingReceipt: DistrictOpeningReceipt?,
 ) {
     val context = LocalContext.current
     val quote = districtPurchaseQuote(business, state.cash, mode)
@@ -1395,7 +1408,7 @@ private fun AscendantHeroLot(
     val buyLabel = cityPurchaseLabel(quote.count, quote.totalCost)
     val unlocked = business.level > 0
     val active = unlocked || affordable
-    val accent = if (affordable) EmpireColors.Gold else if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary
+    val accent = if (openingReceipt != null) EmpireColors.Success else if (affordable) EmpireColors.Gold else if (unlocked) EmpireColors.Cyan else EmpireColors.TextSecondary
     val clock = LocalCityClock.current
     val motionReduced = MotionQuality.reducedMotion(LocalContext.current)
     val haptic = rememberHapticPlayer()
@@ -1432,6 +1445,7 @@ private fun AscendantHeroLot(
                         .78f + .22f * (0.5f + 0.5f * sin(clock.smoothFrame.value * .035f))
                     }
                     val glow = when {
+                        openingReceipt != null -> EmpireColors.Success.copy(alpha = .46f)
                         affordable -> EmpireColors.GoldBright.copy(alpha = .30f)
                         unlocked -> EmpireColors.Cyan.copy(alpha = .18f)
                         else -> EmpireColors.TextSecondary.copy(alpha = .14f)
@@ -1471,7 +1485,24 @@ private fun AscendantHeroLot(
                         )
                     }
                 }
-                if (!active && quote.count > 0) {
+                if (openingReceipt != null) {
+                    val openingText = stringResource(
+                        R.string.city_district_opened_named,
+                        businessName(business), moneyV2(openingReceipt.baseIncomePerSecond),
+                    )
+                    Box(
+                        Modifier.align(Alignment.TopEnd).size(18.dp)
+                            .background(EmpireColors.Void, CircleShape)
+                            .border(1.dp, EmpireColors.Success, CircleShape)
+                            .clearAndSetSemantics {
+                                contentDescription = openingText
+                                liveRegion = LiveRegionMode.Polite
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("✓", color = EmpireColors.Success, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                    }
+                } else if (!active && quote.count > 0) {
                     Box(
                         Modifier
                             .align(Alignment.TopEnd)
@@ -1725,6 +1756,7 @@ private fun AscendantWorldLot(
     mode: BuyMode,
     row: Int,
     featured: Boolean = false,
+    openingReceipt: DistrictOpeningReceipt? = null,
 ) {
     val context = LocalContext.current
     val opening = featured && business.level == 0
@@ -1760,8 +1792,12 @@ private fun AscendantWorldLot(
                     enabled = affordable, onClickLabel = buyLabel, role = Role.Button, onClick = buy,
                 )),
             shape = RoundedCornerShape(18.dp),
-            accent = if (affordable) EmpireColors.Gold else Color.White,
-            strong = affordable,
+            accent = when {
+                openingReceipt != null -> EmpireColors.Success
+                affordable -> EmpireColors.Gold
+                else -> Color.White
+            },
+            strong = affordable || openingReceipt != null,
         ) {
             Column(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1779,8 +1815,13 @@ private fun AscendantWorldLot(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            stringResource(R.string.city_lot_level_income, business.level, moneyV2(income)),
-                            color = EmpireColors.Cyan,
+                            if (openingReceipt != null) {
+                                stringResource(R.string.city_district_opened_income, moneyV2(openingReceipt.baseIncomePerSecond))
+                            } else stringResource(R.string.city_lot_level_income, business.level, moneyV2(income)),
+                            modifier = if (openingReceipt != null) Modifier.semantics {
+                                liveRegion = LiveRegionMode.Polite
+                            } else Modifier,
+                            color = if (openingReceipt != null) EmpireColors.Success else EmpireColors.Cyan,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                         )
