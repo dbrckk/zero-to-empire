@@ -267,6 +267,12 @@ Status: active — Android pipelines functional; original character art still re
 - Both offers show their own rounded-up base payback in seconds when under one minute. The comparison still excludes events and boosts and does not change purchase rules.
 - The grouped Android gate now includes a final seeded two-district case with French text at 120%. It checks both payback times, online/offline gains and the exact durable debit after one shop improvement. No build was triggered by staging this lot.
 
+## Exact fixed-size investment comparison
+
+- The faster-payback option supports complete ×1, ×10 and ×25 purchases of already-owned districts. It never silently suggests a partial pack or compares unlike quantities in MAX or milestone mode. One guarded purchase uses the count and price on the button.
+- Both offers identify milestone multipliers. Candidate forecasts share the permanent starting rates, so comparing several districts does not repeat those calculations per option. First expansion remains unchanged.
+- The next grouped emulator check also covers an exact ×10 debit, a real milestone and preserved stand/manager state. Staging does not interrupt the preceding gate.
+
 <!-- AUTO:START -->
 ## Automatic repository state
 

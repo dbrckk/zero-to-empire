@@ -487,25 +487,33 @@ internal fun AscendantCityEmpireWorld(
                 if (autoReinvests && !canBuy) {
                     InvestmentSavingControl(autoReinvests = true)
                 }
-                if (canBuy && buyMode == BuyMode.X1 && firstExpansionShop == null && business.level > 0) {
+                // Compare exact, equally sized purchases. Do not compare a partial pack,
+                // MAX, or milestone mode where the district can change the quantity.
+                val packSize = buyMode.fixedCount
+                if (canBuy && packSize != null && quote.count == packSize &&
+                    firstExpansionShop == null && business.level > 0
+                ) {
                     val options = remember(
                         visible, state.businesses, state.hiredManagerIds, state.upgradeRanks,
-                        state.prestigePoints, state.transcendenceMultiplier,
+                        state.prestigePoints, state.transcendenceMultiplier, packSize, business.id,
                     ) {
-                        if (visible.count { it.level > 0 } < 2) emptyList() else visible.mapNotNull { other ->
-                            if (other.level !in 1 until Int.MAX_VALUE) return@mapNotNull null
-                            val cost = other.nextCost
+                        val baseline = baseInvestmentRates(state)
+                        visible.mapNotNull { other ->
+                            if (other.id == business.id || other.level <= 0 || other.level > Int.MAX_VALUE - packSize) {
+                                return@mapNotNull null
+                            }
+                            val cost = BulkPurchase.cost(other, packSize)
                             if (!cost.isFinite() || cost <= 0.0) return@mapNotNull null
-                            val forecast = projectedInvestmentIncome(state, other, other.level + 1)
-                            InvestmentAlternative(other, cost, forecast.inGame, forecast.offline)
+                            val forecast = projectedInvestmentIncome(state, other, other.level + packSize, baseline)
+                            InvestmentAlternative(other, packSize, cost, forecast.inGame, forecast.offline)
                         }
                     }
                     val alternative = chooseInvestmentAlternative(
-                        options, business.id, state.cash, quote.cost, gains.inGame, gains.offline,
+                        options, quote, state.cash, gains.inGame, gains.offline,
                     )
                     alternative?.let { choice ->
                         InvestmentAlternativeCard(choice, paybackSeconds) { offer ->
-                            if (!vm.buyInvestmentQuote(offer.business.id, offer.business.level, 1, offer.cost)) {
+                            if (!vm.buyInvestmentQuote(offer.business.id, offer.business.level, offer.count, offer.cost)) {
                                 Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
                             }
                         }
@@ -741,16 +749,25 @@ private fun portfolioWithBusinessLevel(state: GameState, businessId: Int, nextLe
         if (candidate.id == businessId) candidate.copy(level = nextLevel) else candidate
     })
 
-private fun projectedInvestmentIncome(state: GameState, business: Business, nextLevel: Int): InvestmentIncomeGain {
-    fun baseRate(snapshot: GameState): Double =
-        EconomyMath.finite(snapshot.businesses.sumOf(snapshot::businessIncome) * snapshot.permanentIncomeMultiplier)
+private data class InvestmentBaseRates(val inGame: Double, val offline: Double)
 
+private fun baseInvestmentInGameRate(state: GameState): Double =
+    EconomyMath.finite(state.businesses.sumOf(state::businessIncome) * state.permanentIncomeMultiplier)
+
+private fun baseInvestmentRates(state: GameState): InvestmentBaseRates =
+    InvestmentBaseRates(baseInvestmentInGameRate(state), state.automatedBaseIncomePerSecond)
+
+private fun projectedInvestmentIncome(
+    state: GameState,
+    business: Business,
+    nextLevel: Int,
+    baseline: InvestmentBaseRates = baseInvestmentRates(state),
+): InvestmentIncomeGain {
     val updated = portfolioWithBusinessLevel(state, business.id, nextLevel)
-    val currentInGameBase = baseRate(state)
     return InvestmentIncomeGain(
-        currentInGameBase = currentInGameBase,
-        inGame = EconomyMath.finite(baseRate(updated) - currentInGameBase),
-        offline = EconomyMath.finite(updated.automatedBaseIncomePerSecond - state.automatedBaseIncomePerSecond),
+        currentInGameBase = baseline.inGame,
+        inGame = EconomyMath.finite(baseInvestmentInGameRate(updated) - baseline.inGame),
+        offline = EconomyMath.finite(updated.automatedBaseIncomePerSecond - baseline.offline),
     )
 }
 
@@ -763,6 +780,11 @@ private fun InvestmentAlternativeCard(
     val fasterPercent = ((1.0 - quote.paybackSeconds / primaryPaybackSeconds) * 100.0)
         .toInt().coerceIn(0, 99)
     val name = businessName(quote.business)
+    val startLevel = quote.business.level
+    val targetLevel = startLevel + quote.count
+    val milestoneFactor = remember(startLevel, targetLevel) {
+        (GameEconomy.milestoneMultiplier(targetLevel) / GameEconomy.milestoneMultiplier(startLevel)).toLong()
+    }
     EmpirePanel(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
         shape = RoundedCornerShape(14.dp),
@@ -776,6 +798,12 @@ private fun InvestmentAlternativeCard(
                 stringResource(R.string.investment_alternative_title),
                 color = EmpireColors.Cyan, fontWeight = FontWeight.Black, fontSize = 11.sp,
             )
+            if (milestoneFactor > 1L) {
+                Text(
+                    stringResource(R.string.investment_milestone_factor, milestoneFactor),
+                    color = EmpireColors.GoldBright, fontWeight = FontWeight.Bold, fontSize = 11.sp,
+                )
+            }
             investmentPaybackDuration(quote.paybackSeconds)?.let { duration ->
                 Text(
                     stringResource(R.string.investment_base_payback, duration),
@@ -801,7 +829,11 @@ private fun InvestmentAlternativeCard(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {
                 Text(
-                    stringResource(R.string.investment_alternative_buy, name, moneyV2(quote.cost)),
+                    if (quote.count == 1) {
+                        stringResource(R.string.investment_alternative_buy, name, moneyV2(quote.cost))
+                    } else {
+                        stringResource(R.string.investment_alternative_buy_pack, quote.count, name, moneyV2(quote.cost))
+                    },
                     color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
                 )
             }

@@ -1253,15 +1253,14 @@ adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/district-opening-restart.txt" || fail "district-opening-restart"
 sleep 3
 dismiss_offline_dialog_if_present "district-opening-offline"
-# UIAutomator exposes the MAX text as a non-clickable child. The containing
-# radio button carries both the hit area and the checked state.
-max_radio() {
-  python3 - "$1" "$2" <<'PY_MAX'
+# The mode label is a non-clickable child of the radio hit area.
+purchase_mode_radio() {
+  python3 - "$1" "$2" "${3:-MAX}" <<'PY_MODE'
 import re, sys, xml.etree.ElementTree as ET
 root = ET.parse(sys.argv[1]).getroot()
 for radio in root.iter("node"):
     if radio.get("checkable") != "true" or not any(
-        n.get("text") == "MAX" for n in radio.iter("node")
+        n.get("text") == sys.argv[3] for n in radio.iter("node")
     ):
         continue
     if sys.argv[2] == "checked":
@@ -1274,11 +1273,11 @@ for radio in root.iter("node"):
             print((x1 + x2) // 2, (y1 + y2) // 2)
             raise SystemExit(0)
 raise SystemExit(1)
-PY_MAX
+PY_MODE
 }
 for attempt in {1..8}; do
   dump_ui "district-max-find-$attempt"
-  if max_coords=$(max_radio "$EVIDENCE/district-max-find-$attempt.xml" coords); then break; fi
+  if max_coords=$(purchase_mode_radio "$EVIDENCE/district-max-find-$attempt.xml" coords); then break; fi
   (( attempt < 8 )) || fail "district-max-selector-missing"
   adb shell input swipe 560 1550 560 1110 430
 done
@@ -1286,7 +1285,7 @@ read -r max_x max_y <<<"$max_coords"
 adb shell input tap "$max_x" "$max_y"
 sleep 1
 dump_ui "district-max-selected"
-max_radio "$EVIDENCE/district-max-selected.xml" checked || fail "district-max-radio-not-selected"
+purchase_mode_radio "$EVIDENCE/district-max-selected.xml" checked || fail "district-max-radio-not-selected"
 
 for attempt in {1..7}; do
   dump_ui "district-open-find-$attempt"
@@ -1647,14 +1646,14 @@ sleep 3
 dismiss_offline_dialog_if_present "first-expansion-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
 for attempt in {1..8}; do
   dump_ui "first-expansion-max-$attempt"
-  if max_coords=$(max_radio "$EVIDENCE/first-expansion-max-$attempt.xml" coords); then break; fi
+  if max_coords=$(purchase_mode_radio "$EVIDENCE/first-expansion-max-$attempt.xml" coords); then break; fi
   (( attempt < 8 )) || fail "first-expansion-max-not-visible"
   adb shell input swipe 560 1550 560 1110 430
 done
 read -r max_x max_y <<<"$max_coords"
 adb shell input tap "$max_x" "$max_y"
 dump_ui "first-expansion-max-selected"
-max_radio "$EVIDENCE/first-expansion-max-selected.xml" checked || fail "first-expansion-max-not-selected"
+purchase_mode_radio "$EVIDENCE/first-expansion-max-selected.xml" checked || fail "first-expansion-max-not-selected"
 for attempt in {1..6}; do
   dump_ui "first-expansion-offer-$attempt"
   if grep -Fq 'Ouvrir l’épicerie ·' "$EVIDENCE/first-expansion-offer-$attempt.xml"; then break; fi
@@ -1746,6 +1745,53 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 138.0, rel_tol=0.0, abs_tol=.
     sleep 1
   done
   echo "FUNCTIONAL_INVESTMENT_RETURN_PASS=1"
+
+  # Reuse the two districts and larger text. Fund a complete pack on both,
+  # select ×10 in the real UI, then buy just the quoted milestone-crossing pack.
+  adb shell am force-stop "$PKG"
+  adb shell am broadcast --include-stopped-packages -a "$PKG.DEBUG_SMOKE_SEED" \
+    -n "$PKG/.SmokeSeedReceiver" --ez investmentReturn true --ez investmentPack true > "$EVIDENCE/investment-pack-seed.txt"
+  adb shell am force-stop "$PKG"
+  adb shell am start -W -n "$ACT" > "$EVIDENCE/investment-pack-start.txt" || fail "investment-pack-start"
+  sleep 3
+  dismiss_offline_dialog_if_present "investment-pack-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
+  for attempt in {1..9}; do
+    dump_ui "investment-pack-mode-$attempt"
+    if pack_coords=$(purchase_mode_radio "$EVIDENCE/investment-pack-mode-$attempt.xml" coords "×10"); then break; fi
+    (( attempt < 9 )) || fail "investment-pack-mode-not-visible"
+    adb shell input swipe 560 1550 560 1110 430
+  done
+  read -r pack_x pack_y <<<"$pack_coords"
+  adb shell input tap "$pack_x" "$pack_y"
+  dump_ui "investment-pack-mode-selected"
+  purchase_mode_radio "$EVIDENCE/investment-pack-mode-selected.xml" checked "×10" || fail "investment-pack-mode-not-selected"
+  for attempt in {1..7}; do
+    dump_ui "investment-pack-offer-$attempt"
+    pack_ui="$EVIDENCE/investment-pack-offer-$attempt.xml"
+    if grep -Fq 'Bonus de palier ×2' "$pack_ui" &&
+       grep -Fq 'Amorti en 14 s aux revenus de base' "$pack_ui" &&
+       pack_coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$pack_ui" "Acheter 10 niveaux : Épicerie de quartier ·"); then
+      cp "$pack_ui" "$EVIDENCE/investment-pack-offer.xml"
+      break
+    fi
+    (( attempt < 7 )) || fail "investment-pack-milestone-offer-not-visible"
+    adb shell input swipe 560 970 560 1240 420
+  done
+  read -r pack_x pack_y <<<"$pack_coords"
+  adb shell input tap "$pack_x" "$pack_y"
+  for attempt in {1..6}; do
+    if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p = json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][:2] == [14, 11]
+assert p["businessLevels"][2] == 0
+assert set(p["hiredManagerIds"]) == {0, 1} and p["meta"]["totalPurchases"] == 25
+assert math.isclose(p["lifetimeCash"] - p["cash"], 138 * (1.15 ** 10 - 1) / .15, rel_tol=0.0, abs_tol=.001)
+'; then break; fi
+    (( attempt < 6 )) || fail "investment-pack-exact-debit-mismatch"
+    sleep 1
+  done
+  echo "FUNCTIONAL_INVESTMENT_PACK_PASS=1"
 )
 
 check_no_fatal

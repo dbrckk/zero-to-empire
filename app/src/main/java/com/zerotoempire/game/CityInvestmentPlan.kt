@@ -63,9 +63,10 @@ internal fun chooseCityInvestment(plans: List<CityInvestmentPlan>, cash: Double)
     return affordable ?: fallback
 }
 
-/** A single-level forecast computed from the same permanent rates as the main card. */
+/** An exact same-size forecast, using the permanent rates in the main card. */
 internal data class InvestmentAlternative(
     val business: Business,
+    val count: Int,
     val cost: Double,
     val inGameGain: Double,
     val offlineGain: Double,
@@ -75,13 +76,14 @@ internal data class InvestmentAlternative(
 
 internal fun chooseInvestmentAlternative(
     options: List<InvestmentAlternative>,
-    primaryId: Int,
+    primary: CityInvestmentQuote,
     cash: Double,
-    primaryCost: Double,
     primaryGain: Double,
     primaryOffline: Double,
 ): InvestmentAlternative? {
-    if (!cash.isFinite() || !primaryCost.isFinite() || !primaryGain.isFinite() || !primaryOffline.isFinite() ||
+    val primaryCost = primary.cost
+    if (!primary.canBuy || primary.count <= 0 || primary.business.level <= 0 ||
+        !cash.isFinite() || !primaryCost.isFinite() || !primaryGain.isFinite() || !primaryOffline.isFinite() ||
         primaryCost <= 0.0 || primaryGain <= 0.0 || cash < primaryCost
     ) return null
     val primaryPayback = primaryCost / primaryGain
@@ -90,7 +92,8 @@ internal fun chooseInvestmentAlternative(
     // and no loss of quoted offline yield, with at most twice the first price.
     var best: InvestmentAlternative? = null
     for (option in options) {
-        if (option.business.id == primaryId || option.cost !in primaryCost..cash || option.cost / primaryCost > 2.0 ||
+        if (option.count != primary.count || option.business.id == primary.business.id ||
+            option.business.level <= 0 || option.cost !in primaryCost..cash || option.cost / primaryCost > 2.0 ||
             !option.inGameGain.isFinite() || !option.offlineGain.isFinite() ||
             option.inGameGain <= primaryGain || option.offlineGain < primaryOffline ||
             !option.paybackSeconds.isFinite() || option.paybackSeconds > primaryPayback * .8

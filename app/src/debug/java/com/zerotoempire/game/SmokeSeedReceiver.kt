@@ -64,7 +64,11 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                 // This debug-only scenario is last; its setting never touches a real save.
                 check(context.getSharedPreferences("zero_empire_settings", Context.MODE_PRIVATE)
                     .edit().putBoolean("auto_invest_enabled", false).commit())
-                val capital = shop.nextCost + stand.nextCost + 5.0
+                val capital = if (intent.getBooleanExtra(EXTRA_INVESTMENT_PACK, false)) {
+                    BulkPurchase.cost(shop, 10) + 10.0
+                } else {
+                    shop.nextCost + stand.nextCost + 5.0
+                }
                 repository.save(
                     s = GameState(
                         cash = capital,
@@ -177,6 +181,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         private const val EXTRA_DISTRICT_OPENING = "districtOpening"
         private const val EXTRA_GUIDE_MILESTONE = "guideMilestone"
         private const val EXTRA_INVESTMENT_RETURN = "investmentReturn"
+        private const val EXTRA_INVESTMENT_PACK = "investmentPack"
         private const val EXTRA_FIRST_EXPANSION = "firstExpansion"
         private const val EXTRA_MAYA_BEFORE_STAND = "mayaBeforeStand"
         private const val EXTRA_KEEP_GUIDE = "keepGuide"
