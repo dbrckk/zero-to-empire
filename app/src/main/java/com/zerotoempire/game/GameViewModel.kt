@@ -393,7 +393,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun canClaimDaily(): Boolean = _meta.value.canClaimDailyOn(LocalDate.now().toEpochDay())
+    fun canClaimDaily(): Boolean = loaded &&
+        dailyRewardOffer(_meta.value, _state.value.gems, LocalDate.now().toEpochDay())?.claimable == true
 
     fun ensureChallengeWeek() {
         if (!loaded) return
@@ -406,12 +407,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun claimDaily(): RewardDay? {
         val today = LocalDate.now().toEpochDay(); val meta = _meta.value
-        if (!meta.canClaimDailyOn(today)) return null
         if (!loaded) return null
-        val nextStreak = meta.nextDailyStreakOn(today)
-        val reward = LoginCalendar.rewardFor(nextStreak)
         val s = _state.value
-        if (!goalRewardFitsWallet(s.gems, reward.gems.toLong())) return null
+        val offer = dailyRewardOffer(meta, s.gems, today)?.takeIf { it.claimable } ?: return null
+        val nextStreak = offer.nextStreak
+        val reward = offer.reward
         val boostBase = maxOf(System.currentTimeMillis(), s.boostEndsAtMillis)
         val boostEnd = if (reward.multiplierMinutes > 0) boostBase + reward.multiplierMinutes * 60_000L else s.boostEndsAtMillis
         val newGems = s.gems + reward.gems

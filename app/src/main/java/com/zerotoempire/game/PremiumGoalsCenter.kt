@@ -413,9 +413,13 @@ internal fun PremiumGoalsCenter(
         }
 
         item {
-            val rewardReady = meta.canClaimDailyOn(campaignDay)
-            val reward = LoginCalendar.rewardFor(meta.nextDailyStreakOn(campaignDay))
-            val claimable = rewardReady && goalRewardFitsWallet(state.gems, reward.gems.toLong())
+            val offer = dailyRewardOffer(meta, state.gems, campaignDay)
+            val rewardReady = offer != null
+            val reward = offer?.reward ?: LoginCalendar.rewardFor(meta.streakDays)
+            val claimable = offer?.claimable == true
+            val tomorrow = if (meta.lastDailyClaimEpochDay == campaignDay) {
+                LoginCalendar.rewardFor(meta.nextDailyStreakOn(campaignDay + 1L))
+            } else null
             EmpirePanel(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -458,8 +462,10 @@ internal fun PremiumGoalsCenter(
                             )
                             Text(
                                 when {
-                                    !rewardReady -> stringResource(R.string.goals_daily_done)
-                                    !claimable -> stringResource(R.string.goals_daily_wallet_blocked)
+                                    offer == null -> stringResource(R.string.goals_daily_done)
+                                    !offer.claimable -> pluralStringResource(
+                                        R.plurals.goals_daily_wallet_exact, offer.missingGemSpace, offer.missingGemSpace,
+                                    )
                                     reward.multiplierMinutes > 0 -> stringResource(
                                         R.string.goals_daily_preview_boost, reward.gems, reward.multiplierMinutes,
                                     )
@@ -476,8 +482,18 @@ internal fun PremiumGoalsCenter(
                         Spacer(Modifier.height(6.dp))
                         claim(Modifier.fillMaxWidth())
                     }
+                    tomorrow?.let { next ->
+                        Text(
+                            if (next.multiplierMinutes > 0) stringResource(
+                                R.string.goals_daily_tomorrow_boost, next.gems, next.multiplierMinutes,
+                            ) else stringResource(R.string.goals_daily_tomorrow, next.gems),
+                            color = EmpireColors.Cyan,
+                            fontSize = 11.sp,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
                     Spacer(Modifier.height(8.dp))
-                    DailyStreakStrip(meta = meta, claimable = rewardReady, today = campaignDay)
+                    DailyStreakStrip(meta = meta, offer = offer, today = campaignDay)
                 }
             }
         }
@@ -568,7 +584,7 @@ internal fun PremiumGoalsCenter(
 }
 
 @Composable
-private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean, today: Long) {
+private fun DailyStreakStrip(meta: PlayerMeta, offer: DailyRewardOffer?, today: Long) {
     val claimedToday = !meta.canClaimDailyOn(today)
     val currentDay = if (claimedToday) {
         ((meta.streakDays.coerceAtLeast(1) - 1) % 7) + 1
@@ -585,7 +601,8 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean, today: Long) 
                         row.forEach { reward ->
                             val day = reward.day
                             val claimed = day < currentDay || (claimedToday && day == currentDay)
-                            val active = claimable && day == currentDay
+                            val active = offer?.claimable == true && day == currentDay
+                            val blocked = offer != null && !offer.claimable && day == currentDay
                             val accent = when {
                                 active -> EmpireColors.GoldBright
                                 claimed -> EmpireColors.Success
@@ -593,6 +610,7 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean, today: Long) 
                             }
                             val status = when {
                                 active -> stringResource(R.string.goals_daily_available_today)
+                                blocked -> stringResource(R.string.goals_wallet_short)
                                 claimed -> stringResource(R.string.goals_daily_collected)
                                 else -> stringResource(R.string.goals_daily_upcoming)
                             }

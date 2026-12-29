@@ -97,6 +97,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.ceil
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -155,11 +156,13 @@ internal fun PremiumZeroToEmpireApp(
         initialValue = remember(vm) { EmpireEras.current(vm.state.value.eraLifetimeCash).index }
     )
     val campaignDate by rememberCampaignDate()
-    val lastDailyClaimFlow = remember(vm) {
-        vm.meta.map { it.lastDailyClaimEpochDay }.distinctUntilChanged()
+    val campaignDay = campaignDate.toEpochDay()
+    val dailyReadyFlow = remember(vm, campaignDay) {
+        combine(vm.meta, vm.state.map { it.gems }.distinctUntilChanged()) { meta, gems ->
+            dailyRewardOffer(meta, gems, campaignDay)?.claimable == true
+        }.distinctUntilChanged()
     }
-    val lastDailyClaim by lastDailyClaimFlow.collectAsStateWithLifecycle(initialValue = Long.MAX_VALUE)
-    val dailyReady = lastDailyClaim < campaignDate.toEpochDay()
+    val dailyReady by dailyReadyFlow.collectAsStateWithLifecycle(initialValue = false)
     val returnToCity: () -> Unit = {
         if (tab != PremiumTab.MANAGERS || requestedManagerId == null) {
             cityReturnIndex = 0

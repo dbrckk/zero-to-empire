@@ -561,6 +561,11 @@ Status: active — Android pipelines functional; original character art still re
 - Cache fog and aurora brushes, translating the whole drawing operation to preserve their authored tracks. Cache window positions and radii so each frame only changes the twinkle. The root keeps the extra wallet subscription only while the offline receipt is visible.
 - Keep existing reduced-motion and battery-saver branches. Compare the early and late city screenshots on the next grouped Android gate, and measure Redmi performance separately.
 
+## Make the daily drop status honest and show tomorrow’s prize (2026-12-29)
+
+- The Objectives dot, daily calendar and claim action use one daily offer: a full wallet cannot advertise an actionable reward. The card gives the exact gem space needed; no prize is lost or partially delivered.
+- After today's claim, show tomorrow's scheduled gem and boost amounts without changing the table, rollover, or requiring an ad. Group Android validation; no new build for the copy alone.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
