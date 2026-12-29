@@ -492,6 +492,12 @@ Status: active — Android pipelines functional; original character art still re
 - Opening or closing the preview cannot click the Core, open a business, or retarget to another district. A newly unlocked district dismisses its old locked preview; an open modal pauses city visual effects through the existing visibility gate.
 - The next grouped early Android journey opens Corner Shop before earning or buying, checks both amounts are explained, then presses Android Back and confirms no balance or onboarding change. Keep the existing workflow in flight intact.
 
+## Keep an opening forecast anchored as a district unlocks (2026-12-29)
+
+- On e276c0b Android CI passed and the emulator verified the Lab prerequisite route without a debit. The early journey stopped before tapping: the captured description is a non-clickable child with the same bounds as its clickable parent. The existing owned-label mode resolves that exact control in the captured hierarchy.
+- The district preview now stays on the same business as passive earnings unlock it, then shows the build price and missing cash, with no automatic purchase or replacement by another district. The era forecast has its own explanatory text; its check cannot accidentally match the district's number.
+- Retry the grouped gate with the exact Corner Shop threshold and cost as well as the distinct era amount. No publication or physical-device performance claim.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

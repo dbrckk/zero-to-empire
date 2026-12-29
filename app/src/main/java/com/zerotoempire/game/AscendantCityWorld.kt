@@ -168,11 +168,10 @@ internal fun AscendantCityEmpireWorld(
     val newestDistrict = visible.lastOrNull()?.takeIf { visible.size > 4 }
     val era = EmpireEras.current(state.eraLifetimeCash)
     var showSettings by rememberSaveable { mutableStateOf(false) }
-    // A detail popup belongs to one district, never the next lot that takes its place.
+    // Keep an open preview tied to the same district even if idle income unlocks it.
     var inspectedLotId by remember { mutableStateOf<Int?>(null) }
-    val inspectedLot = nextLocked?.takeIf { it.id == inspectedLotId }
-    LaunchedEffect(nextLocked?.id) {
-        if (inspectedLotId != nextLocked?.id) inspectedLotId = null
+    val inspectedLot = remember(inspectedLotId, state.businesses) {
+        inspectedLotId?.let { id -> state.businesses.firstOrNull { it.id == id } }
     }
     val listState = rememberLazyListState(initialListIndex, initialListOffset)
     val scope = rememberCoroutineScope()
@@ -700,6 +699,7 @@ internal fun AscendantCityEmpireWorld(
             runCapital = state.lifetimeCash,
             eraCapital = state.eraLifetimeCash,
             permanentRate = scaledPortfolioIncome(businessRate, readout.permanent),
+            walletCash = state.cash,
             dismiss = { inspectedLotId = null },
         )
     }
@@ -757,10 +757,12 @@ private fun LockedDistrictDetails(
     runCapital: Double,
     eraCapital: Double,
     permanentRate: Double,
+    walletCash: Double,
     dismiss: () -> Unit,
 ) {
     val threshold = ContentUnlocks.thresholdForBusiness(district.id)
-    val progress = cityExpansionProgress(threshold, runCapital, eraCapital, permanentRate) ?: return
+    val unlocked = ContentUnlocks.isBusinessVisible(district.id, eraCapital)
+    val progress = cityExpansionProgress(threshold, runCapital, eraCapital, permanentRate)
     AlertDialog(
         onDismissRequest = dismiss,
         title = { Text(businessName(district), color = EmpireColors.GoldBright) },
@@ -769,22 +771,38 @@ private fun LockedDistrictDetails(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                CityExpansionMilestone(
-                    title = stringResource(R.string.city_district_unlock_heading, moneyV2(threshold)),
-                    progress = progress,
-                    accent = EmpireColors.GoldBright,
-                )
-                Text(stringResource(R.string.city_district_unlock_not_a_purchase))
-                progress.previousBest?.let {
-                    Text(stringResource(R.string.city_expansion_previous_best, moneyV2(it)))
-                }
-                Text(
-                    stringResource(R.string.city_next_district_opening_cost, moneyV2(district.nextCost)),
-                    color = EmpireColors.TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                )
-                if (permanentRate <= 0.0) {
-                    Text(stringResource(R.string.city_district_start_producing))
+                if (progress != null) {
+                    CityExpansionMilestone(
+                        title = stringResource(R.string.city_district_unlock_heading, moneyV2(threshold)),
+                        progress = progress,
+                        accent = EmpireColors.GoldBright,
+                    )
+                    Text(stringResource(R.string.city_district_unlock_not_a_purchase))
+                    progress.previousBest?.let {
+                        Text(stringResource(R.string.city_expansion_previous_best, moneyV2(it)))
+                    }
+                    Text(
+                        stringResource(R.string.city_next_district_opening_cost, moneyV2(district.nextCost)),
+                        color = EmpireColors.TextPrimary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    if (permanentRate <= 0.0) {
+                        Text(stringResource(R.string.city_district_start_producing))
+                    }
+                } else if (unlocked) {
+                    Text(
+                        stringResource(R.string.city_district_now_available),
+                        color = EmpireColors.Success,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    if (district.level == 0) {
+                        Text(stringResource(R.string.city_district_ready_price, moneyV2(district.nextCost)))
+                        val shortfall = district.nextCost - walletCash
+                        if (shortfall > 0.0) {
+                            Text(stringResource(R.string.city_district_ready_shortfall, moneyV2(shortfall)))
+                        }
+                    }
+                    Text(stringResource(R.string.city_district_preview_no_purchase))
                 }
             }
         },
@@ -839,6 +857,9 @@ private fun CityExpansionCard(
                     title = stringResource(R.string.city_next_expansion_era, eraName(nextEra)),
                     progress = eraProgress,
                     accent = EmpireColors.Violet,
+                    remainingText = stringResource(
+                        R.string.city_next_era_remaining, moneyV2(eraProgress.remainingThisRun),
+                    ),
                 )
             }
             (districtProgress?.previousBest ?: eraProgress?.previousBest)?.let { preserved ->
@@ -862,11 +883,12 @@ private fun CityExpansionMilestone(
     title: String,
     progress: CityExpansionProgress,
     accent: Color,
+    remainingText: String? = null,
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, color = EmpireColors.GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Black)
         Text(
-            stringResource(R.string.city_next_district_remaining, moneyV2(progress.remainingThisRun)),
+            remainingText ?: stringResource(R.string.city_next_district_remaining, moneyV2(progress.remainingThisRun)),
             color = EmpireColors.TextSecondary, fontSize = 11.sp,
         )
         EmpireProgressBar(

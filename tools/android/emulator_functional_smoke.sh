@@ -566,11 +566,12 @@ EOF
 
 # The first locked map lot previews the earning threshold and the separate
 # build price. Inspecting it and pressing Android Back must not spend or earn.
-click_resolved_node "Unlock details: Corner Shop" "before-locked-district-details"
+# Compose emits the description as a non-clickable child covering its button.
+click_resolved_node "Unlock details: Corner Shop" "before-locked-district-details" --owned-label
 DETAILS_CASH_BEFORE=$(python3 "$SCRIPT_DIR/ui_economy_probe.py" capital "$EVIDENCE/before-locked-district-details.xml")
 assert_ui_snapshot "locked-district-details" \
-  "Unlock target:" "locked-district-earning-target" \
-  "Opening price after unlock:" "locked-district-build-price" \
+  "Unlock target: 40.0 in total earnings" "locked-district-earning-target" \
+  "Opening price after unlock: 120." "locked-district-build-price" \
   "Back to the city" "locked-district-dismiss-action"
 adb shell input keyevent 4
 dump_ui "after-locked-district-details"
@@ -1320,7 +1321,7 @@ echo "FUNCTIONAL_CROSS_CATEGORY_GOALS_PASS=1"
   for attempt in {1..5}; do
     dump_ui "city-next-era-$attempt"
     if grep -Fq 'Next era:' "$EVIDENCE/city-next-era-$attempt.xml" &&
-       grep -Fq 'more this run to unlock it.' "$EVIDENCE/city-next-era-$attempt.xml"; then
+       grep -Fq 'more this run to reach the next era.' "$EVIDENCE/city-next-era-$attempt.xml"; then
       break
     fi
     (( attempt < 5 )) || fail "city-next-era-projection-missing"
