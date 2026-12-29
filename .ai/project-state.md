@@ -377,6 +377,12 @@ Status: active — Android pipelines functional; original character art still re
 - Remove the obsolete list-based restore credit path; permanent ownership restoration stays separate from token-based consumables. This does not change restoration of the historical Starter Pack entitlement.
 - Check normal, exact-fit, one-short, and retry cases in the next grouped gate. Licensed Play delivery is still unverified; no purchases were made.
 
+## Investment offers at large text (2026-12-29)
+
+- Android CI and the main emulator journey passed on `59fd59c`, including the Golden Orb pause, French restart, Ascension and the backup round-trip. The second session showed the investment comparison, but the label of the alternate buy button was clipped at y=1917 and its button center was outside the scroll viewport. The exact debit assertion therefore did not pass; the pack scenario did not run.
+- Shorten the redundant payback sentence, use a compact centered purchase label while retaining a 48 dp minimum, and require the complete owning button to be visible before the emulator taps either investment quote. Keep all price, level and debit assertions.
+- Group this with staged hiring audio, city milestone guidance and full gem credit. No signed release or Play upload.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

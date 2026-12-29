@@ -72,6 +72,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
@@ -962,8 +963,8 @@ private fun InvestmentAlternativeCard(
         accent = EmpireColors.Cyan,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
                 stringResource(R.string.investment_alternative_title),
@@ -1005,7 +1006,8 @@ private fun InvestmentAlternativeCard(
                     } else {
                         stringResource(R.string.investment_alternative_buy_pack, quote.count, name, moneyV2(quote.cost))
                     },
-                    color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                    color = EmpireColors.Cyan, fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
                 )
             }
         }

@@ -398,7 +398,7 @@ if [[ "$MODE" == investment ]]; then
       alternative_seen=true
     fi
     if "$primary_seen" && "$alternative_seen" &&
-       coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$offer_ui" "Améliorer : Épicerie de quartier ·"); then
+       coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$offer_ui" "Améliorer : Épicerie de quartier ·" --visible-button-prefix 2>/dev/null); then
       cp "$offer_ui" "$EVIDENCE/investment-return-offer.xml"
       break
     fi
@@ -448,7 +448,7 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 138.0, rel_tol=0.0, abs_tol=.
     pack_ui="$EVIDENCE/investment-pack-offer-$attempt.xml"
     if grep -Fq 'Bonus de palier ×2' "$pack_ui" &&
        grep -Fq 'Amorti en 14 s aux revenus de base' "$pack_ui" &&
-       pack_coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$pack_ui" "Acheter 10 niveaux : Épicerie de quartier ·"); then
+       pack_coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$pack_ui" "Acheter 10 niveaux : Épicerie de quartier ·" --visible-button-prefix 2>/dev/null); then
       cp "$pack_ui" "$EVIDENCE/investment-pack-offer.xml"
       break
     fi
