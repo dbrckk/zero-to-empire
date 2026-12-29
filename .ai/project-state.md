@@ -326,6 +326,11 @@ Status: active — Android pipelines functional; original character art still re
 - The guide, Store, and Boost controls now occupy real space in the Scaffold, instead of floating above game buttons. The city scroll area resizes to the dock's measured height, with the system navigation inset applied once. That keeps controls reachable without shrinking text on smaller devices.
 - Android Back on a secondary tab returns to the city; from a focused manager it keeps the original city scroll position. Android Back on the city still behaves normally. Smoke checks the viewport against the guide and returns from Noah using the system Back button.
 
+## Keep the global savings control reachable
+
+- Android CI 52526527451 passed. Smoke 52526527428 confirmed durable clipboard import, repeat offline credit, city sharing and goal payouts. It stopped before the Noah and investment scenarios after the roster paused purchases: the city had a Noah goal, but no global resume banner. Captures in 18148890423 confirm the setting was paused and the goal had replaced the header access.
+- The global resume control is restored above the city for every paused manager network. Noah stays above the live adviser, and the keyed city content keeps the scrolled goal anchored while the banner changes. The guide forecast, real dock layout and Android Back are included in this single grouped check.
+
 <!-- AUTO:START -->
 ## Automatic repository state
 

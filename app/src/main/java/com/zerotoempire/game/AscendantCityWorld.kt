@@ -172,8 +172,9 @@ internal fun AscendantCityEmpireWorld(
     val reopeningStand = if (state.prestigePoints > 0 && state.businesses.none { it.level > 0 }) {
         state.businesses.firstOrNull { it.id == 0 }
     } else null
-    val showReinvestmentBanner = state.hiredManagerIds.isNotEmpty() &&
-        !settings.autoInvestEnabled && firstShopManager == null
+    // Pausing from the roster must always have a visible way to resume at
+    // the top of the city, even while the more specific Noah goal is active.
+    val showReinvestmentBanner = state.hiredManagerIds.isNotEmpty() && !settings.autoInvestEnabled
     // HUD plus the optional sections that precede the city stage.
     val stageIndex = 1 + listOf(showReinvestmentBanner, ascensionReady, reopeningStand != null).count { it }
     var revealNoahAfterOpening by remember { mutableStateOf(false) }
@@ -206,7 +207,7 @@ internal fun AscendantCityEmpireWorld(
     )
     CompositionLocalProvider(LocalCityClock provides cityClock) {
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { AscendantCompactHud(state, incomeRate, readout.multiplier, onOpenSettings = { showSettings = true }) }
+        item(key = "city-hud") { AscendantCompactHud(state, incomeRate, readout.multiplier, onOpenSettings = { showSettings = true }) }
         // Keep the way back to automatic purchases above the city, even on a
         // small screen or with large text. No extra panel in the default mode.
         if (showReinvestmentBanner) {
