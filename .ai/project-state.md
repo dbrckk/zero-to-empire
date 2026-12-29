@@ -262,6 +262,11 @@ Status: active — Android pipelines functional; original character art still re
 - Android screenshot evidence artifact: **11992229467** from run **38774032853**.
 - No new unit tests added; PR #153 was closed without merge.
 
+## Investment comparison: sub-minute and enlarged text
+
+- Both offers show their own rounded-up base payback in seconds when under one minute. The comparison still excludes events and boosts and does not change purchase rules.
+- The grouped Android gate now includes a final seeded two-district case with French text at 120%. It checks both payback times, online/offline gains and the exact durable debit after one shop improvement. No build was triggered by staging this lot.
+
 <!-- AUTO:START -->
 ## Automatic repository state
 

@@ -1688,6 +1688,65 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 120.0, rel_tol=0.0, abs_tol=.
 echo "FUNCTIONAL_FIRST_EXPANSION_MAX_AND_NOAH_PASS=1"
 
 
+# The final fixture buys the better-value offer at French 120% text.
+# The shorter payback is visible before a single exact debit is persisted.
+(
+  original_font_scale=$(adb shell settings get system font_scale | tr -d '\r')
+  restore_font_scale() {
+    if [[ -z "$original_font_scale" || "$original_font_scale" == "null" ]]; then
+      adb shell settings delete system font_scale >/dev/null
+    else
+      adb shell settings put system font_scale "$original_font_scale"
+    fi
+  }
+  trap restore_font_scale EXIT
+  adb shell am force-stop "$PKG"
+  adb shell settings put system font_scale 1.2
+  [[ "$(adb shell settings get system font_scale | tr -d '\r')" == "1.2" ]] || fail "investment-font-scale-not-applied"
+  adb shell am broadcast --include-stopped-packages -a "$PKG.DEBUG_SMOKE_SEED" \
+    -n "$PKG/.SmokeSeedReceiver" --ez investmentReturn true > "$EVIDENCE/investment-return-seed.txt"
+  adb shell am force-stop "$PKG"
+  adb shell am start -W -n "$ACT" > "$EVIDENCE/investment-return-start.txt" || fail "investment-return-start"
+  sleep 3
+  dismiss_offline_dialog_if_present "investment-return-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
+  primary_seen=false
+  alternative_seen=false
+  for attempt in {1..9}; do
+    dump_ui "investment-return-find-$attempt"
+    offer_ui="$EVIDENCE/investment-return-find-$attempt.xml"
+    if grep -Fq 'NIV 14 → 15' "$offer_ui" &&
+       grep -Fq 'Amorti en 31 s aux revenus de base' "$offer_ui"; then
+      primary_seen=true
+    fi
+    if grep -Fq 'AMORTI PLUS VITE' "$offer_ui" &&
+       grep -Fq 'Amorti en 15 s aux revenus de base' "$offer_ui" &&
+       grep -Fq 'En jeu (base) +' "$offer_ui" &&
+       grep -Fq 'Hors ligne (base) +' "$offer_ui"; then
+      alternative_seen=true
+    fi
+    if "$primary_seen" && "$alternative_seen" &&
+       coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$offer_ui" "Améliorer : Épicerie de quartier ·"); then
+      cp "$offer_ui" "$EVIDENCE/investment-return-offer.xml"
+      break
+    fi
+    (( attempt < 9 )) || fail "investment-return-comparison-not-visible:primary=$primary_seen:alternative=$alternative_seen"
+    adb shell input swipe 560 1510 560 1220 430
+  done
+  read -r offer_x offer_y <<<"$coords"
+  adb shell input tap "$offer_x" "$offer_y"
+  for attempt in {1..6}; do
+    if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p = json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][:2] == [14, 2]
+assert set(p["hiredManagerIds"]) == {0, 1} and p["meta"]["totalPurchases"] == 16
+assert math.isclose(p["lifetimeCash"] - p["cash"], 138.0, rel_tol=0.0, abs_tol=.001)
+'; then break; fi
+    (( attempt < 6 )) || fail "investment-return-single-debit-mismatch"
+    sleep 1
+  done
+  echo "FUNCTIONAL_INVESTMENT_RETURN_PASS=1"
+)
 
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then

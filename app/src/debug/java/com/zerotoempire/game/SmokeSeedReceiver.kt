@@ -50,6 +50,33 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                 )
                 return@runBlocking
             }
+            if (intent.getBooleanExtra(EXTRA_INVESTMENT_RETURN, false)) {
+                val businesses = defaultBusinesses().map { business ->
+                    when (business.id) {
+                        0 -> business.copy(level = 14)
+                        1 -> business.copy(level = 1)
+                        else -> business
+                    }
+                }
+                val stand = businesses.first()
+                val shop = businesses[1]
+                // Prevent a manager from buying while we compare the two manual offers.
+                // This debug-only scenario is last; its setting never touches a real save.
+                check(context.getSharedPreferences("zero_empire_settings", Context.MODE_PRIVATE)
+                    .edit().putBoolean("auto_invest_enabled", false).commit())
+                val capital = shop.nextCost + stand.nextCost + 5.0
+                repository.save(
+                    s = GameState(
+                        cash = capital,
+                        lifetimeCash = capital,
+                        businesses = businesses,
+                        hiredManagerIds = setOf(stand.id, shop.id),
+                    ),
+                    m = PlayerMeta(totalPurchases = 15L, onboardingCompleted = true),
+                    creditedPurchaseTokens = save.creditedPurchaseTokens,
+                )
+                return@runBlocking
+            }
             if (intent.getBooleanExtra(EXTRA_FIRST_EXPANSION, false)) {
                 val businesses = defaultBusinesses().map { business ->
                     if (business.id == 0) business.copy(level = 9) else business
@@ -149,6 +176,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         const val ACTION_SEED = "com.zerotoempire.game.DEBUG_SMOKE_SEED"
         private const val EXTRA_DISTRICT_OPENING = "districtOpening"
         private const val EXTRA_GUIDE_MILESTONE = "guideMilestone"
+        private const val EXTRA_INVESTMENT_RETURN = "investmentReturn"
         private const val EXTRA_FIRST_EXPANSION = "firstExpansion"
         private const val EXTRA_MAYA_BEFORE_STAND = "mayaBeforeStand"
         private const val EXTRA_KEEP_GUIDE = "keepGuide"

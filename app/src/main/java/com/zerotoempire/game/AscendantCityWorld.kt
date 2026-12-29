@@ -347,7 +347,7 @@ internal fun AscendantCityEmpireWorld(
                 }
                 // This is a base earn-back estimate, not the saving time or a boost promise.
                 val paybackSeconds = if (gains.inGame > 0.0) quote.cost / gains.inGame else Double.POSITIVE_INFINITY
-                val payback = if (canBuy) investmentDuration(paybackSeconds)?.let {
+                val payback = if (canBuy) investmentPaybackDuration(paybackSeconds)?.let {
                     stringResource(R.string.investment_base_payback, it)
                 } else null
                 EmpirePanel(
@@ -776,6 +776,12 @@ private fun InvestmentAlternativeCard(
                 stringResource(R.string.investment_alternative_title),
                 color = EmpireColors.Cyan, fontWeight = FontWeight.Black, fontSize = 11.sp,
             )
+            investmentPaybackDuration(quote.paybackSeconds)?.let { duration ->
+                Text(
+                    stringResource(R.string.investment_base_payback, duration),
+                    color = EmpireColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp,
+                )
+            }
             Text(
                 stringResource(R.string.investment_alternative_comparison, fasterPercent),
                 color = EmpireColors.TextSecondary, fontSize = 11.sp,
@@ -991,6 +997,16 @@ private fun heroLotOffset(
         .coerceIn(74.dp, (stageHeight - 190.dp).coerceAtLeast(74.dp))
     return DpOffset(x, y)
 }
+
+// Short paybacks are common in the opening city. Distinguish a 15-second
+// upgrade from a 31-second one without changing the general saving-time copy.
+@Composable
+private fun investmentPaybackDuration(seconds: Double): String? =
+    if (seconds.isFinite() && seconds > 0.0 && seconds < 60.0) {
+        stringResource(R.string.investment_payback_seconds, kotlin.math.ceil(seconds).toInt())
+    } else {
+        investmentDuration(seconds)
+    }
 
 @Composable
 private fun investmentDuration(seconds: Double): String? = when {
