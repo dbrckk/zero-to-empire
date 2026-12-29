@@ -78,7 +78,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Emulator install and launch smoke
+      - name: Onboarding, backups and offline income
+        id: journey
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 35
@@ -89,7 +90,21 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: bash tools/android/emulator_functional_smoke.sh
 
+      - name: Later progression and recovery on a fresh emulator
+        id: progression
+        if: ${{ !cancelled() && steps.kvm.outcome == 'success' }}
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash tools/android/emulator_functional_smoke.sh progression
+
       - name: Investment quotes on a fresh emulator
+        id: investment
         if: ${{ !cancelled() && steps.kvm.outcome == 'success' }}
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
@@ -101,7 +116,12 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: bash tools/android/emulator_functional_smoke.sh investment
 
+      - name: Record main journey success
+        if: ${{ !cancelled() && steps.journey.outcome == 'success' && steps.progression.outcome == 'success' }}
+        run: printf '%s\n' 'FUNCTIONAL_MAIN_JOURNEY_PASS=1'
+
       - name: Record combined smoke success
+        if: ${{ !cancelled() && steps.journey.outcome == 'success' && steps.progression.outcome == 'success' && steps.investment.outcome == 'success' }}
         run: printf '%s\n' 'FUNCTIONAL_SMOKE_PASS=1'
 
       - name: Capture host diagnostics after a failed smoke

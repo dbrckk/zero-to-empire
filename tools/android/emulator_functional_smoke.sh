@@ -9,6 +9,7 @@ ACT="$PKG/.MainActivity"
 MODE="${1:-journey}"
 case "$MODE" in
   journey) EVIDENCE="/tmp/zte-functional" ;;
+  progression) EVIDENCE="/tmp/zte-functional/progression" ;;
   investment) EVIDENCE="/tmp/zte-functional/investment" ;;
   *) echo "Unsupported smoke mode: $MODE" >&2; exit 2 ;;
 esac
@@ -23,7 +24,12 @@ fail() {
 
 dump_ui() {
   local name="$1"
-  ui_dump_with_retry "$EVIDENCE/$name.xml" || fail "ui-hierarchy-unavailable:$name"
+  if ! ui_dump_with_retry "$EVIDENCE/$name.xml"; then
+    local device_state
+    device_state=$(timeout -k 2s 6s adb get-state 2>/dev/null || true)
+    [[ "$device_state" == device ]] || fail "emulator-transport-unavailable:$name"
+    fail "ui-hierarchy-unavailable:$name"
+  fi
 }
 
 # Both paths start in the actual City list. Search from a fresh hierarchy
@@ -480,6 +486,8 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 138 * (1.15 ** 10 - 1) / .15,
   echo "FUNCTIONAL_INVESTMENT_SMOKE_PASS=1"
   exit 0
 fi
+
+if [[ "$MODE" == journey ]]; then
 adb shell am start -W -n "$ACT" > "$EVIDENCE/start.txt"
 sleep 5
 # Quickstep can reappear between recovery and the next UI dump. Accept
@@ -1318,6 +1326,26 @@ echo "FUNCTIONAL_CROSS_CATEGORY_GOALS_PASS=1"
 echo "FUNCTIONAL_DAILY_CALENDAR_LARGE_FONT_PASS=1"
 echo "FUNCTIONAL_MANAGERS_LARGE_FONT_PASS=1"
 
+check_no_fatal
+if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
+  fail "journey-anr-detected"
+fi
+echo "FUNCTIONAL_POWER_CORE_TAP_PASS=1"
+echo "FUNCTIONAL_MANAGER_AUTOMATION_PASS=1"
+echo "FUNCTIONAL_OFFLINE_ECONOMY_PASS=1"
+echo "FUNCTIONAL_RESTART_STATE_PASS=1"
+echo "FUNCTIONAL_PERSISTENCE_PASS=1"
+echo "FUNCTIONAL_GOLDEN_ORB_PASS=1"
+echo "FUNCTIONAL_AUTOSAVE_DURABILITY_PASS=1"
+echo "FUNCTIONAL_SAVE_IMPORT_REVIEW_CANCEL_PASS=1"
+echo "FUNCTIONAL_SAVE_IMPORT_COPY_CURRENT_PASS=1"
+echo "FUNCTIONAL_SOAK_PASS=1"
+echo "FUNCTIONAL_EARLY_JOURNEY_PASS=1"
+exit 0
+fi
+
+# Progression mode starts from authored debug fixtures. It does not depend on
+# saved state, language or screenshots from the earlier emulator session.
 # Restore an isolated debug save shaped like a run after ascension.
 # The already-collected wealth goal must not become the next goal.
 adb shell am force-stop "$PKG"
@@ -1943,14 +1971,4 @@ check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"
 fi
-echo "FUNCTIONAL_POWER_CORE_TAP_PASS=1"
-echo "FUNCTIONAL_MANAGER_AUTOMATION_PASS=1"
-echo "FUNCTIONAL_OFFLINE_ECONOMY_PASS=1"
-echo "FUNCTIONAL_RESTART_STATE_PASS=1"
-echo "FUNCTIONAL_PERSISTENCE_PASS=1"
-echo "FUNCTIONAL_GOLDEN_ORB_PASS=1"
-echo "FUNCTIONAL_AUTOSAVE_DURABILITY_PASS=1"
-echo "FUNCTIONAL_SAVE_IMPORT_REVIEW_CANCEL_PASS=1"
-echo "FUNCTIONAL_SAVE_IMPORT_COPY_CURRENT_PASS=1"
-echo "FUNCTIONAL_SOAK_PASS=1"
-echo "FUNCTIONAL_MAIN_JOURNEY_PASS=1"
+echo "FUNCTIONAL_PROGRESSION_SMOKE_PASS=1"

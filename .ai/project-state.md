@@ -419,6 +419,12 @@ Status: active — Android pipelines functional; original character art still re
 - The guide earn button uses the same credited amount and the vibration preference. The normal floating number uses compositing for its animation instead of remeasuring text each frame. No tap values or balance rules changed.
 - Stage after Maya and billing changes. Verify normal/reduced motion and haptics on Android in a grouped gate; emulator timing alone does not measure Redmi FPS.
 
+## Separate emulator lifetimes, keep one APK (2026-12-29)
+
+- On `6bdc308`, Android CI passed; the emulator completed clipboard backup, document-picker cancellation and the Orb pause. The first virtual device disappeared at the later investment milestone after repeated color-buffer errors, while the independent fresh emulator verified both exact investment debits. This is not a confirmed application crash.
+- Group the staged Maya, store and Power Core changes in one run. Install the same build on three fresh sessions: ordinary onboarding/backups/offline, seeded later progression/recovery, and French investment quotes at 120%. The combined marker requires all three, with no assertions removed.
+- Differentiate an ADB transport loss from a hierarchy failure while the device is still connected. No device performance, signing, or publishing claim.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
