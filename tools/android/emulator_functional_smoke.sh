@@ -2500,6 +2500,33 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 35000.0, rel_tol=0, abs_tol=.
 ' || fail "noah-city-hire-wrong-debit-or-progress"
 echo "FUNCTIONAL_NOAH_CITY_HIRE_EXACT_DEBIT_PASS=1"
 
+# This preview is the next step after hiring; it may never spend capital
+# or open the workshop. The existing debit verification remains unchanged.
+for attempt in {1..5}; do
+  dump_ui "noah-next-district-$attempt"
+  snapshot="$EVIDENCE/noah-next-district-$attempt.xml"
+  if grep -Fq 'NOAH GÈRE L’ÉPICERIE' "$snapshot" &&
+     grep -Fq 'hors ligne (base)' "$snapshot" &&
+     preview_point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "Voir le prochain quartier : Atelier" --visible-button-prefix 2>/dev/null); then
+    break
+  fi
+  (( attempt < 5 )) || fail "noah-next-district-preview-not-visible"
+  adb shell input swipe 560 1540 560 1130 400
+done
+read -r preview_x preview_y <<<"$preview_point"
+adb shell input tap "$preview_x" "$preview_y"
+assert_ui_snapshot "noah-workshop-preview" \
+  "Atelier" "noah-workshop-title" \
+  "Prix de construction :" "noah-workshop-price"
+click_resolved_node "Retour à la ville" "noah-workshop-back"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][2] == 0 and p["meta"]["totalPurchases"] == 10
+assert math.isclose(p["lifetimeCash"] - p["cash"], 35000.0, rel_tol=0, abs_tol=.01)
+' || fail "noah-workshop-consultation-charged"
+echo "FUNCTIONAL_NOAH_NEXT_DISTRICT_PREVIEW_PASS=1"
+
 # Cross the era naturally with two real taps; the notice must not turn
 # underlying controls off or duplicate itself after a cold start.
 adb shell am force-stop "$PKG"

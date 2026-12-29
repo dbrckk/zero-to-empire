@@ -15,9 +15,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -168,6 +170,18 @@ internal fun AscendantCityEmpireWorld(
     val firstShopManager = remember(firstExpansionShop?.level) {
         if ((firstExpansionShop?.level ?: 0) > 0) Managers.catalog.firstOrNull { it.businessId == 1 }
         else null
+    }
+    val afterNoah = remember(state.businesses, state.hiredManagerIds, state.prestigePoints) {
+        if (state.prestigePoints != 0 || (0 !in state.hiredManagerIds || 1 !in state.hiredManagerIds) ||
+            state.businesses.none { it.id == 0 && it.level > 0 } ||
+            state.businesses.any { it.id > 1 && it.level > 0 }
+        ) null
+        else {
+            val shop = state.businesses.firstOrNull { it.id == 1 && it.level > 0 }
+            val workshop = state.businesses.firstOrNull { it.id == 2 && it.level == 0 }
+            val noah = Managers.catalog.firstOrNull { it.businessId == 1 }
+            if (shop != null && workshop != null && noah != null) Triple(shop, workshop, noah) else null
+        }
     }
     val newestDistrict = visible.lastOrNull()?.takeIf { visible.size > 4 }
     val era = EmpireEras.current(state.eraLifetimeCash)
@@ -377,6 +391,19 @@ internal fun AscendantCityEmpireWorld(
                             firstShopManager.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset,
                         )
                     },
+                )
+            }
+        } else if (afterNoah != null) {
+            val (shop, workshop, noah) = afterNoah
+            // Reuse the hiring card's slot so it turns into the next goal in place.
+            item(key = "city-first-shop-hire") {
+                FirstManagedExpansionCard(
+                    shop = shop,
+                    workshop = workshop,
+                    noah = noah,
+                    permanentMultiplier = state.permanentIncomeMultiplier,
+                    eraCapital = state.eraLifetimeCash,
+                    onInspect = { inspectedLotId = workshop.id },
                 )
             }
         }
@@ -1095,6 +1122,66 @@ private fun FirstExpansionHiringCard(
                         color = EmpireColors.TextPrimary, fontSize = 11.sp,
                     )
                 }
+            }
+        }
+    }
+}
+
+/** Show what the player earned, then lead to the real next construction quote. */
+@Composable
+private fun FirstManagedExpansionCard(
+    shop: Business,
+    workshop: Business,
+    noah: Manager,
+    permanentMultiplier: Double,
+    eraCapital: Double,
+    onInspect: () -> Unit,
+) {
+    val rate = remember(shop, noah, permanentMultiplier) {
+        OfflineProgress.managerCashPerMinute(shop, noah, permanentMultiplier)
+    }
+    val unlocked = ContentUnlocks.isBusinessVisible(workshop.id, eraCapital)
+    val threshold = ContentUnlocks.thresholdForBusiness(workshop.id)
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(14.dp),
+        accent = EmpireColors.Success,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+            ) {
+                canonicalBusinessRasterRes(shop.id, shop.level)?.let { sprite ->
+                    Image(painterResource(sprite), contentDescription = null, modifier = Modifier.size(42.dp))
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.first_expansion_managed_title),
+                        color = EmpireColors.Success, fontSize = 12.sp, fontWeight = FontWeight.Black,
+                    )
+                    Text(
+                        stringResource(R.string.first_expansion_managed_income, moneyV2(rate)),
+                        color = EmpireColors.TextPrimary, fontSize = 12.sp,
+                    )
+                }
+            }
+            Text(
+                if (unlocked) stringResource(R.string.city_district_ready_price, moneyV2(workshop.nextCost))
+                else stringResource(R.string.city_district_unlock_heading, moneyV2(threshold)),
+                color = EmpireColors.TextSecondary, fontSize = 11.sp,
+            )
+            TextButton(
+                onClick = onInspect,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(
+                    stringResource(R.string.first_expansion_inspect_next, businessName(workshop)),
+                    color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                )
             }
         }
     }
