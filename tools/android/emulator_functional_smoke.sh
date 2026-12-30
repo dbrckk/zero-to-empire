@@ -2600,6 +2600,7 @@ PY_QUOTE
 click_resolved_node "$build_label" "workshop-build-buy" --visible-button-prefix
 assert_ui_snapshot "workshop-build-complete" \
   "Ouvert ·" "workshop-level-one-feedback" \
+  "Construction payée : 1,50K" "workshop-shows-exact-price-paid" \
   "Retour à la ville" "workshop-build-close-stays-visible"
 timeout -k 3s 15s adb exec-out screencap -p > "$EVIDENCE/workshop-built-portrait.png" ||
   fail "workshop-built-portrait-capture"
@@ -2662,6 +2663,8 @@ adb shell input tap "$x" "$y"
 assert_ui_snapshot "workshop-built-details" \
   "Niveau actuel : 1" "workshop-map-reopened-level" \
   "Voir Ava · recrutement à" "workshop-map-reopened-manager"
+! grep -Fq 'Construction payée :' "$EVIDENCE/workshop-built-details.xml" ||
+  fail "workshop-old-construction-receipt-replayed"
 adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
 import json, math, sys
 p=json.loads(json.load(sys.stdin)["progress"])

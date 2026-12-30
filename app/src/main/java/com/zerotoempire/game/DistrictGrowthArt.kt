@@ -1,5 +1,8 @@
 package com.zerotoempire.game
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,6 +27,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -33,7 +40,16 @@ import androidx.compose.ui.unit.sp
 
 /** Frame the real built tier without adding animation or new texture passes. */
 @Composable
-internal fun DistrictPortraitScene(district: Business, eraIndex: Int, managed: Boolean) {
+internal fun DistrictPortraitScene(district: Business, eraIndex: Int, managed: Boolean, newlyBuilt: Boolean = false) {
+    val context = LocalContext.current
+    val animateReveal = newlyBuilt && !MotionQuality.reducedMotion(context)
+    val motion = if (animateReveal) {
+        val progress = remember(district.id) { Animatable(0f) }
+        LaunchedEffect(progress) {
+            progress.animateTo(1f, tween(durationMillis = 340, easing = FastOutSlowInEasing))
+        }
+        progress
+    } else null
     val raster = canonicalBusinessRasterRes(district.id, district.level)
     val hue = when (eraIndex) {
         0, 1 -> Color(0xFFFFB77A)
@@ -101,7 +117,20 @@ internal fun DistrictPortraitScene(district: Business, eraIndex: Int, managed: B
         contentAlignment = Alignment.Center,
     ) {
         if (raster != null) {
-            Image(painterResource(raster), contentDescription = null, modifier = Modifier.size(91.dp))
+            Image(
+                painterResource(raster),
+                contentDescription = null,
+                modifier = Modifier.size(91.dp).then(
+                    if (motion != null) Modifier.graphicsLayer {
+                        val t = motion.value
+                        val scale = .94f + .06f * t
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = .78f + .22f * t
+                        translationY = size.height * .075f * (1f - t)
+                    } else Modifier,
+                ),
+            )
         } else {
             WorldBusinessVisual(district.id, district.level, 76.dp)
         }

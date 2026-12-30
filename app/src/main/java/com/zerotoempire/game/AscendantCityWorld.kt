@@ -840,6 +840,9 @@ private fun DistrictDetails(
 ) {
     val context = LocalContext.current
     val haptic = rememberHapticPlayer()
+    // The price belongs only to a successful action within this open panel.
+    // Reopening the district to inspect it never replays the receipt.
+    var completedPrice by remember(district.id) { mutableStateOf<Double?>(null) }
     val price = BulkPurchase.cost(district, 1)
     val canShowBuild = district.level == 0 && price.isFinite() && price > 0.0
     val threshold = ContentUnlocks.thresholdForBusiness(district.id)
@@ -856,7 +859,25 @@ private fun DistrictDetails(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (district.level > 0) {
-                    DistrictPortraitScene(district, EmpireEras.current(eraCapital).index, managed)
+                    DistrictPortraitScene(
+                        district, EmpireEras.current(eraCapital).index, managed, newlyBuilt = completedPrice != null,
+                    )
+                    completedPrice?.let { paid ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(EmpireColors.Success.copy(alpha = .14f))
+                                .semantics { liveRegion = LiveRegionMode.Polite }
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                stringResource(R.string.city_district_receipt_paid, moneyV2(paid)),
+                                color = EmpireColors.Success, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
                     Text(
                         stringResource(R.string.city_lot_details_level, district.level),
                         color = EmpireColors.TextSecondary, fontSize = 12.sp,
@@ -929,8 +950,12 @@ private fun DistrictDetails(
                     EmpireGoldButton(
                         text = stringResource(R.string.city_district_build_price_action, moneyV2(price)),
                         onClick = {
-                            if (onBuild(district.id, price)) haptic(HapticFeedbackType.TextHandleMove)
-                            else Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
+                            if (onBuild(district.id, price)) {
+                                completedPrice = price
+                                haptic(HapticFeedbackType.TextHandleMove)
+                            } else {
+                                Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
+                            }
                         },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         enabled = state.cash >= price,

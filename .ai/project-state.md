@@ -671,6 +671,11 @@ Status: active — Android pipelines functional; original character art still re
 - District details frame the actual current sprite against a cached architectural backdrop, with the era’s tone, a visible ground plane, and lamp accents for managed lots. The portrait does not animate or compete with the price, level and income.
 - Capture the real constructed Workshop in the next grouped emulator run. No gameplay or purchase changes; verify visual readability on physical phones separately.
 
+## Give construction a one-time confirmation
+
+- The completed district panel states the exact capital paid after the action succeeds. The existing artwork has a short, local reveal with no layout movement or extra overlay; reduced-motion mode remains static, and ordinary inspection never replays it.
+- In the French Workshop journey, verify the displayed 1,50K and its exact saved debit. Inspect the district again to prove the old receipt is not replayed.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
