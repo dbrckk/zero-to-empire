@@ -1482,7 +1482,7 @@ for attempt in {1..5}; do
   dump_ui "city-postcard-preview-$attempt"
   snapshot="$EVIDENCE/city-postcard-preview-$attempt.xml"
   if grep -Fq 'My city card' "$snapshot" &&
-     grep -Eiq 'content-desc="[^"]+districts' "$snapshot" &&
+     grep -Eiq 'content-desc="[^"]+districts[^"]+Featured district: [^"]+' "$snapshot" &&
      python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "Share my before & after" --owned-label >/dev/null 2>&1; then
     break
   fi

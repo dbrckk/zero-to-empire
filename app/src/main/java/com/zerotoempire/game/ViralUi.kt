@@ -56,6 +56,10 @@ internal data class EmpireSharePayload(
 @Composable
 internal fun rememberEmpireSharePayload(state: GameState, meta: PlayerMeta): EmpireSharePayload {
     val skyline = remember(state.businesses) { earnedShareSkyline(state.businesses) }
+    val featured = remember(state.businesses) {
+        state.businesses.filter { it.level > 0 && canonicalBusinessRasterRes(it.id, it.level) != null }
+            .maxByOrNull { it.id }
+    }
     val stand = state.businesses.firstOrNull { it.id == 0 }
     val firstEvolution = (stand?.level ?: 0) >= 10
     val ownedDistricts = state.businesses.count { it.level > 0 }
@@ -91,6 +95,7 @@ internal fun rememberEmpireSharePayload(state: GameState, meta: PlayerMeta): Emp
         districtsLabel = stringResource(R.string.share_city_districts, ownedDistricts, state.businesses.size),
         ownedDistricts = ownedDistricts,
         skyline = skyline,
+        featuredDistrict = featured?.let { businessName(it) },
         genreLabel = stringResource(R.string.share_city_genre),
         headline = headline,
         body = body,
@@ -198,7 +203,12 @@ internal fun EmpirePostcardPreview(payload: EmpireSharePayload, dismiss: () -> U
                 if (preview != null) {
                     Image(
                         bitmap = preview,
-                        contentDescription = stringResource(
+                        contentDescription = payload.card.featuredDistrict?.let { district ->
+                            stringResource(
+                                R.string.share_city_postcard_featured_description,
+                                payload.card.headline, payload.card.eraValue, payload.card.districtsLabel, district,
+                            )
+                        } ?: stringResource(
                             R.string.share_city_postcard_image_description,
                             payload.card.headline, payload.card.eraValue, payload.card.districtsLabel,
                         ),

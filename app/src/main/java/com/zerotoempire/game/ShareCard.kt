@@ -28,6 +28,7 @@ internal data class ShareCardData(
     val districtsLabel: String,
     val ownedDistricts: Int,
     val skyline: List<Int>,
+    val featuredDistrict: String?,
     val genreLabel: String,
     val headline: String,
     val body: String,
@@ -190,7 +191,10 @@ internal object EmpireShareCard {
             val origin = RectF(72f, 486f, 414f, 853f)
             val current = RectF(438f, 486f, 1008f, 853f)
             drawCityPanel(context, canvas, origin, 0, data.originLabel, data.originEra, null, emptyList())
-            drawCityPanel(context, canvas, current, data.eraIndex, data.currentLabel, data.eraValue, data.districtsLabel, data.skyline)
+            drawCityPanel(
+                context, canvas, current, data.eraIndex, data.currentLabel,
+                data.featuredDistrict ?: data.eraValue, data.districtsLabel, data.skyline,
+            )
             drawTransition(canvas, paint, (origin.right + current.left) / 2f, origin.centerY())
         } else {
             drawCityPanel(context, canvas, RectF(72f, 486f, 1008f, 853f), 0, data.originLabel, data.originEra, data.districtsLabel, emptyList())
@@ -285,7 +289,7 @@ internal object EmpireShareCard {
         rect: RectF,
         eraIndex: Int,
         label: String,
-        eraName: String,
+        panelTitle: String,
         districts: String?,
         skyline: List<Int>,
     ) {
@@ -300,11 +304,8 @@ internal object EmpireShareCard {
         val nearRect = RectF(rect.left, rect.top + 55f, rect.right, rect.bottom - 42f)
         drawAsset(context, canvas, era.near, nearRect, paint, cover = true)
         val middle = rect.centerX()
-        if (eraIndex > 0) {
-            drawAsset(context, canvas, era.landmark, RectF(middle - 138f, rect.top + 15f, middle + 138f, rect.bottom - 100f), paint)
-        }
-        // Ground the actual owned sprites against the shared perspective, rather
-        // than implying that a player owns the decorative era landmark.
+        // The background sets the era’s mood, but only owned buildings are
+        // drawn as foreground landmarks. Era rank can precede construction.
         val groundY = rect.bottom - 79f
         paint.shader = RadialGradient(
             middle, groundY, rect.width() * .47f,
@@ -329,14 +330,18 @@ internal object EmpireShareCard {
             canvas.drawPath(lot, paint)
             paint.style = Paint.Style.FILL
         } else {
-            // Neighbors sit behind and to the sides; the newest owned family
-            // always anchors the composition in front and remains the largest.
+            // Keep the stand and shop distinct when they are the only two
+            // buildings. A three-building postcard uses both flanks.
+            val w = rect.width()
+            val featuredX = if (skyline.size == 2) rect.left + w * .63f else middle
             skyline.dropLast(1).forEachIndexed { index, raster ->
-                val x = middle + rect.width() * (if (index == 0) -.26f else .26f)
-                drawAsset(context, canvas, raster, RectF(x - 107f, groundY - 190f, x + 107f, groundY + 9f), paint)
+                val x = rect.left + w * (if (index == 0) .22f else .78f)
+                val half = w * if (skyline.size == 2) .16f else .146f
+                drawAsset(context, canvas, raster, RectF(x - half, groundY - 196f, x + half, groundY + 15f), paint)
             }
+            val half = minOf(w * .25f, 151f)
             drawAsset(context, canvas, skyline.last(),
-                RectF(middle - 152f, groundY - 229f, middle + 152f, groundY + 24f), paint)
+                RectF(featuredX - half, groundY - 238f, featuredX + half, groundY + 27f), paint)
         }
         paint.alpha = 255
         paint.shader = LinearGradient(
@@ -352,8 +357,8 @@ internal object EmpireShareCard {
         canvas.drawText(ellipsize(label, paint, rect.width() - 44f), rect.left + 22f, rect.top + 36f, paint)
         paint.color = userWhite
         paint.textSize = 35f
-        fitTextSize(eraName, paint, 35f, 23f, rect.width() - 44f)
-        canvas.drawText(ellipsize(eraName, paint, rect.width() - 44f), rect.left + 22f, rect.bottom - (if (districts == null) 29f else 53f), paint)
+        fitTextSize(panelTitle, paint, 35f, 23f, rect.width() - 44f)
+        canvas.drawText(ellipsize(panelTitle, paint, rect.width() - 44f), rect.left + 22f, rect.bottom - (if (districts == null) 29f else 53f), paint)
         if (districts != null) {
             paint.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             paint.color = goldBright
