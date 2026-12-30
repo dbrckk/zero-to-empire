@@ -285,7 +285,9 @@ internal fun nearNoahMilestone(
     val minimumGain = maxOf(20.0, currentWait * .10)
     var best: NoahMilestoneWait? = null
     for (option in options) {
-        if (option.count < 2 || option.cost <= cash || option.cost >= hireCost ||
+        val nextMilestone = option.business.nextMilestone ?: continue
+        if (option.business.level <= 0 || option.count != nextMilestone - option.business.level ||
+            !option.cost.isFinite() || option.cost <= cash || option.cost >= hireCost ||
             !option.baseGain.isFinite() || option.baseGain <= 0.0
         ) continue
         val budgetWait = (option.cost - cash) / baseIncome

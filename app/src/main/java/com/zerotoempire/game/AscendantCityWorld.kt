@@ -1674,14 +1674,17 @@ private fun FirstExpansionHiringCard(
             }
             nearMilestone?.let { waiting ->
                 val option = waiting.option
-                Text(
-                    stringResource(
-                        R.string.first_expansion_noah_wait_for_milestone,
-                        moneyV2(option.cost - cash), businessName(option.business),
-                        option.business.level + option.count, moneyV2(option.cost),
-                    ),
-                    color = EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                )
+                val budgetEta = investmentPaybackDuration(waiting.secondsToBudget)
+                if (budgetEta != null) {
+                    Text(
+                        stringResource(
+                            R.string.first_expansion_noah_wait_for_milestone,
+                            moneyV2(option.cost - cash), businessName(option.business),
+                            option.business.level + option.count, moneyV2(option.cost), budgetEta,
+                        ),
+                        color = EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    )
+                }
             }
             faster?.let { quote ->
                 val option = quote.option
