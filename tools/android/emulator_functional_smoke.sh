@@ -1556,7 +1556,7 @@ echo "FUNCTIONAL_CROSS_CATEGORY_GOALS_PASS=1"
   assert_ui_snapshot "city-next-era-art" \
     "Skyline preview:" "city-next-era-art-description" \
     "Era unlocked at" "city-next-era-art-threshold" \
-    "Back to city" "city-next-era-art-return"
+    "Back to the city" "city-next-era-art-return"
   timeout -k 3s 15s adb exec-out screencap -p > "$EVIDENCE/city-next-era-art.png" || fail "city-next-era-art-capture"
   test -s "$EVIDENCE/city-next-era-art.png" || fail "city-next-era-art-empty"
   click_node "Before" "city-era-compare-before-tap"
@@ -1570,7 +1570,7 @@ echo "FUNCTIONAL_CROSS_CATEGORY_GOALS_PASS=1"
     "Skyline preview:" "city-era-after-distinct-art" \
     "Era unlocked at" "city-era-after-same-target"
   echo "FUNCTIONAL_CITY_ERA_BEFORE_AFTER_PASS=1"
-  click_node "Back to city" "city-next-era-art-closed"
+  click_node "Back to the city" "city-next-era-art-closed"
   echo "FUNCTIONAL_CITY_NEXT_ERA_ART_PASS=1"
   click_node "MANAGERS" "managers-after-city-saving"
   assert_ui_contains "Managers reinvest surplus automatically." "managers-auto-resumed"
@@ -2440,13 +2440,24 @@ read -r max_x max_y <<<"$max_coords"
 adb shell input tap "$max_x" "$max_y"
 dump_ui "first-expansion-max-selected"
 purchase_mode_radio "$EVIDENCE/first-expansion-max-selected.xml" checked || fail "first-expansion-max-not-selected"
-for attempt in {1..6}; do
+# Require one owned purchase button well inside the playable viewport, then
+# tap those same coordinates once. A clipped text node is not a usable CTA.
+for attempt in {1..8}; do
   dump_ui "first-expansion-offer-$attempt"
-  if grep -Fq 'Ouvrir l’épicerie ·' "$EVIDENCE/first-expansion-offer-$attempt.xml"; then break; fi
-  (( attempt < 6 )) || fail "first-expansion-offer-missing"
-  adb shell input swipe 560 1280 560 970 400
+  snapshot="$EVIDENCE/first-expansion-offer-$attempt.xml"
+  if offer_coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "Ouvrir l’épicerie ·" --visible-button-prefix 2>/dev/null); then
+    read -r offer_x offer_y <<<"$offer_coords"
+    if (( offer_y >= 300 && offer_y <= 1680 )); then break; fi
+    if (( offer_y < 300 && attempt < 8 )); then
+      adb shell input swipe 560 1000 560 1250 430
+      continue
+    fi
+  fi
+  (( attempt < 8 )) || fail "first-expansion-offer-not-safely-visible"
+  adb shell input swipe 560 1500 560 1220 430
 done
-click_resolved_node "Ouvrir l’épicerie ·" "first-expansion-open-once"
+echo "CLICK_RESOLVED_NODE=Ouvrir l’épicerie · at=$offer_x,$offer_y"
+adb shell input tap "$offer_x" "$offer_y"
 for attempt in {1..6}; do
   dump_ui "first-expansion-handoff-$attempt"
   handoff="$EVIDENCE/first-expansion-handoff-$attempt.xml"
@@ -2455,6 +2466,9 @@ for attempt in {1..6}; do
      grep -Fq 'Après embauche :' "$handoff" &&
      grep -Fq 'Voir Noah · recrutement à' "$handoff"; then break; fi
   (( attempt < 6 )) || fail "first-expansion-manager-handoff-not-revealed-on-opening"
+  # Noah's card is above the advisor. After opening, the new card can be
+  # just above the fold if we first had to scroll to the purchase button.
+  adb shell input swipe 560 1020 560 1260 430
   sleep 1
 done
 # Use coordinates from the same hierarchy that proved the target is safely

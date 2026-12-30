@@ -394,6 +394,12 @@ Status: active — Android pipelines functional; original character art still re
 - The next-era preview can switch between both real skylines in the same frame. The destination threshold stays visible while comparing. Only one skyline is composed at a time; no added artwork, animation, or game-state mutation.
 - Capture both states during the next grouped Android check at 120% text and verify return to the city. The preceding run does not include this follow-up.
 
+## Exact viewport actions in the grouped Android journeys (2026-12-30)
+
+- At `5c6b842`, compilation and investment passed; the journey showed the Megacity panorama and threshold at enlarged text. The actual dialog label was “Back to the city”, not the phrase used by the script.
+- In the French first expansion journey, six captures still showed the unopened shop after a tap at y=1921. The target label was clipped at y=1917. Resolve the real purchase control in a safe area, tap once, then look upward for Noah. Existing level and debit assertions stay in place.
+- Group these evidence-based harness fixes with era comparison. No Android release or device validation is implied.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 
