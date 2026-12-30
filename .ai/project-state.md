@@ -356,6 +356,12 @@ Status: active — Android pipelines functional; original character art still re
 - Unowned actionable lots show a foundation; opening turns it into the earned authored storefront. The investment adviser and featured opening show a compact before/after only when the exact quote changes the visual tier. Price, quantity and stale-quote rules are unchanged.
 - The French 120% investment pack path should verify the preview and retain its exact debit check. No release or performance claim.
 
+## Buy quantity before the quote (2026-12-30)
+
+- At French 120% text the captured ×10 control was clickable but below the usable area until the ninth scroll. The quantity selector now precedes the advisory offers, with an explicit label and a radio group. No spend, recommendation logic or rate changes.
+- The grouped Android gate must select ×10 and MAX, then follow the offers below the control and still verify the exact debit and single-level opening.
+
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

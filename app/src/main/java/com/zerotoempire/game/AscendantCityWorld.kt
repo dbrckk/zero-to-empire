@@ -24,6 +24,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -428,6 +429,7 @@ internal fun AscendantCityEmpireWorld(
                 }
             }
         }
+        item(key = "city-purchase-mode") { PurchaseModeRailWorld(vm, buyMode) }
         item(key = "city-investment-advisor") {
             val plans = remember(visible, newestDistrict?.id, buyMode) {
                 visible.mapNotNull { business ->
@@ -653,7 +655,6 @@ internal fun AscendantCityEmpireWorld(
                 }
             }
         }
-        item { PurchaseModeRailWorld(vm, buyMode) }
         item { EmpirePulseBar(state) }
         item {
             Row(
@@ -2471,42 +2472,51 @@ private fun PurchaseModeRailWorld(vm: GameViewModel, selected: BuyMode) {
         shape = RoundedCornerShape(16.dp),
         accent = EmpireColors.Cyan,
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            modes.forEach { (mode, label) ->
-                val active = mode == selected
-                val shape = RoundedCornerShape(12.dp)
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .clip(shape)
-                        .background(
-                            if (active) {
-                                Brush.verticalGradient(listOf(Color(0xFF3B2E14), Color(0xFF211A10)))
-                            } else {
-                                Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
-                            }
+        Column(Modifier.fillMaxWidth()) {
+            Text(
+                stringResource(R.string.city_buy_mode_heading),
+                color = EmpireColors.TextSecondary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 8.dp, top = 2.dp),
+            )
+            Row(
+                Modifier.fillMaxWidth().selectableGroup().padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                modes.forEach { (mode, label) ->
+                    val active = mode == selected
+                    val shape = RoundedCornerShape(12.dp)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .clip(shape)
+                            .background(
+                                if (active) {
+                                    Brush.verticalGradient(listOf(Color(0xFF3B2E14), Color(0xFF211A10)))
+                                } else {
+                                    Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
+                                }
+                            )
+                            .border(
+                                1.dp,
+                                if (active) EmpireColors.Gold.copy(alpha = .58f) else Color.Transparent,
+                                shape,
+                            )
+                            .selectable(selected = active, role = Role.RadioButton) {
+                                haptic(HapticFeedbackType.TextHandleMove)
+                                vm.setBuyMode(mode)
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            label,
+                            color = if (active) EmpireColors.GoldBright else EmpireColors.TextSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
                         )
-                        .border(
-                            1.dp,
-                            if (active) EmpireColors.Gold.copy(alpha = .58f) else Color.Transparent,
-                            shape,
-                        )
-                        .selectable(selected = active, role = Role.RadioButton) {
-                            haptic(HapticFeedbackType.TextHandleMove)
-                            vm.setBuyMode(mode)
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        label,
-                        color = if (active) EmpireColors.GoldBright else EmpireColors.TextSecondary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Black,
-                    )
+                    }
                 }
             }
         }

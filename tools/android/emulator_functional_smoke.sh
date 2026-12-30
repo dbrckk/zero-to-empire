@@ -478,6 +478,9 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 138.0, rel_tol=0.0, abs_tol=.
   adb shell input tap "$pack_x" "$pack_y"
   dump_ui "investment-pack-mode-selected"
   purchase_mode_radio "$EVIDENCE/investment-pack-mode-selected.xml" checked "×10" || fail "investment-pack-mode-not-selected"
+  grep -Fq 'Quantité à améliorer' "$EVIDENCE/investment-pack-mode-selected.xml" ||
+    fail "investment-pack-mode-heading-missing"
+  echo "FUNCTIONAL_CITY_PURCHASE_MODE_BEFORE_QUOTES_PASS=1"
   for attempt in {1..7}; do
     dump_ui "investment-pack-offer-$attempt"
     pack_ui="$EVIDENCE/investment-pack-offer-$attempt.xml"
@@ -489,7 +492,7 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 138.0, rel_tol=0.0, abs_tol=.
       break
     fi
     (( attempt < 7 )) || fail "investment-pack-milestone-offer-not-visible"
-    adb shell input swipe 560 970 560 1240 420
+    adb shell input swipe 560 1240 560 970 420
   done
   read -r pack_x pack_y <<<"$pack_coords"
   adb shell input tap "$pack_x" "$pack_y"
@@ -2409,7 +2412,7 @@ for attempt in {1..6}; do
   dump_ui "first-expansion-offer-$attempt"
   if grep -Fq 'Ouvrir l’épicerie ·' "$EVIDENCE/first-expansion-offer-$attempt.xml"; then break; fi
   (( attempt < 6 )) || fail "first-expansion-offer-missing"
-  adb shell input swipe 560 970 560 1280 400
+  adb shell input swipe 560 1280 560 970 400
 done
 click_resolved_node "Ouvrir l’épicerie ·" "first-expansion-open-once"
 for attempt in {1..6}; do
