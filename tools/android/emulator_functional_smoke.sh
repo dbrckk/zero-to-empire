@@ -2002,7 +2002,9 @@ sleep 1
 dump_ui "district-max-selected"
 purchase_mode_radio "$EVIDENCE/district-max-selected.xml" checked || fail "district-max-radio-not-selected"
 
-for attempt in {1..7}; do
+# MAX now sits before the advisor. Continue past the advisor and the
+# network header to reach the independent district card and its forecast.
+for attempt in {1..12}; do
   dump_ui "district-open-find-$attempt"
   district_open_ui="$EVIDENCE/district-open-find-$attempt.xml"
   if grep -Fq 'To earn offline from this district' "$district_open_ui" &&
@@ -2011,7 +2013,7 @@ for attempt in {1..7}; do
      grep -Eq 'more for opening and hiring together\.' "$district_open_ui" &&
      grep -Eq 'This district earns [1-9][0-9.]*[KMB]?/min offline' "$district_open_ui" &&
      grep -Fq 'OPEN BUSINESS · 500K' "$district_open_ui"; then break; fi
-  (( attempt < 7 )) || fail "district-opening-forecast-or-quote-missing"
+  (( attempt < 12 )) || fail "district-opening-forecast-or-quote-missing"
   adb shell input swipe 560 1570 560 1150 450
 done
 # Tap forecast text itself, not the nearby purchase control.
