@@ -603,6 +603,15 @@ internal fun PremiumGoalsCenter(
                             modifier = Modifier.padding(top = 6.dp),
                         )
                     }
+                    val record = meta.dailyStreakRecord
+                    if (record > activeStreak) {
+                        Text(
+                            stringResource(R.string.goals_daily_best_streak, record),
+                            color = EmpireColors.TextSecondary,
+                            fontSize = 11.sp,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
                     Spacer(Modifier.height(8.dp))
                     DailyStreakStrip(meta = meta, offer = offer, today = campaignDay)
                 }

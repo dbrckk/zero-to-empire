@@ -43,6 +43,7 @@ object SaveTransfer {
         m.put("totalPurchases", meta.totalPurchases.coerceAtLeast(0L))
         m.put("prestigeCount", meta.prestigeCount.coerceAtLeast(0))
         m.put("streakDays", meta.streakDays.coerceAtLeast(0))
+        m.put("bestDailyStreakDays", meta.dailyStreakRecord)
         m.put("lastDailyClaimEpochDay", meta.lastDailyClaimEpochDay)
         m.put("claimedMissionIds", JSONArray(meta.claimedMissionIds.toList()))
         m.put("claimedAchievementIds", JSONArray(meta.claimedAchievementIds.toList()))
@@ -123,6 +124,7 @@ object SaveTransfer {
                 totalPurchases = purchases,
                 prestigeCount = prestigeCount,
                 streakDays = m.optInt("streakDays", 0).coerceAtLeast(0),
+                bestDailyStreakDays = m.optInt("bestDailyStreakDays", 0).coerceAtLeast(0),
                 lastDailyClaimEpochDay = m.optLong("lastDailyClaimEpochDay", -1L),
                 boostEndsAtMillis = state.boostEndsAtMillis,
                 claimedMissionIds = stringSet(m, "claimedMissionIds"),

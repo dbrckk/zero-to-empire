@@ -45,7 +45,26 @@ data class PlayerMeta(
     val onboardingCompleted: Boolean = false,
     val highestEraSeen: Int = 0,
     val adsRemoved: Boolean = false,
-    val starterPackOwned: Boolean = false
+    val starterPackOwned: Boolean = false,
+    val bestDailyStreakDays: Int = 0,
+)
+
+internal val PlayerMeta.dailyStreakRecord: Int
+    get() = maxOf(
+        0, streakDays, bestDailyStreakDays,
+        when {
+            "streak_90" in claimedAchievementIds -> 90
+            "streak_30" in claimedAchievementIds -> 30
+            "streak_14" in claimedAchievementIds -> 14
+            else -> 0
+        },
+    )
+
+/** A missed day restarts the daily calendar, not the player's earned milestones. */
+internal fun PlayerMeta.recordDailyClaim(today: Long, nextStreak: Int): PlayerMeta = copy(
+    streakDays = nextStreak,
+    lastDailyClaimEpochDay = today,
+    bestDailyStreakDays = maxOf(dailyStreakRecord, nextStreak),
 )
 
 object Progression {
@@ -126,6 +145,7 @@ object Progression {
         val ids = meta.claimedAchievementIds
         val totalLevels = state.businesses.sumOf { it.level.toLong() }
         val dynasty = DynastyProgression.status(state, meta).rank.level
+        val streakRecord = meta.dailyStreakRecord
         fun a(id: String, title: String, description: String, unlocked: Boolean, reward: Int) =
             Achievement(id, title, description, unlocked, id in ids, reward)
 
@@ -145,14 +165,14 @@ object Progression {
             a("managers_5", "Executive Board", "Hire 5 managers in one run", state.hiredManagerIds.size >= 5, 20),
             a("levels_1000", "Vertical Integration", "Own 1,000 total asset levels in one run", totalLevels >= 1_000L, 25),
             a("prestige_10", "Iterative Empire", "Complete 10 ascensions", meta.prestigeCount >= 10, 30),
-            a("streak_14", "Two Week Operator", "Maintain a 14 day login streak", meta.streakDays >= 14, 20),
+            a("streak_14", "Two Week Operator", "Maintain a 14 day login streak", streakRecord >= 14, 20),
             a("era_planetary", "Off-World Balance Sheet", "Reach the Planetary era", meta.highestEraSeen >= 4 || state.empireLevel >= 4, 25),
 
             // Long campaign
             a("tap_50000", "Human Metronome", "Tap the Power Core 50,000 times", meta.totalTaps >= 50_000L, 35),
             a("buy_10000", "Empire Logistics", "Purchase 10,000 asset levels across your career", meta.totalPurchases >= 10_000L, 40),
             a("prestige_50", "Legacy Engine", "Complete 50 ascensions", meta.prestigeCount >= 50, 50),
-            a("streak_30", "Monthly Discipline", "Maintain a 30 day login streak", meta.streakDays >= 30, 40),
+            a("streak_30", "Monthly Discipline", "Maintain a 30 day login streak", streakRecord >= 30, 40),
             a("era_galactic", "Galactic Balance Sheet", "Reach the Galactic era", meta.highestEraSeen >= 6 || state.empireLevel >= 6, 45),
             a("all_managers", "Board of Fourteen", "Hire every manager in one run", state.hiredManagerIds.size >= Managers.catalog.size, 60),
 
@@ -166,7 +186,7 @@ object Progression {
 
             // Endgame
             a("prestige_250", "Century of Rebirths", "Complete 250 ascensions", meta.prestigeCount >= 250, 125),
-            a("streak_90", "Quarter-Year Empire", "Maintain a 90 day login streak", meta.streakDays >= 90, 100),
+            a("streak_90", "Quarter-Year Empire", "Maintain a 90 day login streak", streakRecord >= 90, 100),
             a("beyond_everything", "Beyond Everything", "Reach the Transcendent era and the current frontier of Zero → Empire", state.lifetimeCash >= 1e30 || meta.highestEraSeen >= EmpireEras.catalog.lastIndex, 150)
         )
     }

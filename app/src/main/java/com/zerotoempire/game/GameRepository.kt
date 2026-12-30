@@ -37,6 +37,7 @@ class GameRepository(private val context: Context) {
         val purchases = longPreferencesKey("purchases")
         val prestigeCount = intPreferencesKey("prestige_count")
         val streak = intPreferencesKey("streak")
+        val bestDailyStreak = intPreferencesKey("daily_streak_best")
         val lastDaily = longPreferencesKey("last_daily")
         val lastSeen = longPreferencesKey("last_seen")
         val boostEnd = longPreferencesKey("boost_end")
@@ -138,6 +139,7 @@ class GameRepository(private val context: Context) {
             totalPurchases = purchases,
             prestigeCount = prestigeCount,
             streakDays = (p[Keys.streak] ?: 0).coerceAtLeast(0),
+            bestDailyStreakDays = (p[Keys.bestDailyStreak] ?: 0).coerceAtLeast(0),
             lastDailyClaimEpochDay = p[Keys.lastDaily] ?: -1L,
             boostEndsAtMillis = state.boostEndsAtMillis,
             claimedMissionIds = p[Keys.missions] ?: emptySet(),
@@ -175,6 +177,7 @@ class GameRepository(private val context: Context) {
             p[Keys.purchases] = m.totalPurchases.coerceAtLeast(0L)
             p[Keys.prestigeCount] = m.prestigeCount.coerceAtLeast(0)
             p[Keys.streak] = m.streakDays.coerceAtLeast(0)
+            p[Keys.bestDailyStreak] = m.dailyStreakRecord
             p[Keys.lastDaily] = m.lastDailyClaimEpochDay
             p[Keys.lastSeen] = now.coerceAtLeast(0L)
             p[Keys.boostEnd] = s.boostEndsAtMillis.coerceAtLeast(0L)

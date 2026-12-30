@@ -448,7 +448,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val boostEnd = if (reward.multiplierMinutes > 0) boostBase + reward.multiplierMinutes * 60_000L else s.boostEndsAtMillis
         val newGems = s.gems + reward.gems
         _state.value = s.copy(gems = newGems, boostEndsAtMillis = boostEnd)
-        _meta.value = meta.copy(gems = newGems, streakDays = nextStreak, lastDailyClaimEpochDay = today, boostEndsAtMillis = boostEnd)
+        _meta.value = meta.recordDailyClaim(today, nextStreak).copy(
+            gems = newGems, boostEndsAtMillis = boostEnd,
+        )
         _celebration.value = MajorCelebration(
             title = "DAILY DROP",
             subtitle = "+${reward.gems} gems",
