@@ -453,6 +453,7 @@ internal fun AscendantCityEmpireWorld(
                     state = state,
                     permanentMultiplier = readout.permanent,
                     autoReinvests = settings.autoInvestEnabled,
+                    onHire = { vm.hireOpenedManagerQuote(ava.businessId, ava.cost) },
                     onViewManager = {
                         onOpenDistrictManager(
                             ava.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, false,
@@ -1700,8 +1701,11 @@ private fun WorkshopHiringGoalCard(
     state: GameState,
     permanentMultiplier: Double,
     autoReinvests: Boolean,
+    onHire: () -> Boolean,
     onViewManager: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val haptic = rememberHapticPlayer()
     val offlineRate = remember(workshop, manager, permanentMultiplier) {
         OfflineProgress.managerCashPerMinute(workshop, manager, permanentMultiplier)
     }
@@ -1746,6 +1750,21 @@ private fun WorkshopHiringGoalCard(
                 Text(
                     stringResource(R.string.city_district_view_manager, manager.name, moneyV2(manager.cost)),
                     color = accent, fontWeight = FontWeight.Bold,
+                )
+            }
+            if (missing == 0.0) {
+                EmpireGoldButton(
+                    text = stringResource(R.string.city_workshop_hire_price, manager.name, moneyV2(manager.cost)),
+                    onClick = {
+                        if (onHire()) {
+                            haptic(HapticFeedbackType.LongPress)
+                            Toast.makeText(context, R.string.city_workshop_hired, Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    maxTextLines = 2,
                 )
             }
             if (missing > 0.0 || !autoReinvests) {

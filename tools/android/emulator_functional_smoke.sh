@@ -2799,6 +2799,42 @@ echo "FUNCTIONAL_WORKSHOP_CITY_AVA_HANDOFF_PASS=1"
 
 
 
+# Fully funded is a separate fixture: the existing profile visit above
+# remains a no-debit check and the under-budget workshop remains intact.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez fundedAvaCityHire true > "$EVIDENCE/ava-funded-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/ava-funded-start.txt" || fail "ava-funded-start"
+dismiss_offline_dialog_if_present "ava-funded-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
+for attempt in {1..8}; do
+  dump_ui "ava-funded-offer-$attempt"
+  snapshot="$EVIDENCE/ava-funded-offer-$attempt.xml"
+  if point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "Recruter Ava ·" --visible-button-prefix 2>/dev/null); then
+    read -r ava_hire_x ava_hire_y <<<"$point"
+    if (( ava_hire_y >= 300 && ava_hire_y <= 1680 )); then break; fi
+    if (( ava_hire_y < 300 && attempt < 8 )); then
+      adb shell input swipe 560 1000 560 1260 430
+      continue
+    fi
+  fi
+  (( attempt < 8 )) || fail "ava-priced-hire-not-safely-visible"
+  adb shell input swipe 560 1500 560 1230 430
+done
+adb shell input tap "$ava_hire_x" "$ava_hire_y"
+for attempt in {1..6}; do
+  if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][:3] == [9, 1, 1]
+assert p["meta"]["totalPurchases"] == 11 and set(p["hiredManagerIds"]) == {0, 1, 2}
+assert math.isclose(p["lifetimeCash"] - p["cash"], 500000.0, rel_tol=0, abs_tol=.01)
+' 2>/dev/null; then break; fi
+  (( attempt < 6 )) || fail "ava-city-hire-exact-debit-not-persisted"
+  sleep 1
+done
+echo "FUNCTIONAL_AVA_CITY_HIRE_EXACT_DEBIT_PASS=1"
+
 # A real cold-start offline credit can fund the next lot, but its receipt
 # and drilldown cannot build it or debit the wallet without another tap.
 adb shell am force-stop "$PKG"

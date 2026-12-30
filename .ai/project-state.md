@@ -410,6 +410,11 @@ Status: active — Android pipelines functional; original character art still re
 - Ava's city goal can pause or resume automatic upgrades. Only while paused, show time to fund the missing amount at the permanent foreground rate, excluding temporary boosts. Opening the profile still spends nothing.
 - The workshop fixture starts with auto-reinvestment paused and less than Ava's price. Verify the base-rate estimate and the resume action are visible, keeping the existing exact workshop debit and profile checks.
 
+## Close the workshop hiring loop (2026-12-30)
+
+- Once the workshop exists and Ava's actual quote is affordable, the city offers a separate priced hire beside her no-debit profile shortcut. It delegates to the existing opened-manager guard and private progress checkpoint. No level is purchased and no other manager is changed.
+- A separate funded debug fixture exercises one explicit hire, checks the exact 500,000 debit and confirms all workshop levels and purchase counts are unchanged. Keep it in the next grouped Android gate, not the current run.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

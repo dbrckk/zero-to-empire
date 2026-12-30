@@ -18,7 +18,8 @@ class SmokeSeedReceiver : BroadcastReceiver() {
 
         val overnightWorkshop = intent.getBooleanExtra("overnightWorkshopPreview", false)
         val fundedWorkshop = intent.getBooleanExtra("fundedWorkshopPreview", false)
-        if (overnightWorkshop || fundedWorkshop) {
+        val fundedAva = intent.getBooleanExtra("fundedAvaCityHire", false)
+        if (overnightWorkshop || fundedWorkshop || fundedAva) {
             // Isolate both workshop fixtures from unrelated automatic upgrades.
             // Production settings and the real reinvestment path are untouched.
             GameSettings.init(context.applicationContext)
@@ -153,15 +154,17 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                 )
                 return@runBlocking
             }
-            if (overnightWorkshop || fundedWorkshop || intent.getBooleanExtra("noahCityHire", false)) {
+            if (overnightWorkshop || fundedWorkshop || fundedAva || intent.getBooleanExtra("noahCityHire", false)) {
                 val businesses = defaultBusinesses().map { business ->
                     when (business.id) {
                         0 -> business.copy(level = 9)
                         1 -> business.copy(level = 1)
+                        2 -> if (fundedAva) business.copy(level = 1) else business
                         else -> business
                     }
                 }
-                val capital = Managers.catalog.first { it.businessId == 1 }.cost
+                val managerId = if (fundedAva) 2 else 1
+                val capital = Managers.catalog.first { it.businessId == managerId }.cost
                 repository.save(
                     s = GameState(
                         cash = when {
@@ -171,9 +174,9 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                         },
                         lifetimeCash = capital,
                         businesses = businesses,
-                        hiredManagerIds = if (overnightWorkshop || fundedWorkshop) setOf(0, 1) else setOf(0),
+                        hiredManagerIds = if (overnightWorkshop || fundedWorkshop || fundedAva) setOf(0, 1) else setOf(0),
                     ),
-                    m = PlayerMeta(totalPurchases = 10L, onboardingCompleted = true),
+                    m = PlayerMeta(totalPurchases = if (fundedAva) 11L else 10L, onboardingCompleted = true),
                     creditedPurchaseTokens = save.creditedPurchaseTokens,
                     now = System.currentTimeMillis() - if (overnightWorkshop) 180_000L else 0L,
                 )
