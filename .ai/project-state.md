@@ -481,6 +481,12 @@ Status: active — Android pipelines functional; original character art still re
 - For the focused career-income mission, distinguish the retained record from what must actually be earned in this run. Show separate base estimates for playing and being away; if one absence cannot succeed under the cap, show its maximum base credit instead.
 - The independent French fixture keeps a 90k career record and a 50k current run toward 100k. It checks both forecasts and the retained-record wording, without changing gain formulas or claiming rewards.
 
+## Keep animated polish off the purchase layout thread (2026-12-30)
+
+- Keep the existing shimmering highlight but cache its gradient and consume its animation state only in drawing. Gold button press feedback uses its graphics layer and goes static when reduced motion is enabled.
+- Skip cash animation when the newly formatted amount is identical; update the animated text when its displayed digits actually change. Reduced motion still shows the live balance immediately.
+- No change to quotes, income or effect timing where motion remains enabled. Compilation and physical-device frame time are not yet measured for this lot.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

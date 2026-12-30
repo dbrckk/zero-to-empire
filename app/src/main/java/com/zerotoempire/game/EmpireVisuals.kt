@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -122,17 +124,13 @@ internal fun EmpirePanel(
     val context = LocalContext.current
     val reduced = MotionQuality.reducedMotion(context)
     val shimmerProgress = if (shimmer && !reduced) {
-        val transition = rememberInfiniteTransition(label = "panel-shimmer")
-        val value by transition.animateFloat(
+        rememberInfiniteTransition(label = "panel-shimmer").animateFloat(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(tween(durationMillis = 2400, easing = LinearEasing)),
             label = "shimmer",
         )
-        value
-    } else {
-        0f
-    }
+    } else null
     Box(
         modifier = modifier
             .clip(shape)
@@ -155,18 +153,25 @@ internal fun EmpirePanel(
                 shape,
             ),
     ) {
-        if (shimmer && !reduced) {
-            Canvas(Modifier.matchParentSize()) {
+        if (shimmerProgress != null) {
+            Spacer(Modifier.matchParentSize().drawWithCache {
                 val band = size.width * .28f
-                val cx = -band + (size.width + band * 2f) * shimmerProgress
-                drawRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(Color.Transparent, Color(0x33FFE4A4), Color.Transparent),
-                        start = Offset(cx - band, 0f),
-                        end = Offset(cx + band, size.height * .65f),
-                    ),
+                val width = size.width
+                val extent = size
+                val brush = Brush.linearGradient(
+                    colors = listOf(Color.Transparent, Color(0x33FFE4A4), Color.Transparent),
+                    start = Offset(-band, 0f),
+                    end = Offset(band, size.height * .65f),
                 )
-            }
+                onDrawBehind {
+                    // Keeping the animation read in draw avoids recomposing the
+                    // quote and controls on every highlight frame.
+                    val x = -band + (width + band * 2f) * shimmerProgress.value
+                    translate(left = x) {
+                        drawRect(brush, topLeft = Offset(-x, 0f), size = extent)
+                    }
+                }
+            })
         }
         content()
     }
@@ -187,10 +192,11 @@ internal fun EmpireGoldButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed && enabled) .96f else 1f, label = "goldButtonPress")
+    val scale = if (MotionQuality.reducedMotion(LocalContext.current)) null
+        else animateFloatAsState(if (pressed && enabled) .96f else 1f, label = "goldButtonPress")
     Box(
         modifier = modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .graphicsLayer { scaleX = scale?.value ?: 1f; scaleY = scale?.value ?: 1f }
             .clip(RoundedCornerShape(15.dp))
             .background(if (enabled) EmpireGradients.Gold else EmpireGradients.GoldDisabled)
             .border(
