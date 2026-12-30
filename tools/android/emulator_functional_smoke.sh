@@ -27,6 +27,16 @@ case "$MODE" in
     ;;
 
   progression) EVIDENCE="/tmp/zte-functional/progression" ;;
+  rewards)
+    EVIDENCE="/tmp/zte-functional/rewards"
+    adb_serial="$(adb get-serialno)"
+    if [[ ! "$adb_serial" =~ ^emulator-[0-9]+$ ]] ||
+       [[ "$(adb -s "$adb_serial" shell getprop ro.kernel.qemu | tr -d '\r')" != 1 ]]; then
+      echo "Reward replay requires an isolated Android emulator." >&2
+      exit 2
+    fi
+    export ANDROID_SERIAL="$adb_serial"
+    ;;
   districts|districts-base|districts-expansion) EVIDENCE="/tmp/zte-functional/$MODE" ;;
   investment) EVIDENCE="/tmp/zte-functional/investment" ;;
   *) echo "Unsupported smoke mode: $MODE" >&2; exit 2 ;;
@@ -403,11 +413,64 @@ stable_investment_target() {
   return 1
 }
 
+check_expired_daily_streak() {
+# Seed a missed day at a 30-day record. A real shortcut tap restarts the
+# calendar, but the earned 14- and 30-day achievements must still pay after a cold launch.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez expiredDailyStreak true > "$EVIDENCE/expired-streak-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/expired-streak-start.txt" || fail "expired-streak-start"
+click_node "OBJECTIFS" "expired-streak-goals"
+click_resolved_node "BONUS DU JOUR · +5 GEMMES" "expired-streak-claim-day-one" --visible-button-prefix
+sleep 3
+assert_ui_contains "Demain : +7 gemmes" "expired-streak-restarted-calendar"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/expired-streak-after-daily.json"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/expired-streak-cold-start.txt" || fail "expired-streak-cold-start"
+click_node "OBJECTIFS" "expired-streak-goals-reopened"
+click_resolved_node "TOUT RÉCUPÉRER (3) · +65 GEMMES" "expired-streak-claim-earned" --visible-button-prefix
+sleep 2
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/expired-streak-after-batch.json"
+python3 - "$EVIDENCE" <<'PY_STREAK' || fail "expired-streak-checkpoint-mismatch"
+import json, sys
+from pathlib import Path
+folder = Path(sys.argv[1])
+def read(step):
+    return json.loads(json.loads((folder / f"expired-streak-after-{step}.json").read_text())["progress"])
+daily, batch = read("daily"), read("batch")
+assert daily["gems"] == 5 and batch["gems"] == 70
+for snapshot in (daily, batch):
+    assert snapshot["meta"]["streakDays"] == 1
+    assert snapshot["meta"]["bestDailyStreakDays"] == 30
+    assert not any(snapshot["businessLevels"]) and not snapshot["hiredManagerIds"]
+assert daily["meta"]["lastDailyClaimEpochDay"] == batch["meta"]["lastDailyClaimEpochDay"]
+assert daily["meta"]["claimedAchievementIds"] == []
+assert set(batch["meta"]["claimedAchievementIds"]) == {"streak_14", "streak_30"}
+assert batch["meta"]["claimedMissionIds"] == ["tap_50"]
+PY_STREAK
+echo "FUNCTIONAL_DAILY_STREAK_RECORD_AND_EARNED_REWARDS_PASS=1"
+}
+
 APK="app/build/outputs/apk/debug/app-debug.apk"
 test -s "$APK" || fail "apk-missing"
 adb install -r "$APK" >/dev/null
 adb shell pm clear "$PKG" >/dev/null
 adb logcat -c
+if [[ "$MODE" == rewards ]]; then
+  adb shell am start -W -n "$ACT" > "$EVIDENCE/rewards-locale-start.txt"
+  click_node "SETTINGS" "rewards-settings"
+  click_node "LANGUAGE" "rewards-open-language"
+  click_node "FRANÇAIS" "rewards-choose-french"
+  click_node "FERMER" "rewards-close-settings"
+  check_expired_daily_streak
+  check_no_fatal
+  if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
+    fail "rewards-anr-detected"
+  fi
+  echo "FUNCTIONAL_REWARDS_REPLAY_PASS=1"
+  exit 0
+fi
 if [[ "$MODE" == investment ]]; then
   # The second emulator is fresh. Use the same real language picker
   # rather than depending on preferences left by the main journey.
@@ -2621,42 +2684,8 @@ assert restored["businessLevels"][0] >= exported["businessLevels"][0]
 adb shell rm -- "$portable_path" || fail "portable-fixture-cleanup"
 echo "FUNCTIONAL_SAVE_DOCUMENT_ROUNDTRIP_PASS=1"
 
-# Seed a missed day at a 30-day record. A real shortcut tap restarts the
-# calendar, but the earned 14- and 30-day achievements must still pay after a cold launch.
-adb shell am force-stop "$PKG"
-adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
-  -a "$PKG.DEBUG_SMOKE_SEED" --ez expiredDailyStreak true > "$EVIDENCE/expired-streak-seed.txt"
-adb shell am force-stop "$PKG"
-adb shell am start -W -n "$ACT" > "$EVIDENCE/expired-streak-start.txt" || fail "expired-streak-start"
-click_node "OBJECTIFS" "expired-streak-goals"
-click_resolved_node "BONUS DU JOUR · +5 GEMMES" "expired-streak-claim-day-one" --visible-button-prefix
-sleep 3
-assert_ui_contains "Demain : +7 gemmes" "expired-streak-restarted-calendar"
-adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/expired-streak-after-daily.json"
-adb shell am force-stop "$PKG"
-adb shell am start -W -n "$ACT" > "$EVIDENCE/expired-streak-cold-start.txt" || fail "expired-streak-cold-start"
-click_node "OBJECTIFS" "expired-streak-goals-reopened"
-click_resolved_node "TOUT RÉCUPÉRER (3) · +65 GEMMES" "expired-streak-claim-earned" --visible-button-prefix
-sleep 2
-adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/expired-streak-after-batch.json"
-python3 - "$EVIDENCE" <<'PY_STREAK' || fail "expired-streak-checkpoint-mismatch"
-import json, sys
-from pathlib import Path
-folder = Path(sys.argv[1])
-def read(step):
-    return json.loads(json.loads((folder / f"expired-streak-after-{step}.json").read_text())["progress"])
-daily, batch = read("daily"), read("batch")
-assert daily["gems"] == 5 and batch["gems"] == 70
-for snapshot in (daily, batch):
-    assert snapshot["meta"]["streakDays"] == 1
-    assert snapshot["meta"]["bestDailyStreakDays"] == 30
-    assert not any(snapshot["businessLevels"]) and not snapshot["hiredManagerIds"]
-assert daily["meta"]["lastDailyClaimEpochDay"] == batch["meta"]["lastDailyClaimEpochDay"]
-assert daily["meta"]["claimedAchievementIds"] == []
-assert set(batch["meta"]["claimedAchievementIds"]) == {"streak_14", "streak_30"}
-assert batch["meta"]["claimedMissionIds"] == ["tap_50"]
-PY_STREAK
-echo "FUNCTIONAL_DAILY_STREAK_RECORD_AND_EARNED_REWARDS_PASS=1"
+check_expired_daily_streak
+
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"
