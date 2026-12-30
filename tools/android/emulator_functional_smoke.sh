@@ -2719,6 +2719,16 @@ assert_ui_snapshot "workshop-return-hiring-goal" \
   "GÉRANTE DE L’ATELIER : Ava" "workshop-return-reveals-exact-goal" \
   "Après embauche :" "workshop-return-keeps-offline-forecast"
 echo "FUNCTIONAL_WORKSHOP_RETURN_REVEALS_AVA_PASS=1"
+for attempt in {1..4}; do
+  dump_ui "workshop-ava-savings-$attempt"
+  snapshot="$EVIDENCE/workshop-ava-savings-$attempt.xml"
+  if grep -Fq "sans nouvel achat" "$snapshot" &&
+     grep -Fq "Reprendre les achats automatiques" "$snapshot"; then break; fi
+  (( attempt < 4 )) || fail "workshop-ava-saving-eta-not-visible"
+  adb shell input swipe 560 1540 560 1320 420
+done
+echo "FUNCTIONAL_WORKSHOP_AVA_BASE_SAVING_ETA_PASS=1"
+
 for attempt in {1..5}; do
   dump_ui "workshop-built-map-$attempt"
   if point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/workshop-built-map-$attempt.xml" "Inspecter le commerce : Atelier" --owned-label 2>/dev/null); then

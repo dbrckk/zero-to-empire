@@ -450,8 +450,9 @@ internal fun AscendantCityEmpireWorld(
                 WorkshopHiringGoalCard(
                     workshop = workshop,
                     manager = ava,
-                    wallet = state.cash,
+                    state = state,
                     permanentMultiplier = readout.permanent,
+                    autoReinvests = settings.autoInvestEnabled,
                     onViewManager = {
                         onOpenDistrictManager(
                             ava.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, false,
@@ -1696,14 +1697,21 @@ private fun FirstManagedExpansionCard(
 private fun WorkshopHiringGoalCard(
     workshop: Business,
     manager: Manager,
-    wallet: Double,
+    state: GameState,
     permanentMultiplier: Double,
+    autoReinvests: Boolean,
     onViewManager: () -> Unit,
 ) {
     val offlineRate = remember(workshop, manager, permanentMultiplier) {
         OfflineProgress.managerCashPerMinute(workshop, manager, permanentMultiplier)
     }
-    val missing = (manager.cost - EconomyMath.finite(wallet)).coerceAtLeast(0.0)
+    val missing = (manager.cost - EconomyMath.finite(state.cash)).coerceAtLeast(0.0)
+    val baseRate = remember(state.businesses, state.hiredManagerIds, permanentMultiplier) {
+        baseInvestmentInGameRate(state)
+    }
+    val eta = if (!autoReinvests && missing > 0.0 && baseRate > 0.0) {
+        investmentDuration(missing / baseRate)
+    } else null
     val accent = if (missing == 0.0) EmpireColors.GoldBright else EmpireColors.Cyan
     EmpirePanel(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
@@ -1738,6 +1746,32 @@ private fun WorkshopHiringGoalCard(
                 Text(
                     stringResource(R.string.city_district_view_manager, manager.name, moneyV2(manager.cost)),
                     color = accent, fontWeight = FontWeight.Bold,
+                )
+            }
+            if (missing > 0.0 || !autoReinvests) {
+                Text(
+                    if (autoReinvests) stringResource(R.string.city_workshop_saving_competition)
+                    else stringResource(R.string.first_expansion_noah_paused),
+                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                TextButton(
+                    onClick = { GameSettings.setAutoInvestEnabled(!autoReinvests) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        stringResource(
+                            if (autoReinvests) R.string.city_workshop_start_saving
+                            else R.string.investment_resume_reinvestment,
+                        ),
+                        color = accent, fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            eta?.let { time ->
+                Text(
+                    stringResource(R.string.first_expansion_noah_saving_eta, time),
+                    color = EmpireColors.TextPrimary, fontSize = 11.sp,
                 )
             }
         }

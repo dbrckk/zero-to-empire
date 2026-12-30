@@ -405,6 +405,11 @@ Status: active — Android pipelines functional; original character art still re
 - Opening the first shop or workshop on the early path reveals the associated hiring goal after the exact on-screen purchase succeeds. A lot opened from the map still shows its construction receipt; only closing the lot reveals the city goal. Previewing a manager never recruits them.
 - Next grouped Android run should verify the workshop receipt, returning via the manager profile, then Ava's actual goal visible without scrolling. No change to pricing, hiring, or automatic reinvestment.
 
+## Saving for the workshop manager (2026-12-30)
+
+- Ava's city goal can pause or resume automatic upgrades. Only while paused, show time to fund the missing amount at the permanent foreground rate, excluding temporary boosts. Opening the profile still spends nothing.
+- The workshop fixture starts with auto-reinvestment paused and less than Ava's price. Verify the base-rate estimate and the resume action are visible, keeping the existing exact workshop debit and profile checks.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 
