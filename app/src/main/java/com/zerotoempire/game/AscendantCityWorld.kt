@@ -122,6 +122,7 @@ internal fun AscendantCityEmpireWorld(
     initialListOffset: Int = 0,
     missionRoute: MissionRoute? = null,
     onMissionRouteHandled: () -> Unit = {},
+    onReturnToInvestmentMission: (() -> Unit)? = null,
     cityCovered: Boolean = false,
     returnInspectedLotId: Int? = null,
     onInspectedLotRestored: () -> Unit = {},
@@ -506,7 +507,22 @@ internal fun AscendantCityEmpireWorld(
                 }
             }
         }
-        item(key = "city-purchase-mode") { PurchaseModeRailWorld(vm, buyMode) }
+        item(key = "city-purchase-mode") {
+            Column {
+                if (onReturnToInvestmentMission != null) {
+                    TextButton(
+                        onClick = onReturnToInvestmentMission,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.city_investment_return_to_goals),
+                            color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                PurchaseModeRailWorld(vm, buyMode)
+            }
+        }
         item(key = "city-investment-advisor") {
             val plans = remember(visible, newestDistrict?.id, buyMode) {
                 visible.mapNotNull { business ->

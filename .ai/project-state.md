@@ -456,6 +456,11 @@ Status: active — Android pipelines functional; original character art still re
 - The “Open the investment advisor” shortcut now takes the city to the purchase quantity controls immediately above the advisor, accounting for the early-game district goal and manual reinvestment gate. It no longer lands on a hiring card when that slot appears.
 - The independent funded Ava fixture opens the actual campaign shortcut before any hire and requires both the quantity selector and advisor above the fold, without replacing the no-debit and hiring assertions.
 
+## Close the loop from a purchase mission to Objectives (2026-12-30)
+
+- Opening the investment advisor from Objectives adds a contextual “Back to objectives” action at the purchase controls. Android Back does the same for that visit only; manual tab navigation clears the origin. No automatic purchase or reward claim.
+- The district journey checks both return paths leave the original task available, then re-enters the city through its ordinary tab before the Ava hire scenario.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

@@ -2862,8 +2862,15 @@ if grep -Fq 'GÉRANTE DE L’ATELIER : Ava' "$EVIDENCE/ava-funding-investment-mi
   fail "mission-landed-on-ava-instead-of-the-advisor"
 fi
 echo "FUNCTIONAL_MISSION_INVESTMENT_EXACT_ROUTE_PASS=1"
-# The funded hire still lives above the advisor, in the city goal.
-adb shell input swipe 560 550 560 1450 500
+click_resolved_node "Retour aux objectifs" "ava-funding-return-goals" --owned-label
+assert_ui_contains "Ouvrir le conseiller d’investissement" "investment-mission-return-retains-task"
+click_node "Ouvrir le conseiller d’investissement" "ava-funding-mission-repeat"
+assert_ui_contains "Retour aux objectifs" "investment-mission-second-visit"
+adb shell input keyevent KEYCODE_BACK
+assert_ui_contains "Ouvrir le conseiller d’investissement" "investment-mission-system-back"
+echo "FUNCTIONAL_INVESTMENT_MISSION_ROUNDTRIP_PASS=1"
+# Normal navigation is independent from the mission route: begin at the city.
+click_node "EMPIRE" "ava-funded-return-empire"
 
 for attempt in {1..8}; do
   dump_ui "ava-funded-offer-$attempt"

@@ -144,6 +144,7 @@ internal fun PremiumZeroToEmpireApp(
         }
     }
     var missionCityRoute by rememberSaveable { mutableStateOf<MissionRoute?>(null) }
+    var investmentOpenedFromGoals by rememberSaveable { mutableStateOf(false) }
     var requestedManagerId by rememberSaveable { mutableStateOf<Int?>(null) }
     var cityReturnIndex by rememberSaveable { mutableStateOf(0) }
     var cityReturnOffset by rememberSaveable { mutableStateOf(0) }
@@ -179,12 +180,20 @@ internal fun PremiumZeroToEmpireApp(
             cityReturnOffset = 0
         }
         missionCityRoute = null
+        investmentOpenedFromGoals = false
         onTabSelected(PremiumTab.EMPIRE)
     }
-    // A detail reached from the city returns to that spot, not to the launcher.
-    // On the city itself Android keeps its normal Back behavior.
-    BackHandler(enabled = tab != PremiumTab.EMPIRE) {
-        if (tab == PremiumTab.GOALS && offlineMissionFocusId == null && goalOpenedFromLab && gemTarget != null) {
+    val returnToInvestmentMission: () -> Unit = {
+        investmentOpenedFromGoals = false
+        missionCityRoute = null
+        onTabSelected(PremiumTab.GOALS)
+    }
+    // The usual city Back behavior is unchanged unless a purchase mission
+    // explicitly sent the player to the advisor.
+    BackHandler(enabled = tab != PremiumTab.EMPIRE || (investmentOpenedFromGoals && !cityCovered)) {
+        if (tab == PremiumTab.EMPIRE && investmentOpenedFromGoals) {
+            returnToInvestmentMission()
+        } else if (tab == PremiumTab.GOALS && offlineMissionFocusId == null && goalOpenedFromLab && gemTarget != null) {
             returnToGemUpgrade()
         } else returnToCity()
     }
@@ -200,6 +209,7 @@ internal fun PremiumZeroToEmpireApp(
                     PremiumNav(tab, dailyReady) { target ->
                         goalOpenedFromLab = false
                         missionCityRoute = null
+                        investmentOpenedFromGoals = false
                         requestedManagerId = null
                         cityReturnIndex = 0
                         cityReturnOffset = 0
@@ -239,6 +249,7 @@ internal fun PremiumZeroToEmpireApp(
                             missionRoute = missionCityRoute,
                             cityCovered = cityCovered || tab != PremiumTab.EMPIRE,
                             onMissionRouteHandled = { missionCityRoute = null },
+                            onReturnToInvestmentMission = returnToInvestmentMission.takeIf { investmentOpenedFromGoals },
                             returnInspectedLotId = requestedDistrictId ?: cityReturnLotId,
                             revealHiringGoalId = cityHiringGoalHandoff,
                             onHiringGoalHandoff = { cityHiringGoalHandoff = it },
@@ -282,6 +293,7 @@ internal fun PremiumZeroToEmpireApp(
                                 requestedManagerId = null
                                 cityReturnIndex = 0
                                 cityReturnOffset = 0
+                                investmentOpenedFromGoals = route == MissionRoute.DISTRICTS
                                 missionCityRoute = route.takeUnless { it == MissionRoute.MANAGERS }
                                 onTabSelected(if (route == MissionRoute.MANAGERS) PremiumTab.MANAGERS else PremiumTab.EMPIRE)
                             },
