@@ -21,10 +21,11 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         val splitWorkshop = overnightWorkshop && intent.getBooleanExtra("splitWorkshopCredit", false)
         val fundedAva = intent.getBooleanExtra("fundedAvaCityHire", false)
         val fundedLeo = intent.getBooleanExtra("fundedLeoCityHire", false)
+        val fundedNova = intent.getBooleanExtra("fundedNovaCityHire", false)
         val offlineFundsNoah = intent.getBooleanExtra("offlineFundsNoah", false)
         val careerIncomeMission = fundedAva && intent.getBooleanExtra("careerIncomeMission", false)
         val finishPurchaseMission = fundedAva && intent.getBooleanExtra("finishPurchaseMission", false)
-        if (overnightWorkshop || fundedWorkshop || fundedAva || fundedLeo || offlineFundsNoah) {
+        if (overnightWorkshop || fundedWorkshop || fundedAva || fundedLeo || fundedNova || offlineFundsNoah) {
             // Keep price and offline-funding fixtures free of automatic upgrades.
             // Production settings and the real reinvestment path are untouched.
             GameSettings.init(context.applicationContext)
@@ -34,6 +35,29 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         runBlocking(Dispatchers.IO) {
             val repository = GameRepository(context.applicationContext)
             val save = repository.load()
+            if (fundedNova) {
+                val businesses = defaultBusinesses().map { business ->
+                    when (business.id) {
+                        0 -> business.copy(level = 9)
+                        1, 2, 3 -> business.copy(level = 1)
+                        else -> business
+                    }
+                }
+                val tech = businesses.first { it.id == 4 }
+                val nova = Managers.catalog.first { it.businessId == tech.id }
+                val capital = BulkPurchase.cost(tech, 1) + nova.cost + 100.0
+                repository.save(
+                    s = GameState(
+                        cash = capital,
+                        lifetimeCash = capital,
+                        businesses = businesses,
+                        hiredManagerIds = setOf(0, 1, 2, 3),
+                    ),
+                    m = PlayerMeta(totalPurchases = 12L, onboardingCompleted = true),
+                    creditedPurchaseTokens = save.creditedPurchaseTokens,
+                )
+                return@runBlocking
+            }
             if (fundedLeo) {
                 val businesses = defaultBusinesses().map { business ->
                     when (business.id) {

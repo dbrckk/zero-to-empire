@@ -3264,6 +3264,58 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 8025000.0, rel_tol=0, abs_tol
 ' || fail "leo-hire-debit-or-tech-preview"
 echo "FUNCTIONAL_LEO_HIRE_AND_TECH_PREVIEW_PASS=1"
 
+# Separate fully funded fixture: construction, manager preview, and recruitment
+# are distinct transactions, and the Mégacité preview must never build anything.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez fundedNovaCityHire true > "$EVIDENCE/nova-funded-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/nova-funded-start.txt" || fail "nova-funded-start"
+dismiss_offline_dialog_if_present "nova-funded-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
+tap_industrial_goal "Voir le prochain quartier" "nova-open-tech-preview"
+assert_ui_snapshot "nova-tech-preview" \
+  "Entreprise tech" "nova-tech-name" \
+  "Consulter cet aperçu ne coûte rien" "nova-tech-no-spend"
+click_resolved_node "Construire le niveau 1 ·" "nova-tech-build" --visible-button-prefix
+assert_ui_contains "Construction payée" "nova-tech-opening-receipt"
+click_resolved_node "Retour à la ville" "nova-tech-back" --owned-label
+assert_ui_snapshot "nova-city-handoff" \
+  "Automatise le quartier technologique avec Nova" "nova-city-direct-goal" \
+  "Budget de recrutement de Nova" "nova-city-named-progress"
+tap_industrial_goal "Voir Nova ·" "nova-profile-open"
+assert_ui_snapshot "nova-profile" \
+  "Nova" "nova-profile-name" \
+  "Après embauche :" "nova-profile-forecast"
+verify_nova_checkpoint() {
+  local phase="$1" attempt
+  for attempt in {1..5}; do
+    if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+hired=sys.argv[1] == "hired"
+expected={0, 1, 2, 3, 4} if hired else {0, 1, 2, 3}
+debit=180_500_000.0 if hired else 500_000.0
+assert p["businessLevels"][:6] == [9, 1, 1, 1, 1, 0], p["businessLevels"][:6]
+assert p["meta"]["totalPurchases"] == 13, p["meta"]["totalPurchases"]
+assert set(p["hiredManagerIds"]) == expected, p["hiredManagerIds"]
+assert math.isclose(p["lifetimeCash"] - p["cash"], debit, rel_tol=0, abs_tol=.01), p["lifetimeCash"] - p["cash"]
+' "$phase"; then return; fi
+    sleep 1
+  done
+  fail "nova-checkpoint-mismatch:$phase"
+}
+verify_nova_checkpoint preview
+echo "FUNCTIONAL_TECH_OPENING_NOVA_PREVIEW_NO_DEBIT_PASS=1"
+click_resolved_node "Retour au quartier" "nova-profile-return" --owned-label
+tap_industrial_goal "Recruter Nova ·" "nova-hire-from-city"
+assert_ui_contains "Quartier technologique :" "nova-offline-production"
+tap_industrial_goal "Voir le prochain quartier" "nova-open-megacity-preview"
+assert_ui_snapshot "nova-megacity-preview" \
+  "Mégacité" "nova-next-district" \
+  "Consulter cet aperçu ne coûte rien" "nova-megacity-no-spend"
+verify_nova_checkpoint hired
+echo "FUNCTIONAL_NOVA_HIRE_AND_MEGACITY_PREVIEW_PASS=1"
+
 # Offer only the final level of a purchase mission instead of forcing the
 # selected ×10 pack. Keep this debit isolated from the Ava recruitment fixture.
 adb shell am force-stop "$PKG"
