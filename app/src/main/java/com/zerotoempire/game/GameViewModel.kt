@@ -721,7 +721,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val s = _state.value
         val stand = s.businesses.firstOrNull { it.id == 0 } ?: return false
         val maya = Managers.catalog.first { it.businessId == stand.id }
-        if (stand.id in s.hiredManagerIds || firstGuideSavingForMaya(s, stand, maya.cost)) return false
+        // A restored guide may need to open the stand for an already hired
+        // Maya. Block stale upgrades only once her stand is actually open.
+        if (stand.level > 0 && stand.id in s.hiredManagerIds) return false
+        if (firstGuideSavingForMaya(s, stand, maya.cost)) return false
         val firstMilestone = GameEconomy.nextMilestoneLevel(0) ?: 10
         if (shownCount != 1 && (stand.level <= 0 || shownCount != firstMilestone - stand.level)) return false
         return buyInvestmentQuote(stand.id, expectedLevel, shownCount, shownCost)

@@ -512,6 +512,11 @@ Status: active — Android pipelines functional; original character art still re
 - Keep the credited/no-ad status directly below the amounts. Funded hires and construction are grouped before the income details and optional video, with the primary return button still fixed.
 - Show a newly funded manager’s permanent offline income per minute before opening the profile. This uses the same manager rate as the roster and excludes temporary modifiers. Prices, credits and automatic purchases do not change.
 
+## Keep restored onboarding playable with Maya already hired (2026-12-30)
+
+- Progression run 52763748753 restored the guide and tapped the visible first stand, but the guide stayed open. The budget guard rejected any quote when Maya was hired, including an unopened stand.
+- Allow the one allowed initial opening for a closed stand, even if Maya is hired. After opening, the normal onboarding completion and offline income apply. The existing restored-guide scenario remains the Android acceptance check.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 
