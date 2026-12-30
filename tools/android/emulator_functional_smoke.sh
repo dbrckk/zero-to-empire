@@ -2317,9 +2317,34 @@ for attempt in 1 2 3; do
   adb shell input swipe 530 1250 530 740 350
   sleep 1
 done
+# While the fixture has unclaimed rewards, the visible confirm button must
+# not offer an enabled action. Never tap it in this negative scenario.
+risk_ui="$EVIDENCE/ascension-risk-find-$attempt.xml"
+grep -Fq 'ASCEND +' "$risk_ui" || fail "ascension-risk-confirm-not-visible"
+if python3 "$SCRIPT_DIR/ui_click_target.py" "$risk_ui" "ASCEND +" --visible-button-prefix >/dev/null 2>&1; then
+  fail "ascension-risk-confirm-enabled-without-acknowledgment"
+fi
+echo "FUNCTIONAL_ASCENSION_UNCLAIMED_CONFIRM_BLOCKED_PASS=1"
 click_resolved_node "GEMS BEFORE ASCENDING" "ascension-collect-at-risk"
 assert_ui_contains "Ascension is still pending" "ascension-rewards-credited-before-reset"
-click_resolved_node "ASCEND +" "ascension-restart-confirm"
+# Read both forecast lines on one real preview before changing the save.
+seek_ascension_restart_forecast() {
+  local preview_attempt snapshot
+  for preview_attempt in {1..5}; do
+    dump_ui "ascension-forecast-find-$preview_attempt"
+    snapshot="$EVIDENCE/ascension-forecast-find-$preview_attempt.xml"
+    if grep -Fq 'Your starting cash covers reopening the stand for ' "$snapshot" &&
+       grep -Fq 'Once open:' "$snapshot"; then
+      cp "$snapshot" "$EVIDENCE/ascension-forecast-before.xml"
+      return
+    fi
+    adb shell input swipe 530 1250 530 740 350 || fail "ascension-forecast-scroll"
+    sleep 1
+  done
+  fail "ascension-restart-forecast-not-visible"
+}
+seek_ascension_restart_forecast
+click_resolved_node "ASCEND +" "ascension-restart-confirm" --visible-button-prefix
 # Allow the celebration and normal save debounce to finish without touching either.
 sleep 4
 assert_ui_contains "A new run begins" "ascension-restart-at-top"
@@ -2328,6 +2353,20 @@ adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/ascension-cold-start.txt" || fail "ascension-cold-start"
 dismiss_offline_dialog_if_present "ascension-cold-start-offline"
 assert_ui_contains "A new run begins" "ascension-cold-start-new-run"
+dump_ui "ascension-forecast-after"
+python3 - "$EVIDENCE/ascension-forecast-before.xml" "$EVIDENCE/ascension-forecast-after.xml" <<'PY_ASCENSION_FORECAST' || fail "ascension-forecast-changed-after-restart"
+import sys, xml.etree.ElementTree as ET
+
+def forecast(path):
+    lines = {n.get("text", "").strip() for n in ET.parse(path).iter("node")}
+    amount = {line for line in lines if line.startswith("Once open:") and "/s in-game" in line}
+    assert len(amount) == 1, (path, sorted(amount))
+    return amount.pop()
+
+a, b = map(forecast, sys.argv[1:])
+assert a == b, (a, b)
+PY_ASCENSION_FORECAST
+echo "FUNCTIONAL_ASCENSION_FORECAST_MATCHES_RESTART_PASS=1"
 adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/ascension-restarted.json"
 click_resolved_node "Reopen the stand" "ascension-restart-reopen-stand"
 assert_ui_not_contains "Reopen the stand" "ascension-restart-card-completed"
