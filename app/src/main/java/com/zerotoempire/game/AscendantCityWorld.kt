@@ -1049,7 +1049,7 @@ private fun DistrictDetails(
                                 fontSize = 12.sp,
                             )
                             if (missing > 0.0 && permanentRate > 0.0) {
-                                investmentPaybackDuration(missing / permanentRate)?.let { time ->
+                                investmentSentenceDuration(missing / permanentRate)?.let { time ->
                                     Text(
                                         stringResource(R.string.city_opened_manager_eta, time),
                                         color = EmpireColors.TextSecondary, fontSize = 11.sp,
@@ -1278,7 +1278,7 @@ private fun DistrictOpeningForecast(
                         color = EmpireColors.TextSecondary, fontSize = 11.sp,
                     )
                     val wait = districtAutomationWait(state.cash, price, manager.cost, rates.first, rates.second)
-                    wait?.let { investmentPaybackDuration(it) }?.let { time ->
+                    wait?.let { investmentSentenceDuration(it) }?.let { time ->
                         Text(
                             stringResource(R.string.city_opening_automation_eta, time),
                             color = EmpireColors.Cyan, fontSize = 11.sp,
@@ -1613,7 +1613,7 @@ private fun FirstExpansionHiringCard(
         baseInvestmentInGameRate(state)
     }
     val savingEta = if (!canHire && !autoCanSpend && baseRate > 0.0) {
-        investmentDuration(missing / baseRate)
+        investmentSentenceDuration(missing / baseRate)
     } else null
     val (faster, nearMilestone) = if (!canHire && !autoReinvests) {
         val candidates = remember(state.businesses, state.hiredManagerIds, permanentMultiplier) {
@@ -1710,7 +1710,7 @@ private fun FirstExpansionHiringCard(
             }
             nearMilestone?.let { waiting ->
                 val option = waiting.option
-                val budgetEta = investmentPaybackDuration(waiting.secondsToBudget)
+                val budgetEta = investmentSentenceDuration(waiting.secondsToBudget)
                 if (budgetEta != null) {
                     Text(
                         stringResource(
@@ -1721,7 +1721,7 @@ private fun FirstExpansionHiringCard(
                         color = EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                     )
                 }
-                investmentPaybackDuration(waiting.secondsToHire)?.let { eta ->
+                investmentSentenceDuration(waiting.secondsToHire)?.let { eta ->
                     Text(
                         stringResource(R.string.first_expansion_noah_wait_and_buy_eta, eta),
                         color = EmpireColors.TextSecondary, fontSize = 11.sp,
@@ -1730,13 +1730,13 @@ private fun FirstExpansionHiringCard(
             }
             faster?.let { quote ->
                 val option = quote.option
-                investmentPaybackDuration(quote.secondsSaved)?.let { time ->
+                investmentSentenceDuration(quote.secondsSaved)?.let { time ->
                     Text(
                         stringResource(R.string.first_expansion_noah_time_saved, time),
                         color = EmpireColors.TextSecondary, fontSize = 11.sp,
                     )
                     val hireEta = firstManagerWaitAfterInvestment(option, cash, missing, baseRate)
-                    val afterText = hireEta?.let { investmentPaybackDuration(it) }
+                    val afterText = hireEta?.let { investmentSentenceDuration(it) }
                     val inGame = stringResource(R.string.investment_base_gain, moneyV2(option.baseGain))
                     val offline = if (option.offlineGain > 0.0) {
                         stringResource(R.string.investment_offline_gain, moneyV2(option.offlineGain))
@@ -1908,7 +1908,7 @@ private fun IndustrialHiringGoalCard(
     }
     val autoCanSpend = autoReinvests && autoHasCandidates
     val eta = if (!autoCanSpend && missing > 0.0 && baseRate > 0.0) {
-        investmentPaybackDuration(missing / baseRate)
+        investmentSentenceDuration(missing / baseRate)
     } else null
     val accent = if (missing == 0.0) EmpireColors.GoldBright else EmpireColors.Cyan
     EmpirePanel(
@@ -2500,6 +2500,19 @@ private fun investmentPaybackDuration(seconds: Double): String? =
     } else {
         investmentDuration(seconds)
     }
+
+/** Compact units for sentences that already say the amount is approximate. */
+@Composable
+private fun investmentSentenceDuration(seconds: Double): String? = when {
+    !seconds.isFinite() || seconds <= 0.0 || seconds > 7 * 86400.0 -> null
+    seconds < 60.0 -> stringResource(R.string.investment_payback_seconds, kotlin.math.ceil(seconds).toInt())
+    seconds <= 3600.0 -> stringResource(R.string.investment_duration_minutes, kotlin.math.ceil(seconds / 60.0).toInt())
+    seconds <= 86400.0 -> stringResource(R.string.investment_duration_hours, kotlin.math.ceil(seconds / 3600.0).toInt())
+    else -> {
+        val days = kotlin.math.ceil(seconds / 86400.0).toInt()
+        pluralStringResource(R.plurals.investment_duration_days, days, days)
+    }
+}
 
 @Composable
 internal fun investmentDuration(seconds: Double): String? = when {
