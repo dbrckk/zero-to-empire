@@ -50,7 +50,9 @@ internal fun offlineConstructionOpportunity(before: GameState, after: GameState)
     // A cheaper skipped lot must not hide the goal the city is already following.
     val frontier = (firstIndustrialFrontier(before) as? IndustrialFrontier.Expand)?.nextLot
     if (frontier != null && becameReady(frontier)) return frontier.id
-    return before.businesses.firstOrNull { it.id > 0 && it.level == 0 }?.takeIf(::becameReady)?.id
+    // After ascension and in other portfolios without a guided expansion,
+    // a skipped lot that was already affordable must not stop the search.
+    return before.businesses.firstOrNull { it.id > 0 && it.level == 0 && becameReady(it) }?.id
 }
 
 /** An offline payout may fund a real hire, but never recommends an unopened business. */
