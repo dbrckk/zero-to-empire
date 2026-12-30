@@ -23,11 +23,12 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         val fundedLeo = intent.getBooleanExtra("fundedLeoCityHire", false)
         val fundedNova = intent.getBooleanExtra("fundedNovaCityHire", false)
         val fundedAtlas = intent.getBooleanExtra("fundedAtlasCityHire", false)
+        val offlineAfterAscension = intent.getBooleanExtra("offlineAfterAscension", false)
         val offlineFundsMars = intent.getBooleanExtra("offlineFundsMars", false)
         val offlineFundsNoah = intent.getBooleanExtra("offlineFundsNoah", false)
         val careerIncomeMission = fundedAva && intent.getBooleanExtra("careerIncomeMission", false)
         val finishPurchaseMission = fundedAva && intent.getBooleanExtra("finishPurchaseMission", false)
-        if (overnightWorkshop || fundedWorkshop || fundedAva || fundedLeo || fundedNova || fundedAtlas || offlineFundsNoah || offlineFundsMars) {
+        if (overnightWorkshop || fundedWorkshop || fundedAva || fundedLeo || fundedNova || fundedAtlas || offlineFundsNoah || offlineFundsMars || offlineAfterAscension) {
             // Keep price and offline-funding fixtures free of automatic upgrades.
             // Production settings and the real reinvestment path are untouched.
             GameSettings.init(context.applicationContext)
@@ -47,6 +48,33 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                         onboardingCompleted = true,
                     ),
                     creditedPurchaseTokens = save.creditedPurchaseTokens,
+                    requireBackup = true,
+                )
+                return@runBlocking
+            }
+            if (offlineAfterAscension) {
+                val businesses = defaultBusinesses().map { business ->
+                    if (business.id == 0) business.copy(level = 9) else business
+                }
+                val capital = 1_400.0
+                val career = 1_000_000.0
+                val state = GameState(
+                    cash = capital,
+                    lifetimeCash = capital + BulkPurchase.cost(defaultBusinesses().first(), 9) + Managers.catalog.first().cost,
+                    allTimeCash = career,
+                    prestigePoints = 1,
+                    businesses = businesses,
+                    hiredManagerIds = setOf(0),
+                )
+                val workshopCost = BulkPurchase.cost(businesses[2], 1)
+                check(BulkPurchase.cost(businesses[1], 1) < capital && capital < workshopCost)
+                check(OfflineProgress.cashAtRate(state.automatedBaseIncomePerSecond, 90.0) > workshopCost - capital)
+                repository.save(
+                    s = state,
+                    m = PlayerMeta(totalPurchases = 9L, onboardingCompleted = true,
+                        highestEraSeen = EmpireEras.current(career).index),
+                    creditedPurchaseTokens = save.creditedPurchaseTokens,
+                    now = System.currentTimeMillis() - 90_000L,
                     requireBackup = true,
                 )
                 return@runBlocking

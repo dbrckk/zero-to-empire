@@ -3692,6 +3692,30 @@ assert math.isclose(p["lifetimeCash"]-p["cash"], 96_000_000_000.0, rel_tol=0, ab
 ' || fail "mars-offline-preview-spent"
 echo "FUNCTIONAL_OFFLINE_LATE_FRONTIER_PREVIEW_PASS=1"
 
+# There is no first-run expansion guide after ascension. An already affordable
+# skipped shop must not hide a workshop actually funded during this absence.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez offlineAfterAscension true > "$EVIDENCE/legacy-offline-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/legacy-offline-start.txt" || fail "legacy-offline-start"
+assert_ui_contains "BON RETOUR" "legacy-offline-receipt"
+tap_industrial_goal "Voir le quartier financé hors ligne : Atelier · construction à" "legacy-workshop-priced-action"
+assert_ui_snapshot "legacy-workshop-preview" \
+  "Atelier" "legacy-workshop-exact-district" \
+  "Consulter cet aperçu ne coûte rien" "legacy-workshop-free-preview"
+assert_ui_not_contains "BON RETOUR" "legacy-workshop-receipt-closed"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["cash"] >= 1500 and p["businessLevels"][:3] == [9, 0, 0]
+assert p["prestigePoints"] == 1 and p["allTimeCash"] >= 1_000_000
+assert p["meta"]["totalPurchases"] == 9 and set(p["hiredManagerIds"]) == {0}
+spent = sum(10 * 1.15 ** i for i in range(9)) + 2500
+assert math.isclose(p["lifetimeCash"] - p["cash"], spent, rel_tol=0, abs_tol=.01)
+' || fail "legacy-workshop-preview-spent"
+echo "FUNCTIONAL_OFFLINE_AFTER_ASCENSION_PREVIEW_PASS=1"
+
 # Cross the era naturally with two real taps; the notice must not turn
 # underlying controls off or duplicate itself after a cold start.
 adb shell am force-stop "$PKG"
