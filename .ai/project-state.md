@@ -666,6 +666,11 @@ Status: active — Android pipelines functional; original character art still re
 - Run 52636779890 compiled and passed the early journey, including the corrected receipt handoff. Progression then lost its emulator transport. All seven investment captures showed the alternate Corner Shop pack with its ×2 and 14-second payback, but no render of the tier change: only the primary quote displayed it.
 - Reuse the same artwork component on both offers and require the precise level 1 → 11 preview alongside the unchanged one-purchase debit test. Validate in the new parallel Android group; the transport root cause is not yet established.
 
+## Give the completed district its own visual scene
+
+- District details frame the actual current sprite against a cached architectural backdrop, with the era’s tone, a visible ground plane, and lamp accents for managed lots. The portrait does not animate or compete with the price, level and income.
+- Capture the real constructed Workshop in the next grouped emulator run. No gameplay or purchase changes; verify visual readability on physical phones separately.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

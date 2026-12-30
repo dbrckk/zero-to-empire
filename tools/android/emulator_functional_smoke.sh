@@ -2601,6 +2601,9 @@ click_resolved_node "$build_label" "workshop-build-buy" --visible-button-prefix
 assert_ui_snapshot "workshop-build-complete" \
   "Ouvert ·" "workshop-level-one-feedback" \
   "Retour à la ville" "workshop-build-close-stays-visible"
+timeout -k 3s 15s adb exec-out screencap -p > "$EVIDENCE/workshop-built-portrait.png" ||
+  fail "workshop-built-portrait-capture"
+test -s "$EVIDENCE/workshop-built-portrait.png" || fail "workshop-built-portrait-empty"
 ! grep -Fq 'Construire le niveau 1 ·' "$EVIDENCE/workshop-build-complete.xml" ||
   fail "workshop-build-action-repeated"
 for attempt in {1..5}; do

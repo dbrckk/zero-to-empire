@@ -856,9 +856,7 @@ private fun DistrictDetails(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (district.level > 0) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        WorldBusinessVisual(district.id, district.level, 76.dp)
-                    }
+                    DistrictPortraitScene(district, EmpireEras.current(eraCapital).index, managed)
                     Text(
                         stringResource(R.string.city_lot_details_level, district.level),
                         color = EmpireColors.TextSecondary, fontSize = 12.sp,
