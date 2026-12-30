@@ -699,10 +699,12 @@ internal fun AscendantCityEmpireWorld(
                                 quoteAffordable = canBuy,
                             )
                         }
-                        DistrictGrowthPreview(
-                            business, nextLevel,
-                            Modifier.padding(horizontal = 14.dp).padding(bottom = 5.dp),
-                        )
+                        if (!openingFirstShop) {
+                            DistrictGrowthPreview(
+                                business, nextLevel,
+                                Modifier.padding(horizontal = 14.dp).padding(bottom = 5.dp),
+                            )
+                        }
                         if (canBuy && buyLabel != null) {
                             Button(
                                 onClick = {
@@ -721,6 +723,23 @@ internal fun AscendantCityEmpireWorld(
                             ) {
                                 Text(buyLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
+                        }
+                        if (openingFirstShop) {
+                            // Keep the paid opening above the optional funding details.
+                            // The forecast is read-only and uses the same level-one
+                            // manager rate as the direct district quote.
+                            DistrictOpeningForecast(
+                                district = business,
+                                state = state,
+                                price = quote.cost,
+                                showWalletShortfall = true,
+                                modifier = Modifier.padding(horizontal = 14.dp).padding(bottom = 10.dp),
+                                showOpeningReturn = false,
+                            )
+                            DistrictGrowthPreview(
+                                business, nextLevel,
+                                Modifier.padding(horizontal = 14.dp).padding(bottom = 5.dp),
+                            )
                         }
                     }
                 }
@@ -1174,16 +1193,17 @@ private fun DistrictOpeningForecast(
     price: Double,
     showWalletShortfall: Boolean,
     modifier: Modifier = Modifier,
+    showOpeningReturn: Boolean = true,
 ) {
     if (district.level != 0 || !price.isFinite() || price <= 0.0) return
     val manager = remember(district.id, state.hiredManagerIds) {
         Managers.catalog.firstOrNull { it.businessId == district.id && it.businessId !in state.hiredManagerIds }
     }
     val (gains, managedMinute) = remember(
-        district, manager, state.businesses, state.hiredManagerIds, state.upgradeRanks,
+        district, manager, showOpeningReturn, state.businesses, state.hiredManagerIds, state.upgradeRanks,
         state.prestigePoints, state.transcendenceMultiplier,
     ) {
-        val forecast = projectedInvestmentIncome(state, district, 1)
+        val forecast = if (showOpeningReturn) projectedInvestmentIncome(state, district, 1) else null
         val managed = if (manager == null) 0.0 else {
             val opened = portfolioWithBusinessLevel(state, district.id, 1)
             OfflineProgress.managerCashPerMinute(
@@ -1196,7 +1216,7 @@ private fun DistrictOpeningForecast(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        if (gains.inGame > 0.0) {
+        if (gains != null && gains.inGame > 0.0) {
             Text(
                 stringResource(R.string.investment_base_gain, moneyV2(gains.inGame)),
                 color = EmpireColors.Cyan, fontSize = 11.sp,
@@ -1208,7 +1228,7 @@ private fun DistrictOpeningForecast(
                 )
             }
         }
-        if (gains.offline > 0.0) {
+        if (gains != null && gains.offline > 0.0) {
             Text(
                 stringResource(
                     R.string.city_opening_portfolio_offline_gain,
@@ -1238,7 +1258,7 @@ private fun DistrictOpeningForecast(
                     )
                 }
             }
-        } else if (gains.offline <= 0.0) {
+        } else if (gains != null && gains.offline <= 0.0) {
             Text(
                 stringResource(R.string.investment_no_offline_gain),
                 color = EmpireColors.TextSecondary, fontSize = 11.sp,
@@ -1585,13 +1605,10 @@ private fun FirstExpansionHiringCard(
                 stringResource(R.string.manager_offline_after_hire, moneyV2(estimate)),
                 color = EmpireColors.Success, fontSize = 11.sp,
             )
-            TextButton(
-                onClick = onViewManager,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) {
+            savingEta?.let { eta ->
                 Text(
-                    stringResource(R.string.first_expansion_view_noah, moneyV2(manager.cost)),
-                    color = accent, fontWeight = FontWeight.Bold,
+                    stringResource(R.string.first_expansion_noah_saving_eta, eta),
+                    color = EmpireColors.TextPrimary, fontSize = 11.sp,
                 )
             }
             if (canHire) {
@@ -1624,6 +1641,15 @@ private fun FirstExpansionHiringCard(
                     )
                 }
             }
+            TextButton(
+                onClick = onViewManager,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(
+                    stringResource(R.string.first_expansion_view_noah, moneyV2(manager.cost)),
+                    color = accent, fontWeight = FontWeight.Bold,
+                )
+            }
             if (autoReinvests && !canHire) {
                 Text(
                     stringResource(R.string.first_expansion_noah_reinvestment),
@@ -1634,12 +1660,6 @@ private fun FirstExpansionHiringCard(
                     stringResource(R.string.first_expansion_noah_paused),
                     color = EmpireColors.TextSecondary, fontSize = 11.sp,
                 )
-                savingEta?.let { eta ->
-                    Text(
-                        stringResource(R.string.first_expansion_noah_saving_eta, eta),
-                        color = EmpireColors.TextPrimary, fontSize = 11.sp,
-                    )
-                }
             }
         }
     }

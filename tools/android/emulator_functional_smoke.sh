@@ -2486,7 +2486,9 @@ for attempt in {1..8}; do
   snapshot="$EVIDENCE/first-expansion-offer-$attempt.xml"
   if offer_coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "Ouvrir l’épicerie ·" --visible-button-prefix 2>/dev/null); then
     read -r offer_x offer_y <<<"$offer_coords"
-    if (( offer_y >= 300 && offer_y <= 1680 )); then break; fi
+    if (( offer_y >= 300 && offer_y <= 1680 )) &&
+       grep -Fq 'Construction + recrutement :' "$snapshot" &&
+       grep -Fq 'Pour que ce quartier rapporte hors ligne' "$snapshot"; then break; fi
     if (( offer_y < 300 && attempt < 8 )); then
       adb shell input swipe 560 1000 560 1250 430
       continue
@@ -2495,6 +2497,7 @@ for attempt in {1..8}; do
   (( attempt < 8 )) || fail "first-expansion-offer-not-safely-visible"
   adb shell input swipe 560 1500 560 1220 430
 done
+echo "FUNCTIONAL_FIRST_EXPANSION_AUTOMATION_QUOTE_PASS=1"
 echo "CLICK_RESOLVED_NODE=Ouvrir l’épicerie · at=$offer_x,$offer_y"
 adb shell input tap "$offer_x" "$offer_y"
 for attempt in {1..6}; do
