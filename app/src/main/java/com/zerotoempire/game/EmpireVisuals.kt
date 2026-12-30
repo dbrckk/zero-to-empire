@@ -63,6 +63,8 @@ import androidx.compose.ui.unit.sp
 internal object EmpireGradients {
     val Panel = Brush.verticalGradient(listOf(Color(0xFF162C48), Color(0xFF0A1627)))
     val PanelStrong = Brush.verticalGradient(listOf(Color(0xFF1D3857), Color(0xFF0B1829)))
+    val PanelTranslucent = Brush.verticalGradient(listOf(Color(0xCC162C48), Color(0xC20A1627)))
+    val PanelTranslucentStrong = Brush.verticalGradient(listOf(Color(0xE01D3857), Color(0xD40B1829)))
     val Gold = Brush.verticalGradient(listOf(Color(0xFFFFEDB5), Color(0xFFF5C255), Color(0xFFCB8A24)))
     val GoldDisabled = Brush.verticalGradient(listOf(Color(0xFF27384C), Color(0xFF162437)))
     val Dock = Brush.verticalGradient(listOf(Color(0xF2142942), Color(0xF20A1525)))
@@ -143,27 +145,26 @@ internal fun EmpirePanel(
             label = "shimmer",
         )
     } else null
+    val panelBorder = remember(accent, translucent) {
+        Brush.verticalGradient(
+            listOf(
+                accent.copy(alpha = if (translucent) .34f else .46f),
+                Color.White.copy(alpha = if (translucent) .04f else .05f),
+            ),
+        )
+    }
     Box(
         modifier = modifier
             .clip(shape)
             .background(
                 when {
-                    translucent && strong -> Brush.verticalGradient(listOf(Color(0xE01D3857), Color(0xD40B1829)))
-                    translucent -> Brush.verticalGradient(listOf(Color(0xCC162C48), Color(0xC20A1627)))
+                    translucent && strong -> EmpireGradients.PanelTranslucentStrong
+                    translucent -> EmpireGradients.PanelTranslucent
                     strong -> EmpireGradients.PanelStrong
                     else -> EmpireGradients.Panel
                 }
             )
-            .border(
-                1.dp,
-                Brush.verticalGradient(
-                    listOf(
-                        accent.copy(alpha = if (translucent) .34f else .46f),
-                        Color.White.copy(alpha = if (translucent) .04f else .05f),
-                    )
-                ),
-                shape,
-            ),
+            .border(1.dp, panelBorder, shape),
     ) {
         if (shimmerProgress != null) {
             Spacer(Modifier.matchParentSize().drawWithCache {
