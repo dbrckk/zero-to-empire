@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.animation.core.animateFloatAsState
@@ -28,7 +27,7 @@ fun PremiumProgressionStrip(state: GameState) {
     val era = EmpireEras.current(state.eraLifetimeCash)
     val unlockProgress = if (next == null) 1f else ContentUnlocks.progressToNextUnlock(state)
     val context = LocalContext.current
-    val animatedProgress by animateFloatAsState(
+    val animatedProgress = animateFloatAsState(
         targetValue = unlockProgress.coerceIn(0f, 1f),
         animationSpec = tween(durationMillis = MotionQuality.animationDuration(context, 620)),
         label = "unlock-progress",
@@ -47,7 +46,16 @@ fun PremiumProgressionStrip(state: GameState) {
                 Text(stringResource(R.string.strip_era, era.index + 1), color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
             }
             Spacer(Modifier.height(8.dp))
-            EmpireProgressBar(progress = animatedProgress, modifier = Modifier.fillMaxWidth(), color = EmpireColors.Cyan, trackColor = EmpireColors.TrackEmpty, height = 4.dp)
+            EmpireProgressBar(
+                progress = unlockProgress,
+                animatedFill = animatedProgress,
+                accessibilityLabel = if (next == null) stringResource(R.string.strip_all_revealed)
+                    else stringResource(R.string.strip_next, businessName(next)),
+                modifier = Modifier.fillMaxWidth(),
+                color = EmpireColors.Cyan,
+                trackColor = EmpireColors.TrackEmpty,
+                height = 4.dp,
+            )
         }
     }
 }

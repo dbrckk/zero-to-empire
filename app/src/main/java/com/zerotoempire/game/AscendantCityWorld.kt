@@ -1499,7 +1499,9 @@ private fun CityExpansionMilestone(
             color = EmpireColors.TextSecondary, fontSize = 11.sp,
         )
         EmpireProgressBar(
-            progress = progress.fractionThisRun, modifier = Modifier.fillMaxWidth(),
+            progress = progress.fractionThisRun,
+            accessibilityLabel = title,
+            modifier = Modifier.fillMaxWidth(),
             color = accent, trackColor = EmpireColors.TrackEmpty, height = 5.dp,
         )
         progress.secondsAtPermanentRate?.let { seconds ->
@@ -1625,6 +1627,7 @@ private fun FirstExpansionHiringCard(
             )
             EmpireProgressBar(
                 progress = (cash / manager.cost).coerceIn(0.0, 1.0).toFloat(),
+                accessibilityLabel = stringResource(R.string.city_hiring_progress_a11y, manager.name),
                 modifier = Modifier.fillMaxWidth(),
                 color = accent, trackColor = EmpireColors.TrackEmpty, height = 5.dp,
             )
@@ -1872,6 +1875,7 @@ private fun IndustrialHiringGoalCard(
             )
             EmpireProgressBar(
                 progress = ((manager.cost - missing) / manager.cost).toFloat().coerceIn(0f, 1f),
+                accessibilityLabel = stringResource(R.string.city_hiring_progress_a11y, manager.name),
                 modifier = Modifier.fillMaxWidth(), color = accent, trackColor = EmpireColors.TrackEmpty, height = 5.dp,
             )
             Text(

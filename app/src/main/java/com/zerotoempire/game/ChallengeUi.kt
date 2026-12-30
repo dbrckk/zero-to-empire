@@ -184,6 +184,7 @@ private fun ChallengeDialog(
                             Spacer(Modifier.height(8.dp))
                             EmpireProgressBar(
                                 progress = challenge.fraction,
+                                accessibilityLabel = challengeTitle(challenge),
                                 modifier = Modifier.fillMaxWidth(),
                                 color = if (challenge.completed) EmpireColors.Success else EmpireColors.Cyan,
                                 trackColor = EmpireColors.TrackEmpty,

@@ -96,6 +96,7 @@ private fun UpgradeGemTargetCard(
             )
             EmpireProgressBar(
                 progress = gems.coerceIn(0, target.gemCost).toFloat() / target.gemCost.coerceAtLeast(1),
+                accessibilityLabel = stringResource(R.string.goals_upgrade_target, upgradeName(target)),
                 modifier = Modifier.fillMaxWidth(),
                 color = if (missing > 0) EmpireColors.Violet else EmpireColors.Cyan,
                 trackColor = EmpireColors.TrackEmpty,
@@ -812,7 +813,7 @@ private fun PremiumGoalCard(
     val context = LocalContext.current
     val compact = compactGoalLayout()
     val actionModifier = if (enabled) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
-    val animatedProgress by animateFloatAsState(
+    val animatedProgress = animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
         animationSpec = tween(durationMillis = MotionQuality.animationDuration(context, 420)),
         label = "goal-progress",
@@ -854,7 +855,9 @@ private fun PremiumGoalCard(
             }
             Spacer(Modifier.height(6.dp))
             EmpireProgressBar(
-                progress = animatedProgress,
+                progress = progress,
+                animatedFill = animatedProgress,
+                accessibilityLabel = title,
                 modifier = Modifier.fillMaxWidth(),
                 color = accent,
                 trackColor = EmpireColors.TrackEmpty,

@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -44,13 +45,16 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -72,13 +76,19 @@ internal fun EmpireProgressBar(
     color: Color = EmpireColors.Cyan,
     trackColor: Color = EmpireColors.TrackEmpty,
     height: androidx.compose.ui.unit.Dp = 6.dp,
+    accessibilityLabel: String? = null,
+    animatedFill: State<Float>? = null,
 ) {
-    val clamped = progress.coerceIn(0f, 1f)
+    // Assistive technology reads the real goal, never intermediary animation frames.
+    val actual = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
     Canvas(
         modifier
             .fillMaxWidth()
             .height(height)
-            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(clamped, 0f..1f) }
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(actual, 0f..1f)
+                if (accessibilityLabel != null) contentDescription = accessibilityLabel
+            }
     ) {
         val radius = CornerRadius(size.height / 2f, size.height / 2f)
         drawRoundRect(color = trackColor, cornerRadius = radius)
@@ -87,8 +97,9 @@ internal fun EmpireProgressBar(
             cornerRadius = radius,
             style = Stroke(width = 1.dp.toPx().coerceAtLeast(1f)),
         )
-        val minFill = size.height.coerceAtLeast(size.width * .018f)
-        val width = if (clamped > 0f) (size.width * clamped).coerceAtLeast(minFill) else 0f
+        // Animation is read in draw, not composition. Do not inflate tiny balances.
+        val visual = animatedFill?.value?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: actual
+        val width = size.width * visual
         if (width > 0f) {
             drawRoundRect(
                 color = color,
@@ -100,13 +111,14 @@ internal fun EmpireProgressBar(
                 size = Size(width, size.height * .42f),
                 cornerRadius = CornerRadius(width.coerceAtMost(size.height) / 2f, size.height * .21f),
             )
-            val tipRadius = (size.height * .28f).coerceAtLeast(1.4f)
-            val tipX = (width - tipRadius).coerceAtLeast(tipRadius)
-            drawCircle(
-                color = Color.White.copy(alpha = .88f),
-                radius = tipRadius,
-                center = Offset(tipX, size.height * .5f),
-            )
+            val tipRadius = size.height * .28f
+            if (tipRadius >= 1f && width >= tipRadius * 3f) {
+                drawCircle(
+                    color = Color.White.copy(alpha = .88f),
+                    radius = tipRadius,
+                    center = Offset(width - tipRadius, size.height * .5f),
+                )
+            }
         }
     }
 }
@@ -188,8 +200,10 @@ internal fun EmpireGoldButton(
     leading: (@Composable () -> Unit)? = null,
     minHeight: Dp = 48.dp,
     textColor: Color? = null,
-    maxTextLines: Int = 1,
+    maxTextLines: Int? = null,
 ) {
+    val compact = LocalDensity.current.fontScale >= 1.2f || LocalConfiguration.current.screenWidthDp < 360
+    val resolvedTextLines = maxTextLines ?: if (compact) 2 else 1
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale = if (MotionQuality.reducedMotion(LocalContext.current)) null
@@ -226,7 +240,8 @@ internal fun EmpireGoldButton(
                     color = textColor ?: if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .82f),
                     fontWeight = FontWeight.Black,
                     fontSize = textSize.sp,
-                    maxLines = maxTextLines,
+                    maxLines = resolvedTextLines,
+                    textAlign = TextAlign.Center,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -236,7 +251,8 @@ internal fun EmpireGoldButton(
                 color = textColor ?: if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .82f),
                 fontWeight = FontWeight.Black,
                 fontSize = textSize.sp,
-                maxLines = maxTextLines,
+                maxLines = resolvedTextLines,
+                textAlign = TextAlign.Center,
                 overflow = TextOverflow.Ellipsis,
             )
         }

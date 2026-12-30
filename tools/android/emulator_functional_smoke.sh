@@ -2642,6 +2642,7 @@ for attempt in {1..6}; do
   dump_ui "first-expansion-handoff-$attempt"
   handoff="$EVIDENCE/first-expansion-handoff-$attempt.xml"
   if grep -Fq 'PROCHAIN RECRUTEMENT : NOAH' "$handoff" &&
+     grep -Fq 'content-desc="Budget de recrutement de Noah"' "$handoff" &&
      grep -Fq 'pour recruter Noah' "$handoff" &&
      grep -Fq 'Après embauche :' "$handoff" &&
      grep -Fq 'Voir Noah · recrutement à' "$handoff"; then break; fi
@@ -2710,6 +2711,7 @@ adb shell input swipe 560 1090 560 1310 420
 tap_noah_savings_control "Relancer les achats automatiques" "noah-resume-click"
 assert_noah_auto_invest true
 echo "FUNCTIONAL_FIRST_EXPANSION_SAVING_PASS=1"
+echo "FUNCTIONAL_NOAH_NAMED_PROGRESS_PASS=1"
 for attempt in {1..5}; do
   dump_ui "noah-route-after-saving-$attempt"
   if grep -Fq 'Voir Noah · recrutement à' "$EVIDENCE/noah-route-after-saving-$attempt.xml"; then break; fi
