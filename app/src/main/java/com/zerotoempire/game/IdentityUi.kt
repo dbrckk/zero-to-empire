@@ -257,24 +257,7 @@ private fun OfflineReturnDialog(
                             )
                         }
                         Text(
-                            Text(
-                    stringResource(R.string.offline_already_credited),
-                    color = EmpireColors.TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp,
-                )
-                // Give a newly funded route the first action slot. Detailed rates
-                // and the optional video must not hide the way back into play.
-                if (readyManager != null || readyDistrict != null) {
-                    OfflineFundedActions(
-                        manager = readyManager,
-                        basePerMinute = readyManagerBasePerMinute,
-                        district = readyDistrict,
-                        onOpenManager = onOpenManagers,
-                        onInspectDistrict = onInspectDistrict,
-                    )
-                }
-                if (capped) {
+                            if (capped) {
                                 stringResource(
                                     R.string.offline_paid_duration_capped,
                                     formatOfflineDuration(reward.paidSeconds),
@@ -315,6 +298,23 @@ private fun OfflineReturnDialog(
                             fontSize = 11.sp,
                         )
                     }
+                }
+                Text(
+                    stringResource(R.string.offline_already_credited),
+                    color = EmpireColors.TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                )
+                // Give a newly funded route the first action slot. Detailed rates
+                // and the optional video must not hide the way back into play.
+                if (readyManager != null || readyDistrict != null) {
+                    OfflineFundedActions(
+                        manager = readyManager,
+                        basePerMinute = readyManagerBasePerMinute,
+                        district = readyDistrict,
+                        onOpenManager = onOpenManagers,
+                        onInspectDistrict = onInspectDistrict,
+                    )
                 }
                 if (capped) {
                     val nextCap = OfflineProgress.nextCapHours(offlineRank)
