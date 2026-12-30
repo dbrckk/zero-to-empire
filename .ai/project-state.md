@@ -476,6 +476,11 @@ Status: active — Android pipelines functional; original character art still re
 - If the selected pack is larger than the exact number of levels the current purchase mission needs, offer that smaller count and its actual price on the same built business. The ordinary pack remains available; this action never opens a new lot or claims the mission reward.
 - Recheck the live mission remainder, level and price before using the existing quote commit path. If automatic purchases already changed the remainder, accept no debit and show the refreshed quote.
 
+## Give passive income missions an honest horizon (2026-12-30)
+
+- For the focused career-income mission, distinguish the retained record from what must actually be earned in this run. Show separate base estimates for playing and being away; if one absence cannot succeed under the cap, show its maximum base credit instead.
+- The independent French fixture keeps a 90k career record and a 50k current run toward 100k. It checks both forecasts and the retained-record wording, without changing gain formulas or claiming rewards.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

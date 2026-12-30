@@ -2326,7 +2326,7 @@ private fun investmentPaybackDuration(seconds: Double): String? =
     }
 
 @Composable
-private fun investmentDuration(seconds: Double): String? = when {
+internal fun investmentDuration(seconds: Double): String? = when {
     !seconds.isFinite() || seconds <= 0.0 || seconds > 7 * 86400.0 -> null
     seconds < 60.0 -> stringResource(R.string.lt_one_min)
     seconds <= 3600.0 -> stringResource(R.string.eta_min, kotlin.math.ceil(seconds / 60.0).toLong())

@@ -20,6 +20,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         val fundedWorkshop = intent.getBooleanExtra("fundedWorkshopPreview", false)
         val splitWorkshop = overnightWorkshop && intent.getBooleanExtra("splitWorkshopCredit", false)
         val fundedAva = intent.getBooleanExtra("fundedAvaCityHire", false)
+        val careerIncomeMission = fundedAva && intent.getBooleanExtra("careerIncomeMission", false)
         val finishPurchaseMission = fundedAva && intent.getBooleanExtra("finishPurchaseMission", false)
         if (overnightWorkshop || fundedWorkshop || fundedAva) {
             // Isolate both workshop fixtures from unrelated automatic upgrades.
@@ -166,7 +167,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                     }
                 }
                 val managerId = if (fundedAva) 2 else 1
-                val capital = Managers.catalog.first { it.businessId == managerId }.cost
+                val capital = if (careerIncomeMission) 50_000.0 else Managers.catalog.first { it.businessId == managerId }.cost
                 repository.save(
                     s = GameState(
                         cash = when {
@@ -175,13 +176,18 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                             else -> capital
                         },
                         lifetimeCash = capital,
+                        allTimeCash = if (careerIncomeMission) 90_000.0 else capital,
                         businesses = businesses,
                         hiredManagerIds = if (overnightWorkshop || fundedWorkshop || fundedAva) setOf(0, 1) else setOf(0),
                     ),
                     m = PlayerMeta(
                         totalPurchases = if (finishPurchaseMission) 24L else if (fundedAva) 11L else 10L,
                         onboardingCompleted = true,
-                        claimedMissionIds = if (fundedAva) setOf("tap_50", "earn_100k") else emptySet(),
+                        claimedMissionIds = when {
+                            careerIncomeMission -> setOf("tap_50", "buy_25")
+                            fundedAva -> setOf("tap_50", "earn_100k")
+                            else -> emptySet()
+                        },
                     ),
                     creditedPurchaseTokens = save.creditedPurchaseTokens,
                     now = System.currentTimeMillis() - when {

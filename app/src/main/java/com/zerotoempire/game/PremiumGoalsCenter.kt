@@ -126,6 +126,58 @@ private fun UpgradeGemTargetCard(
     }
 }
 
+/**
+ * A career record survives Ascension, but the next record must be reached
+ * from this run's total. No wallet balance or temporary multiplier is used.
+ */
+@Composable
+private fun EarnMissionReadout(mission: Mission, state: GameState) {
+    val permanent = state.permanentIncomeMultiplier
+    val currentRate = remember(state.businesses, state.hiredManagerIds, permanent) {
+        baseInvestmentInGameRate(state)
+    }
+    val offlineRate = remember(state.businesses, state.hiredManagerIds, permanent) {
+        OfflineProgress.cashAtRate(state.automatedBaseIncomePerSecond, 1.0)
+    }
+    val remaining = (mission.target - state.lifetimeCash).coerceAtLeast(0.0)
+    val inGameEta = if (currentRate > 0.0) investmentDuration(remaining / currentRate) else null
+    val offlineCap = OfflineProgress.capHours(state.upgradeRanks["offline"] ?: 0) * 3600.0
+    val offlineEta = if (offlineRate > 0.0) {
+        (remaining / offlineRate).takeIf { it <= offlineCap }?.let { investmentDuration(it) }
+    } else null
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        if (state.allTimeCash > state.lifetimeCash) {
+            Text(
+                stringResource(R.string.goals_earn_current_run_needed, EmpireNumberFormat.money(remaining)),
+                color = EmpireColors.TextSecondary, fontSize = 11.sp,
+            )
+        }
+        if (inGameEta != null) {
+            Text(
+                stringResource(R.string.goals_earn_open_game_eta, inGameEta),
+                color = EmpireColors.TextPrimary, fontSize = 11.sp,
+            )
+        }
+        if (offlineEta != null) {
+            Text(
+                stringResource(R.string.goals_earn_next_return_eta, offlineEta),
+                color = EmpireColors.TextSecondary, fontSize = 11.sp,
+            )
+        } else if (offlineRate > 0.0 && remaining / offlineRate > offlineCap) {
+            Text(
+                stringResource(
+                    R.string.goals_earn_next_return_cap,
+                    EmpireNumberFormat.money(offlineRate * offlineCap),
+                ),
+                color = EmpireColors.TextSecondary, fontSize = 11.sp,
+            )
+        }
+    }
+}
+
 @Composable
 internal fun PremiumGoalsCenter(
     vm: GameViewModel,
@@ -219,6 +271,9 @@ internal fun PremiumGoalsCenter(
                         if (vm.claimMission(nextMission.id)) haptic(HapticFeedbackType.LongPress)
                     },
                 )
+                if (!rewardReady && nextMission.id.startsWith("earn_")) {
+                    EarnMissionReadout(nextMission, state)
+                }
                 if (!rewardReady && onOpenMission != null) {
                     nextMission.nextAction()?.let { (route, label) ->
                         TextButton(

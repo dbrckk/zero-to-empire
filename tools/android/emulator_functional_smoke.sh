@@ -2991,6 +2991,26 @@ assert math.isclose(p["lifetimeCash"]-p["cash"],price,rel_tol=0,abs_tol=.01)
 done
 echo "FUNCTIONAL_MISSION_EXACT_LEVEL_DEBIT_PASS=1"
 
+# Career income missions distinguish the best lifetime total from the
+# remaining earnings in the current run.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez fundedAvaCityHire true --ez careerIncomeMission true > "$EVIDENCE/career-income-mission-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/career-income-mission-start.txt" || fail "career-income-mission-start"
+dismiss_offline_dialog_if_present "career-income-mission-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
+click_node "OBJECTIFS" "career-income-open-goals"
+for attempt in {1..5}; do
+  dump_ui "career-income-readout-$attempt"
+  snapshot="$EVIDENCE/career-income-readout-$attempt.xml"
+  if grep -Fq 'Ton record est conservé' "$snapshot" &&
+     grep -Fq 'Jeu ouvert : environ' "$snapshot" &&
+     grep -Fq 'Hors ligne : environ' "$snapshot"; then break; fi
+  (( attempt < 5 )) || fail "career-income-estimates-missing"
+  adb shell input swipe 560 1510 560 1250 420
+done
+echo "FUNCTIONAL_CAREER_INCOME_MISSION_ETA_PASS=1"
+
 # A real cold-start offline credit can fund the next lot, but its receipt
 # and drilldown cannot build it or debit the wallet without another tap.
 adb shell am force-stop "$PKG"
