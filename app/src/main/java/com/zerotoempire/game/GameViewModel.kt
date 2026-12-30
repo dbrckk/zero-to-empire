@@ -349,7 +349,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 val newlyReadyDistrict = offlineConstructionOpportunity(before, updated)
                 val newlyReadyManager = offlineHiringOpportunity(before, updated)
                 _offlineReceipt.value = when {
-                    openReceipt != null -> openReceipt.withAdditionalReward(receipt, newlyReadyDistrict, newlyReadyManager)
+                    openReceipt != null -> openReceipt.withAdditionalReward(
+                        receipt, newlyReadyDistrict, newlyReadyManager,
+                        frontier = if (newlyReadyDistrict != null || newlyReadyManager != null) {
+                            firstIndustrialFrontier(updated)
+                        } else null,
+                    )
                     receipt.eligible -> OfflineReceipt(
                         receipt, readyDistrictId = newlyReadyDistrict, readyManagerId = newlyReadyManager,
                     )

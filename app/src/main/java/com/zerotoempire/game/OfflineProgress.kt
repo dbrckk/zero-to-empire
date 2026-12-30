@@ -89,13 +89,20 @@ internal data class OfflineReceipt(
         credited: OfflineReward,
         newlyReadyDistrictId: Int? = null,
         newlyReadyManagerId: Int? = null,
+        frontier: IndustrialFrontier? = null,
     ): OfflineReceipt {
         if (!credited.hasEarnings) return this
+        // New investment options may appear while the receipt is open.
+        // They should not displace a shortcut to the still-active city goal.
+        fun preferred(previous: Int?, newlyReady: Int?, active: Int?): Int? =
+            if (previous != null && previous == active) previous else newlyReady ?: previous
+        val activeDistrictId = (frontier as? IndustrialFrontier.Expand)?.nextLot?.id
+        val activeManagerId = (frontier as? IndustrialFrontier.Hire)?.manager?.businessId
         val seconds = credited.paidSeconds.coerceIn(0L, Long.MAX_VALUE - additionalPaidSeconds)
         return copy(
             additionalCash = EconomyMath.safeAdd(additionalCash, credited.cash),
-            readyDistrictId = newlyReadyDistrictId ?: readyDistrictId,
-            readyManagerId = newlyReadyManagerId ?: readyManagerId,
+            readyDistrictId = preferred(readyDistrictId, newlyReadyDistrictId, activeDistrictId),
+            readyManagerId = preferred(readyManagerId, newlyReadyManagerId, activeManagerId),
             additionalPaidSeconds = additionalPaidSeconds + seconds,
             additionalReturns = if (additionalReturns < Int.MAX_VALUE) additionalReturns + 1 else additionalReturns,
         )
