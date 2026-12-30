@@ -3331,21 +3331,25 @@ fi
 
 tap_industrial_goal() {
   local label="$1" key="$2" attempt snapshot coords x y
-  for attempt in {1..8}; do
+  for attempt in {1..10}; do
     dump_ui "$key-$attempt"
     snapshot="$EVIDENCE/$key-$attempt.xml"
     if coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "$label" --visible-button-prefix 2>/dev/null); then
       read -r x y <<<"$coords"
-      if (( y >= 300 && y <= 1740 )); then
+      if (( y >= 300 && y <= 1830 )); then
         adb shell input tap "$x" "$y"
         return
       fi
-      if (( y < 300 && attempt < 8 )); then
+      if (( y < 300 && attempt < 10 )); then
         adb shell input swipe 560 1010 560 1260 420
         continue
       fi
     fi
-    adb shell input swipe 560 1520 560 1230 420
+    if grep -Fq 'Prochain quartier :' "$snapshot" || grep -Fq 'Budget de recrutement' "$snapshot"; then
+      adb shell input swipe 64 1540 64 1180 450
+    else
+      adb shell input swipe 64 1540 64 980 440
+    fi
   done
   fail "$key-not-visible"
 }

@@ -2083,19 +2083,21 @@ private fun ManagedIndustrialExpansionCard(
                 ),
                 color = EmpireColors.TextSecondary, fontSize = 11.sp,
             )
+            // The preview is free; keep its entry point next to the named price,
+            // above the changing balance and savings explanation.
+            TextButton(onClick = onInspect, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(
+                    if (later) stringResource(R.string.first_expansion_inspect_next, businessName(nextLot))
+                    else stringResource(R.string.city_after_ava_view_next),
+                    color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                )
+            }
             if (unlock == null) {
                 Text(
                     if (waitingForCash) stringResource(R.string.city_district_ready_shortfall, moneyV2(missing))
                     else stringResource(R.string.city_workshop_budget_ready),
                     color = if (waitingForCash) EmpireColors.TextPrimary else EmpireColors.Success,
                     minLines = 2, fontSize = 11.sp,
-                )
-            }
-            TextButton(onClick = onInspect, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text(
-                    if (later) stringResource(R.string.first_expansion_inspect_next, businessName(nextLot))
-                    else stringResource(R.string.city_after_ava_view_next),
-                    color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
                 )
             }
             if (unlock == null) {
