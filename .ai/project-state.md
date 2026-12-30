@@ -451,6 +451,11 @@ Status: active — Android pipelines functional; original character art still re
 - At `6ab53ff`, the fresh district job verified the workshop debit, Ava’s return and savings estimate. Its first rebuilt-workshop map node had a clickable midpoint at y=56, under the status bar; the next capture was still the city.
 - In the 120% investment job the exact ×10 offer, milestone and estimated payback appeared, but the last capture clipped the action at the lower edge. Scroll until the same owned controls are safely inside the viewport. Keep exact price, level and checkpoint checks unchanged.
 
+## Land purchase missions on their actual advisor (2026-12-30)
+
+- The “Open the investment advisor” shortcut now takes the city to the purchase quantity controls immediately above the advisor, accounting for the early-game district goal and manual reinvestment gate. It no longer lands on a hiring card when that slot appears.
+- The independent funded Ava fixture opens the actual campaign shortcut before any hire and requires both the quantity selector and advisor above the fold, without replacing the no-debit and hiring assertions.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

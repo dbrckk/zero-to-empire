@@ -177,7 +177,11 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                         businesses = businesses,
                         hiredManagerIds = if (overnightWorkshop || fundedWorkshop || fundedAva) setOf(0, 1) else setOf(0),
                     ),
-                    m = PlayerMeta(totalPurchases = if (fundedAva) 11L else 10L, onboardingCompleted = true),
+                    m = PlayerMeta(
+                        totalPurchases = if (fundedAva) 11L else 10L,
+                        onboardingCompleted = true,
+                        claimedMissionIds = if (fundedAva) setOf("tap_50", "earn_100k") else emptySet(),
+                    ),
                     creditedPurchaseTokens = save.creditedPurchaseTokens,
                     now = System.currentTimeMillis() - when {
                         splitWorkshop -> 33_000L

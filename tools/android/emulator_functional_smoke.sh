@@ -2853,6 +2853,18 @@ adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
 adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/ava-funded-start.txt" || fail "ava-funded-start"
 dismiss_offline_dialog_if_present "ava-funded-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
+click_node "OBJECTIFS" "ava-funding-open-goals"
+click_node "Ouvrir le conseiller d’investissement" "ava-funding-investment-mission-route"
+assert_ui_snapshot "ava-funding-investment-mission-target" \
+  "Quantité à améliorer" "mission-quantity-selector" \
+  "PROCHAIN INVESTISSEMENT" "mission-investment-advisor"
+if grep -Fq 'GÉRANTE DE L’ATELIER : Ava' "$EVIDENCE/ava-funding-investment-mission-target.xml"; then
+  fail "mission-landed-on-ava-instead-of-the-advisor"
+fi
+echo "FUNCTIONAL_MISSION_INVESTMENT_EXACT_ROUTE_PASS=1"
+# The funded hire still lives above the advisor, in the city goal.
+adb shell input swipe 560 550 560 1450 500
+
 for attempt in {1..8}; do
   dump_ui "ava-funded-offer-$attempt"
   snapshot="$EVIDENCE/ava-funded-offer-$attempt.xml"

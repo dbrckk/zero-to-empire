@@ -246,6 +246,13 @@ internal fun AscendantCityEmpireWorld(
     val showReinvestmentBanner = state.hiredManagerIds.isNotEmpty() && !settings.autoInvestEnabled
     // HUD plus the optional sections that precede the city stage.
     val stageIndex = 1 + listOf(showReinvestmentBanner, ascensionReady, reopeningStand != null).count { it }
+    // The goals shortcut must land at the quantity controls immediately above
+    // the advisor, not at an early recruitment or automatic-purchase card.
+    val hasEarlyDistrictGoal = firstShopManager != null || afterNoah != null ||
+        workshopHiringGoal != null || afterAva != null
+    val purchaseModeIndex = stageIndex + 1 +
+        (if (hasEarlyDistrictGoal) 1 else 0) +
+        (if (manualReinvestmentGate != null) 1 else 0)
     val openingHiringGoalId = when {
         firstShopOpeningPlan != null -> firstExpansionShop?.id
         afterNoah != null && state.hiredManagerIds == setOf(0, 1) -> afterNoah.second.id
@@ -262,12 +269,12 @@ internal fun AscendantCityEmpireWorld(
             onHiringGoalHandoff(null)
         }
     }
-    LaunchedEffect(missionRoute) {
-        if (missionRoute == null) return@LaunchedEffect
+    LaunchedEffect(missionRoute, cityCovered) {
+        if (missionRoute == null || cityCovered) return@LaunchedEffect
         val count = snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > 0 }
         val target = when (missionRoute) {
             MissionRoute.CORE -> stageIndex
-            MissionRoute.DISTRICTS -> stageIndex + (if (firstShopManager != null) 2 else 1)
+            MissionRoute.DISTRICTS -> purchaseModeIndex
             MissionRoute.ASCENSION -> count - 1
             MissionRoute.MANAGERS -> 0
         }
