@@ -263,6 +263,45 @@ internal fun chooseNoahInvestment(
     return best
 }
 
+internal data class NoahMilestoneWait(
+    val option: FirstManagerInvestment,
+    val secondsToBudget: Double,
+    val secondsSavedOverImmediate: Double,
+)
+
+/** Wait only briefly, and only if a real milestone clearly beats the best action now. */
+internal fun nearNoahMilestone(
+    options: List<FirstManagerInvestment>,
+    cash: Double,
+    hireCost: Double,
+    baseIncome: Double,
+    immediate: FirstManagerFastTrack?,
+): NoahMilestoneWait? {
+    if (!cash.isFinite() || !hireCost.isFinite() || cash < 0.0 || cash >= hireCost ||
+        !baseIncome.isFinite() || baseIncome <= 0.0
+    ) return null
+    val currentWait = (hireCost - cash) / baseIncome - (immediate?.secondsSaved ?: 0.0)
+    if (!currentWait.isFinite() || currentWait <= 0.0) return null
+    val minimumGain = maxOf(20.0, currentWait * .10)
+    var best: NoahMilestoneWait? = null
+    for (option in options) {
+        if (option.count < 2 || option.cost <= cash || option.cost >= hireCost ||
+            !option.baseGain.isFinite() || option.baseGain <= 0.0
+        ) continue
+        val budgetWait = (option.cost - cash) / baseIncome
+        if (!budgetWait.isFinite() || budgetWait > 35.0) continue
+        val higherRate = baseIncome + option.baseGain
+        if (!higherRate.isFinite()) continue
+        // Saving to the exact price leaves zero cash after the optional purchase.
+        val projectedWait = budgetWait + hireCost / higherRate
+        val gain = currentWait - projectedWait
+        if (gain.isFinite() && gain >= minimumGain && gain > (best?.secondsSavedOverImmediate ?: 0.0)) {
+            best = NoahMilestoneWait(option, budgetWait, gain)
+        }
+    }
+    return best
+}
+
 /** One first-run city goal at a time: hire in a built district or inspect its successor. */
 internal sealed interface IndustrialFrontier {
     data class Hire(val district: Business, val manager: Manager) : IndustrialFrontier

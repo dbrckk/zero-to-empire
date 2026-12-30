@@ -24,3 +24,10 @@ Les deux résultats s'arrêtent avant l'embauche : les montants à la fin ne don
 ## Du quartier technologique à la mégapole
 
 Après l’ouverture manuelle du quartier technologique, Nova a un objectif distinct avec coût, revenu hors ligne de base et accès à sa fiche sans embauche. Son recrutement explicite remplace cet objectif par l’aperçu gratuit de la mégapole : revenu de Nova, seuil du quartier, coût de construction et budget à réunir. Le joueur peut avancer autrement ; un quartier suivant déjà construit met fin à ce conseil. Aucun prix, gain d’économie, placement ou automatisme d’achat ne change.
+
+
+### Comparaison prolongée, 30 décembre
+
+La [comparaison sur le même APK `8016d4b`](https://github.com/dbrckk/zero-to-empire/actions/runs/52805954828) a recruté Noah **366 s après Maya** avec l’épargne seule et **128 s après Maya** avec un passage de l’épicerie du niveau 2 au niveau 10. Les prix sont inchangés ; le débit vérifié est 2 178,44618857. À 123 s après Maya, il manquait respectivement 21 900 et 1 160 selon le montant affiché. La partie avec achat pouvait bénéficier du boost de palier normal. Il ne s’agit pas d’une mesure humaine ni de la preuve que toute amélioration accélère autant le recrutement.
+
+Le guide d’épargne compare désormais aussi une courte attente pour un palier non encore abordable (35 s maximum aux revenus de base) au meilleur choix immédiat. Il n’affiche cette attente que si le gain projeté dépasse le seuil d’utilité. Le conseil n’achète rien et disparaît quand Noah est finançable directement. Si le palier devient achetable, la décision revient au joueur.

@@ -1576,15 +1576,17 @@ private fun FirstExpansionHiringCard(
         }
         if (rate > 0.0) investmentDuration(missing / rate) else null
     } else null
-    val faster = if (!canHire && !autoReinvests) {
+    val (faster, nearMilestone) = if (!canHire && !autoReinvests) {
         val baseRate = remember(state.businesses, state.hiredManagerIds, permanentMultiplier) {
             baseInvestmentInGameRate(state)
         }
         val candidates = remember(state.businesses, state.hiredManagerIds, permanentMultiplier) {
             noahInvestmentOptions(state, baseRate)
         }
-        chooseNoahInvestment(candidates, cash, manager.cost, baseRate)
-    } else null
+        val immediate = chooseNoahInvestment(candidates, cash, manager.cost, baseRate)
+        val waiting = nearNoahMilestone(candidates, cash, manager.cost, baseRate, immediate)
+        immediate.takeIf { waiting == null } to waiting
+    } else null to null
     val accent = if (canHire) EmpireColors.GoldBright else EmpireColors.Cyan
     EmpirePanel(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
@@ -1668,6 +1670,17 @@ private fun FirstExpansionHiringCard(
                 Text(
                     stringResource(R.string.first_expansion_noah_paused),
                     color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                )
+            }
+            nearMilestone?.let { waiting ->
+                val option = waiting.option
+                Text(
+                    stringResource(
+                        R.string.first_expansion_noah_wait_for_milestone,
+                        moneyV2(option.cost - cash), businessName(option.business),
+                        option.business.level + option.count, moneyV2(option.cost),
+                    ),
+                    color = EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                 )
             }
             faster?.let { quote ->

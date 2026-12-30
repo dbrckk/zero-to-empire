@@ -2798,8 +2798,10 @@ done
 for attempt in {1..5}; do
   dump_ui "noah-optional-quote-$attempt"
   snapshot="$EVIDENCE/noah-optional-quote-$attempt.xml"
-  if grep -Fq 'Facultatif : environ' "$snapshot" &&
-     grep -Fq 'Améliorer ' "$snapshot" && grep -Fq 'au niveau ' "$snapshot"; then break; fi
+  if { grep -Fq 'Facultatif : environ' "$snapshot" && grep -Fq 'Améliorer ' "$snapshot"; } ||
+     { grep -Fq 'pour un palier plus rentable' "$snapshot" && grep -Fq 'Aucun achat automatique.' "$snapshot"; }; then
+    grep -Fq 'au niveau ' "$snapshot" && break
+  fi
   (( attempt < 5 )) || fail "noah-optional-investment-not-visible"
   adb shell input swipe 560 1500 560 1270 430
 done
