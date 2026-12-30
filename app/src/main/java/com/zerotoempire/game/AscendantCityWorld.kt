@@ -1844,15 +1844,14 @@ private fun FirstManagedExpansionCard(
                     color = EmpireColors.TextSecondary, fontSize = 11.sp,
                 )
             }
-            if (canBuild) {
+            if (unlocked && price.isFinite() && price > 0.0) {
                 Text(
-                    stringResource(R.string.city_workshop_budget_ready),
-                    color = EmpireColors.Success, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                )
-            } else if (unlocked && missing.isFinite() && missing > 0.0) {
-                Text(
-                    stringResource(R.string.city_district_ready_shortfall, moneyV2(missing)),
-                    color = EmpireColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    if (canBuild) stringResource(R.string.city_workshop_budget_ready)
+                    else stringResource(R.string.city_district_ready_shortfall, moneyV2(missing)),
+                    color = if (canBuild) EmpireColors.Success else EmpireColors.TextPrimary,
+                    minLines = 2,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
                 )
                 if (autoReinvests && reservedForWorkshop) {
                     Text(
@@ -1860,15 +1859,16 @@ private fun FirstManagedExpansionCard(
                         color = EmpireColors.TextSecondary, fontSize = 11.sp,
                     )
                 }
-                // Do not promise a saving time if automation can spend against this goal.
-                if ((!autoReinvests || reservedForWorkshop) && permanentRate > 0.0) {
-                    investmentDuration(missing / permanentRate)?.let { eta ->
-                        Text(
-                            stringResource(R.string.city_expansion_base_eta, eta),
-                            color = EmpireColors.TextSecondary, fontSize = 11.sp,
-                        )
-                    }
-                }
+                // Income may reach the price while the player is aiming at
+                // another button below this card. Keep the two rows in place.
+                val eta = if (!canBuild && (!autoReinvests || reservedForWorkshop) && permanentRate > 0.0) {
+                    investmentSentenceDuration(missing / permanentRate)
+                } else null
+                Text(
+                    if (eta != null) stringResource(R.string.city_expansion_base_eta, eta)
+                    else stringResource(R.string.city_workshop_preview_no_purchase),
+                    color = EmpireColors.TextSecondary, minLines = 2, fontSize = 11.sp,
+                )
             }
             TextButton(
                 onClick = onInspect,

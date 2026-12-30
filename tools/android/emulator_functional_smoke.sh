@@ -404,10 +404,22 @@ PY_MODE
 # The first hierarchy after a swipe can describe a button while the list
 # is still moving. Scroll only during discovery, then tap one stable quote.
 stable_investment_target() {
-  local prefix="$1" label="$2" previous="" current="" attempt
-  for attempt in {1..5}; do
+  local prefix="$1" label="$2" previous="" current="" attempt y
+  for attempt in {1..7}; do
     dump_ui "$prefix-stable-$attempt"
     if current=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/$prefix-stable-$attempt.xml" "$label" --visible-button-prefix 2>/dev/null); then
+      read -r _ y <<<"$current"
+      # Scroll before, never after, resolving the single paid tap.
+      # Keep the offer interior clear of the sticky controls.
+      if (( y > 1550 )); then
+        previous=""
+        adb shell input swipe 64 1470 64 1130 480
+        continue
+      elif (( y < 360 )); then
+        previous=""
+        adb shell input swipe 64 1020 64 1270 480
+        continue
+      fi
       if [[ "$current" == "$previous" ]]; then
         cp "$EVIDENCE/$prefix-stable-$attempt.xml" "$EVIDENCE/$prefix-confirmed.xml"
         printf '%s\n' "$current"
