@@ -37,11 +37,20 @@ case "$MODE" in
     fi
     export ANDROID_SERIAL="$adb_serial"
     ;;
-  districts|districts-base|districts-expansion) EVIDENCE="/tmp/zte-functional/$MODE" ;;
+  districts|districts-base|districts-tail|districts-expansion) EVIDENCE="/tmp/zte-functional/$MODE" ;;
   investment) EVIDENCE="/tmp/zte-functional/investment" ;;
   *) echo "Unsupported smoke mode: $MODE" >&2; exit 2 ;;
 esac
 mkdir -p "$EVIDENCE"
+if [[ "$MODE" == districts-tail ]]; then
+  adb_serial="$(adb get-serialno)"
+  if [[ ! "$adb_serial" =~ ^emulator-[0-9]+$ ]] ||
+     [[ "$(adb -s "$adb_serial" shell getprop ro.kernel.qemu | tr -d '\r')" != 1 ]]; then
+    echo "District replay requires an isolated Android emulator." >&2
+    exit 2
+  fi
+  export ANDROID_SERIAL="$adb_serial"
+fi
 
 fail() {
   echo "FUNCTIONAL_SMOKE_ERROR=$*" >&2
@@ -1922,7 +1931,7 @@ fi
 
 # No timing-only execution may silently fall through to a seeded fixture.
 case "$MODE" in
-  progression|districts|districts-base|districts-expansion) ;;
+  progression|districts|districts-base|districts-tail|districts-expansion) ;;
   *) fail "unexpected-progression-mode:$MODE" ;;
 esac
 if [[ "$MODE" == progression ]]; then
@@ -2706,6 +2715,16 @@ click_node "FERMER" "districts-close-settings"
 # The two scopes share setup, not emulator state. The latter starts at its
 # own paid-construction fixture below, so a stopped emulator cannot erase it.
 if [[ "$MODE" != districts-expansion ]]; then
+assert_noah_auto_invest() {
+  local expected="$1" attempt
+  for attempt in {1..5}; do
+    if adb exec-out run-as "$PKG" cat shared_prefs/zero_empire_settings.xml |
+       grep -Fq "name=\"auto_invest_enabled\" value=\"$expected\""; then return; fi
+    sleep 1
+  done
+  fail "noah-auto-invest-not-$expected"
+}
+if [[ "$MODE" != districts-tail ]]; then
 # Seed an exact priced level-10 guide independently of the save suite.
 adb shell am force-stop "$PKG"
 adb shell am broadcast --include-stopped-packages -a "$PKG.DEBUG_SMOKE_SEED" \
@@ -2840,15 +2859,7 @@ tap_noah_savings_control() {
   done
   fail "$key-not-safely-visible"
 }
-assert_noah_auto_invest() {
-  local expected="$1" attempt
-  for attempt in {1..5}; do
-    if adb exec-out run-as "$PKG" cat shared_prefs/zero_empire_settings.xml |
-       grep -Fq "name=\"auto_invest_enabled\" value=\"$expected\""; then return; fi
-    sleep 1
-  done
-  fail "noah-auto-invest-not-$expected"
-}
+
 tap_noah_savings_control "Économiser pour Noah" "noah-save-click"
 assert_noah_auto_invest false
 for attempt in {1..5}; do
@@ -2916,6 +2927,8 @@ echo "FUNCTIONAL_FIRST_EXPANSION_MAX_AND_NOAH_PASS=1"
 
 # Separate priced purchase from the no-debit consultation above.
 assert_ui_not_contains "Recruter Noah ·" "noah-city-cannot-hire-under-budget"
+fi
+# The funded route has its own save, so replay can start here on a fresh emulator.
 adb shell am force-stop "$PKG"
 adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
   -a "$PKG.DEBUG_SMOKE_SEED" --ez noahCityHire true > "$EVIDENCE/noah-city-hire-seed.txt"
@@ -3269,6 +3282,10 @@ echo "FUNCTIONAL_FACTORY_BUDGET_AND_ETA_PASS=1"
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "districts-base-anr-detected"
+fi
+if [[ "$MODE" == districts-tail ]]; then
+  echo "FUNCTIONAL_DISTRICTS_TAIL_REPLAY_PASS=1"
+  exit 0
 fi
 echo "FUNCTIONAL_DISTRICTS_BASE_PASS=1"
 if [[ "$MODE" == districts-base ]]; then exit 0; fi
