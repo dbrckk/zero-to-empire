@@ -710,6 +710,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return commitBusinessPurchase(s, b, BulkQuote(shownCount, cost)).valid
     }
 
+    /** Recheck both the mission and the price before spending on the smaller pack. */
+    internal fun buyMissionCompletionQuote(
+        missionId: String,
+        businessId: Int,
+        expectedLevel: Int,
+        shownCount: Int,
+        shownCost: Double,
+    ): Boolean {
+        if (missionId.substringBefore('_') !in setOf("buy", "levels") || expectedLevel <= 0) return false
+        val mission = Progression.missions(_state.value, _meta.value).firstOrNull { it.id == missionId } ?: return false
+        if (mission.claimed || mission.completed || mission.target - mission.progress != shownCount.toDouble()) return false
+        return buyInvestmentQuote(businessId, expectedLevel, shownCount, shownCost)
+    }
+
     /** A map preview may open an unlocked, empty lot at its exact shown price once. */
     internal fun buyDistrictOpeningQuote(id: Int, shownCost: Double): Boolean {
         val current = _state.value

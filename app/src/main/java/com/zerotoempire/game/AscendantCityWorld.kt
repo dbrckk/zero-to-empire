@@ -694,7 +694,9 @@ internal fun AscendantCityEmpireWorld(
                                 vm = vm,
                                 state = state,
                                 missionId = investmentMissionId,
-                                affordableCount = quote.count.takeIf { canBuy },
+                                business = business,
+                                quotedCount = quote.count,
+                                quoteAffordable = canBuy,
                             )
                         }
                         DistrictGrowthPreview(
@@ -1989,7 +1991,9 @@ private fun InvestmentMissionForecast(
     vm: GameViewModel,
     state: GameState,
     missionId: String,
-    affordableCount: Int?,
+    business: Business,
+    quotedCount: Int,
+    quoteAffordable: Boolean,
 ) {
     val meta by vm.meta.collectAsStateWithLifecycle()
     // These routes cover purchased levels and owned levels; neither has a
@@ -1998,7 +2002,12 @@ private fun InvestmentMissionForecast(
         Progression.missions(state, meta).firstOrNull { it.id == missionId && !it.claimed }
     } ?: return
     val current = mission.progress.coerceIn(0.0, mission.target)
-    val forecast = affordableCount?.takeIf { it > 0 }?.let { (current + it).coerceAtMost(mission.target) }
+    val forecast = (current + quotedCount).coerceAtMost(mission.target).takeIf { quoteAffordable && quotedCount > 0 }
+    val smallerCount = (mission.target - current).toInt().takeIf { it in 1 until quotedCount && business.level > 0 }
+    val smallerPrice = remember(business, smallerCount) {
+        smallerCount?.let { BulkPurchase.cost(business, it) }
+    }
+    val context = LocalContext.current
     Column(
         modifier = Modifier.fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 5.dp)
@@ -2019,6 +2028,27 @@ private fun InvestmentMissionForecast(
             else -> null
         }
         if (detail != null) Text(detail, color = EmpireColors.TextPrimary, fontSize = 11.sp)
+        if (smallerCount != null && smallerPrice != null &&
+            smallerPrice.isFinite() && smallerPrice > 0.0 && smallerPrice <= state.cash
+        ) {
+            TextButton(
+                onClick = {
+                    if (!vm.buyMissionCompletionQuote(missionId, business.id, business.level, smallerCount, smallerPrice)) {
+                        Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(
+                    stringResource(
+                        if (smallerCount == 1) R.string.city_investment_mission_exact_buy_one
+                        else R.string.city_investment_mission_exact_buy,
+                        smallerCount, moneyV2(smallerPrice),
+                    ),
+                    color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                )
+            }
+        }
     }
 }
 

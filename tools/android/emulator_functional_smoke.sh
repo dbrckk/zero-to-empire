@@ -2944,6 +2944,53 @@ echo "FUNCTIONAL_FACTORY_BUDGET_AND_ETA_PASS=1"
 
 
 
+# Offer only the final level of a purchase mission instead of forcing the
+# selected ×10 pack. Keep this debit isolated from the Ava recruitment fixture.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez fundedAvaCityHire true --ez finishPurchaseMission true > "$EVIDENCE/mission-exact-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/mission-exact-start.txt" || fail "mission-exact-start"
+dismiss_offline_dialog_if_present "mission-exact-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
+click_node "OBJECTIFS" "mission-exact-open-goals"
+click_node "Ouvrir le conseiller d’investissement" "mission-exact-open-advisor"
+for attempt in {1..4}; do
+  dump_ui "mission-exact-mode-$attempt"
+  if point=$(purchase_mode_radio "$EVIDENCE/mission-exact-mode-$attempt.xml" coords "×10"); then break; fi
+  (( attempt < 4 )) || fail "mission-exact-ten-mode-not-visible"
+  adb shell input swipe 560 1500 560 1240 420
+done
+read -r mode_x mode_y <<<"$point"
+adb shell input tap "$mode_x" "$mode_y"
+for attempt in {1..7}; do
+  dump_ui "mission-exact-offer-$attempt"
+  snapshot="$EVIDENCE/mission-exact-offer-$attempt.xml"
+  if point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "Acheter exactement 1 niveau ·" --visible-button-prefix 2>/dev/null); then
+    read -r exact_x exact_y <<<"$point"
+    if (( exact_y >= 300 && exact_y <= 1740 )); then break; fi
+  fi
+  (( attempt < 7 )) || fail "mission-exact-priced-option-not-visible"
+  adb shell input swipe 560 1500 560 1270 420
+done
+adb shell input tap "$exact_x" "$exact_y"
+for attempt in {1..6}; do
+  if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+initial=[22, 1, 1]
+deltas=[a-b for a,b in zip(p["businessLevels"][:3],initial)]
+assert sorted(deltas)==[0,0,1] and not any(p["businessLevels"][3:])
+id=deltas.index(1)
+price=(10,120,1500)[id] * 1.15 ** initial[id]
+assert p["meta"]["totalPurchases"]==25
+assert "buy_25" not in p["meta"]["claimedMissionIds"]
+assert math.isclose(p["lifetimeCash"]-p["cash"],price,rel_tol=0,abs_tol=.01)
+' 2>/dev/null; then break; fi
+  (( attempt < 6 )) || fail "mission-exact-one-level-debit-not-persisted"
+  sleep 1
+done
+echo "FUNCTIONAL_MISSION_EXACT_LEVEL_DEBIT_PASS=1"
+
 # A real cold-start offline credit can fund the next lot, but its receipt
 # and drilldown cannot build it or debit the wallet without another tap.
 adb shell am force-stop "$PKG"

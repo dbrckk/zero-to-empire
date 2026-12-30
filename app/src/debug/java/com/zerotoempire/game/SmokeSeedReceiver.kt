@@ -20,6 +20,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         val fundedWorkshop = intent.getBooleanExtra("fundedWorkshopPreview", false)
         val splitWorkshop = overnightWorkshop && intent.getBooleanExtra("splitWorkshopCredit", false)
         val fundedAva = intent.getBooleanExtra("fundedAvaCityHire", false)
+        val finishPurchaseMission = fundedAva && intent.getBooleanExtra("finishPurchaseMission", false)
         if (overnightWorkshop || fundedWorkshop || fundedAva) {
             // Isolate both workshop fixtures from unrelated automatic upgrades.
             // Production settings and the real reinvestment path are untouched.
@@ -158,7 +159,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
             if (overnightWorkshop || fundedWorkshop || fundedAva || intent.getBooleanExtra("noahCityHire", false)) {
                 val businesses = defaultBusinesses().map { business ->
                     when (business.id) {
-                        0 -> business.copy(level = 9)
+                        0 -> business.copy(level = if (finishPurchaseMission) 22 else 9)
                         1 -> business.copy(level = 1)
                         2 -> if (fundedAva) business.copy(level = 1) else business
                         else -> business
@@ -178,7 +179,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                         hiredManagerIds = if (overnightWorkshop || fundedWorkshop || fundedAva) setOf(0, 1) else setOf(0),
                     ),
                     m = PlayerMeta(
-                        totalPurchases = if (fundedAva) 11L else 10L,
+                        totalPurchases = if (finishPurchaseMission) 24L else if (fundedAva) 11L else 10L,
                         onboardingCompleted = true,
                         claimedMissionIds = if (fundedAva) setOf("tap_50", "earn_100k") else emptySet(),
                     ),

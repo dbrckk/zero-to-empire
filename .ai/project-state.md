@@ -471,6 +471,11 @@ Status: active — Android pipelines functional; original character art still re
 - For an advisor opened through a purchase/level objective, show its current progress and the effect of the exact affordable quote. Make a completing quote explicit; if funds are missing, do not project a purchase.
 - The French district fixture checks the funded starting quote moves the display from 11/25 to a projected 12/25 without spending. Buying and claiming stay separate.
 
+## Avoid overbuying to finish a mission (2026-12-30)
+
+- If the selected pack is larger than the exact number of levels the current purchase mission needs, offer that smaller count and its actual price on the same built business. The ordinary pack remains available; this action never opens a new lot or claims the mission reward.
+- Recheck the live mission remainder, level and price before using the existing quote commit path. If automatic purchases already changed the remainder, accept no debit and show the refreshed quote.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 
