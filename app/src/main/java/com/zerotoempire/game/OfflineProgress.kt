@@ -48,6 +48,21 @@ internal fun offlineConstructionOpportunity(before: GameState, after: GameState)
     return next.id.takeIf { isReady && !wasReady }
 }
 
+/** An offline payout may fund a real hire, but never recommends an unopened business. */
+internal fun fundedOfflineManager(state: GameState, businessId: Int): Manager? =
+    Managers.catalog.firstOrNull {
+        it.businessId == businessId && businessId !in state.hiredManagerIds && state.cash >= it.cost &&
+            state.businesses.any { business -> business.id == businessId && business.level > 0 } &&
+            ContentUnlocks.isBusinessVisible(businessId, state.eraLifetimeCash)
+    }
+
+internal fun offlineHiringOpportunity(before: GameState, after: GameState): Int? {
+    if (after.cash <= before.cash) return null
+    return Managers.catalog.firstOrNull {
+        before.cash < it.cost && fundedOfflineManager(after, it.businessId) != null
+    }?.businessId
+}
+
 /** Keep the ad quote tied to the first receipt, even across another background gap. */
 internal data class OfflineReceipt(
     val reward: OfflineReward,
@@ -55,13 +70,19 @@ internal data class OfflineReceipt(
     val additionalPaidSeconds: Long = 0L,
     val additionalReturns: Int = 0,
     val readyDistrictId: Int? = null,
+    val readyManagerId: Int? = null,
 ) {
-    fun withAdditionalReward(credited: OfflineReward, newlyReadyDistrictId: Int? = null): OfflineReceipt {
+    fun withAdditionalReward(
+        credited: OfflineReward,
+        newlyReadyDistrictId: Int? = null,
+        newlyReadyManagerId: Int? = null,
+    ): OfflineReceipt {
         if (!credited.hasEarnings) return this
         val seconds = credited.paidSeconds.coerceIn(0L, Long.MAX_VALUE - additionalPaidSeconds)
         return copy(
             additionalCash = EconomyMath.safeAdd(additionalCash, credited.cash),
             readyDistrictId = newlyReadyDistrictId ?: readyDistrictId,
+            readyManagerId = newlyReadyManagerId ?: readyManagerId,
             additionalPaidSeconds = additionalPaidSeconds + seconds,
             additionalReturns = if (additionalReturns < Int.MAX_VALUE) additionalReturns + 1 else additionalReturns,
         )

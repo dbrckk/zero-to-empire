@@ -3068,6 +3068,39 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 35000.0, rel_tol=0, abs_tol=.
 echo "FUNCTIONAL_OFFLINE_FUNDED_DISTRICT_PREVIEW_PASS=1"
 echo "FUNCTIONAL_OFFLINE_SECOND_RETURN_FUNDS_WORKSHOP_PASS=1"
 
+# Cold-start offline gains should fund Noah for the already-open shop.
+# Viewing his focused priced profile must not hire him or debit anything.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez offlineFundsNoah true > "$EVIDENCE/noah-offline-budget-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/noah-offline-budget-start.txt" || fail "noah-offline-budget-start"
+assert_ui_contains "BON RETOUR" "noah-offline-budget-receipt"
+for attempt in {1..5}; do
+  dump_ui_with_launcher_recovery "noah-offline-budget-action-$attempt"
+  snapshot="$EVIDENCE/noah-offline-budget-action-$attempt.xml"
+  if point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "Voir Noah · recrutement à" --visible-button-prefix 2>/dev/null); then
+    read -r ready_x ready_y <<<"$point"
+    if (( ready_y >= 300 && ready_y <= 1740 )); then break; fi
+  fi
+  (( attempt < 5 )) || fail "noah-offline-priced-profile-not-visible"
+  adb shell input swipe 560 1500 560 1220 430
+done
+adb shell input tap "$ready_x" "$ready_y"
+assert_ui_snapshot "noah-offline-budget-profile" \
+  "Noah" "noah-offline-profile-exact" \
+  "PRÊT À EMBAUCHER" "noah-offline-profile-funded" \
+  "Retour à la ville" "noah-offline-returns-to-city"
+assert_ui_not_contains "BON RETOUR" "noah-offline-budget-receipt-closed"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["cash"] >= 35000 and p["businessLevels"][:3] == [9, 1, 0]
+assert p["meta"]["totalPurchases"] == 10 and set(p["hiredManagerIds"]) == {0}
+assert math.isclose(p["lifetimeCash"] - p["cash"], 100.0, rel_tol=0, abs_tol=.01)
+' || fail "noah-offline-profile-spent"
+echo "FUNCTIONAL_OFFLINE_FUNDED_MANAGER_PREVIEW_PASS=1"
+
 # Cross the era naturally with two real taps; the notice must not turn
 # underlying controls off or duplicate itself after a cold start.
 adb shell am force-stop "$PKG"

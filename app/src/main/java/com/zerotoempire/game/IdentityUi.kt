@@ -47,6 +47,7 @@ fun EmpireRoot(
     var requestedUpgrade by remember { mutableStateOf<String?>(null) }
     var offlineMissionFocusId by remember { mutableStateOf<String?>(null) }
     var offlineDistrictFocusId by remember { mutableStateOf<Int?>(null) }
+    var offlineManagerFocusId by remember { mutableStateOf<Int?>(null) }
 
     Box(Modifier.fillMaxSize()) {
         PremiumZeroToEmpireApp(
@@ -54,11 +55,13 @@ fun EmpireRoot(
                 if (it != PremiumTab.UPGRADES) requestedUpgrade = null
                 offlineMissionFocusId = null
                 offlineDistrictFocusId = null
+                offlineManagerFocusId = null
                 tab = it
             },
             requestedUpgradeId = requestedUpgrade,
             offlineMissionFocusId = offlineMissionFocusId,
             requestedDistrictId = offlineDistrictFocusId,
+            offlineManagerFocusId = offlineManagerFocusId,
             onDistrictRequestHandled = { offlineDistrictFocusId = null },
             onUpgradeRequestHandled = { requestedUpgrade = null },
             dockContent = {
@@ -93,13 +96,16 @@ fun EmpireRoot(
                 constructionPrice != null && constructionPrice.isFinite() && constructionPrice > 0.0 &&
                     state.cash >= constructionPrice && ContentUnlocks.isBusinessVisible(lot.id, state.eraLifetimeCash)
             }
+            val readyManager = receipt.readyManagerId?.let { fundedOfflineManager(state, it) }
             OfflineReturnDialog(
                 receipt = receipt,
                 readyDistrict = readyDistrict,
+                readyManager = readyManager,
                 onInspectDistrict = { id ->
                     vm.dismissOfflineReward()
                     offlineMissionFocusId = null
                     requestedUpgrade = null
+                    offlineManagerFocusId = null
                     offlineDistrictFocusId = id
                     tab = PremiumTab.EMPIRE
                 },
@@ -112,17 +118,26 @@ fun EmpireRoot(
                     vm.dismissOfflineReward()
                     requestedUpgrade = null
                     offlineMissionFocusId = mission?.id
+                    offlineManagerFocusId = null
                     tab = PremiumTab.GOALS
                 },
                 onCollect = vm::dismissOfflineReward,
                 onOpenManagers = {
                     vm.dismissOfflineReward()
                     offlineMissionFocusId = null
+                    offlineDistrictFocusId = null
+                    requestedUpgrade = null
+                    // Opening a profile is read-only. Recheck the live wallet if it
+                    // changed since the receipt was drawn.
+                    offlineManagerFocusId = readyManager?.businessId?.takeIf {
+                        fundedOfflineManager(vm.state.value, it) != null
+                    }
                     tab = PremiumTab.MANAGERS
                 },
                 onOpenOfflineUpgrade = {
                     vm.dismissOfflineReward()
                     offlineMissionFocusId = null
+                    offlineManagerFocusId = null
                     requestedUpgrade = "offline"
                     tab = PremiumTab.UPGRADES
                 },
@@ -171,6 +186,7 @@ private fun SaveRetryStrip(vm: GameViewModel) {
 private fun OfflineReturnDialog(
     receipt: OfflineReceipt,
     readyDistrict: Business?,
+    readyManager: Manager?,
     onInspectDistrict: (Int) -> Unit,
     showBonus: Boolean,
     rewardedReady: Boolean,
@@ -368,7 +384,17 @@ private fun OfflineReturnDialog(
                     onClick = onOpenManagers,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {
-                    Text(stringResource(R.string.offline_open_managers), color = EmpireColors.Cyan, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (readyManager == null) stringResource(R.string.offline_open_managers)
+                        else stringResource(
+                            R.string.offline_inspect_ready_manager,
+                            readyManager.name,
+                            EmpireNumberFormat.money(readyManager.cost),
+                        ),
+                        color = EmpireColors.Cyan,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                    )
                 }
                 if (readyDistrict != null) {
                     TextButton(

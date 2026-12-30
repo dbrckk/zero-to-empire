@@ -122,6 +122,7 @@ internal fun PremiumZeroToEmpireApp(
     offlineMissionFocusId: String? = null,
     requestedDistrictId: Int? = null,
     onDistrictRequestHandled: () -> Unit = {},
+    offlineManagerFocusId: Int? = null,
 ) {
     // Keep the durable goal separate from this particular back-stack entry.
     val gemTargetFlow = remember(vm) { vm.meta.map { it.trackedUpgradeId }.distinctUntilChanged() }
@@ -268,7 +269,10 @@ internal fun PremiumZeroToEmpireApp(
                             managerOpenedFromPreview = fromPreview
                             onTabSelected(PremiumTab.MANAGERS)
                         }
-                        PremiumTab.MANAGERS -> PremiumManagersTab(vm, requestedManagerId, returnToCity)
+                        PremiumTab.MANAGERS -> PremiumManagersTab(
+                            vm, offlineManagerFocusId ?: requestedManagerId, returnToCity,
+                            fromOfflineReceipt = offlineManagerFocusId != null,
+                        )
                         PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(
                             vm,
                             requestedUpgradeId = requestedUpgradeId ?: returnUpgradeId,
@@ -494,7 +498,12 @@ private fun ManagerMilestoneAction(
 }
 
 @Composable
-private fun PremiumManagersTab(vm: GameViewModel, requestedManagerId: Int?, onBackToDistrict: () -> Unit) {
+private fun PremiumManagersTab(
+    vm: GameViewModel,
+    requestedManagerId: Int?,
+    onBackToDistrict: () -> Unit,
+    fromOfflineReceipt: Boolean = false,
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by GameSettings.state.collectAsStateWithLifecycle()
     val visibilityBracket = ContentUnlocks.businessVisibilityBracket(state.eraLifetimeCash)
@@ -657,7 +666,10 @@ private fun PremiumManagersTab(vm: GameViewModel, requestedManagerId: Int?, onBa
                     onClick = onBackToDistrict,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {
-                    Text(stringResource(R.string.manager_back_to_district), color = EmpireColors.Cyan)
+                    Text(
+                        stringResource(if (fromOfflineReceipt) R.string.offline_manager_back_to_city else R.string.manager_back_to_district),
+                        color = EmpireColors.Cyan,
+                    )
                 }
             }
             val hired = manager.businessId in state.hiredManagerIds

@@ -20,10 +20,11 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         val fundedWorkshop = intent.getBooleanExtra("fundedWorkshopPreview", false)
         val splitWorkshop = overnightWorkshop && intent.getBooleanExtra("splitWorkshopCredit", false)
         val fundedAva = intent.getBooleanExtra("fundedAvaCityHire", false)
+        val offlineFundsNoah = intent.getBooleanExtra("offlineFundsNoah", false)
         val careerIncomeMission = fundedAva && intent.getBooleanExtra("careerIncomeMission", false)
         val finishPurchaseMission = fundedAva && intent.getBooleanExtra("finishPurchaseMission", false)
-        if (overnightWorkshop || fundedWorkshop || fundedAva) {
-            // Isolate both workshop fixtures from unrelated automatic upgrades.
+        if (overnightWorkshop || fundedWorkshop || fundedAva || offlineFundsNoah) {
+            // Keep price and offline-funding fixtures free of automatic upgrades.
             // Production settings and the real reinvestment path are untouched.
             GameSettings.init(context.applicationContext)
             GameSettings.setAutoInvestEnabled(false)
@@ -157,7 +158,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                 )
                 return@runBlocking
             }
-            if (overnightWorkshop || fundedWorkshop || fundedAva || intent.getBooleanExtra("noahCityHire", false)) {
+            if (overnightWorkshop || fundedWorkshop || fundedAva || offlineFundsNoah || intent.getBooleanExtra("noahCityHire", false)) {
                 val businesses = defaultBusinesses().map { business ->
                     when (business.id) {
                         0 -> business.copy(level = if (finishPurchaseMission) 22 else 9)
@@ -173,6 +174,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                         cash = when {
                             overnightWorkshop -> 0.0
                             fundedWorkshop -> businesses.first { it.id == 2 }.nextCost
+                            offlineFundsNoah -> capital - 100.0
                             else -> capital
                         },
                         lifetimeCash = capital,
@@ -193,6 +195,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                     now = System.currentTimeMillis() - when {
                         splitWorkshop -> 33_000L
                         overnightWorkshop -> 180_000L
+                        offlineFundsNoah -> 80_000L
                         else -> 0L
                     },
                 )

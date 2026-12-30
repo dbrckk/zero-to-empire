@@ -502,6 +502,11 @@ Status: active — Android pipelines functional; original character art still re
 - The retry of 52755616330 passed the Workshop return, Ava’s debit/factory preview and the investment-mission round trip. The exact-purchase fixture reached 24/25 with its ×10 radio visibly available at [247,268][435,394]. The general y>300 diagnostic ignored it and each retry scrolled farther away.
 - The mission fixture uses a safe upper band for this specific route and verifies the selected ×10 radio before seeking the separate one-level offer. Exact debit, no automatic reward, and later career-income assertions remain required.
 
+## Show which hire the offline income just funded (2026-12-30)
+
+- If the credited cash crosses the price of an unstaffed, already-open business, its manager replaces the generic roster shortcut on the offline receipt. The exact profile and price are visible without buying anything. The CTA falls back to the roster if the money is spent in the meantime.
+- Track the new hiring opportunity alongside the existing district offer on cold launch and repeat returns. Do not change the original rewarded ad amount, credit, duration, or ordinary roster ordering. Confirm Android navigation and cash/hire state in the next grouped gate.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 
