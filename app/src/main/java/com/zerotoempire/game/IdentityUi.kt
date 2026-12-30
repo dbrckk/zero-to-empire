@@ -498,7 +498,11 @@ private fun OfflineFundedActions(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {
                     Text(
-                        stringResource(R.string.offline_inspect_ready_district, businessName(district)),
+                        stringResource(
+                            R.string.offline_inspect_ready_district,
+                            businessName(district),
+                            EmpireNumberFormat.money(BulkPurchase.cost(district, 1)),
+                        ),
                         color = EmpireColors.GoldBright,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
