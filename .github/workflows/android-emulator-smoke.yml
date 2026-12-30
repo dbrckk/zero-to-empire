@@ -10,7 +10,7 @@ on:
       existing_apk_suite:
         description: "Suite to replay when reusing an existing Android CI APK"
         type: choice
-        options: [first-session, investment, districts-base, districts-tail, districts-expansion, districts, progression, journey, rewards]
+        options: [first-session, investment, districts-base, noah-choice, districts-tail, districts-expansion, districts, progression, journey, rewards]
         default: first-session
       first_session_apk_run:
         description: "Completed Android CI run ID (required for a targeted replay)"
@@ -285,7 +285,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           # Each route clears only this disposable emulator's game data.
-          script: bash -c 'case "$REPLAY_SUITE" in investment|districts|districts-base|districts-tail|districts-expansion|progression|journey|rewards) exec bash tools/android/emulator_functional_smoke.sh "$REPLAY_SUITE" ;; first-session|"") ;; *) exit 2 ;; esac; status=0; if [[ "$COMPARE_NOAH" == "true" ]]; then export ZTE_NOAH_HORIZON_SECONDS=660; ZTE_MEASURE_NOAH=1 ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided-fast bash tools/android/emulator_functional_smoke.sh first-session || status=1; else ZTE_FIRST_SESSION_ROUTE=stand-only bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; fi; exit "$status"'
+          script: bash -c 'case "$REPLAY_SUITE" in investment|districts|districts-base|noah-choice|districts-tail|districts-expansion|progression|journey|rewards) exec bash tools/android/emulator_functional_smoke.sh "$REPLAY_SUITE" ;; first-session|"") ;; *) exit 2 ;; esac; status=0; if [[ "$COMPARE_NOAH" == "true" ]]; then export ZTE_NOAH_HORIZON_SECONDS=660; ZTE_MEASURE_NOAH=1 ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided-fast bash tools/android/emulator_functional_smoke.sh first-session || status=1; else ZTE_FIRST_SESSION_ROUTE=stand-only bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; fi; exit "$status"'
 
       - name: Upload replay observations
         if: always()

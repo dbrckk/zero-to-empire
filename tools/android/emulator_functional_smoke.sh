@@ -37,12 +37,12 @@ case "$MODE" in
     fi
     export ANDROID_SERIAL="$adb_serial"
     ;;
-  districts|districts-base|districts-tail|districts-expansion) EVIDENCE="/tmp/zte-functional/$MODE" ;;
+  districts|districts-base|noah-choice|districts-tail|districts-expansion) EVIDENCE="/tmp/zte-functional/$MODE" ;;
   investment) EVIDENCE="/tmp/zte-functional/investment" ;;
   *) echo "Unsupported smoke mode: $MODE" >&2; exit 2 ;;
 esac
 mkdir -p "$EVIDENCE"
-if [[ "$MODE" == districts-tail ]]; then
+if [[ "$MODE" == districts-tail || "$MODE" == noah-choice ]]; then
   adb_serial="$(adb get-serialno)"
   if [[ ! "$adb_serial" =~ ^emulator-[0-9]+$ ]] ||
      [[ "$(adb -s "$adb_serial" shell getprop ro.kernel.qemu | tr -d '\r')" != 1 ]]; then
@@ -1931,7 +1931,7 @@ fi
 
 # No timing-only execution may silently fall through to a seeded fixture.
 case "$MODE" in
-  progression|districts|districts-base|districts-tail|districts-expansion) ;;
+  progression|districts|districts-base|noah-choice|districts-tail|districts-expansion) ;;
   *) fail "unexpected-progression-mode:$MODE" ;;
 esac
 if [[ "$MODE" == progression ]]; then
@@ -2725,6 +2725,7 @@ assert_noah_auto_invest() {
   fail "noah-auto-invest-not-$expected"
 }
 if [[ "$MODE" != districts-tail ]]; then
+if [[ "$MODE" != noah-choice ]]; then
 # Seed an exact priced level-10 guide independently of the save suite.
 adb shell am force-stop "$PKG"
 adb shell am broadcast --include-stopped-packages -a "$PKG.DEBUG_SMOKE_SEED" \
@@ -2779,6 +2780,7 @@ expected = math.fsum(10.0 * 1.15**level for level in range(1, 10)) + 120.0
 assert math.isclose(p["lifetimeCash"] - p["cash"], expected, rel_tol=0.0, abs_tol=.001)
 ' || fail "guide-shop-quote-not-applied-exactly"
 echo "FUNCTIONAL_FIRST_GUIDE_SHOP_BEFORE_MAYA_PASS=1"
+fi
 
 # Isolated late scenario: Maya is working, but the shop and Noah are untouched.
 # Make the real UI select MAX, then make sure the offered opening never buys a
@@ -2876,13 +2878,22 @@ for attempt in {1..5}; do
   dump_ui "noah-optional-quote-$attempt"
   snapshot="$EVIDENCE/noah-optional-quote-$attempt.xml"
   if { grep -Fq 'Facultatif : environ' "$snapshot" && grep -Fq 'Améliorer ' "$snapshot"; } ||
-     { grep -Fq 'pour un palier plus rentable' "$snapshot" && grep -Fq 'Aucun achat automatique.' "$snapshot"; }; then
-    grep -Fq 'au niveau ' "$snapshot" && break
+     { { grep -Fq 'pour un palier plus rentable' "$snapshot" || grep -Fq 'Facultatif : encore' "$snapshot"; } && grep -Fq 'Aucun achat automatique.' "$snapshot"; }; then
+    if grep -Fq 'au niveau ' "$snapshot"; then
+      if [[ "$MODE" != noah-choice ]] ||
+         { grep -Fq 'Gains pour l’empire :' "$snapshot" &&
+           grep -Fq 'Après cet achat :' "$snapshot"; } ||
+         { grep -Fq 'En attendant puis en achetant ce palier :' "$snapshot" &&
+           grep -Fq 'Aucun achat automatique.' "$snapshot"; }; then
+        break
+      fi
+    fi
   fi
   (( attempt < 5 )) || fail "noah-optional-investment-not-visible"
   adb shell input swipe 560 1500 560 1270 430
 done
 echo "FUNCTIONAL_NOAH_OPTIONAL_INVESTMENT_QUOTE_PASS=1"
+if [[ "$MODE" == noah-choice ]]; then echo "FUNCTIONAL_NOAH_OUTLOOK_DETAILS_PASS=1"; fi
 # Move back to the savings control before exercising resume.
 adb shell input swipe 560 1090 560 1310 420
 tap_noah_savings_control "Relancer les achats automatiques" "noah-resume-click"
@@ -2927,6 +2938,11 @@ echo "FUNCTIONAL_FIRST_EXPANSION_MAX_AND_NOAH_PASS=1"
 
 # Separate priced purchase from the no-debit consultation above.
 assert_ui_not_contains "Recruter Noah ·" "noah-city-cannot-hire-under-budget"
+if [[ "$MODE" == noah-choice ]]; then
+  check_no_fatal
+  echo "FUNCTIONAL_NOAH_CHOICE_REPLAY_PASS=1"
+  exit 0
+fi
 fi
 # The funded route has its own save, so replay can start here on a fresh emulator.
 adb shell am force-stop "$PKG"
