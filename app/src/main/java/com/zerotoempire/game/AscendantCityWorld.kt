@@ -1682,6 +1682,12 @@ private fun FirstExpansionHiringCard(
                         color = EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                     )
                 }
+                investmentPaybackDuration(waiting.secondsToHire)?.let { eta ->
+                    Text(
+                        stringResource(R.string.first_expansion_noah_wait_and_buy_eta, eta),
+                        color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                    )
+                }
             }
             faster?.let { quote ->
                 val option = quote.option

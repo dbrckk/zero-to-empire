@@ -285,6 +285,7 @@ internal fun chooseNoahInvestment(
 internal data class NoahMilestoneWait(
     val option: FirstManagerInvestment,
     val secondsToBudget: Double,
+    val secondsToHire: Double,
     val secondsSavedOverImmediate: Double,
 )
 
@@ -317,7 +318,7 @@ internal fun nearNoahMilestone(
         val projectedWait = budgetWait + hireCost / higherRate
         val gain = currentWait - projectedWait
         if (gain.isFinite() && gain >= minimumGain && gain > (best?.secondsSavedOverImmediate ?: 0.0)) {
-            best = NoahMilestoneWait(option, budgetWait, gain)
+            best = NoahMilestoneWait(option, budgetWait, projectedWait, gain)
         }
     }
     return best
