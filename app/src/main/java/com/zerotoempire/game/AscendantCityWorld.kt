@@ -251,9 +251,10 @@ internal fun AscendantCityEmpireWorld(
             }
         }
     }
-    val reopeningStand = if (state.prestigePoints > 0 && state.businesses.none { it.level > 0 }) {
-        state.businesses.firstOrNull { it.id == 0 }
-    } else null
+    val reopeningStand = remember(
+        state.prestigePoints, state.businesses, state.hiredManagerIds,
+        state.upgradeRanks, state.transcendenceMultiplier,
+    ) { ascensionStandQuote(state) }
     // Pausing from the roster must always have a visible way to resume at
     // the top of the city, even while the more specific Noah goal is active.
     val showReinvestmentBanner = state.hiredManagerIds.isNotEmpty() && !settings.autoInvestEnabled
@@ -940,8 +941,9 @@ internal fun AscendantCityEmpireWorld(
 }
 
 @Composable
-private fun AscensionRestartCard(vm: GameViewModel, stand: Business, cash: Double) {
-    val price = stand.nextCost
+private fun AscensionRestartCard(vm: GameViewModel, quote: AscensionStandQuote, cash: Double) {
+    val stand = quote.stand
+    val price = quote.cost
     EmpirePanel(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
         shape = RoundedCornerShape(14.dp),
@@ -958,6 +960,10 @@ private fun AscensionRestartCard(vm: GameViewModel, stand: Business, cash: Doubl
             Text(
                 stringResource(R.string.ascension_restart_detail),
                 color = EmpireColors.TextSecondary, fontSize = 11.sp,
+            )
+            Text(
+                stringResource(R.string.ascension_restart_base_income, moneyV2(quote.inGameBase)),
+                color = EmpireColors.TextPrimary, fontSize = 11.sp,
             )
             if (cash >= price) {
                 Button(

@@ -119,6 +119,22 @@ internal data class InvestmentBaseRates(val inGame: Double, val offline: Double)
 internal fun baseInvestmentInGameRate(state: GameState): Double =
     EconomyMath.finite(state.businesses.sumOf(state::businessIncome) * state.permanentIncomeMultiplier)
 
+/**
+ * Same first purchase in the read-only confirmation and the live restart card.
+ * Calculate the rate from the post-purchase portfolio, not from the old city's
+ * income or a temporary boost.
+ */
+internal data class AscensionStandQuote(val stand: Business, val cost: Double, val inGameBase: Double)
+
+internal fun ascensionStandQuote(restart: GameState): AscensionStandQuote? {
+    if (restart.prestigePoints <= 0 || restart.businesses.any { it.level > 0 }) return null
+    val stand = restart.businesses.firstOrNull { it.id == 0 && it.level == 0 } ?: return null
+    val cost = BulkPurchase.cost(stand, 1)
+    if (!cost.isFinite() || cost <= 0.0) return null
+    val afterOpening = portfolioWithBusinessLevel(restart, stand.id, 1)
+    return AscensionStandQuote(stand, cost, baseInvestmentInGameRate(afterOpening))
+}
+
 internal fun baseInvestmentRates(state: GameState): InvestmentBaseRates =
     InvestmentBaseRates(baseInvestmentInGameRate(state), state.automatedBaseIncomePerSecond)
 

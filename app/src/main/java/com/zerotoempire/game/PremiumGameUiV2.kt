@@ -372,6 +372,7 @@ internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState, onAscende
         }
     }
     if (confirmAscension && nextRun != null) {
+        val opening = remember(nextRun) { ascensionStandQuote(nextRun) }
         val meta by vm.meta.collectAsStateWithLifecycle()
         val day by rememberCampaignDate()
         val atRisk = ascensionRewardsAtRisk(state, meta, nextRun, day)
@@ -415,6 +416,25 @@ internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState, onAscende
                         } else {
                             Text(stringResource(R.string.ascension_rewards_wallet_limit))
                         }
+                    }
+                    opening?.let { quote ->
+                        HorizontalDivider(color = EmpireColors.TextSecondary.copy(alpha = .24f))
+                        Text(
+                            stringResource(R.string.ascension_restart_title),
+                            color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            if (nextRun.cash >= quote.cost) {
+                                stringResource(R.string.ascension_restart_funded_preview, moneyV2(quote.cost))
+                            } else {
+                                stringResource(
+                                    R.string.ascension_restart_shortfall,
+                                    moneyV2(quote.cost - nextRun.cash),
+                                )
+                            }
+                        )
+                        Text(stringResource(R.string.ascension_restart_base_income, moneyV2(quote.inGameBase)))
+                        Text(stringResource(R.string.ascension_restart_offline_note))
                     }
                     if (collectedBeforeReset > 0) {
                         Text(
