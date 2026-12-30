@@ -869,9 +869,23 @@ assert_ui_snapshot "corner-shop-built" \
   "Construction paid: 120" "corner-shop-paid-exact"
 click_resolved_node "Back to the city" "corner-shop-close" --owned-label
 assert_ui_owned_level_present "after-corner-shop-buy"
+assert_ui_contains "NEXT HIRE: NOAH" "corner-shop-map-handoff-to-noah"
+echo "FUNCTIONAL_CITY_MAP_SHOP_HANDOFF_PASS=1"
 
+# The map purchase correctly lands on Noah below the city header. Navigate to
+# the real Settings button instead of repeatedly polling the old viewport.
+for attempt in {1..5}; do
+  dump_ui "before-settings-$attempt"
+  snapshot="$EVIDENCE/before-settings-$attempt.xml"
+  if point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "SETTINGS" --owned-label 2>/dev/null); then
+    read -r settings_x settings_y <<<"$point"
+    adb shell input tap "$settings_x" "$settings_y"
+    break
+  fi
+  (( attempt < 5 )) || fail "settings-header-not-reachable-after-shop-handoff"
+  adb shell input swipe 560 460 560 1540 430
+done
 # Settings sheet: audio, haptics, language, save export/import and reset.
-click_node "SETTINGS" "before-settings"
 assert_ui_contains "MUSIC" "settings-audio"
 assert_ui_not_contains "Restore first empire guide" "first-guide-not-offered-after-maya"
 click_resolved_node "Backups" "settings-open-backups-for-clipboard" --owned-label

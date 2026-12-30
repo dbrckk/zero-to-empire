@@ -431,6 +431,11 @@ Status: active — Android pipelines functional; original character art still re
 - Income breakdown opens on the three highest base rates. Larger empires may expand to every contributing business; rates are captured at the original return, not recomputed after upgrades.
 - The grouped journey checks that the cumulative line appears while the original paid time stays unchanged. No change to wallet, boosts, or the cap.
 
+## Return to Settings from the new city handoff (2026-12-30)
+
+- At `89205e7`, Android compiled, and the English journey proved one real 120 debit for the shop from the map. Its captured viewport after closing was headed “NEXT HIRE: NOAH”; the city header with Settings was above the viewport.
+- Assert the new exact handoff, scroll back to the city header, and tap the owned Settings control from a fresh hierarchy. No UI, price, or fixture change.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 
