@@ -179,6 +179,16 @@ internal fun goalRewardFitsWallet(gems: Int, reward: Long): Boolean =
 internal fun goalRewardTotal(rewards: Iterable<Int>): Long =
     rewards.sumOf { it.coerceAtLeast(0).toLong() }
 
+/** Match only displayed payouts. New rewards can wait for the next collection. */
+internal fun quotedRewardsAreReady(
+    shown: List<Pair<String, Int>>,
+    current: List<Pair<String, Int>>,
+): Boolean {
+    val amounts = current.toMap()
+    return shown.distinctBy { it.first }.size == shown.size &&
+        shown.all { (id, amount) -> amount > 0 && amounts[id] == amount }
+}
+
 /** Shared campaign focus: payable reward, active task, then a wallet-blocked reward. */
 internal fun nextCampaignMission(missions: List<Mission>, gems: Int): Mission? =
     missions.firstOrNull { !it.claimed && it.completed && goalRewardFitsWallet(gems, it.rewardGems.toLong()) }
@@ -200,6 +210,13 @@ internal data class ReadyGoalBundle(
     fun fitsWallet(wallet: Int): Boolean = goalRewardFitsWallet(wallet, gemTotal.toLong())
 
     fun canCollect(wallet: Int): Boolean = hasMultipleCategories && fitsWallet(wallet)
+
+    fun stillAvailableIn(current: ReadyGoalBundle): Boolean =
+        quotedRewardsAreReady(missions.map { it.id to it.rewardGems }, current.missions.map { it.id to it.rewardGems }) &&
+            quotedRewardsAreReady(
+                achievements.map { it.id to it.rewardGems }, current.achievements.map { it.id to it.rewardGems },
+            ) &&
+            quotedRewardsAreReady(weekly.map { it.id to it.rewardGems }, current.weekly.map { it.id to it.rewardGems })
 
     fun updateClaims(meta: PlayerMeta): PlayerMeta = meta.copy(
         claimedMissionIds = meta.claimedMissionIds + missions.map { it.id },

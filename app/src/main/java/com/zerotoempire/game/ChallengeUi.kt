@@ -88,7 +88,7 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier, today: Local
             gems = state.gems,
             today = today,
             onClaim = { vm.claimChallenge(it) },
-            onClaimAll = { vm.claimAllChallenges() },
+            onClaimAll = vm::claimAllChallenges,
             onDismiss = { open = false }
         )
     }
@@ -100,7 +100,7 @@ private fun ChallengeDialog(
     gems: Int,
     today: LocalDate,
     onClaim: (String) -> Boolean,
-    onClaimAll: () -> Int,
+    onClaimAll: (List<Pair<String, Int>>) -> Int,
     onDismiss: () -> Unit
 ) {
     val haptic = rememberHapticPlayer()
@@ -150,7 +150,7 @@ private fun ChallengeDialog(
                                 readyTotal,
                             ),
                             onClick = {
-                                if (onClaimAll() > 0) {
+                                if (onClaimAll(ready.map { it.id to it.rewardGems }) > 0) {
                                     haptic(HapticFeedbackType.LongPress)
                                     // A dialog window would otherwise cover the root's receipt.
                                     onDismiss()

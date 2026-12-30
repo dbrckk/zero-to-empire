@@ -294,7 +294,7 @@ internal fun PremiumGoalsCenter(
                             missionTotal,
                         ),
                         onClick = {
-                            if (vm.claimAllMissions() > 0) haptic(HapticFeedbackType.LongPress)
+                            if (vm.claimAllMissions(readyMissions.map { it.id to it.rewardGems }) > 0) haptic(HapticFeedbackType.LongPress)
                         },
                         modifier = Modifier.fillMaxWidth(),
                         textSize = 11,
@@ -398,7 +398,7 @@ internal fun PremiumGoalsCenter(
             item(key = "claim-ready-campaign") {
                 EmpireGoldButton(
                     text = stringResource(R.string.goals_collect_categories, bundle.count, bundle.gemTotal),
-                    onClick = { if (vm.claimAllGoals() > 0) haptic(HapticFeedbackType.LongPress) },
+                    onClick = { if (vm.claimAllGoals(bundle) > 0) haptic(HapticFeedbackType.LongPress) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     textSize = 11,
                     maxTextLines = 2,
@@ -435,7 +435,7 @@ internal fun PremiumGoalsCenter(
                             EmpireGoldButton(
                                 text = stringResource(R.string.goals_past_weekly_claim, pastWeeklyPayable),
                                 onClick = {
-                                    if (vm.claimPastWeeklyRewards(pastWeeklyQuote.map { it.first }) > 0) {
+                                    if (vm.claimPastWeeklyRewards(pastWeeklyQuote) > 0) {
                                         haptic(HapticFeedbackType.LongPress)
                                     }
                                 },
@@ -664,7 +664,7 @@ internal fun PremiumGoalsCenter(
                         achievementTotal,
                     ),
                     onClick = {
-                        if (vm.claimAllAchievements() > 0) haptic(HapticFeedbackType.LongPress)
+                        if (vm.claimAllAchievements(readyAchievements.map { it.id to it.rewardGems }) > 0) haptic(HapticFeedbackType.LongPress)
                     },
                     modifier = Modifier.fillMaxWidth(),
                     textSize = 11,

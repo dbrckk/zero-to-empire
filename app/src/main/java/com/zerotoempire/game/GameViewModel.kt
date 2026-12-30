@@ -485,24 +485,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return true
     }
 
-    fun claimAllMissions(): Int = grantGoalBatch(
-        missions().filter { it.completed && !it.claimed }.map { it.id to it.rewardGems }
+    internal fun claimAllMissions(shown: List<Pair<String, Int>>): Int = grantGoalBatch(
+        shown, missions().filter { it.completed && !it.claimed }.map { it.id to it.rewardGems },
     ) { meta, ids -> meta.copy(claimedMissionIds = meta.claimedMissionIds + ids) }
 
-    fun claimAllAchievements(): Int = grantGoalBatch(
-        achievements().filter { it.unlocked && !it.claimed }.map { it.id to it.rewardGems }
+    internal fun claimAllAchievements(shown: List<Pair<String, Int>>): Int = grantGoalBatch(
+        shown, achievements().filter { it.unlocked && !it.claimed }.map { it.id to it.rewardGems },
     ) { meta, ids -> meta.copy(claimedAchievementIds = meta.claimedAchievementIds + ids) }
 
-    fun claimAllChallenges(): Int = grantGoalBatch(
-        challenges().filter { it.completed && !it.claimed }.map { it.id to it.rewardGems }
+    internal fun claimAllChallenges(shown: List<Pair<String, Int>>): Int = grantGoalBatch(
+        shown, challenges().filter { it.completed && !it.claimed }.map { it.id to it.rewardGems },
     ) { meta, ids -> meta.copy(claimedChallengeIds = meta.claimedChallengeIds + ids) }
 
-    internal fun claimPastWeeklyRewards(shownIds: List<String>): Int {
-        if (!loaded || shownIds.isEmpty()) return 0
+    internal fun claimPastWeeklyRewards(shown: List<Pair<String, Int>>): Int {
+        if (!loaded || shown.isEmpty()) return 0
         ensureChallengeWeek()
-        val shown = shownIds.toHashSet()
-        val rewards = ChallengeRotation.pastRewards(_meta.value).filter { it.first in shown }
-        return grantGoalBatch(rewards) { meta, ids ->
+        return grantGoalBatch(shown, ChallengeRotation.pastRewards(_meta.value)) { meta, ids ->
             meta.copy(
                 unclaimedPastChallengeIds = meta.unclaimedPastChallengeIds - ids,
                 claimedChallengeIds = meta.claimedChallengeIds + ids,
@@ -526,7 +524,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return true
     }
 
-    internal fun claimAllGoals(): Int {
+    internal fun claimAllGoals(shown: ReadyGoalBundle): Int {
         if (!loaded) return 0
         ensureChallengeWeek()
         val state = _state.value
@@ -536,24 +534,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             Progression.achievements(state, meta),
             ChallengeRotation.current(state, meta),
         )
-        // Never burn completed objectives to fit a full wallet.
-        if (!bundle.canCollect(state.gems)) return 0
-        applyGoalCredit(state, bundle.updateClaims(meta), bundle.count, bundle.gemTotal)
-        return bundle.count
+        // A newly completed goal is not part of this tap. If any displayed
+        // reward is gone, leave the rest untouched and let the UI refresh.
+        if (!shown.canCollect(state.gems) || !shown.stillAvailableIn(bundle)) return 0
+        applyGoalCredit(state, shown.updateClaims(meta), shown.count, shown.gemTotal)
+        return shown.count
     }
 
     private fun grantGoalBatch(
-        rewards: List<Pair<String, Int>>,
+        shown: List<Pair<String, Int>>,
+        current: List<Pair<String, Int>>,
         markClaimed: (PlayerMeta, Set<String>) -> PlayerMeta,
     ): Int {
-        if (!loaded || rewards.isEmpty()) return 0
-        val unique = rewards.distinctBy { it.first }
+        if (!loaded || shown.isEmpty() || !quotedRewardsAreReady(shown, current)) return 0
         val state = _state.value
-        val total = goalRewardTotal(unique.map { it.second })
+        val total = goalRewardTotal(shown.map { it.second })
         if (!goalRewardFitsWallet(state.gems, total)) return 0
-        val ids = unique.mapTo(mutableSetOf()) { it.first }
-        applyGoalCredit(state, markClaimed(_meta.value, ids), unique.size, total.toInt())
-        return unique.size
+        val ids = shown.mapTo(mutableSetOf()) { it.first }
+        applyGoalCredit(state, markClaimed(_meta.value, ids), shown.size, total.toInt())
+        return shown.size
     }
 
     private fun applyGoalCredit(state: GameState, meta: PlayerMeta, count: Int, credited: Int) {
