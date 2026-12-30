@@ -360,6 +360,7 @@ Status: active — Android pipelines functional; original character art still re
 
 - At French 120% text the captured ×10 control was clickable but below the usable area until the ninth scroll. The quantity selector now precedes the advisory offers, with an explicit label and a radio group. No spend, recommendation logic or rate changes.
 - The grouped Android gate must select ×10 and MAX, then follow the offers below the control and still verify the exact debit and single-level opening.
+- Backup file export was verified, but two identical Close labels let the progression script reuse the wrong dialog snapshot. Name the nested Back to Settings action and wait for the real city control before the import round-trip.
 
 
 <!-- AUTO:START -->

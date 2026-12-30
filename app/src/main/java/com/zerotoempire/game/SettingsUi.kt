@@ -456,7 +456,7 @@ fun SettingsDialog(
                     onClick = { showSaveFiles = false },
                     enabled = !workingWithFile,
                     modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.close)) }
+                ) { Text(stringResource(R.string.settings_back_from_backups)) }
             },
         )
     }

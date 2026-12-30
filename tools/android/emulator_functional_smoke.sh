@@ -2290,9 +2290,10 @@ assert not {"creditedPurchases","privateBackupVersion","lastSeenMillis"} & data.
 PY_PORTABLE_EXPORT
 echo "FUNCTIONAL_SAVE_DOCUMENT_EXPORT_PASS=1"
 
-click_node "FERMER" "portable-export-close-files"
+# Use distinct labels so a stale hierarchy cannot tap the backup dialog twice.
+click_node "Retour aux réglages" "portable-export-close-files"
 click_node "FERMER" "portable-export-close-settings"
-click_resolved_node "Cœur de puissance" "portable-change-progress"
+click_node "Cœur de puissance" "portable-change-progress"
 open_french_save_files "portable-import"
 click_node "Ouvrir un fichier de sauvegarde" "portable-import-picker"
 click_document_node "Show roots" "portable-import-roots"
