@@ -1449,6 +1449,8 @@ private fun InvestmentAlternativeCard(
                     color = EmpireColors.Success, fontSize = 11.sp,
                 )
             }
+            // The alternate quote can cross a visual tier just like the primary one.
+            DistrictGrowthPreview(quote.business, targetLevel)
             TextButton(
                 onClick = { onBuy(quote) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),

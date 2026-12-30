@@ -661,6 +661,11 @@ Status: active — Android pipelines functional; original character art still re
 - Build the debug APK once for the emulator workflow. Three isolated runners verify the same checkout and APK digest, then run start/backup, progression and investment in parallel. Each keeps its own diagnostics; the store screenshot artifact name remains unchanged and the aggregate check only passes when every suite succeeds.
 - Do not cancel the existing sequential run. Include this CI wiring with the staged district and share lot, check the exact SHA and read the appropriate matrix job logs.
 
+## Show the alternate investment’s exact building evolution
+
+- Run 52636779890 compiled and passed the early journey, including the corrected receipt handoff. Progression then lost its emulator transport. All seven investment captures showed the alternate Corner Shop pack with its ×2 and 14-second payback, but no render of the tier change: only the primary quote displayed it.
+- Reuse the same artwork component on both offers and require the precise level 1 → 11 preview alongside the unchanged one-purchase debit test. Validate in the new parallel Android group; the transport root cause is not yet established.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
