@@ -680,6 +680,11 @@ Status: active — Android pipelines functional; original character art still re
 
 - The parallel investment suite validated the alternative’s exact artwork and debit. In the early journey, tapping the Corner Shop correctly opened the preview but the old script still expected a one-tap purchase. It now verifies the 120 price, taps the explicit build, verifies the level and receipt, then returns to the city.
 
+## Preview a working district’s next production milestone
+
+- The district detail can expand a read-only projection of the next authentic milestone: cost from the current level, base income gain, production multiplier and actual before/after sprite when its tier changes. The card stays compact until requested.
+- The French Workshop scenario will expand its level-ten forecast from level one, assert the tier artwork and no additional level or debit, then continue the existing grouped journey.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

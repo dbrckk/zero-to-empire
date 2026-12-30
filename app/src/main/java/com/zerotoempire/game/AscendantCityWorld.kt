@@ -900,6 +900,7 @@ private fun DistrictDetails(
                             fontSize = 12.sp,
                         )
                     }
+                    DistrictMilestoneOutlook(district, state)
                 } else if (progress != null) {
                     CityExpansionMilestone(
                         title = stringResource(R.string.city_district_unlock_heading, moneyV2(threshold)),
@@ -982,6 +983,63 @@ private fun DistrictDetails(
         containerColor = Color(0xFF14243A),
         textContentColor = EmpireColors.TextSecondary,
     )
+}
+
+/** Show a concrete next milestone without spending or enabling auto-invest. */
+@Composable
+private fun DistrictMilestoneOutlook(district: Business, state: GameState) {
+    val target = district.nextMilestone ?: return
+    if (target <= district.level) return
+    var expanded by remember(district.id) { mutableStateOf(false) }
+    TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Text(
+            stringResource(
+                if (expanded) R.string.city_milestone_close_outlook else R.string.city_milestone_open_outlook,
+                target,
+            ),
+            color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+        )
+    }
+    if (!expanded) return
+    val price = remember(district, target) { BulkPurchase.cost(district, target - district.level) }
+    val gains = remember(
+        district, target, state.businesses, state.hiredManagerIds, state.upgradeRanks,
+        state.prestigePoints, state.transcendenceMultiplier,
+    ) { projectedInvestmentIncome(state, district, target) }
+    val factor = remember(district.level, target) {
+        (GameEconomy.milestoneMultiplier(target) / GameEconomy.milestoneMultiplier(district.level)).toLong()
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(EmpireColors.Void.copy(alpha = .64f))
+            .padding(9.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            stringResource(R.string.city_level_transition, district.level, target),
+            color = EmpireColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+        )
+        if (factor > 1L) {
+            Text(
+                stringResource(R.string.investment_milestone_factor, factor),
+                color = EmpireColors.GoldBright, fontSize = 12.sp,
+            )
+        }
+        if (price.isFinite() && price > 0.0) {
+            Text(
+                stringResource(R.string.city_milestone_reach_price, moneyV2(price)),
+                color = EmpireColors.TextPrimary, fontSize = 12.sp,
+            )
+        }
+        if (gains.inGame > 0.0) {
+            Text(
+                stringResource(R.string.investment_base_gain, moneyV2(gains.inGame)),
+                color = EmpireColors.Cyan, fontSize = 12.sp,
+            )
+        }
+        DistrictGrowthPreview(district, target)
+    }
 }
 
 /** The same level-one forecast appears in the map preview and on the real lot. */

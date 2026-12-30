@@ -2682,6 +2682,27 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 35000.0, rel_tol=0, abs_tol=.
 ' || fail "workshop-map-built-inspection-charged"
 echo "FUNCTIONAL_CITY_MAP_BUILT_LOT_INSPECTS_PASS=1"
 
+# The workshop is still level one. Expand its real, read-only level-ten
+# forecast; its displayed price and art must not buy another level.
+click_resolved_node "Voir le palier niveau 10" "workshop-milestone-expand" --owned-label
+for attempt in {1..5}; do
+  dump_ui "workshop-milestone-outlook-$attempt"
+  snapshot="$EVIDENCE/workshop-milestone-outlook-$attempt.xml"
+  if grep -Fq 'Coût total pour atteindre ce palier :' "$snapshot" &&
+     grep -Fq 'Bonus de palier ×2' "$snapshot" &&
+     grep -Fq 'Aperçu du bâtiment. NIV 1 → 10' "$snapshot"; then break; fi
+  (( attempt < 5 )) || fail "workshop-milestone-outlook-missing"
+  adb shell input swipe 560 1540 560 1230 400
+done
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][2] == 1 and p["meta"]["totalPurchases"] == 11
+assert math.isclose(p["lifetimeCash"] - p["cash"], 35000.0, rel_tol=0, abs_tol=.01)
+' || fail "workshop-milestone-outlook-spent"
+echo "FUNCTIONAL_WORKSHOP_MILESTONE_OUTLOOK_PASS=1"
+
+
 # A real cold-start offline credit can fund the next lot, but its receipt
 # and drilldown cannot build it or debit the wallet without another tap.
 adb shell am force-stop "$PKG"
