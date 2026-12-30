@@ -1036,6 +1036,27 @@ private fun DistrictDetails(
                             color = if (managed) EmpireColors.Success else EmpireColors.TextSecondary,
                             fontSize = 12.sp,
                         )
+                        if (!managed) {
+                            val missing = (manager.cost - state.cash).coerceAtLeast(0.0)
+                            Text(
+                                if (missing > 0.0) {
+                                    stringResource(R.string.city_opened_manager_remaining, manager.name, moneyV2(missing))
+                                } else {
+                                    stringResource(R.string.city_opened_manager_funded, manager.name)
+                                },
+                                color = if (missing > 0.0) EmpireColors.TextPrimary else EmpireColors.Success,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                            )
+                            if (missing > 0.0 && permanentRate > 0.0) {
+                                investmentPaybackDuration(missing / permanentRate)?.let { time ->
+                                    Text(
+                                        stringResource(R.string.city_opened_manager_eta, time),
+                                        color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                                    )
+                                }
+                            }
+                        }
                     }
                     DistrictMilestoneOutlook(district, state)
                 } else if (progress != null) {
@@ -1887,7 +1908,7 @@ private fun IndustrialHiringGoalCard(
     }
     val autoCanSpend = autoReinvests && autoHasCandidates
     val eta = if (!autoCanSpend && missing > 0.0 && baseRate > 0.0) {
-        investmentDuration(missing / baseRate)
+        investmentPaybackDuration(missing / baseRate)
     } else null
     val accent = if (missing == 0.0) EmpireColors.GoldBright else EmpireColors.Cyan
     EmpirePanel(
