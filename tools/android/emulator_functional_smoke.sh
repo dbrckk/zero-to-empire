@@ -3075,7 +3075,11 @@ adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
   -a "$PKG.DEBUG_SMOKE_SEED" --ez offlineFundsNoah true > "$EVIDENCE/noah-offline-budget-seed.txt"
 adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/noah-offline-budget-start.txt" || fail "noah-offline-budget-start"
-assert_ui_contains "BON RETOUR" "noah-offline-budget-receipt"
+assert_ui_snapshot "noah-offline-budget-receipt" \
+  "BON RETOUR" "noah-offline-budget-receipt-open" \
+  "Aucune pub nécessaire" "noah-offline-budget-already-credited" \
+  "FINANCÉ PENDANT TON ABSENCE" "noah-offline-budget-action-group" \
+  "Après recrutement :" "noah-offline-budget-base-rate"
 for attempt in {1..5}; do
   dump_ui_with_launcher_recovery "noah-offline-budget-action-$attempt"
   snapshot="$EVIDENCE/noah-offline-budget-action-$attempt.xml"

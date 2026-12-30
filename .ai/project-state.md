@@ -507,6 +507,11 @@ Status: active — Android pipelines functional; original character art still re
 - If the credited cash crosses the price of an unstaffed, already-open business, its manager replaces the generic roster shortcut on the offline receipt. The exact profile and price are visible without buying anything. The CTA falls back to the roster if the money is spent in the meantime.
 - Track the new hiring opportunity alongside the existing district offer on cold launch and repeat returns. Do not change the original rewarded ad amount, credit, duration, or ordinary roster ordering. Confirm Android navigation and cash/hire state in the next grouped gate.
 
+## Put the offline payout’s funded actions first (2026-12-30)
+
+- Keep the credited/no-ad status directly below the amounts. Funded hires and construction are grouped before the income details and optional video, with the primary return button still fixed.
+- Show a newly funded manager’s permanent offline income per minute before opening the profile. This uses the same manager rate as the roster and excludes temporary modifiers. Prices, credits and automatic purchases do not change.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

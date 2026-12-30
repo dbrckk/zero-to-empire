@@ -97,10 +97,22 @@ fun EmpireRoot(
                     state.cash >= constructionPrice && ContentUnlocks.isBusinessVisible(lot.id, state.eraLifetimeCash)
             }
             val readyManager = receipt.readyManagerId?.let { fundedOfflineManager(state, it) }
+            val readyManagerBasePerMinute = remember(
+                readyManager, state.businesses, state.prestigePoints, state.upgradeRanks, state.transcendenceMultiplier,
+            ) {
+                readyManager?.let { manager ->
+                    OfflineProgress.managerCashPerMinute(
+                        state.businesses.firstOrNull { it.id == manager.businessId },
+                        manager,
+                        state.permanentIncomeMultiplier,
+                    )
+                } ?: 0.0
+            }
             OfflineReturnDialog(
                 receipt = receipt,
                 readyDistrict = readyDistrict,
                 readyManager = readyManager,
+                readyManagerBasePerMinute = readyManagerBasePerMinute,
                 onInspectDistrict = { id ->
                     vm.dismissOfflineReward()
                     offlineMissionFocusId = null
@@ -187,6 +199,7 @@ private fun OfflineReturnDialog(
     receipt: OfflineReceipt,
     readyDistrict: Business?,
     readyManager: Manager?,
+    readyManagerBasePerMinute: Double,
     onInspectDistrict: (Int) -> Unit,
     showBonus: Boolean,
     rewardedReady: Boolean,
@@ -244,7 +257,24 @@ private fun OfflineReturnDialog(
                             )
                         }
                         Text(
-                            if (capped) {
+                            Text(
+                    stringResource(R.string.offline_already_credited),
+                    color = EmpireColors.TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                )
+                // Give a newly funded route the first action slot. Detailed rates
+                // and the optional video must not hide the way back into play.
+                if (readyManager != null || readyDistrict != null) {
+                    OfflineFundedActions(
+                        manager = readyManager,
+                        basePerMinute = readyManagerBasePerMinute,
+                        district = readyDistrict,
+                        onOpenManager = onOpenManagers,
+                        onInspectDistrict = onInspectDistrict,
+                    )
+                }
+                if (capped) {
                                 stringResource(
                                     R.string.offline_paid_duration_capped,
                                     formatOfflineDuration(reward.paidSeconds),
@@ -374,37 +404,12 @@ private fun OfflineReturnDialog(
                         fontSize = 11.sp,
                     )
                 }
-                Text(
-                    stringResource(R.string.offline_already_credited),
-                    color = EmpireColors.TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp,
-                )
-                TextButton(
-                    onClick = onOpenManagers,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) {
-                    Text(
-                        if (readyManager == null) stringResource(R.string.offline_open_managers)
-                        else stringResource(
-                            R.string.offline_inspect_ready_manager,
-                            readyManager.name,
-                            EmpireNumberFormat.money(readyManager.cost),
-                        ),
-                        color = EmpireColors.Cyan,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-                if (readyDistrict != null) {
+                if (readyManager == null) {
                     TextButton(
-                        onClick = { onInspectDistrict(readyDistrict.id) },
+                        onClick = onOpenManagers,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) {
-                        Text(
-                            stringResource(R.string.offline_inspect_ready_district, businessName(readyDistrict)),
-                            color = EmpireColors.GoldBright, fontWeight = FontWeight.Bold,
-                        )
+                        Text(stringResource(R.string.offline_open_managers), color = EmpireColors.Cyan, fontWeight = FontWeight.Bold)
                     }
                 }
                 if (mission != null) {
@@ -441,6 +446,67 @@ private fun OfflineReturnDialog(
             )
         },
     )
+}
+
+@Composable
+private fun OfflineFundedActions(
+    manager: Manager?,
+    basePerMinute: Double,
+    district: Business?,
+    onOpenManager: () -> Unit,
+    onInspectDistrict: (Int) -> Unit,
+) {
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        accent = EmpireColors.Cyan,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp)) {
+            Text(
+                stringResource(R.string.offline_funded_actions),
+                color = EmpireColors.Cyan,
+                fontWeight = FontWeight.Black,
+                fontSize = 11.sp,
+            )
+            if (manager != null) {
+                TextButton(
+                    onClick = onOpenManager,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        stringResource(
+                            R.string.offline_inspect_ready_manager,
+                            manager.name,
+                            EmpireNumberFormat.money(manager.cost),
+                        ),
+                        color = EmpireColors.GoldBright,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                if (basePerMinute > 0.0) {
+                    Text(
+                        stringResource(R.string.offline_funded_manager_rate, EmpireNumberFormat.money(basePerMinute)),
+                        color = EmpireColors.TextSecondary,
+                        fontSize = 12.sp,
+                    )
+                }
+            }
+            if (district != null) {
+                TextButton(
+                    onClick = { onInspectDistrict(district.id) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.offline_inspect_ready_district, businessName(district)),
+                        color = EmpireColors.GoldBright,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+    }
 }
 
 /** The next step is a shortcut, never a reward claim or a video request. */
