@@ -376,6 +376,12 @@ Status: active — Android pipelines functional; original character art still re
 - The city action only opens Ava’s real profile; city return preserves existing navigation. Check the level, manager list and exact debit again after visiting the profile.
 
 
+## Android gate follow-up (2026-12-30)
+
+- At `201feae` the real French ×10 purchase and exact debit succeeded on Android. The progression snapshot reached the Tech Company forecast but its full card was below the previous scroll limit after moving the quantity selector.
+- The English backup journey also reached the correct dialog, where the capture showed “Back to settings”. Use that label, then close Settings separately. Rerun both with the Noah and Ava changes in one batch.
+
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

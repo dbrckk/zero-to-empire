@@ -945,9 +945,10 @@ for picker_action in "Export save as a file" "Open a save file"; do
   assert_ui_not_contains "Save file written." "settings-picker-cancel-no-write"
   assert_ui_not_contains "Review the saved empire" "settings-picker-cancel-no-import"
 done
-click_node "CLOSE" "settings-close-save-files"
-echo "FUNCTIONAL_SAVE_DOCUMENT_PICKER_CANCEL_PASS=1"
+# Close the nested dialog by its own name before closing Settings.
+click_node "Back to settings" "settings-close-save-files"
 click_node "CLOSE" "settings-before-close"
+echo "FUNCTIONAL_SAVE_DOCUMENT_PICKER_CANCEL_PASS=1"
 sleep 2
 # Re-capture the Empire hero with the seeded purchase and hired manager visible;
 # this is the current in-game state shown in the Play Store gallery.
