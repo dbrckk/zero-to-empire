@@ -1588,23 +1588,33 @@ else
   test -s "$EVIDENCE/golden-orb-reward.png" || fail "golden-orb-screenshot-empty"
 fi
 
-# The sticky controls can cut off the bottom of the investment card.
-# Require both amounts in the same visible snapshot before recording the proof.
-for attempt in 1 2 3 4 5 6; do
+# Require both amounts in the same readable viewport. The management goal
+# between the map and advisor makes the old fixed swipe budget insufficient.
+for attempt in {1..9}; do
   dump_ui "era2-investment-reveal-$attempt"
   snapshot="$EVIDENCE/era2-investment-reveal-$attempt.xml"
-  if grep -Fq 'In-game base +' "$snapshot"; then
-    if grep -Eq 'Offline base \+|No extra offline income' "$snapshot"; then
-      cp "$snapshot" "$EVIDENCE/era2-investment-base-gain.xml"
-      break
-    fi
-    (( attempt < 6 )) || fail "era2-investment-offline-preview-missing"
-    adb shell input swipe 530 1550 530 1320 420
-  else
-    (( attempt < 6 )) || fail "era2-investment-preview-not-visible"
-    adb shell input swipe 530 1550 530 1050 420
+  if python3 - "$snapshot" <<'PY_INVESTMENT_READOUT'
+import re, sys, xml.etree.ElementTree as ET
+nodes = list(ET.parse(sys.argv[1]).iter("node"))
+def height(node):
+    rect = re.findall(r"\d+", node.get("bounds", ""))
+    return int(rect[3]) - int(rect[1]) if len(rect) == 4 else 0
+labels = [node.get("text", "") for node in nodes if height(node) >= 44]
+assert any(text.startswith("In-game base +") for text in labels)
+assert any(text.startswith(("Offline base +", "No extra offline income")) for text in labels)
+PY_INVESTMENT_READOUT
+  then
+    cp "$snapshot" "$EVIDENCE/era2-investment-base-gain.xml"
+    break
   fi
-  sleep 1
+  (( attempt < 9 )) || fail "era2-investment-offline-preview-missing"
+  # Stay clear of the Power Core and only shorten the swipe once the
+  # investment card is in view, even if its income labels are still clipped.
+  if grep -Fq 'NEXT INVESTMENT' "$snapshot"; then
+    adb shell input swipe 64 1540 64 1120 460
+  else
+    adb shell input swipe 64 1610 64 900 440
+  fi
 done
 echo "FUNCTIONAL_CITY_INCOME_SPLIT_PASS=1"
 adb exec-out screencap -p > "$EVIDENCE/investment-preview.png"

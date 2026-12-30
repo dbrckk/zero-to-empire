@@ -619,13 +619,6 @@ internal fun AscendantCityEmpireWorld(
                                         fontWeight = FontWeight.Bold,
                                     )
                                 }
-                                payback?.let {
-                                    Text(
-                                        it,
-                                        color = EmpireColors.TextSecondary,
-                                        fontSize = 10.sp,
-                                    )
-                                }
                                 if (state.hiredManagerIds.isNotEmpty()) {
                                     Text(
                                         if (gains.offline > 0.0) {
@@ -634,6 +627,13 @@ internal fun AscendantCityEmpireWorld(
                                             stringResource(R.string.investment_no_offline_gain)
                                         },
                                         color = if (gains.offline > 0.0) EmpireColors.Success else EmpireColors.TextSecondary,
+                                        fontSize = 10.sp,
+                                    )
+                                }
+                                payback?.let {
+                                    Text(
+                                        it,
+                                        color = EmpireColors.TextSecondary,
                                         fontSize = 10.sp,
                                     )
                                 }
