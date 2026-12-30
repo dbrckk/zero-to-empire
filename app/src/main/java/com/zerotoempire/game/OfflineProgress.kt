@@ -57,8 +57,12 @@ internal fun offlineConstructionOpportunity(before: GameState, after: GameState)
 
 /** An offline payout may fund a real hire, but never recommends an unopened business. */
 internal fun fundedOfflineManager(state: GameState, businessId: Int): Manager? =
+    offlineManagerPreview(state, businessId)?.takeIf { state.cash >= it.cost }
+
+/** A funded receipt may remain open while reinvestment changes the live wallet. */
+internal fun offlineManagerPreview(state: GameState, businessId: Int): Manager? =
     Managers.catalog.firstOrNull {
-        it.businessId == businessId && businessId !in state.hiredManagerIds && state.cash >= it.cost &&
+        it.businessId == businessId && businessId !in state.hiredManagerIds &&
             state.businesses.any { business -> business.id == businessId && business.level > 0 } &&
             ContentUnlocks.isBusinessVisible(businessId, state.eraLifetimeCash)
     }

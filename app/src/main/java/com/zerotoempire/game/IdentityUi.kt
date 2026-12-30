@@ -89,14 +89,16 @@ fun EmpireRoot(
             val receiptDistrict = remember(receipt.readyDistrictId, state.businesses) {
                 state.businesses.firstOrNull { it.id == receipt.readyDistrictId && it.level == 0 }
             }
-            // Automatic upgrades can change the wallet while the receipt stays open.
-            // Only advertise a funded district while its exact level-one quote fits.
+            // Keep the specific read-only shortcuts in place when automatic upgrades
+            // use part of the wallet, but show the new funding gap instead.
             val constructionPrice = remember(receiptDistrict) { receiptDistrict?.let { BulkPurchase.cost(it, 1) } }
             val readyDistrict = receiptDistrict?.takeIf { lot ->
                 constructionPrice != null && constructionPrice.isFinite() && constructionPrice > 0.0 &&
-                    state.cash >= constructionPrice && ContentUnlocks.isBusinessVisible(lot.id, state.eraLifetimeCash)
+                    ContentUnlocks.isBusinessVisible(lot.id, state.eraLifetimeCash)
             }
-            val readyManager = receipt.readyManagerId?.let { fundedOfflineManager(state, it) }
+            val readyManager = receipt.readyManagerId?.let { offlineManagerPreview(state, it) }
+            val districtShortfall = if (readyDistrict != null) ((constructionPrice ?: 0.0) - state.cash).coerceAtLeast(0.0) else 0.0
+            val managerShortfall = readyManager?.let { (it.cost - state.cash).coerceAtLeast(0.0) } ?: 0.0
             // One return may fund both an older hire and the next city expansion.
             // Keep the current city goal first without dropping either free shortcut.
             val districtFirst = readyDistrict != null && readyManager != null &&
@@ -116,6 +118,8 @@ fun EmpireRoot(
                 receipt = receipt,
                 readyDistrict = readyDistrict,
                 districtFirst = districtFirst,
+                districtShortfall = districtShortfall,
+                managerShortfall = managerShortfall,
                 readyManager = readyManager,
                 readyManagerBasePerMinute = readyManagerBasePerMinute,
                 onInspectDistrict = { id ->
@@ -144,10 +148,10 @@ fun EmpireRoot(
                     offlineMissionFocusId = null
                     offlineDistrictFocusId = null
                     requestedUpgrade = null
-                    // Opening a profile is read-only. Recheck the live wallet if it
-                    // changed since the receipt was drawn.
+                    // The profile remains inspectable even if cash changed; its
+                    // own hire control still enforces the live budget.
                     offlineManagerFocusId = readyManager?.businessId?.takeIf {
-                        fundedOfflineManager(vm.state.value, it) != null
+                        offlineManagerPreview(vm.state.value, it) != null
                     }
                     tab = PremiumTab.MANAGERS
                 },
@@ -204,6 +208,8 @@ private fun OfflineReturnDialog(
     receipt: OfflineReceipt,
     readyDistrict: Business?,
     districtFirst: Boolean,
+    districtShortfall: Double,
+    managerShortfall: Double,
     readyManager: Manager?,
     readyManagerBasePerMinute: Double,
     onInspectDistrict: (Int) -> Unit,
@@ -319,6 +325,8 @@ private fun OfflineReturnDialog(
                         basePerMinute = readyManagerBasePerMinute,
                         district = readyDistrict,
                         districtFirst = districtFirst,
+                        districtShortfall = districtShortfall,
+                        managerShortfall = managerShortfall,
                         onOpenManager = onOpenManagers,
                         onInspectDistrict = onInspectDistrict,
                     )
@@ -461,6 +469,8 @@ private fun OfflineFundedActions(
     basePerMinute: Double,
     district: Business?,
     districtFirst: Boolean,
+    districtShortfall: Double,
+    managerShortfall: Double,
     onOpenManager: () -> Unit,
     onInspectDistrict: (Int) -> Unit,
 ) {
@@ -471,12 +481,15 @@ private fun OfflineFundedActions(
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp)) {
             Text(
-                stringResource(R.string.offline_funded_actions),
+                stringResource(
+                    if (districtShortfall > 0.0 || managerShortfall > 0.0) R.string.offline_updated_actions
+                    else R.string.offline_funded_actions,
+                ),
                 color = EmpireColors.Cyan,
                 fontWeight = FontWeight.Black,
                 fontSize = 11.sp,
             )
-            if (districtFirst && district != null) OfflineDistrictPreviewAction(district, onInspectDistrict)
+            if (districtFirst && district != null) OfflineDistrictPreviewAction(district, districtShortfall, onInspectDistrict)
             if (manager != null) {
                 TextButton(
                     onClick = onOpenManager,
@@ -493,6 +506,7 @@ private fun OfflineFundedActions(
                         textAlign = TextAlign.Center,
                     )
                 }
+                OfflineFundingGap(managerShortfall)
                 if (basePerMinute > 0.0) {
                     Text(
                         stringResource(R.string.offline_funded_manager_rate, EmpireNumberFormat.money(basePerMinute)),
@@ -501,13 +515,13 @@ private fun OfflineFundedActions(
                     )
                 }
             }
-            if (!districtFirst && district != null) OfflineDistrictPreviewAction(district, onInspectDistrict)
+            if (!districtFirst && district != null) OfflineDistrictPreviewAction(district, districtShortfall, onInspectDistrict)
         }
     }
 }
 
 @Composable
-private fun OfflineDistrictPreviewAction(district: Business, onInspectDistrict: (Int) -> Unit) {
+private fun OfflineDistrictPreviewAction(district: Business, shortfall: Double, onInspectDistrict: (Int) -> Unit) {
     TextButton(
         onClick = { onInspectDistrict(district.id) },
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -521,6 +535,18 @@ private fun OfflineDistrictPreviewAction(district: Business, onInspectDistrict: 
             color = EmpireColors.GoldBright,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
+        )
+    }
+    OfflineFundingGap(shortfall)
+}
+
+@Composable
+private fun OfflineFundingGap(shortfall: Double) {
+    if (shortfall > 0.0) {
+        Text(
+            stringResource(R.string.offline_action_shortfall, EmpireNumberFormat.money(shortfall)),
+            color = EmpireColors.TextSecondary,
+            fontSize = 12.sp,
         )
     }
 }
