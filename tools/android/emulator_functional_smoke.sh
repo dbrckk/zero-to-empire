@@ -27,6 +27,7 @@ case "$MODE" in
     ;;
 
   progression) EVIDENCE="/tmp/zte-functional/progression" ;;
+  districts) EVIDENCE="/tmp/zte-functional/districts" ;;
   investment) EVIDENCE="/tmp/zte-functional/investment" ;;
   *) echo "Unsupported smoke mode: $MODE" >&2; exit 2 ;;
 esac
@@ -1659,7 +1660,8 @@ exit 0
 fi
 
 # No timing-only execution may silently fall through to a seeded fixture.
-[[ "$MODE" == progression ]] || fail "unexpected-progression-mode:$MODE"
+[[ "$MODE" == progression || "$MODE" == districts ]] || fail "unexpected-progression-mode:$MODE"
+if [[ "$MODE" == progression ]]; then
 
 # Progression mode starts from authored debug fixtures. It does not depend on
 # saved state, language or screenshots from the earlier emulator session.
@@ -2378,9 +2380,24 @@ assert restored["businessLevels"][0] >= exported["businessLevels"][0]
 ' "$EVIDENCE/portable-export.json" || fail "portable-import-checkpoint-mismatch"
 adb shell rm -- "$portable_path" || fail "portable-fixture-cleanup"
 echo "FUNCTIONAL_SAVE_DOCUMENT_ROUNDTRIP_PASS=1"
+check_no_fatal
+if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
+  fail "anr-detected"
+fi
+echo "FUNCTIONAL_PROGRESSION_SMOKE_PASS=1"
+exit 0
+fi
 
-# Exercise the exact priced level-10 shortcut after the existing progression,
-# locale and save checks, without changing their fixture's economy.
+# Districts runs on a separate fresh emulator so the price and lifecycle
+# checks do not wait behind the earlier save, lab and ascension fixtures.
+adb shell am start -W -n "$ACT" > "$EVIDENCE/districts-locale-start.txt"
+sleep 3
+click_node "SETTINGS" "districts-open-settings"
+click_node "LANGUAGE" "districts-open-language"
+click_node "FRANÇAIS" "districts-choose-french"
+click_node "FERMER" "districts-close-settings"
+
+# Seed an exact priced level-10 guide independently of the save suite.
 adb shell am force-stop "$PKG"
 adb shell am broadcast --include-stopped-packages -a "$PKG.DEBUG_SMOKE_SEED" \
   -n "$PKG/.SmokeSeedReceiver" --ez guideMilestone true > "$EVIDENCE/guide-milestone-seed.txt"
@@ -2984,4 +3001,4 @@ check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"
 fi
-echo "FUNCTIONAL_PROGRESSION_SMOKE_PASS=1"
+echo "FUNCTIONAL_DISTRICTS_SMOKE_PASS=1"

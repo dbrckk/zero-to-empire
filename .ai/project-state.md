@@ -441,6 +441,11 @@ Status: active — Android pipelines functional; original character art still re
 - After Ava, the factory shows an in-game base-rate estimate only with automated purchases paused or when the real reinvestment plan protects the exact factory quote. An unprotected wallet can pause and resume purchases without interrupting income.
 - The grouped funded Ava fixture checks that the price and the read-only preview still work and the paused budget exposes an estimate. Prices, income, and reinvestment rules are unchanged.
 
+## Give the district journey a fresh emulator (2026-12-30)
+
+- At `89205e7`, the shared APK compiled and progression reached Ava's profile, but the emulator process disappeared before the paid hire. The English journey also needs to follow the new post-shop viewport to reach Settings.
+- Separate first guide and district progression from the long lab, save and ascension route. The new job selects French on its own emulator, runs all previous district assertions and still uses the shared APK and exact source/hash check. The required aggregate remains strict across all four jobs.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

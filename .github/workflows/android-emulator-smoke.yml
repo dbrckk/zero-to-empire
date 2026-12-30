@@ -119,6 +119,8 @@ jobs:
             evidence: android-emulator-smoke-evidence
           - suite: progression
             evidence: android-emulator-smoke-evidence-progression
+          - suite: districts
+            evidence: android-emulator-smoke-evidence-districts
           - suite: investment
             evidence: android-emulator-smoke-evidence-investment
     steps:
@@ -197,7 +199,7 @@ jobs:
           overwrite: true
 
   # Preserve the existing required-check name and report success only once
-  # all three real journeys and their exact source build succeeded.
+  # all four real journeys and their exact source build succeeded.
   smoke:
     needs: [smoke-build, smoke-suite]
     if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.first_session_apk_run == '') }}
