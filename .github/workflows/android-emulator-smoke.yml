@@ -3,6 +3,10 @@ name: Android Emulator Smoke
 on:
   workflow_dispatch:
     inputs:
+      compare_noah:
+        description: "Compare saving alone with one approved optional investment toward Noah"
+        type: boolean
+        default: false
       first_session_apk_run:
         description: "Optional: completed Android CI run ID to benchmark without rebuilding"
         type: string
@@ -221,7 +225,7 @@ jobs:
   first-session:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.first_session_apk_run != '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 22
+    timeout-minutes: 32
     permissions:
       contents: read
       actions: read
@@ -258,6 +262,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Compare both first-session routes without seeded cash
+        env:
+          COMPARE_NOAH: ${{ inputs.compare_noah }}
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 35
@@ -269,8 +275,13 @@ jobs:
           # Each route clears only this disposable emulator's game data.
           script: >-
             bash -c 'status=0;
-            ZTE_FIRST_SESSION_ROUTE=stand-only bash tools/android/emulator_functional_smoke.sh first-session || status=1;
-            ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1;
+            if [[ "$COMPARE_NOAH" == "true" ]]; then
+              ZTE_MEASURE_NOAH=1 ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1;
+              ZTE_FIRST_SESSION_ROUTE=guided-fast bash tools/android/emulator_functional_smoke.sh first-session || status=1;
+            else
+              ZTE_FIRST_SESSION_ROUTE=stand-only bash tools/android/emulator_functional_smoke.sh first-session || status=1;
+              ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1;
+            fi;
             exit "$status"'
 
       - name: Upload first-session observations
@@ -281,6 +292,8 @@ jobs:
           path: |
             ${{ runner.temp }}/first-session-source/*
             /tmp/zte-first-session.*/timing.csv
+            /tmp/zte-first-session.*/noah-timing.csv
+            /tmp/zte-first-session.*/transport-failure.txt
             /tmp/zte-first-session.*/emulator-date.txt
             /tmp/zte-first-session.*/last-ui.xml
             /tmp/zte-first-session.*/failure.png

@@ -21,7 +21,7 @@ case "$MODE" in
     export ANDROID_SERIAL="$adb_serial"
     PACE_ROUTE="${ZTE_FIRST_SESSION_ROUTE:-guided}"
     case "$PACE_ROUTE" in
-      guided|stand-only) ;;
+      guided|stand-only|guided-fast) ;;
       *) echo "Unsupported first-session route: $PACE_ROUTE" >&2; exit 2 ;;
     esac
     ;;
@@ -576,6 +576,140 @@ if [[ "$MODE" == first-session ]]; then
   echo "FIRST_SESSION_EVIDENCE=$EVIDENCE route=$PACE_ROUTE"
   snapshot="initial"
   stand_verified=0
+  # Continue on the same fresh save after Maya, with no fixture or debug grant.
+  # The stand-only control still ends at Maya. The guided route spends only
+  # on opening the shop if needed, then uses the game's own saving control.
+  measure_noah() {
+    local maya_elapsed="$1" started=$SECONDS step ui coords label label_candidate cash x y elapsed attempt
+    local fast_clicked=false fast_searches=0 target
+    local saw_goal=false pause_requested=false paused=false saw_ready=false scrolls=0
+    local maya_shop_level
+    maya_shop_level=$(python3 -c 'import json,sys; print(json.loads(json.load(open(sys.argv[1]))["progress"])["businessLevels"][1])' "$EVIDENCE/maya-save.json")
+    printf '%s,Shop level at Maya: %s,%d,\n' "$PACE_ROUTE" "$maya_shop_level" "$maya_elapsed" >> "$EVIDENCE/noah-timing.csv"
+    for ((step = 0; SECONDS - started < 480; step++)); do
+      dump_ui "noah-timing"
+      ui="$EVIDENCE/noah-timing.xml"
+      cp "$ui" "$EVIDENCE/last-ui.xml"
+      label=""
+      if grep -Fq 'NEXT HIRE: NOAH' "$ui"; then
+        saw_goal=true
+      fi
+      if "$saw_goal" && grep -Fq "READY TO HIRE" "$ui"; then
+        saw_ready=true
+      fi
+      if grep -Fq 'Automatic upgrades paused across the empire' "$ui" ||
+         grep -Fq 'Resume automatic upgrades' "$ui"; then
+        if ! "$paused"; then
+          printf '%s,%s,%d,\n' "$PACE_ROUTE" "Saving paused and confirmed" "$((SECONDS - first_seconds))" >> "$EVIDENCE/noah-timing.csv"
+        fi
+        paused=true
+      fi
+      for label_candidate in "Recruit Noah ·" "Save for Noah" "Open the Corner Shop ·"; do
+        if [[ "$label_candidate" == "Save for Noah" ]] && "$pause_requested"; then continue; fi
+        if coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$ui" "$label_candidate" --visible-button-prefix 2>/dev/null); then
+          label="$label_candidate"
+          break
+        fi
+      done
+      if [[ "$PACE_ROUTE" == guided-fast ]] && "$paused" && ! "$fast_clicked" && [[ -z "$label" ]]; then
+        target=$(python3 - "$ui" <<'PY_NOAH_LABEL'
+import re, sys, xml.etree.ElementTree as ET
+matches = {
+    node.get("text", "").strip()
+    for node in ET.parse(sys.argv[1]).iter("node")
+    if node.get("enabled") == "true"
+    and re.fullmatch(r"Upgrade (Street Stand|Corner Shop) to level [0-9]+\s*·\s*.+", node.get("text", "").strip())
+}
+if len(matches) == 1:
+    print(matches.pop())
+PY_NOAH_LABEL
+)
+        if [[ -n "$target" ]] &&
+           coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$ui" "$target" --owned-label 2>/dev/null); then
+          label="noah-fast-investment"
+        elif (( fast_searches < 3 )); then
+          adb shell input swipe 560 1510 560 1260 420 || fail "first-session-noah-fast-scroll-failed"
+          ((fast_searches += 1))
+          continue
+        fi
+      fi
+      if [[ -n "$label" ]]; then
+        cash=$(python3 "$SCRIPT_DIR/ui_economy_probe.py" capital "$ui" 2>/dev/null) || cash=""
+        read -r x y <<<"$coords"
+        elapsed=$((SECONDS - first_seconds))
+        printf '%s,%s,%d,%s\n' "$PACE_ROUTE" "$label" "$elapsed" "$cash" >> "$EVIDENCE/noah-timing.csv"
+        if [[ "$label" == "noah-fast-investment" ]]; then
+          adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/noah-before-fast.json" ||
+            fail "first-session-noah-fast-baseline-missing"
+          adb shell input tap "$x" "$y" || fail "first-session-noah-fast-tap-failed"
+          for attempt in 1 2 3 4 5 6 7 8; do
+            if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/noah-after-fast.json" &&
+               python3 - "$target" "$EVIDENCE/noah-before-fast.json" "$EVIDENCE/noah-after-fast.json" <<'PY_NOAH_DEBIT'
+import json, math, re, sys
+
+match = re.fullmatch(r"Upgrade (Street Stand|Corner Shop) to level ([0-9]+)\s*·\s*.+", sys.argv[1])
+assert match is not None
+i = 0 if match[1] == "Street Stand" else 1
+goal = int(match[2])
+def progress(path):
+    with open(path) as f:
+        return json.loads(json.load(f)["progress"])
+before, after = map(progress, sys.argv[2:])
+old = before["businessLevels"]
+new = after["businessLevels"]
+assert 0 < old[i] < goal == new[i] and old[:i] + old[i+1:] == new[:i] + new[i+1:]
+assert before["hiredManagerIds"] == after["hiredManagerIds"] == [0]
+assert before["meta"]["totalTaps"] == after["meta"]["totalTaps"] == 0
+assert after["meta"]["totalPurchases"] - before["meta"]["totalPurchases"] == goal - old[i]
+price = math.fsum((10.0, 120.0)[i] * 1.15 ** level for level in range(old[i], goal))
+debit = (after["lifetimeCash"] - after["cash"]) - (before["lifetimeCash"] - before["cash"])
+assert math.isclose(price, debit, rel_tol=0.0, abs_tol=.01), (price, debit)
+print(f"FIRST_SESSION_NOAH_FAST_EXACT_DEBIT={price:.8f} from={old[i]} to={goal} business={i}")
+PY_NOAH_DEBIT
+            then
+              fast_clicked=true
+              printf '%s,%s,%d,%s\n' "$PACE_ROUTE" "$target" "$elapsed" "$cash" >> "$EVIDENCE/noah-timing.csv"
+              echo "FUNCTIONAL_FIRST_SESSION_NOAH_FAST_PURCHASE_PASS=1"
+              adb shell input swipe 560 1030 560 1375 420 || fail "first-session-noah-fast-return-scroll-failed"
+              break
+            fi
+            sleep 2
+          done
+          "$fast_clicked" || fail "first-session-noah-fast-purchase-not-saved"
+          continue
+        fi
+        adb shell input tap "$x" "$y" || fail "first-session-noah-tap-failed:$label"
+        if [[ "$label" == "Save for Noah" ]]; then
+          pause_requested=true
+        elif [[ "$label" == "Recruit Noah ·" ]]; then
+          [[ "$PACE_ROUTE" != guided-fast ]] || "$fast_clicked" || fail "first-session-noah-fast-was-not-used"
+          for attempt in 1 2 3 4 5; do
+            if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/noah-save.json" &&
+               python3 -c 'import json,sys; p=json.loads(json.load(open(sys.argv[1]))["progress"]); assert set(p["hiredManagerIds"]) == {0, 1} and p["businessLevels"][1] >= 1 and not any(p["businessLevels"][2:]) and p["meta"]["totalTaps"] == 0' "$EVIDENCE/noah-save.json"; then
+              echo "FIRST_SESSION_NOAH_SECONDS=$elapsed"
+              echo "FIRST_SESSION_MAYA_TO_NOAH_SECONDS=$((elapsed - maya_elapsed))"
+              echo "FUNCTIONAL_FIRST_SESSION_NOAH_PASS=1"
+              return
+            fi
+            sleep 1
+          done
+          fail "first-session-noah-not-saved"
+        fi
+      elif (( scrolls < 6 )) && { ! "$saw_goal" || ! "$paused" || "$saw_ready"; }; then
+        adb shell input swipe 560 1510 560 1160 420 || fail "first-session-noah-scroll-failed"
+        ((scrolls += 1))
+      else
+        sleep 2
+      fi
+    done
+    echo "FIRST_SESSION_NOAH_NOT_REACHED_SECONDS=$((SECONDS - first_seconds)) goal_visible=$saw_goal saving_confirmed=$paused"
+    "$saw_goal" || fail "first-session-noah-goal-not-found"
+    "$paused" || fail "first-session-noah-saving-not-confirmed"
+    [[ "$PACE_ROUTE" != guided-fast ]] || "$fast_clicked" || fail "first-session-noah-fast-offer-not-purchased"
+    ! "$saw_ready" || fail "first-session-noah-ready-but-target-unreachable"
+    # This is a timed observation, not a harness failure or a hire time.
+    printf '%s,%s,%d,\n' "$PACE_ROUTE" "Noah not reached before cap" "$((SECONDS - first_seconds))" >> "$EVIDENCE/noah-timing.csv"
+  }
   for ((step = 0; SECONDS - first_seconds < 360; step++)); do
     ui="$EVIDENCE/$snapshot.xml"
     cp "$ui" "$EVIDENCE/last-ui.xml"
@@ -589,7 +723,7 @@ if [[ "$MODE" == first-session ]]; then
         break
       fi
     done
-    if [[ -z "$label" && "$PACE_ROUTE" == guided ]]; then
+    if [[ -z "$label" && "$PACE_ROUTE" != stand-only ]]; then
       for target in "Open Corner Shop · " "Upgrade Corner Shop · " "Stand to level " "Upgrade stand · "; do
         if coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$ui" "$target" --visible-button-prefix 2>/dev/null); then
           label="$target"
@@ -613,6 +747,10 @@ if [[ "$MODE" == first-session ]]; then
           if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/maya-save.json" &&
              python3 -c 'import json,sys; p=json.loads(json.load(open(sys.argv[1]))["progress"]); assert 0 in p["hiredManagerIds"] and p["businessLevels"][0] > 0 and p["meta"]["onboardingCompleted"] and p["meta"]["totalTaps"] == 0' "$EVIDENCE/maya-save.json"; then
             echo "FIRST_SESSION_MAYA_SECONDS=$elapsed"
+            if [[ "$PACE_ROUTE" == guided-fast || "${ZTE_MEASURE_NOAH:-0}" == 1 ]]; then
+              printf 'route,event,elapsed_seconds,capital\n' > "$EVIDENCE/noah-timing.csv"
+              measure_noah "$elapsed"
+            fi
             check_no_fatal
             echo "FUNCTIONAL_FIRST_SESSION_NATURAL_PASS=1"
             exit 0
