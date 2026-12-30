@@ -425,6 +425,12 @@ Status: active — Android pipelines functional; original character art still re
 - Keep the original receipt and rewarded quote; a later offline credit may now expose a newly funded district on the same receipt. If live automatic upgrades remove the available funds, the shortcut is hidden until the exact level-one quote fits again.
 - Split the workshop fixture across two returns, assert the first credit is below the price, then open the funded plot without construction or a debit. The existing base/bonus and repeat-receipt checks remain in place.
 
+## Read all offline production sources without crowding the receipt (2026-12-30)
+
+- Keep the first payout and later credits separate; a second return also displays their credited total. The rewarded offer still references only the original payout.
+- Income breakdown opens on the three highest base rates. Larger empires may expand to every contributing business; rates are captured at the original return, not recomputed after upgrades.
+- The grouped journey checks that the cumulative line appears while the original paid time stays unchanged. No change to wallet, boosts, or the cap.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

@@ -188,6 +188,7 @@ private fun OfflineReturnDialog(
     val capped = reward.elapsedSeconds > reward.paidSeconds
     val reducedMotion = MotionQuality.reducedMotion(LocalContext.current)
     var showIncomeDetails by remember(reward) { mutableStateOf(false) }
+    var showAllBusinessRates by remember(reward) { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onCollect,
         containerColor = EmpireColors.Void,
@@ -244,6 +245,15 @@ private fun OfflineReturnDialog(
                 if (receipt.additionalCash > 0.0) {
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(
+                            stringResource(
+                                R.string.offline_total_credited,
+                                EmpireNumberFormat.money(EconomyMath.safeAdd(reward.cash, receipt.additionalCash)),
+                            ),
+                            color = EmpireColors.GoldBright,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
                             stringResource(R.string.offline_additional_credit, EmpireNumberFormat.money(receipt.additionalCash)),
                             color = EmpireColors.TextPrimary,
                             fontSize = 12.sp,
@@ -285,11 +295,14 @@ private fun OfflineReturnDialog(
                         reward.managerRunBusinesses,
                     )
                 }
-                if (reward.leadingBusinessRates.isEmpty()) {
+                if (reward.businessRates.isEmpty()) {
                     Text(sourceLabel, color = EmpireColors.TextSecondary, fontSize = 11.sp)
                 } else {
                     TextButton(
-                        onClick = { showIncomeDetails = !showIncomeDetails },
+                        onClick = {
+                            showIncomeDetails = !showIncomeDetails
+                            if (!showIncomeDetails) showAllBusinessRates = false
+                        },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
                     ) {
@@ -310,7 +323,8 @@ private fun OfflineReturnDialog(
                             color = EmpireColors.TextSecondary,
                             fontSize = 11.sp,
                         )
-                        reward.leadingBusinessRates.forEach { entry ->
+                        val rates = if (showAllBusinessRates) reward.businessRates else reward.businessRates.take(3)
+                        rates.forEach { entry ->
                             Text(
                                 stringResource(
                                     R.string.offline_breakdown_business_rate,
@@ -320,6 +334,20 @@ private fun OfflineReturnDialog(
                                 color = EmpireColors.TextPrimary,
                                 fontSize = 12.sp,
                             )
+                        }
+                        if (reward.businessRates.size > 3) {
+                            TextButton(
+                                onClick = { showAllBusinessRates = !showAllBusinessRates },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            ) {
+                                Text(
+                                    stringResource(
+                                        if (showAllBusinessRates) R.string.offline_top_business_rates
+                                        else R.string.offline_all_business_rates,
+                                    ),
+                                    color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                                )
+                            }
                         }
                     }
                 }

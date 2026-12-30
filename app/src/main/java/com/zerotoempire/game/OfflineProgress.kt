@@ -14,7 +14,7 @@ data class OfflineReward(
     val cash: Double,
     val managerRunBusinesses: Int = 0,
     val temporaryBonusCash: Double = 0.0,
-    val leadingBusinessRates: List<OfflineBusinessRate> = emptyList(),
+    val businessRates: List<OfflineBusinessRate> = emptyList(),
 ) {
     val hasEarnings: Boolean get() = cash > 0.0
     // Suppress the receipt and rewarded offer for brief task switching, not its income.
@@ -129,7 +129,7 @@ object OfflineProgress {
         val managerRunBusinesses = state.businesses.count { it.level > 0 && it.id in state.hiredManagerIds }
         // Only visible receipts need a source breakdown. Capture the rates now,
         // before the resumed economy changes levels, managers or multipliers.
-        val leadingRates = if (paid >= OFFLINE_RECEIPT_MIN_SECONDS && total > 0.0) {
+        val businessRates = if (paid >= OFFLINE_RECEIPT_MIN_SECONDS && total > 0.0) {
             val permanent = state.permanentIncomeMultiplier
             state.businesses.asSequence()
                 .filter { it.level > 0 && it.id in state.hiredManagerIds }
@@ -139,12 +139,11 @@ object OfflineProgress {
                 }
                 .filter { it.cashPerMinute > 0.0 }
                 .sortedWith(compareByDescending<OfflineBusinessRate> { it.cashPerMinute }.thenBy { it.business.id })
-                .take(3)
                 .toList()
         } else emptyList()
         return OfflineReward(
             elapsed, paid, total, managerRunBusinesses,
-            (total - baseCash).coerceAtLeast(0.0), leadingRates,
+            (total - baseCash).coerceAtLeast(0.0), businessRates,
         )
     }
 }
