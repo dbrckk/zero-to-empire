@@ -420,6 +420,11 @@ Status: active — Android pipelines functional; original character art still re
 - After the first three hires, the early city goal shows the workshop's actual base offline earnings, then leads to the exact factory plot. Distinguish the unlock threshold, actual opening price and missing cash; inspection never spends.
 - The funded Ava test can now verify the factory is still level zero after opening its preview and that only Ava's price was debited. Normal city objectives resume after the next district opens.
 
+## A second offline return can fund construction (2026-12-30)
+
+- Keep the original receipt and rewarded quote; a later offline credit may now expose a newly funded district on the same receipt. If live automatic upgrades remove the available funds, the shortcut is hidden until the exact level-one quote fits again.
+- Split the workshop fixture across two returns, assert the first credit is below the price, then open the funded plot without construction or a debit. The existing base/bonus and repeat-receipt checks remain in place.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

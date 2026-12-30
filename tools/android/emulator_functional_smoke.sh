@@ -2868,9 +2868,21 @@ echo "FUNCTIONAL_AVA_FACTORY_PREVIEW_PASS=1"
 # and drilldown cannot build it or debit the wallet without another tap.
 adb shell am force-stop "$PKG"
 adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
-  -a "$PKG.DEBUG_SMOKE_SEED" --ez overnightWorkshopPreview true > "$EVIDENCE/workshop-offline-seed.txt"
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez overnightWorkshopPreview true --ez splitWorkshopCredit true > "$EVIDENCE/workshop-offline-seed.txt"
 adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/workshop-offline-start.txt" || fail "workshop-offline-start"
+assert_ui_contains "BON RETOUR" "workshop-first-offline-receipt"
+assert_ui_not_contains "Voir le quartier financé hors ligne : Atelier" "workshop-not-funded-on-first-return"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert 0 < p["cash"] < 1500 and p["businessLevels"][2] == 0
+' || fail "workshop-first-credit-not-below-construction-cost"
+adb shell input keyevent KEYCODE_HOME
+sleep 95
+adb shell am start -W -n "$ACT" > "$EVIDENCE/workshop-offline-second-return.txt" || fail "workshop-offline-second-return"
+assert_ui_contains "BON RETOUR" "workshop-original-receipt-retained"
+
 for attempt in {1..5}; do
   dump_ui_with_launcher_recovery "workshop-offline-receipt-$attempt"
   snapshot="$EVIDENCE/workshop-offline-receipt-$attempt.xml"
@@ -2898,6 +2910,7 @@ assert p["meta"]["totalPurchases"] == 10 and set(p["hiredManagerIds"]) == {0, 1}
 assert math.isclose(p["lifetimeCash"] - p["cash"], 35000.0, rel_tol=0, abs_tol=.01)
 ' || fail "workshop-offline-preview-spent"
 echo "FUNCTIONAL_OFFLINE_FUNDED_DISTRICT_PREVIEW_PASS=1"
+echo "FUNCTIONAL_OFFLINE_SECOND_RETURN_FUNDS_WORKSHOP_PASS=1"
 
 # Cross the era naturally with two real taps; the notice must not turn
 # underlying controls off or duplicate itself after a cold start.

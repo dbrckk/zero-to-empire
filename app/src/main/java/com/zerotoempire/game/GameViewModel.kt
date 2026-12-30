@@ -336,11 +336,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             // Show new income separately: it was already added, including short gaps.
             val openReceipt = _offlineReceipt.value
             if (receipt.hasEarnings) {
+                val newlyReadyDistrict = offlineConstructionOpportunity(before, updated)
                 _offlineReceipt.value = when {
-                    openReceipt != null -> openReceipt.withAdditionalReward(receipt)
-                    receipt.eligible -> OfflineReceipt(
-                        receipt, readyDistrictId = offlineConstructionOpportunity(before, updated),
-                    )
+                    openReceipt != null -> openReceipt.withAdditionalReward(receipt, newlyReadyDistrict)
+                    receipt.eligible -> OfflineReceipt(receipt, readyDistrictId = newlyReadyDistrict)
                     else -> null
                 }
             }

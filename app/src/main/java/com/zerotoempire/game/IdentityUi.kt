@@ -83,8 +83,15 @@ fun EmpireRoot(
             val state by vm.state.collectAsStateWithLifecycle()
             val meta by vm.meta.collectAsStateWithLifecycle()
             val mission = nextCampaignMission(Progression.missions(state, meta), state.gems)
-            val readyDistrict = remember(receipt.readyDistrictId, state.businesses) {
+            val receiptDistrict = remember(receipt.readyDistrictId, state.businesses) {
                 state.businesses.firstOrNull { it.id == receipt.readyDistrictId && it.level == 0 }
+            }
+            // Automatic upgrades can change the wallet while the receipt stays open.
+            // Only advertise a funded district while its exact level-one quote fits.
+            val constructionPrice = remember(receiptDistrict) { receiptDistrict?.let { BulkPurchase.cost(it, 1) } }
+            val readyDistrict = receiptDistrict?.takeIf { lot ->
+                constructionPrice != null && constructionPrice.isFinite() && constructionPrice > 0.0 &&
+                    state.cash >= constructionPrice && ContentUnlocks.isBusinessVisible(lot.id, state.eraLifetimeCash)
             }
             OfflineReturnDialog(
                 receipt = receipt,

@@ -18,6 +18,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
 
         val overnightWorkshop = intent.getBooleanExtra("overnightWorkshopPreview", false)
         val fundedWorkshop = intent.getBooleanExtra("fundedWorkshopPreview", false)
+        val splitWorkshop = overnightWorkshop && intent.getBooleanExtra("splitWorkshopCredit", false)
         val fundedAva = intent.getBooleanExtra("fundedAvaCityHire", false)
         if (overnightWorkshop || fundedWorkshop || fundedAva) {
             // Isolate both workshop fixtures from unrelated automatic upgrades.
@@ -178,7 +179,11 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                     ),
                     m = PlayerMeta(totalPurchases = if (fundedAva) 11L else 10L, onboardingCompleted = true),
                     creditedPurchaseTokens = save.creditedPurchaseTokens,
-                    now = System.currentTimeMillis() - if (overnightWorkshop) 180_000L else 0L,
+                    now = System.currentTimeMillis() - when {
+                        splitWorkshop -> 33_000L
+                        overnightWorkshop -> 180_000L
+                        else -> 0L
+                    },
                 )
                 return@runBlocking
             }

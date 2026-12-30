@@ -56,11 +56,12 @@ internal data class OfflineReceipt(
     val additionalReturns: Int = 0,
     val readyDistrictId: Int? = null,
 ) {
-    fun withAdditionalReward(credited: OfflineReward): OfflineReceipt {
+    fun withAdditionalReward(credited: OfflineReward, newlyReadyDistrictId: Int? = null): OfflineReceipt {
         if (!credited.hasEarnings) return this
         val seconds = credited.paidSeconds.coerceIn(0L, Long.MAX_VALUE - additionalPaidSeconds)
         return copy(
             additionalCash = EconomyMath.safeAdd(additionalCash, credited.cash),
+            readyDistrictId = newlyReadyDistrictId ?: readyDistrictId,
             additionalPaidSeconds = additionalPaidSeconds + seconds,
             additionalReturns = if (additionalReturns < Int.MAX_VALUE) additionalReturns + 1 else additionalReturns,
         )
