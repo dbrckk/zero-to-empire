@@ -854,8 +854,17 @@ assert_ui_snapshot "after-manager-hire" \
   "Base while away:" "manager-offline-rate"
 echo "FUNCTIONAL_FRESH_MAYA_CHECKPOINT_PASS=1"
 click_node "EMPIRE" "return-empire-after-manager"
-click_node "Corner Shop" "before-corner-shop-buy"
-sleep 2
+# Empty map tiles deliberately inspect before buying. The next steps need
+# the shop actually opened, so confirm the separate level-one price explicitly.
+click_resolved_node "Inspect plot: Corner Shop" "before-corner-shop-preview" --owned-label
+assert_ui_snapshot "corner-shop-preview" \
+  "Construction price: 120" "corner-shop-level-one-price" \
+  "Build level 1 · 120" "corner-shop-build-action"
+click_resolved_node "Build level 1 · 120" "before-corner-shop-buy" --owned-label
+assert_ui_snapshot "corner-shop-built" \
+  "Current level: 1" "corner-shop-built-level-one" \
+  "Construction paid: 120" "corner-shop-paid-exact"
+click_resolved_node "Back to the city" "corner-shop-close" --owned-label
 assert_ui_owned_level_present "after-corner-shop-buy"
 
 # Settings sheet: audio, haptics, language, save export/import and reset.

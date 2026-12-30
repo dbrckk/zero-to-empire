@@ -676,6 +676,10 @@ Status: active — Android pipelines functional; original character art still re
 - The completed district panel states the exact capital paid after the action succeeds. The existing artwork has a short, local reveal with no layout movement or extra overlay; reduced-motion mode remains static, and ordinary inspection never replays it.
 - In the French Workshop journey, verify the displayed 1,50K and its exact saved debit. Inspect the district again to prove the old receipt is not replayed.
 
+## Align the first-session journey with inspect-before-build
+
+- The parallel investment suite validated the alternative’s exact artwork and debit. In the early journey, tapping the Corner Shop correctly opened the preview but the old script still expected a one-tap purchase. It now verifies the 120 price, taps the explicit build, verifies the level and receipt, then returns to the city.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z
