@@ -436,6 +436,11 @@ Status: active — Android pipelines functional; original character art still re
 - At `89205e7`, Android compiled, and the English journey proved one real 120 debit for the shop from the map. Its captured viewport after closing was headed “NEXT HIRE: NOAH”; the city header with Settings was above the viewport.
 - Assert the new exact handoff, scroll back to the city header, and tap the owned Settings control from a fresh hierarchy. No UI, price, or fixture change.
 
+## Make the factory saving plan trustworthy (2026-12-30)
+
+- After Ava, the factory shows an in-game base-rate estimate only with automated purchases paused or when the real reinvestment plan protects the exact factory quote. An unprotected wallet can pause and resume purchases without interrupting income.
+- The grouped funded Ava fixture checks that the price and the read-only preview still work and the paused budget exposes an estimate. Prices, income, and reinvestment rules are unchanged.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

@@ -481,6 +481,9 @@ internal fun AscendantCityEmpireWorld(
                     ava = ava,
                     state = state,
                     permanentRate = scaledPortfolioIncome(businessRate, readout.permanent),
+                    autoReinvests = settings.autoInvestEnabled,
+                    budgetProtected = reinvestmentPlan.reservedFor?.id == nextLot.id &&
+                        reinvestmentPlan.reserve >= BulkPurchase.cost(nextLot, 1),
                     onInspect = { inspectedLotId = nextLot.id },
                 )
             }
@@ -1828,6 +1831,8 @@ private fun AfterAvaExpansionCard(
     ava: Manager,
     state: GameState,
     permanentRate: Double,
+    autoReinvests: Boolean,
+    budgetProtected: Boolean,
     onInspect: () -> Unit,
 ) {
     val permanentMultiplier = state.permanentIncomeMultiplier
@@ -1839,6 +1844,10 @@ private fun AfterAvaExpansionCard(
         ContentUnlocks.thresholdForBusiness(nextLot.id), state.lifetimeCash, state.eraLifetimeCash, permanentRate,
     )
     val missing = (price - state.cash).coerceAtLeast(0.0)
+    val waitingForCash = unlock == null && missing > 0.0
+    val eta = if (waitingForCash && (!autoReinvests || budgetProtected) && permanentRate > 0.0) {
+        investmentDuration(missing / permanentRate)
+    } else null
     EmpirePanel(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
         shape = RoundedCornerShape(14.dp),
@@ -1873,6 +1882,34 @@ private fun AfterAvaExpansionCard(
                     stringResource(R.string.city_after_ava_view_next),
                     color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
                 )
+            }
+            if (waitingForCash) {
+                val detail = when {
+                    !autoReinvests -> R.string.first_expansion_noah_paused
+                    budgetProtected -> R.string.city_factory_budget_reserved
+                    else -> R.string.city_factory_auto_spending
+                }
+                Text(stringResource(detail), color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                eta?.let { time ->
+                    Text(
+                        stringResource(R.string.city_factory_saving_eta, time),
+                        color = EmpireColors.TextPrimary, fontSize = 11.sp,
+                    )
+                }
+            }
+            if (!autoReinvests || (waitingForCash && !budgetProtected)) {
+                TextButton(
+                    onClick = { GameSettings.setAutoInvestEnabled(!autoReinvests) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        stringResource(
+                            if (autoReinvests) R.string.city_factory_save_action
+                            else R.string.investment_resume_reinvestment,
+                        ),
+                        color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                    )
+                }
             }
         }
     }

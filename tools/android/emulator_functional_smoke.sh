@@ -2877,6 +2877,17 @@ assert p["meta"]["totalPurchases"] == 11 and set(p["hiredManagerIds"]) == {0, 1,
 assert math.isclose(p["lifetimeCash"] - p["cash"], 500000.0, rel_tol=0, abs_tol=.01)
 ' || fail "ava-next-district-preview-spent"
 echo "FUNCTIONAL_AVA_FACTORY_PREVIEW_PASS=1"
+click_resolved_node "Retour à la ville" "ava-factory-close" --owned-label
+for attempt in {1..5}; do
+  dump_ui "ava-factory-budget-$attempt"
+  snapshot="$EVIDENCE/ava-factory-budget-$attempt.xml"
+  if grep -Fq 'aux revenus de base, jeu ouvert' "$snapshot" &&
+     grep -Fq 'Reprendre les achats automatiques' "$snapshot"; then break; fi
+  (( attempt < 5 )) || fail "ava-factory-base-savings-not-visible"
+  adb shell input swipe 560 1500 560 1220 430
+done
+echo "FUNCTIONAL_FACTORY_BUDGET_AND_ETA_PASS=1"
+
 
 
 # A real cold-start offline credit can fund the next lot, but its receipt
