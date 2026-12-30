@@ -40,12 +40,17 @@ data class OfflineReward(
 /** Report a real readiness transition, not just a district that was already affordable. */
 internal fun offlineConstructionOpportunity(before: GameState, after: GameState): Int? {
     if (after.cash <= before.cash || before.businesses.none { it.level > 0 }) return null
-    val next = before.businesses.firstOrNull { it.id > 0 && it.level == 0 } ?: return null
-    val price = BulkPurchase.cost(next, 1)
-    if (!price.isFinite() || price <= 0.0) return null
-    val wasReady = before.cash >= price && ContentUnlocks.isBusinessVisible(next.id, before.eraLifetimeCash)
-    val isReady = after.cash >= price && ContentUnlocks.isBusinessVisible(next.id, after.eraLifetimeCash)
-    return next.id.takeIf { isReady && !wasReady }
+    fun becameReady(next: Business): Boolean {
+        val price = BulkPurchase.cost(next, 1)
+        if (!price.isFinite() || price <= 0.0) return false
+        val wasReady = before.cash >= price && ContentUnlocks.isBusinessVisible(next.id, before.eraLifetimeCash)
+        val isReady = after.cash >= price && ContentUnlocks.isBusinessVisible(next.id, after.eraLifetimeCash)
+        return isReady && !wasReady
+    }
+    // A cheaper skipped lot must not hide the goal the city is already following.
+    val frontier = (firstIndustrialFrontier(before) as? IndustrialFrontier.Expand)?.nextLot
+    if (frontier != null && becameReady(frontier)) return frontier.id
+    return before.businesses.firstOrNull { it.id > 0 && it.level == 0 }?.takeIf(::becameReady)?.id
 }
 
 /** An offline payout may fund a real hire, but never recommends an unopened business. */
@@ -58,9 +63,11 @@ internal fun fundedOfflineManager(state: GameState, businessId: Int): Manager? =
 
 internal fun offlineHiringOpportunity(before: GameState, after: GameState): Int? {
     if (after.cash <= before.cash) return null
-    return Managers.catalog.firstOrNull {
-        before.cash < it.cost && fundedOfflineManager(after, it.businessId) != null
-    }?.businessId
+    fun becameReady(businessId: Int): Boolean =
+        fundedOfflineManager(before, businessId) == null && fundedOfflineManager(after, businessId) != null
+    val frontier = (firstIndustrialFrontier(before) as? IndustrialFrontier.Hire)?.manager?.businessId
+    if (frontier != null && becameReady(frontier)) return frontier
+    return Managers.catalog.firstOrNull { becameReady(it.businessId) }?.businessId
 }
 
 /** Keep the ad quote tied to the first receipt, even across another background gap. */
