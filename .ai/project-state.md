@@ -461,6 +461,11 @@ Status: active — Android pipelines functional; original character art still re
 - Opening the investment advisor from Objectives adds a contextual “Back to objectives” action at the purchase controls. Android Back does the same for that visit only; manual tab navigation clears the origin. No automatic purchase or reward claim.
 - The district journey checks both return paths leave the original task available, then re-enters the city through its ordinary tab before the Ava hire scenario.
 
+## Keep the exact investment objective on return (2026-12-30)
+
+- Purchase-mission navigation carries the real campaign ID and brings that card back to the top, even if income completes another task in the meantime. An available reward on that card stays explicit; a claimed mission falls back to the normal selection.
+- An explicit offline receipt keeps its own focus and manual tab navigation clears the resumed focus. Verify the French resumed heading during the district journey.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

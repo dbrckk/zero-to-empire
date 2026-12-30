@@ -131,11 +131,12 @@ internal fun PremiumGoalsCenter(
     vm: GameViewModel,
     campaignDate: LocalDate,
     modifier: Modifier = Modifier,
-    onOpenMission: ((MissionRoute) -> Unit)? = null,
+    onOpenMission: ((MissionRoute, String) -> Unit)? = null,
     gemTarget: Upgrade? = null,
     onReturnToUpgrade: () -> Unit = {},
     onStopTrackingUpgrade: () -> Unit = {},
     offlineMissionFocusId: String? = null,
+    resumedInvestmentMissionId: String? = null,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
@@ -148,8 +149,11 @@ internal fun PremiumGoalsCenter(
     val bundle = readyGoalBundle(missions, achievements, ChallengeRotation.current(state, meta, campaignDate))
     var showCompletedMissions by rememberSaveable { mutableStateOf(false) }
     val readyMissions = missions.filter { it.completed && !it.claimed }
-    // Keep the mission from the receipt, even if income unlocked another reward meanwhile.
-    val returnMission = missions.firstOrNull { it.id == offlineMissionFocusId && !it.claimed }
+    // A linked return stays on its exact task, even if new rewards came in.
+    // The last offline receipt takes priority when the player opens it explicitly.
+    val receiptMission = missions.firstOrNull { it.id == offlineMissionFocusId && !it.claimed }
+    val investmentMission = missions.firstOrNull { it.id == resumedInvestmentMissionId && !it.claimed }
+    val returnMission = receiptMission ?: investmentMission
     val nextMission = returnMission ?: nextCampaignMission(missions, state.gems)
     val visibleMissions = missions
         .filter { it.id != nextMission?.id && (showCompletedMissions || !it.claimed) }
@@ -190,7 +194,11 @@ internal fun PremiumGoalsCenter(
             val claimable = rewardReady && goalRewardFitsWallet(state.gems, nextMission.rewardGems.toLong())
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    stringResource(if (rewardReady) R.string.goals_focus_reward else R.string.goals_focus_next),
+                    stringResource(when {
+                        rewardReady -> R.string.goals_focus_reward
+                        receiptMission == null && investmentMission != null -> R.string.goals_focus_resumed_mission
+                        else -> R.string.goals_focus_next
+                    }),
                     color = if (claimable) EmpireColors.GoldBright else EmpireColors.Cyan,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Black,
@@ -214,7 +222,7 @@ internal fun PremiumGoalsCenter(
                 if (!rewardReady && onOpenMission != null) {
                     nextMission.nextAction()?.let { (route, label) ->
                         TextButton(
-                            onClick = { onOpenMission(route) },
+                            onClick = { onOpenMission(route, nextMission.id) },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         ) {
                             Text(stringResource(label), color = EmpireColors.Cyan, fontWeight = FontWeight.Bold)

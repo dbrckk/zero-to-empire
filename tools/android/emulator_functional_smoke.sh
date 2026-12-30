@@ -2863,7 +2863,9 @@ if grep -Fq 'GÉRANTE DE L’ATELIER : Ava' "$EVIDENCE/ava-funding-investment-mi
 fi
 echo "FUNCTIONAL_MISSION_INVESTMENT_EXACT_ROUTE_PASS=1"
 click_resolved_node "Retour aux objectifs" "ava-funding-return-goals" --owned-label
-assert_ui_contains "Ouvrir le conseiller d’investissement" "investment-mission-return-retains-task"
+assert_ui_snapshot "investment-mission-return-retains-task" \
+  "MISSION REPRISE" "investment-mission-resumed-exact-focus" \
+  "Ouvrir le conseiller d’investissement" "investment-mission-return-action"
 click_node "Ouvrir le conseiller d’investissement" "ava-funding-mission-repeat"
 assert_ui_contains "Retour aux objectifs" "investment-mission-second-visit"
 adb shell input keyevent KEYCODE_BACK

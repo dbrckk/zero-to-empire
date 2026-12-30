@@ -144,7 +144,8 @@ internal fun PremiumZeroToEmpireApp(
         }
     }
     var missionCityRoute by rememberSaveable { mutableStateOf<MissionRoute?>(null) }
-    var investmentOpenedFromGoals by rememberSaveable { mutableStateOf(false) }
+    var investmentMissionId by rememberSaveable { mutableStateOf<String?>(null) }
+    var resumedInvestmentMissionId by rememberSaveable { mutableStateOf<String?>(null) }
     var requestedManagerId by rememberSaveable { mutableStateOf<Int?>(null) }
     var cityReturnIndex by rememberSaveable { mutableStateOf(0) }
     var cityReturnOffset by rememberSaveable { mutableStateOf(0) }
@@ -180,18 +181,19 @@ internal fun PremiumZeroToEmpireApp(
             cityReturnOffset = 0
         }
         missionCityRoute = null
-        investmentOpenedFromGoals = false
+        investmentMissionId = null
         onTabSelected(PremiumTab.EMPIRE)
     }
     val returnToInvestmentMission: () -> Unit = {
-        investmentOpenedFromGoals = false
+        resumedInvestmentMissionId = investmentMissionId
+        investmentMissionId = null
         missionCityRoute = null
         onTabSelected(PremiumTab.GOALS)
     }
     // The usual city Back behavior is unchanged unless a purchase mission
     // explicitly sent the player to the advisor.
-    BackHandler(enabled = tab != PremiumTab.EMPIRE || (investmentOpenedFromGoals && !cityCovered)) {
-        if (tab == PremiumTab.EMPIRE && investmentOpenedFromGoals) {
+    BackHandler(enabled = tab != PremiumTab.EMPIRE || (investmentMissionId != null && !cityCovered)) {
+        if (tab == PremiumTab.EMPIRE && investmentMissionId != null) {
             returnToInvestmentMission()
         } else if (tab == PremiumTab.GOALS && offlineMissionFocusId == null && goalOpenedFromLab && gemTarget != null) {
             returnToGemUpgrade()
@@ -209,7 +211,8 @@ internal fun PremiumZeroToEmpireApp(
                     PremiumNav(tab, dailyReady) { target ->
                         goalOpenedFromLab = false
                         missionCityRoute = null
-                        investmentOpenedFromGoals = false
+                        investmentMissionId = null
+                        resumedInvestmentMissionId = null
                         requestedManagerId = null
                         cityReturnIndex = 0
                         cityReturnOffset = 0
@@ -249,7 +252,7 @@ internal fun PremiumZeroToEmpireApp(
                             missionRoute = missionCityRoute,
                             cityCovered = cityCovered || tab != PremiumTab.EMPIRE,
                             onMissionRouteHandled = { missionCityRoute = null },
-                            onReturnToInvestmentMission = returnToInvestmentMission.takeIf { investmentOpenedFromGoals },
+                            onReturnToInvestmentMission = returnToInvestmentMission.takeIf { investmentMissionId != null },
                             returnInspectedLotId = requestedDistrictId ?: cityReturnLotId,
                             revealHiringGoalId = cityHiringGoalHandoff,
                             onHiringGoalHandoff = { cityHiringGoalHandoff = it },
@@ -283,17 +286,19 @@ internal fun PremiumZeroToEmpireApp(
                             vm, campaignDate,
                             gemTarget = gemTarget,
                             offlineMissionFocusId = offlineMissionFocusId,
+                            resumedInvestmentMissionId = resumedInvestmentMissionId,
                             onReturnToUpgrade = returnToGemUpgrade,
                             onStopTrackingUpgrade = {
                                 gemTargetId?.let(vm::stopTrackingUpgrade)
                                 goalOpenedFromLab = false
                             },
-                            onOpenMission = { route ->
+                            onOpenMission = { route, missionId ->
                                 goalOpenedFromLab = false
                                 requestedManagerId = null
                                 cityReturnIndex = 0
                                 cityReturnOffset = 0
-                                investmentOpenedFromGoals = route == MissionRoute.DISTRICTS
+                                resumedInvestmentMissionId = null
+                                investmentMissionId = missionId.takeIf { route == MissionRoute.DISTRICTS }
                                 missionCityRoute = route.takeUnless { it == MissionRoute.MANAGERS }
                                 onTabSelected(if (route == MissionRoute.MANAGERS) PremiumTab.MANAGERS else PremiumTab.EMPIRE)
                             },
