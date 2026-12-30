@@ -4,10 +4,13 @@ import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
@@ -35,11 +38,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
@@ -194,51 +200,78 @@ internal fun EmpirePostcardPreview(payload: EmpireSharePayload, dismiss: () -> U
         }
         finished = true
     }
-    AlertDialog(
+    Dialog(
         onDismissRequest = dismiss,
-        title = { Text(stringResource(R.string.share_city_postcard_preview_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val preview = image
-                if (preview != null) {
-                    Image(
-                        bitmap = preview,
-                        contentDescription = payload.card.featuredDistrict?.let { district ->
-                            stringResource(
-                                R.string.share_city_postcard_featured_description,
-                                payload.card.headline, payload.card.eraValue, payload.card.districtsLabel, district,
-                            )
-                        } ?: stringResource(
-                            R.string.share_city_postcard_image_description,
-                            payload.card.headline, payload.card.eraValue, payload.card.districtsLabel,
-                        ),
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 350.dp).semantics {
-                            liveRegion = LiveRegionMode.Polite
-                        },
-                    )
-                } else {
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            EmpirePanel(
+                modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                accent = EmpireColors.Gold,
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Text(
-                        stringResource(if (finished) R.string.share_city_postcard_preview_unavailable else R.string.share_card_preparing),
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        stringResource(R.string.share_city_postcard_preview_title),
+                        modifier = Modifier.fillMaxWidth().semantics { heading() },
+                        color = EmpireColors.TextPrimary,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
                     )
+                    val preview = image
+                    if (preview != null) {
+                        // Reserve space for both actions before sizing the artwork.
+                        // On short screens we shrink the image, never crop it or hide Close.
+                        BoxWithConstraints(
+                            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            val aspect = preview.width.toFloat() / preview.height
+                            val artworkWidth = minOf(maxWidth, maxHeight * aspect)
+                            Image(
+                                bitmap = preview,
+                                contentDescription = payload.card.featuredDistrict?.let { district ->
+                                    stringResource(
+                                        R.string.share_city_postcard_featured_description,
+                                        payload.card.headline, payload.card.eraValue, payload.card.districtsLabel, district,
+                                    )
+                                } ?: stringResource(
+                                    R.string.share_city_postcard_image_description,
+                                    payload.card.headline, payload.card.eraValue, payload.card.districtsLabel,
+                                ),
+                                modifier = Modifier.width(artworkWidth).aspectRatio(aspect).semantics {
+                                    liveRegion = LiveRegionMode.Polite
+                                },
+                            )
+                        }
+                    } else {
+                        Text(
+                            stringResource(if (finished) R.string.share_city_postcard_preview_unavailable else R.string.share_card_preparing),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            color = EmpireColors.TextSecondary,
+                        )
+                    }
+                    EmpireGoldButton(
+                        text = stringResource(if (action.preparing) R.string.share_card_preparing else R.string.share_city_postcard_action),
+                        onClick = action.perform,
+                        enabled = finished && !action.preparing,
+                        modifier = Modifier.fillMaxWidth(),
+                        maxTextLines = 2,
+                    )
+                    TextButton(onClick = dismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.share_city_postcard_preview_close), color = EmpireColors.Cyan)
+                    }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = action.perform,
-                enabled = finished && !action.preparing,
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(if (action.preparing) R.string.share_card_preparing else R.string.share_city_postcard_action))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = dismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.share_city_postcard_preview_close))
-            }
-        },
-    )
+        }
+    }
 }
 
 internal data class EmpireShareAction(val preparing: Boolean, val perform: () -> Unit)
