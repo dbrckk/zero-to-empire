@@ -710,6 +710,35 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return commitBusinessPurchase(s, b, BulkQuote(shownCount, cost)).valid
     }
 
+    /** A delayed dock click must not spend the money that now lets the player hire Maya. */
+    internal fun buyFirstGuideStandQuote(expectedLevel: Int, shownCount: Int, shownCost: Double): Boolean {
+        if (!loaded || _meta.value.onboardingCompleted) return false
+        val s = _state.value
+        val stand = s.businesses.firstOrNull { it.id == 0 } ?: return false
+        val maya = Managers.catalog.first { it.businessId == stand.id }
+        if (stand.id in s.hiredManagerIds || firstGuideSavingForMaya(s, stand, maya.cost)) return false
+        val firstMilestone = GameEconomy.nextMilestoneLevel(0) ?: 10
+        if (shownCount != 1 && (stand.level <= 0 || shownCount != firstMilestone - stand.level)) return false
+        return buyInvestmentQuote(stand.id, expectedLevel, shownCount, shownCost)
+    }
+
+    /** Recheck the exact offer and its benefit; a stale press never buys a substitute. */
+    internal fun buyFirstGuideFastTrackQuote(shown: FirstManagerInvestment): Boolean {
+        if (!loaded || _meta.value.onboardingCompleted) return false
+        val s = _state.value
+        val stand = s.businesses.firstOrNull { it.id == 0 } ?: return false
+        val maya = Managers.catalog.first { it.businessId == stand.id }
+        if (!firstGuideSavingForMaya(s, stand, maya.cost) || s.cash >= maya.cost) return false
+        val visibleShop = s.businesses.firstOrNull { it.id == 1 && ContentUnlocks.isBusinessVisible(it.id, s.eraLifetimeCash) }
+        val rate = baseInvestmentInGameRate(s)
+        val current = firstManagerInvestmentOptions(s, stand, visibleShop, rate).firstOrNull {
+            it.business.id == shown.business.id && it.business.level == shown.business.level &&
+                it.count == shown.count && it.cost == shown.cost
+        } ?: return false
+        if (firstManagerInvestmentTimeSaved(current, s.cash, maya.cost - s.cash, rate) == null) return false
+        return buyInvestmentQuote(current.business.id, current.business.level, current.count, current.cost)
+    }
+
     /** Recheck both the mission and the price before spending on the smaller pack. */
     internal fun buyMissionCompletionQuote(
         missionId: String,

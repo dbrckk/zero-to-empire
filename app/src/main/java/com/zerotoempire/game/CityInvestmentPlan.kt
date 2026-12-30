@@ -165,6 +165,24 @@ internal fun firstManagerInvestmentOptions(
     }
 }
 
+/** Shared by the dock and the execution guard, including the moment Maya becomes affordable. */
+internal fun firstGuideSavingForMaya(state: GameState, stand: Business, mayaCost: Double): Boolean =
+    stand.id !in state.hiredManagerIds && stand.level > 0 &&
+        (stand.level >= (GameEconomy.nextMilestoneLevel(0) ?: 10) || state.cash >= mayaCost)
+
+internal fun firstManagerInvestmentTimeSaved(
+    option: FirstManagerInvestment,
+    cash: Double,
+    shortfall: Double,
+    baseIncome: Double,
+): Double? {
+    if (shortfall <= 0.0 || baseIncome <= 0.0 || !baseIncome.isFinite() || option.cost > cash) return null
+    val waitWithoutPurchase = shortfall / baseIncome
+    val waitWithPurchase = (shortfall + option.cost) / (baseIncome + option.baseGain)
+    val saved = waitWithoutPurchase - waitWithPurchase
+    return saved.takeIf { it.isFinite() && it >= 5.0 }
+}
+
 /** Rank by time left until Maya after spending the quoted capital, not by raw revenue. */
 internal fun bestFirstManagerInvestment(
     options: List<FirstManagerInvestment>,
@@ -172,16 +190,10 @@ internal fun bestFirstManagerInvestment(
     shortfall: Double,
     baseIncome: Double,
 ): FirstManagerFastTrack? {
-    if (shortfall <= 0.0 || baseIncome <= 0.0 || !baseIncome.isFinite()) return null
-    val waitWithoutPurchase = shortfall / baseIncome
     var best: FirstManagerFastTrack? = null
     for (option in options) {
-        if (option.cost > cash) continue
-        val waitWithPurchase = (shortfall + option.cost) / (baseIncome + option.baseGain)
-        val saved = waitWithoutPurchase - waitWithPurchase
-        if (saved.isFinite() && saved >= 5.0 && saved > (best?.secondsSaved ?: 0.0)) {
-            best = FirstManagerFastTrack(option, saved)
-        }
+        val saved = firstManagerInvestmentTimeSaved(option, cash, shortfall, baseIncome) ?: continue
+        if (saved > (best?.secondsSaved ?: 0.0)) best = FirstManagerFastTrack(option, saved)
     }
     return best
 }

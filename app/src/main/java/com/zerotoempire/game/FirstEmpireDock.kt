@@ -50,8 +50,7 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
         return
     }
 
-    val savingForMaya = !hasMaya && stand.level > 0 &&
-        (stand.level >= firstMilestone || state.cash >= maya.cost)
+    val savingForMaya = firstGuideSavingForMaya(state, stand, maya.cost)
     val goalCost = if (savingForMaya) maya.cost else stand.nextCost
     val canAfford = state.cash >= goalCost
     val shortfall = (goalCost - state.cash).coerceAtLeast(0.0)
@@ -125,8 +124,8 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                 EmpirePanel(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).then(
                         if (canAfford) Modifier.clickable(role = Role.Button) {
-                            if (savingForMaya) vm.hireManager(maya.businessId)
-                            else vm.buyInvestmentQuote(stand.id, stand.level, 1, goalCost)
+                            if (savingForMaya) vm.hireOpenedManagerQuote(maya.businessId, goalCost)
+                            else vm.buyFirstGuideStandQuote(stand.level, 1, goalCost)
                         } else Modifier,
                     ),
                     shape = RoundedCornerShape(14.dp),
@@ -168,7 +167,7 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                 key(stand.level, levelsToMilestone) {
                     TextButton(
                         onClick = {
-                            vm.buyInvestmentQuote(stand.id, stand.level, levelsToMilestone, milestonePrice)
+                            vm.buyFirstGuideStandQuote(stand.level, levelsToMilestone, milestonePrice)
                         },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) {
@@ -200,7 +199,7 @@ internal fun FirstEmpireDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                 key(option.business.id, option.business.level, option.count) {
                     TextButton(
                         onClick = {
-                            vm.buyInvestmentQuote(option.business.id, option.business.level, option.count, option.cost)
+                            vm.buyFirstGuideFastTrackQuote(option)
                         },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) {

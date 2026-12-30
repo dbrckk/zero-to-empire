@@ -492,6 +492,11 @@ Status: active — Android pipelines functional; original character art still re
 - Keep colored sky, stars and both glows. The moving halo now follows a continuous loop, samples at most 30 times per second, and holds its position behind external dialogs or while Android is paused. Reduced motion keeps a static centered light.
 - Business icon pulses read animation state in drawing only. The remaining layout is unchanged, and there is no change to progression or touch input. Validate the full staged rendering batch together; no phone frame-time measurement yet.
 
+## Keep Maya’s recruitment budget safe from delayed guide clicks (2026-12-30)
+
+- Stand upgrades and the exact level-10 shortcut recheck the first guide state before debiting. If Maya became affordable between press and click, those shortcuts spend nothing; she still requires an explicit hire.
+- The suggested shop/stand shortcut recalculates the benefit of the same visible offer with current capital and permanent income. A no-longer-helpful or changed quote spends nothing. Ordinary purchases outside the guide remain unchanged. Validate with the staged Android checks; exact stand and shop purchases remain covered.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 
