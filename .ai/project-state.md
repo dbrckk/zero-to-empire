@@ -370,6 +370,12 @@ Status: active — Android pipelines functional; original character art still re
 - Group the localized under-budget reading and no-debit preview with the next Android checkpoint. Keep the existing Android run intact.
 
 
+## Early workshop management (2026-12-30)
+
+- Keep the early progression card in place once the workshop opens. Show Ava’s recruitment price, funding gap and expected permanent offline output.
+- The city action only opens Ava’s real profile; city return preserves existing navigation. Check the level, manager list and exact debit again after visiting the profile.
+
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

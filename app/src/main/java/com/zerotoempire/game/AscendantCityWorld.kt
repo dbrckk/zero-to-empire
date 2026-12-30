@@ -186,6 +186,15 @@ internal fun AscendantCityEmpireWorld(
             if (shop != null && workshop != null && noah != null) Triple(shop, workshop, noah) else null
         }
     }
+    val workshopHiringGoal = remember(state.businesses, state.hiredManagerIds, state.prestigePoints) {
+        if (state.prestigePoints == 0 && state.hiredManagerIds == setOf(0, 1) &&
+            state.businesses.none { it.id > 2 && it.level > 0 }
+        ) {
+            val workshop = state.businesses.firstOrNull { it.id == 2 && it.level > 0 }
+            val ava = Managers.catalog.firstOrNull { it.businessId == 2 }
+            if (workshop != null && ava != null) workshop to ava else null
+        } else null
+    }
     val newestDistrict = visible.lastOrNull()?.takeIf { visible.size > 4 }
     val era = EmpireEras.current(state.eraLifetimeCash)
     var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -421,6 +430,21 @@ internal fun AscendantCityEmpireWorld(
                     reservedForWorkshop = reinvestmentPlan.reservedFor?.id == workshop.id &&
                         reinvestmentPlan.reserve >= BulkPurchase.cost(workshop, 1),
                     onInspect = { inspectedLotId = workshop.id },
+                )
+            }
+        } else if (workshopHiringGoal != null) {
+            val (workshop, ava) = workshopHiringGoal
+            item(key = "city-first-shop-hire") {
+                WorkshopHiringGoalCard(
+                    workshop = workshop,
+                    manager = ava,
+                    wallet = state.cash,
+                    permanentMultiplier = readout.permanent,
+                    onViewManager = {
+                        onOpenDistrictManager(
+                            ava.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, false,
+                        )
+                    },
                 )
             }
         }
@@ -1489,6 +1513,59 @@ private fun FirstManagedExpansionCard(
                 Text(
                     stringResource(R.string.first_expansion_inspect_next, businessName(workshop)),
                     color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+    }
+}
+
+/** Continue the early expansion without turning a profile visit into a hire. */
+@Composable
+private fun WorkshopHiringGoalCard(
+    workshop: Business,
+    manager: Manager,
+    wallet: Double,
+    permanentMultiplier: Double,
+    onViewManager: () -> Unit,
+) {
+    val offlineRate = remember(workshop, manager, permanentMultiplier) {
+        OfflineProgress.managerCashPerMinute(workshop, manager, permanentMultiplier)
+    }
+    val missing = (manager.cost - EconomyMath.finite(wallet)).coerceAtLeast(0.0)
+    val accent = if (missing == 0.0) EmpireColors.GoldBright else EmpireColors.Cyan
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(14.dp),
+        accent = accent,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                stringResource(R.string.city_workshop_manager_goal, manager.name),
+                color = accent, fontSize = 12.sp, fontWeight = FontWeight.Black,
+            )
+            Text(
+                if (missing > 0.0) stringResource(R.string.manager_need_status, moneyV2(missing))
+                else stringResource(R.string.manager_ready_status),
+                color = EmpireColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            )
+            EmpireProgressBar(
+                progress = ((manager.cost - missing) / manager.cost).toFloat().coerceIn(0f, 1f),
+                modifier = Modifier.fillMaxWidth(), color = accent, trackColor = EmpireColors.TrackEmpty, height = 5.dp,
+            )
+            Text(
+                stringResource(R.string.manager_offline_after_hire, moneyV2(offlineRate)),
+                color = EmpireColors.Success, fontSize = 11.sp,
+            )
+            TextButton(
+                onClick = onViewManager,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(
+                    stringResource(R.string.city_district_view_manager, manager.name, moneyV2(manager.cost)),
+                    color = accent, fontWeight = FontWeight.Bold,
                 )
             }
         }

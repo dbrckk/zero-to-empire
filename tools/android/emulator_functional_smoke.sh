@@ -2712,6 +2712,32 @@ assert p["businessLevels"][2] == 1 and p["meta"]["totalPurchases"] == 11
 assert math.isclose(p["lifetimeCash"] - p["cash"], 35000.0, rel_tol=0, abs_tol=.01)
 ' || fail "workshop-milestone-outlook-spent"
 echo "FUNCTIONAL_WORKSHOP_MILESTONE_OUTLOOK_PASS=1"
+click_node "Retour à la ville" "workshop-milestone-close"
+for attempt in {1..5}; do
+  dump_ui "workshop-city-ava-goal-$attempt"
+  snapshot="$EVIDENCE/workshop-city-ava-goal-$attempt.xml"
+  if grep -Fq 'GÉRANTE DE L’ATELIER : Ava' "$snapshot" &&
+     grep -Fq 'Après embauche :' "$snapshot" &&
+     ava_point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "Voir Ava · recrutement à" --visible-button-prefix 2>/dev/null); then
+    break
+  fi
+  (( attempt < 5 )) || fail "workshop-city-ava-goal-missing"
+  adb shell input swipe 560 1540 560 1170 420
+done
+read -r ava_x ava_y <<<"$ava_point"
+adb shell input tap "$ava_x" "$ava_y"
+assert_ui_snapshot "workshop-city-ava-profile" \
+  "Ava" "workshop-city-ava-name" \
+  "Après embauche :" "workshop-city-ava-forecast"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][2] == 1 and p["meta"]["totalPurchases"] == 11
+assert set(p["hiredManagerIds"]) == {0, 1}
+assert math.isclose(p["lifetimeCash"] - p["cash"], 35000.0, rel_tol=0, abs_tol=.01)
+' || fail "workshop-city-ava-preview-charged"
+echo "FUNCTIONAL_WORKSHOP_CITY_AVA_HANDOFF_PASS=1"
+
 
 
 # A real cold-start offline credit can fund the next lot, but its receipt
