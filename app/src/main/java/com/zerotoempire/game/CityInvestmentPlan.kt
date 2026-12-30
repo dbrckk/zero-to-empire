@@ -139,12 +139,13 @@ internal fun projectedInvestmentIncome(
 internal data class FirstManagerInvestment(val business: Business, val count: Int, val cost: Double, val baseGain: Double)
 internal data class FirstManagerFastTrack(val option: FirstManagerInvestment, val secondsSaved: Double)
 
-/** Only the first two districts are candidates; nothing new is unlocked by this guide. */
+/** Compare real upgrades in the two early districts, never locked construction. */
 internal fun firstManagerInvestmentOptions(
     state: GameState,
     stand: Business,
     visibleShop: Business?,
     baseIncome: Double,
+    includeShopMilestone: Boolean = false,
 ): List<FirstManagerInvestment> {
     val baseline = InvestmentBaseRates(baseIncome, state.automatedBaseIncomePerSecond)
     return buildList {
@@ -156,7 +157,15 @@ internal fun firstManagerInvestmentOptions(
             if (gain.isFinite() && gain > 0.0) add(FirstManagerInvestment(business, count, price, gain))
         }
         // Keep shop opening first on a tie, then the least costly stand quote.
-        visibleShop?.let { addQuote(it, 1) }
+        visibleShop?.let { shop ->
+            addQuote(shop, 1)
+            if (includeShopMilestone && shop.level > 0) {
+                shop.nextMilestone?.let { level ->
+                    val count = level - shop.level
+                    if (count in 2..15) addQuote(shop, count)
+                }
+            }
+        }
         addQuote(stand, 1)
         stand.nextMilestone?.let { level ->
             val count = level - stand.level
@@ -194,6 +203,46 @@ internal fun bestFirstManagerInvestment(
     for (option in options) {
         val saved = firstManagerInvestmentTimeSaved(option, cash, shortfall, baseIncome) ?: continue
         if (saved > (best?.secondsSaved ?: 0.0)) best = FirstManagerFastTrack(option, saved)
+    }
+    return best
+}
+
+/** Noah's optional shortcut never touches unopened districts or replaces saving. */
+internal fun noahInvestmentOptions(state: GameState, baseIncome: Double): List<FirstManagerInvestment> {
+    if (state.prestigePoints != 0 || state.hiredManagerIds != setOf(0) ||
+        state.businesses.any { it.id > 1 && it.level > 0 }
+    ) return emptyList()
+    val stand = state.businesses.firstOrNull { it.id == 0 && it.level > 0 } ?: return emptyList()
+    val shop = state.businesses.firstOrNull { it.id == 1 && it.level > 0 } ?: return emptyList()
+    return firstManagerInvestmentOptions(state, stand, shop, baseIncome, includeShopMilestone = true)
+}
+
+internal fun noahInvestmentTimeSaved(
+    option: FirstManagerInvestment,
+    cash: Double,
+    hireCost: Double,
+    baseIncome: Double,
+): Double? {
+    if (!cash.isFinite() || !hireCost.isFinite() || cash >= hireCost) return null
+    val shortfall = hireCost - cash
+    val saved = firstManagerInvestmentTimeSaved(option, cash, shortfall, baseIncome) ?: return null
+    // Do not encourage extra purchases for marginal, rounding-sensitive differences.
+    return saved.takeIf { it >= maxOf(10.0, 0.15 * shortfall / baseIncome) }
+}
+
+internal fun chooseNoahInvestment(
+    options: List<FirstManagerInvestment>,
+    cash: Double,
+    hireCost: Double,
+    baseIncome: Double,
+): FirstManagerFastTrack? {
+    var best: FirstManagerFastTrack? = null
+    for (option in options) {
+        val saved = noahInvestmentTimeSaved(option, cash, hireCost, baseIncome) ?: continue
+        val current = best
+        if (current == null || saved > current.secondsSaved ||
+            (saved == current.secondsSaved && option.cost < current.option.cost)
+        ) best = FirstManagerFastTrack(option, saved)
     }
     return best
 }

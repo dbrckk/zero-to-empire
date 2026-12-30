@@ -439,6 +439,7 @@ internal fun AscendantCityEmpireWorld(
                     autoReinvests = settings.autoInvestEnabled,
                     autoHasCandidates = reinvestmentPlan.candidates.isNotEmpty(),
                     onHire = { vm.hireOpenedManagerQuote(firstShopManager.businessId, firstShopManager.cost) },
+                    onBuyFasterQuote = vm::buyNoahFastTrackQuote,
                     onViewManager = {
                         onOpenDistrictManager(
                             firstShopManager.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, false,
@@ -1563,6 +1564,7 @@ private fun FirstExpansionHiringCard(
     autoReinvests: Boolean,
     autoHasCandidates: Boolean,
     onHire: () -> Boolean,
+    onBuyFasterQuote: (FirstManagerInvestment) -> Boolean,
     onViewManager: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1580,6 +1582,15 @@ private fun FirstExpansionHiringCard(
             baseInvestmentInGameRate(state)
         }
         if (rate > 0.0) investmentDuration(missing / rate) else null
+    } else null
+    val faster = if (!canHire && !autoReinvests) {
+        val baseRate = remember(state.businesses, state.hiredManagerIds, permanentMultiplier) {
+            baseInvestmentInGameRate(state)
+        }
+        val candidates = remember(state.businesses, state.hiredManagerIds, permanentMultiplier) {
+            noahInvestmentOptions(state, baseRate)
+        }
+        chooseNoahInvestment(candidates, cash, manager.cost, baseRate)
     } else null
     val accent = if (canHire) EmpireColors.GoldBright else EmpireColors.Cyan
     EmpirePanel(
@@ -1664,6 +1675,31 @@ private fun FirstExpansionHiringCard(
                     stringResource(R.string.first_expansion_noah_paused),
                     color = EmpireColors.TextSecondary, fontSize = 11.sp,
                 )
+            }
+            faster?.let { quote ->
+                val option = quote.option
+                investmentPaybackDuration(quote.secondsSaved)?.let { time ->
+                    Text(
+                        stringResource(R.string.first_expansion_noah_time_saved, time),
+                        color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                    )
+                    TextButton(
+                        onClick = {
+                            if (!onBuyFasterQuote(option)) {
+                                Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            stringResource(
+                                R.string.first_expansion_noah_optional_upgrade,
+                                businessName(option.business), option.business.level + option.count, moneyV2(option.cost),
+                            ),
+                            color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
             }
         }
     }

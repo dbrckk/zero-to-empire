@@ -2556,6 +2556,19 @@ for attempt in {1..5}; do
   (( attempt < 5 )) || fail "noah-saving-estimate-not-visible"
   adb shell input swipe 560 1500 560 1280 430
 done
+# Read the optional priced investment before resuming; the later exact
+# save assertion still proves viewing this quote did not spend anything.
+for attempt in {1..5}; do
+  dump_ui "noah-optional-quote-$attempt"
+  snapshot="$EVIDENCE/noah-optional-quote-$attempt.xml"
+  if grep -Fq 'Facultatif : environ' "$snapshot" &&
+     grep -Fq 'Améliorer ' "$snapshot" && grep -Fq 'au niveau ' "$snapshot"; then break; fi
+  (( attempt < 5 )) || fail "noah-optional-investment-not-visible"
+  adb shell input swipe 560 1500 560 1270 430
+done
+echo "FUNCTIONAL_NOAH_OPTIONAL_INVESTMENT_QUOTE_PASS=1"
+# Move back to the savings control before exercising resume.
+adb shell input swipe 560 1090 560 1310 420
 tap_noah_savings_control "Relancer les achats automatiques" "noah-resume-click"
 assert_noah_auto_invest true
 echo "FUNCTIONAL_FIRST_EXPANSION_SAVING_PASS=1"

@@ -747,6 +747,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return buyInvestmentQuote(current.business.id, current.business.level, current.count, current.cost)
     }
 
+    /** No stale advice may consume the money now available to hire Noah. */
+    internal fun buyNoahFastTrackQuote(shown: FirstManagerInvestment): Boolean {
+        if (!loaded || GameSettings.state.value.autoInvestEnabled) return false
+        val state = _state.value
+        val noah = Managers.catalog.first { it.businessId == 1 }
+        if (state.cash >= noah.cost) return false
+        val rate = baseInvestmentInGameRate(state)
+        val current = noahInvestmentOptions(state, rate).firstOrNull {
+            it.business.id == shown.business.id && it.business.level == shown.business.level &&
+                it.count == shown.count && it.cost == shown.cost
+        } ?: return false
+        if (noahInvestmentTimeSaved(current, state.cash, noah.cost, rate) == null) return false
+        return buyInvestmentQuote(current.business.id, current.business.level, current.count, current.cost)
+    }
+
     /** Recheck both the mission and the price before spending on the smaller pack. */
     internal fun buyMissionCompletionQuote(
         missionId: String,
