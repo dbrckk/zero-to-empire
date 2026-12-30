@@ -497,6 +497,11 @@ Status: active — Android pipelines functional; original character art still re
 - Stand upgrades and the exact level-10 shortcut recheck the first guide state before debiting. If Maya became affordable between press and click, those shortcuts spend nothing; she still requires an explicit hire.
 - The suggested shop/stand shortcut recalculates the benefit of the same visible offer with current capital and permanent income. A no-longer-helpful or changed quote spends nothing. Ordinary purchases outside the guide remain unchanged. Validate with the staged Android checks; exact stand and shop purchases remain covered.
 
+## Recover the exact mission purchase Android control (2026-12-30)
+
+- The retry of 52755616330 passed the Workshop return, Ava’s debit/factory preview and the investment-mission round trip. The exact-purchase fixture reached 24/25 with its ×10 radio visibly available at [247,268][435,394]. The general y>300 diagnostic ignored it and each retry scrolled farther away.
+- The mission fixture uses a safe upper band for this specific route and verifies the selected ×10 radio before seeking the separate one-level offer. Exact debit, no automatic reward, and later career-income assertions remain required.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

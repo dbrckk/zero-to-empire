@@ -361,7 +361,7 @@ check_no_fatal() {
 }
 
 purchase_mode_radio() {
-  python3 - "$1" "$2" "${3:-MAX}" <<'PY_MODE'
+  python3 - "$1" "$2" "${3:-MAX}" "${4:-300}" <<'PY_MODE'
 import re, sys, xml.etree.ElementTree as ET
 root = ET.parse(sys.argv[1]).getroot()
 for radio in root.iter("node"):
@@ -375,7 +375,7 @@ for radio in root.iter("node"):
     if bounds and radio.get("clickable") == "true":
         x1, y1, x2, y2 = map(int, bounds.groups())
         # Keep the whole control clear of the lower overlay and viewport edge.
-        if x2 > x1 and y2 - y1 >= 90 and 300 < y1 < y2 < 1740:
+        if x2 > x1 and y2 - y1 >= 90 and int(sys.argv[4]) < y1 < y2 < 1740:
             print((x1 + x2) // 2, (y1 + y2) // 2)
             raise SystemExit(0)
 raise SystemExit(1)
@@ -2954,14 +2954,23 @@ adb shell am start -W -n "$ACT" > "$EVIDENCE/mission-exact-start.txt" || fail "m
 dismiss_offline_dialog_if_present "mission-exact-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
 click_node "OBJECTIFS" "mission-exact-open-goals"
 click_node "Ouvrir le conseiller d’investissement" "mission-exact-open-advisor"
+# The mission routes directly to the top of the purchase rail, unlike
+# the manual city journey. Its real radio can start at y=268, above the
+# generic search band but well clear of the status bar and sticky dock.
 for attempt in {1..4}; do
   dump_ui "mission-exact-mode-$attempt"
-  if point=$(purchase_mode_radio "$EVIDENCE/mission-exact-mode-$attempt.xml" coords "×10"); then break; fi
+  snapshot="$EVIDENCE/mission-exact-mode-$attempt.xml"
+  if point=$(purchase_mode_radio "$snapshot" coords "×10" 180); then break; fi
   (( attempt < 4 )) || fail "mission-exact-ten-mode-not-visible"
-  adb shell input swipe 560 1500 560 1240 420
+  if grep -Fq 'Retour aux objectifs' "$snapshot" || grep -Fq 'PROCHAIN INVESTISSEMENT' "$snapshot"; then
+    # Move the purchase rail down, rather than scrolling it off the top.
+    adb shell input swipe 560 1050 560 1310 420
+  fi
 done
 read -r mode_x mode_y <<<"$point"
 adb shell input tap "$mode_x" "$mode_y"
+dump_ui "mission-exact-ten-mode-selected"
+purchase_mode_radio "$EVIDENCE/mission-exact-ten-mode-selected.xml" checked "×10" || fail "mission-exact-ten-mode-not-selected"
 for attempt in {1..7}; do
   dump_ui "mission-exact-offer-$attempt"
   snapshot="$EVIDENCE/mission-exact-offer-$attempt.xml"
