@@ -2950,8 +2950,12 @@ adb shell input keyevent KEYCODE_BACK
 for attempt in {1..4}; do
   dump_ui "noah-system-back-$attempt"
   returned="$EVIDENCE/noah-system-back-$attempt.xml"
-  if grep -Fq 'PROCHAIN RECRUTEMENT : NOAH' "$returned" &&
-     ! grep -Fq 'Retour au quartier' "$returned"; then break; fi
+  # The city restores its scroll position, so its recruiting title can be
+  # above the viewport. The priced City-only action proves the same goal.
+  if ! grep -Fq 'Retour au quartier' "$returned" &&
+     python3 "$SCRIPT_DIR/ui_click_target.py" "$returned" "Voir Noah · recrutement à" --visible-button-prefix >/dev/null 2>&1; then
+    break
+  fi
   (( attempt < 4 )) || fail "noah-android-back-did-not-return-to-city"
   sleep 1
 done
