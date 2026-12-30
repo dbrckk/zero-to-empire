@@ -1193,18 +1193,24 @@ private fun DistrictOpeningForecast(
     val manager = remember(district.id, state.hiredManagerIds) {
         Managers.catalog.firstOrNull { it.businessId == district.id && it.businessId !in state.hiredManagerIds }
     }
-    val (gains, managedMinute) = remember(
+    val (gains, managedMinute, rates) = remember(
         district, manager, showOpeningReturn, state.businesses, state.hiredManagerIds, state.upgradeRanks,
         state.prestigePoints, state.transcendenceMultiplier,
     ) {
-        val forecast = if (showOpeningReturn) projectedInvestmentIncome(state, district, 1) else null
+        val opened = portfolioWithBusinessLevel(state, district.id, 1)
+        val before = baseInvestmentInGameRate(state)
+        val after = baseInvestmentInGameRate(opened)
+        val forecast = if (showOpeningReturn) InvestmentIncomeGain(
+            before,
+            EconomyMath.finite(after - before),
+            EconomyMath.finite(opened.automatedBaseIncomePerSecond - state.automatedBaseIncomePerSecond),
+        ) else null
         val managed = if (manager == null) 0.0 else {
-            val opened = portfolioWithBusinessLevel(state, district.id, 1)
             OfflineProgress.managerCashPerMinute(
                 district.copy(level = 1), manager, opened.permanentIncomeMultiplier,
             )
         }
-        forecast to managed
+        Triple(forecast, managed, before to after)
     }
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -1249,6 +1255,18 @@ private fun DistrictOpeningForecast(
                     Text(
                         stringResource(R.string.city_opening_automation_remaining, moneyV2(missing)),
                         color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                    )
+                    val wait = districtAutomationWait(state.cash, price, manager.cost, rates.first, rates.second)
+                    wait?.let { investmentPaybackDuration(it) }?.let { time ->
+                        Text(
+                            stringResource(R.string.city_opening_automation_eta, time),
+                            color = EmpireColors.Cyan, fontSize = 11.sp,
+                        )
+                    }
+                } else if (showWalletShortfall) {
+                    Text(
+                        stringResource(R.string.city_opening_automation_funded),
+                        color = EmpireColors.Success, fontSize = 11.sp,
                     )
                 }
             }

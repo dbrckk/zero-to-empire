@@ -114,6 +114,29 @@ internal fun portfolioWithBusinessLevel(state: GameState, businessId: Int, nextL
         if (candidate.id == businessId) candidate.copy(level = nextLevel) else candidate
     })
 
+/** Open as soon as affordable, then save at the new permanent rate. No other spending. */
+internal fun districtAutomationWait(
+    cash: Double,
+    openingCost: Double,
+    hiringCost: Double,
+    rateBefore: Double,
+    rateAfter: Double,
+): Double? {
+    if (!cash.isFinite() || cash < 0.0 ||
+        !openingCost.isFinite() || openingCost <= 0.0 ||
+        !hiringCost.isFinite() || hiringCost <= 0.0
+    ) return null
+    val buildShortfall = (openingCost - cash).coerceAtLeast(0.0)
+    val hireShortfall = (hiringCost - (cash - openingCost).coerceAtLeast(0.0)).coerceAtLeast(0.0)
+    fun wait(shortfall: Double, rate: Double): Double? = when {
+        shortfall == 0.0 -> 0.0
+        rate.isFinite() && rate > 0.0 -> shortfall / rate
+        else -> null
+    }
+    return ((wait(buildShortfall, rateBefore) ?: return null) +
+        (wait(hireShortfall, rateAfter) ?: return null)).takeIf { it.isFinite() }
+}
+
 internal data class InvestmentBaseRates(val inGame: Double, val offline: Double)
 
 internal fun baseInvestmentInGameRate(state: GameState): Double =
