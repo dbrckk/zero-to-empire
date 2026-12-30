@@ -382,6 +382,27 @@ raise SystemExit(1)
 PY_MODE
 }
 
+# The first hierarchy after a swipe can describe a button while the list
+# is still moving. Scroll only during discovery, then tap one stable quote.
+stable_investment_target() {
+  local prefix="$1" label="$2" previous="" current="" attempt
+  for attempt in {1..5}; do
+    dump_ui "$prefix-stable-$attempt"
+    if current=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/$prefix-stable-$attempt.xml" "$label" --visible-button-prefix 2>/dev/null); then
+      if [[ "$current" == "$previous" ]]; then
+        cp "$EVIDENCE/$prefix-stable-$attempt.xml" "$EVIDENCE/$prefix-confirmed.xml"
+        printf '%s\n' "$current"
+        return
+      fi
+      previous="$current"
+    else
+      previous=""
+    fi
+    sleep 0.3
+  done
+  return 1
+}
+
 APK="app/build/outputs/apk/debug/app-debug.apk"
 test -s "$APK" || fail "apk-missing"
 adb install -r "$APK" >/dev/null
@@ -445,17 +466,24 @@ if [[ "$MODE" == investment ]]; then
       adb shell input swipe 64 1510 64 810 400
     fi
   done
+  coords=$(stable_investment_target investment-return "Améliorer : Épicerie de quartier ·") ||
+    fail "investment-return-quote-did-not-settle"
   read -r offer_x offer_y <<<"$coords"
-  adb shell input tap "$offer_x" "$offer_y"
+  echo "FUNCTIONAL_INVESTMENT_SINGLE_TAP=$offer_x,$offer_y"
+  adb shell input tap "$offer_x" "$offer_y" || fail "investment-return-tap-failed"
   for attempt in {1..6}; do
     if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
 import json, math, sys
 p = json.loads(json.load(sys.stdin)["progress"])
-assert p["businessLevels"][:2] == [14, 2]
-assert set(p["hiredManagerIds"]) == {0, 1} and p["meta"]["totalPurchases"] == 16
-assert math.isclose(p["lifetimeCash"] - p["cash"], 138.0, rel_tol=0.0, abs_tol=.001)
+levels, purchases, debit = p["businessLevels"][:2], p["meta"]["totalPurchases"], p["lifetimeCash"] - p["cash"]
+assert levels == [14, 2], levels
+assert set(p["hiredManagerIds"]) == {0, 1} and purchases == 16, purchases
+assert math.isclose(debit, 138.0, rel_tol=0.0, abs_tol=.001), debit
 '; then break; fi
-    (( attempt < 6 )) || fail "investment-return-single-debit-mismatch"
+    if (( attempt == 6 )); then
+      dump_ui "investment-return-after-single-tap"
+      fail "investment-return-single-debit-mismatch"
+    fi
     sleep 1
   done
   echo "FUNCTIONAL_INVESTMENT_RETURN_PASS=1"
@@ -502,8 +530,12 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 138.0, rel_tol=0.0, abs_tol=.
     (( attempt < 10 )) || fail "investment-pack-milestone-offer-not-visible"
     adb shell input swipe 560 1240 560 970 420
   done
+  pack_coords=$(stable_investment_target investment-pack "Acheter 10 niveaux : Épicerie de quartier ·") ||
+    fail "investment-pack-quote-did-not-settle"
   read -r pack_x pack_y <<<"$pack_coords"
-  adb shell input tap "$pack_x" "$pack_y"
+  (( pack_y >= 300 && pack_y <= 1740 )) || fail "investment-pack-settled-outside-tap-region"
+  echo "FUNCTIONAL_INVESTMENT_PACK_TAP=$pack_x,$pack_y"
+  adb shell input tap "$pack_x" "$pack_y" || fail "investment-pack-tap-failed"
   for attempt in {1..6}; do
     if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
 import json, math, sys
