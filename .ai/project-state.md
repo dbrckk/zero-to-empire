@@ -446,6 +446,11 @@ Status: active — Android pipelines functional; original character art still re
 - At `89205e7`, the shared APK compiled and progression reached Ava's profile, but the emulator process disappeared before the paid hire. The English journey also needs to follow the new post-shop viewport to reach Settings.
 - Separate first guide and district progression from the long lab, save and ascension route. The new job selects French on its own emulator, runs all previous district assertions and still uses the shared APK and exact source/hash check. The required aggregate remains strict across all four jobs.
 
+## Keep district and investment taps inside the playable viewport (2026-12-30)
+
+- At `6ab53ff`, the fresh district job verified the workshop debit, Ava’s return and savings estimate. Its first rebuilt-workshop map node had a clickable midpoint at y=56, under the status bar; the next capture was still the city.
+- In the 120% investment job the exact ×10 offer, milestone and estimated payback appeared, but the last capture clipped the action at the lower edge. Scroll until the same owned controls are safely inside the viewport. Keep exact price, level and checkpoint checks unchanged.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

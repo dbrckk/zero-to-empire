@@ -482,17 +482,24 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 138.0, rel_tol=0.0, abs_tol=.
   grep -Fq 'Quantité à améliorer' "$EVIDENCE/investment-pack-mode-selected.xml" ||
     fail "investment-pack-mode-heading-missing"
   echo "FUNCTIONAL_CITY_PURCHASE_MODE_BEFORE_QUOTES_PASS=1"
-  for attempt in {1..7}; do
+  for attempt in {1..10}; do
     dump_ui "investment-pack-offer-$attempt"
     pack_ui="$EVIDENCE/investment-pack-offer-$attempt.xml"
     if grep -Fq 'Bonus de palier ×2' "$pack_ui" &&
        grep -Fq 'Aperçu du bâtiment. NIV 1 → 11' "$pack_ui" &&
        grep -Fq 'Amorti en 14 s aux revenus de base' "$pack_ui" &&
        pack_coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$pack_ui" "Acheter 10 niveaux : Épicerie de quartier ·" --visible-button-prefix 2>/dev/null); then
-      cp "$pack_ui" "$EVIDENCE/investment-pack-offer.xml"
-      break
+      read -r pack_x pack_y <<<"$pack_coords"
+      if (( pack_y >= 300 && pack_y <= 1740 )); then
+        cp "$pack_ui" "$EVIDENCE/investment-pack-offer.xml"
+        break
+      fi
+      if (( pack_y < 300 && attempt < 10 )); then
+        adb shell input swipe 560 1000 560 1220 420
+        continue
+      fi
     fi
-    (( attempt < 7 )) || fail "investment-pack-milestone-offer-not-visible"
+    (( attempt < 10 )) || fail "investment-pack-milestone-offer-not-visible"
     adb shell input swipe 560 1240 560 970 420
   done
   read -r pack_x pack_y <<<"$pack_coords"
@@ -2761,12 +2768,19 @@ for attempt in {1..4}; do
 done
 echo "FUNCTIONAL_WORKSHOP_AVA_BASE_SAVING_ETA_PASS=1"
 
-for attempt in {1..5}; do
+for attempt in {1..7}; do
   dump_ui "workshop-built-map-$attempt"
   if point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/workshop-built-map-$attempt.xml" "Inspecter le commerce : Atelier" --owned-label 2>/dev/null); then
-    break
+    read -r x y <<<"$point"
+    # The artwork can exist in XML above the playable area, under the status
+    # bar. Wait for the same owned map target in the content viewport.
+    if (( y >= 300 && y <= 1680 )); then break; fi
+    if (( y > 1680 && attempt < 7 )); then
+      adb shell input swipe 560 1500 560 1240 420
+      continue
+    fi
   fi
-  (( attempt < 5 )) || fail "workshop-map-built-details-missing"
+  (( attempt < 7 )) || fail "workshop-map-built-details-missing"
   adb shell input swipe 560 1000 560 1400 400
 done
 read -r x y <<<"$point"
