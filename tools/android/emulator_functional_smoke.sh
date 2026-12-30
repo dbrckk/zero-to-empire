@@ -1544,6 +1544,23 @@ echo "FUNCTIONAL_CROSS_CATEGORY_GOALS_PASS=1"
     sleep 1
   done
   echo "FUNCTIONAL_CITY_NEXT_ERA_PASS=1"
+  for attempt in {1..5}; do
+    dump_ui "city-next-era-art-find-$attempt"
+    if next_era_point=$(python3 "$SCRIPT_DIR/ui_click_target.py" \
+       "$EVIDENCE/city-next-era-art-find-$attempt.xml" "Preview the next era" --visible-button-prefix 2>/dev/null); then break; fi
+    (( attempt < 5 )) || fail "city-next-era-art-entry-not-visible"
+    adb shell input swipe 560 1540 560 1190 420
+  done
+  read -r next_era_x next_era_y <<<"$next_era_point"
+  adb shell input tap "$next_era_x" "$next_era_y"
+  assert_ui_snapshot "city-next-era-art" \
+    "Skyline preview:" "city-next-era-art-description" \
+    "Era unlocked at" "city-next-era-art-threshold" \
+    "Back to city" "city-next-era-art-return"
+  timeout -k 3s 15s adb exec-out screencap -p > "$EVIDENCE/city-next-era-art.png" || fail "city-next-era-art-capture"
+  test -s "$EVIDENCE/city-next-era-art.png" || fail "city-next-era-art-empty"
+  click_node "Back to city" "city-next-era-art-closed"
+  echo "FUNCTIONAL_CITY_NEXT_ERA_ART_PASS=1"
   click_node "MANAGERS" "managers-after-city-saving"
   assert_ui_contains "Managers reinvest surplus automatically." "managers-auto-resumed"
   echo "FUNCTIONAL_CITY_SAVING_CONTROL_PASS=1"

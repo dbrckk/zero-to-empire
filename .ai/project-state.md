@@ -382,6 +382,13 @@ Status: active — Android pipelines functional; original character art still re
 - The English backup journey also reached the correct dialog, where the capture showed “Back to settings”. Use that label, then close Settings separately. Rerun both with the Noah and Ava changes in one batch.
 
 
+## Read-only city future previews (2026-12-30)
+
+- Network objectives now link to the exact undeveloped plot and a static image of the next era using its actual in-game skyline and landmark.
+- The era preview is on request; opening it suspends behind-dialog city animation and orb visibility, not production. It carries the real unlock threshold, never spends, shares or simulates an unlock.
+- Keep the workshop gate running. At the next combined Android checkpoint, capture the era preview artwork with 120% text and verify normal return.
+
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

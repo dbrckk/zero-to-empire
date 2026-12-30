@@ -72,6 +72,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -275,7 +276,9 @@ internal fun AscendantCityEmpireWorld(
         }
     }
     var cityPostcardPreview by remember { mutableStateOf<EmpireSharePayload?>(null) }
-    val cityInteractive = !showSettings && !cityCovered && inspectedLot == null && cityPostcardPreview == null
+    var inspectedEraIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    val cityInteractive = !showSettings && !cityCovered && inspectedLot == null &&
+        cityPostcardPreview == null && inspectedEraIndex == null
     DisposableEffect(vm, cityInteractive, orbSpotsVisible) {
         vm.setGoldenOrbVisibleSpots(if (cityInteractive) orbSpotsVisible else 0)
         onDispose { vm.setGoldenOrbVisibleSpots(0) }
@@ -717,6 +720,8 @@ internal fun AscendantCityEmpireWorld(
                     runCapital = state.lifetimeCash,
                     eraCapital = state.eraLifetimeCash,
                     permanentRate = scaledPortfolioIncome(businessRate, readout.permanent),
+                    onInspectDistrict = { inspectedLotId = it },
+                    onInspectEra = { inspectedEraIndex = it },
                 )
             }
         }
@@ -789,7 +794,18 @@ internal fun AscendantCityEmpireWorld(
     }
     }
     if (showSettings) SettingsDialog(vm = vm, state = state, onDismiss = { showSettings = false })
-    if (!cityCovered && !showSettings && inspectedLot == null) {
+    if (!cityCovered && !showSettings && inspectedLot == null && cityPostcardPreview == null) {
+        inspectedEraIndex?.let { EmpireEras.catalog.getOrNull(it) }?.let { inspectedEra ->
+            CityEraPreviewDialog(
+                era = inspectedEra,
+                runCapital = state.lifetimeCash,
+                eraCapital = state.eraLifetimeCash,
+                permanentRate = scaledPortfolioIncome(businessRate, readout.permanent),
+                onClose = { inspectedEraIndex = null },
+            )
+        }
+    }
+    if (!cityCovered && !showSettings && inspectedLot == null && inspectedEraIndex == null) {
         cityPostcardPreview?.let { payload ->
             EmpirePostcardPreview(payload) { cityPostcardPreview = null }
         }
@@ -1162,6 +1178,8 @@ private fun CityExpansionCard(
     runCapital: Double,
     eraCapital: Double,
     permanentRate: Double,
+    onInspectDistrict: (Int) -> Unit,
+    onInspectEra: (Int) -> Unit,
 ) {
     val districtProgress = district?.let {
         cityExpansionProgress(ContentUnlocks.thresholdForBusiness(it.id), runCapital, eraCapital, permanentRate)
@@ -1189,6 +1207,15 @@ private fun CityExpansionCard(
                     stringResource(R.string.city_next_district_opening_cost, moneyV2(district.nextCost)),
                     color = EmpireColors.TextSecondary, fontSize = 11.sp,
                 )
+                TextButton(
+                    onClick = { onInspectDistrict(district.id) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.city_read_expansion_plot, businessName(district)),
+                        color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                    )
+                }
             }
             if (nextEra != null && eraProgress != null) {
                 CityExpansionMilestone(
@@ -1199,6 +1226,15 @@ private fun CityExpansionCard(
                         R.string.city_next_era_remaining, moneyV2(eraProgress.remainingThisRun),
                     ),
                 )
+                TextButton(
+                    onClick = { onInspectEra(nextEra.index) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.city_read_next_era),
+                        color = EmpireColors.Violet, fontWeight = FontWeight.Bold,
+                    )
+                }
             }
             (districtProgress?.previousBest ?: eraProgress?.previousBest)?.let { preserved ->
                 Text(
@@ -1214,6 +1250,73 @@ private fun CityExpansionCard(
             }
         }
     }
+}
+
+@Composable
+private fun CityEraPreviewDialog(
+    era: EmpireEra,
+    runCapital: Double,
+    eraCapital: Double,
+    permanentRate: Double,
+    onClose: () -> Unit,
+) {
+    val art = remember(era.index) { shareEraArt(era.index) }
+    val title = eraName(era)
+    val progress = cityExpansionProgress(era.requiredLifetimeCash, runCapital, eraCapital, permanentRate)
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(title, color = EmpireColors.GoldBright) },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 350.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                val description = stringResource(R.string.city_era_skyline_preview, title)
+                val skylineAccent = if (era.index < 4) EmpireColors.Gold else EmpireColors.Violet
+                Box(
+                    Modifier.fillMaxWidth().height(132.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF14233E), Color(0xFF2C2450))))
+                        .border(1.dp, skylineAccent.copy(alpha = .46f), RoundedCornerShape(14.dp))
+                        .semantics { contentDescription = description },
+                ) {
+                    Image(
+                        painterResource(art.near), contentDescription = null,
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(90.dp),
+                        contentScale = ContentScale.Crop,
+                    )
+                    Image(
+                        painterResource(art.landmark), contentDescription = null,
+                        modifier = Modifier.align(Alignment.Center).size(116.dp),
+                    )
+                }
+                Text(eraSubtitle(era), color = EmpireColors.TextPrimary, fontSize = 13.sp)
+                Text(
+                    stringResource(R.string.city_era_preview_goal, moneyV2(era.requiredLifetimeCash)),
+                    color = EmpireColors.TextSecondary, fontSize = 12.sp,
+                )
+                if (progress != null) {
+                    CityExpansionMilestone(
+                        title = stringResource(R.string.city_next_expansion_era, title),
+                        progress = progress,
+                        accent = EmpireColors.Violet,
+                        remainingText = stringResource(
+                            R.string.city_next_era_remaining, moneyV2(progress.remainingThisRun),
+                        ),
+                    )
+                } else {
+                    Text(stringResource(R.string.city_era_already_reached), color = EmpireColors.Success)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onClose, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.city_district_back_to_city))
+            }
+        },
+        containerColor = Color(0xFF14243A),
+        textContentColor = EmpireColors.TextSecondary,
+    )
 }
 
 @Composable
