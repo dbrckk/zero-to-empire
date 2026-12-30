@@ -437,6 +437,7 @@ internal fun AscendantCityEmpireWorld(
                     manager = firstShopManager,
                     state = state,
                     autoReinvests = settings.autoInvestEnabled,
+                    autoHasCandidates = reinvestmentPlan.candidates.isNotEmpty(),
                     onHire = { vm.hireOpenedManagerQuote(firstShopManager.businessId, firstShopManager.cost) },
                     onViewManager = {
                         onOpenDistrictManager(
@@ -473,6 +474,7 @@ internal fun AscendantCityEmpireWorld(
                     state = state,
                     permanentMultiplier = readout.permanent,
                     autoReinvests = settings.autoInvestEnabled,
+                    autoHasCandidates = reinvestmentPlan.candidates.isNotEmpty(),
                     onHire = { vm.hireOpenedManagerQuote(ava.businessId, ava.cost) },
                     onViewManager = {
                         onOpenDistrictManager(
@@ -1559,6 +1561,7 @@ private fun FirstExpansionHiringCard(
     manager: Manager,
     state: GameState,
     autoReinvests: Boolean,
+    autoHasCandidates: Boolean,
     onHire: () -> Boolean,
     onViewManager: () -> Unit,
 ) {
@@ -1571,7 +1574,8 @@ private fun FirstExpansionHiringCard(
     }
     val missing = (manager.cost - cash).coerceAtLeast(0.0)
     val canHire = missing == 0.0
-    val savingEta = if (!canHire && !autoReinvests) {
+    val autoCanSpend = autoReinvests && autoHasCandidates
+    val savingEta = if (!canHire && !autoCanSpend) {
         val rate = remember(state.businesses, state.hiredManagerIds, permanentMultiplier) {
             baseInvestmentInGameRate(state)
         }
@@ -1650,7 +1654,7 @@ private fun FirstExpansionHiringCard(
                     color = accent, fontWeight = FontWeight.Bold,
                 )
             }
-            if (autoReinvests && !canHire) {
+            if (autoCanSpend && !canHire) {
                 Text(
                     stringResource(R.string.first_expansion_noah_reinvestment),
                     color = EmpireColors.TextSecondary, fontSize = 11.sp,
@@ -1781,6 +1785,7 @@ private fun WorkshopHiringGoalCard(
     state: GameState,
     permanentMultiplier: Double,
     autoReinvests: Boolean,
+    autoHasCandidates: Boolean,
     onHire: () -> Boolean,
     onViewManager: () -> Unit,
 ) {
@@ -1793,7 +1798,8 @@ private fun WorkshopHiringGoalCard(
     val baseRate = remember(state.businesses, state.hiredManagerIds, permanentMultiplier) {
         baseInvestmentInGameRate(state)
     }
-    val eta = if (!autoReinvests && missing > 0.0 && baseRate > 0.0) {
+    val autoCanSpend = autoReinvests && autoHasCandidates
+    val eta = if (!autoCanSpend && missing > 0.0 && baseRate > 0.0) {
         investmentDuration(missing / baseRate)
     } else null
     val accent = if (missing == 0.0) EmpireColors.GoldBright else EmpireColors.Cyan
@@ -1823,13 +1829,10 @@ private fun WorkshopHiringGoalCard(
                 stringResource(R.string.manager_offline_after_hire, moneyV2(offlineRate)),
                 color = EmpireColors.Success, fontSize = 11.sp,
             )
-            TextButton(
-                onClick = onViewManager,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            ) {
+            eta?.let { time ->
                 Text(
-                    stringResource(R.string.city_district_view_manager, manager.name, moneyV2(manager.cost)),
-                    color = accent, fontWeight = FontWeight.Bold,
+                    stringResource(R.string.first_expansion_noah_saving_eta, time),
+                    color = EmpireColors.TextPrimary, fontSize = 11.sp,
                 )
             }
             if (missing == 0.0) {
@@ -1847,13 +1850,24 @@ private fun WorkshopHiringGoalCard(
                     maxTextLines = 2,
                 )
             }
-            if (missing > 0.0 || !autoReinvests) {
+            TextButton(
+                onClick = onViewManager,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
                 Text(
-                    if (autoReinvests) stringResource(R.string.city_workshop_saving_competition)
-                    else stringResource(R.string.first_expansion_noah_paused),
-                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    stringResource(R.string.city_district_view_manager, manager.name, moneyV2(manager.cost)),
+                    color = accent, fontWeight = FontWeight.Bold,
                 )
+            }
+            if (missing > 0.0 || !autoReinvests) {
+                if (!autoReinvests || autoCanSpend) {
+                    Text(
+                        if (autoReinvests) stringResource(R.string.city_workshop_saving_competition)
+                        else stringResource(R.string.first_expansion_noah_paused),
+                        color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
                 TextButton(
                     onClick = { GameSettings.setAutoInvestEnabled(!autoReinvests) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -1866,12 +1880,6 @@ private fun WorkshopHiringGoalCard(
                         color = accent, fontWeight = FontWeight.Bold,
                     )
                 }
-            }
-            eta?.let { time ->
-                Text(
-                    stringResource(R.string.first_expansion_noah_saving_eta, time),
-                    color = EmpireColors.TextPrimary, fontSize = 11.sp,
-                )
             }
         }
     }
