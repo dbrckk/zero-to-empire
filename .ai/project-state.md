@@ -656,6 +656,11 @@ Status: active — Android pipelines functional; original character art still re
 - Built tiles split the visual target from the quoted quick upgrade. The art opens the district with its current level, base output and manager; the price row remains the explicit one-tap upgrade.
 - The grouped Android journey reopens the completed Workshop directly from its art and confirms level one, Ava and the unchanged debit. No extra build while the earlier gate is running.
 
+## Run Android journeys in parallel without rebuilding their APK
+
+- Build the debug APK once for the emulator workflow. Three isolated runners verify the same checkout and APK digest, then run start/backup, progression and investment in parallel. Each keeps its own diagnostics; the store screenshot artifact name remains unchanged and the aggregate check only passes when every suite succeeds.
+- Do not cancel the existing sequential run. Include this CI wiring with the staged district and share lot, check the exact SHA and read the appropriate matrix job logs.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

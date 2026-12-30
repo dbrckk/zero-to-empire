@@ -55,14 +55,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  smoke:
+  smoke-build:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.first_session_apk_run == '' }}
     runs-on: ubuntu-latest
-    # Three isolated emulator boots share one APK. Leave time for the final
-    # investment journey and evidence after early gameplay and recovery pass.
-    timeout-minutes: 55
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -82,6 +82,70 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
+
+      - name: Bind the debug APK to the tested checkout
+        working-directory: app/build/outputs/apk/debug
+        run: |
+          set -euo pipefail
+          test -s app-debug.apk
+          sha256sum app-debug.apk > app-debug.apk.sha256
+          git rev-parse HEAD > smoke-source-sha.txt
+
+      - name: Share one verified build with all emulator journeys
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: android-smoke-shared-debug
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/app-debug.apk.sha256
+            app/build/outputs/apk/debug/smoke-source-sha.txt
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          overwrite: true
+
+  smoke-suite:
+    name: Android emulator · ${{ matrix.suite }}
+    needs: smoke-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 37
+    strategy:
+      # An infrastructure failure must not discard evidence from other suites.
+      fail-fast: false
+      matrix:
+        include:
+          - suite: journey
+            # Keep the existing consumer used for store screenshot provenance.
+            evidence: android-emulator-smoke-evidence
+          - suite: progression
+            evidence: android-emulator-smoke-evidence-progression
+          - suite: investment
+            evidence: android-emulator-smoke-evidence-investment
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download the debug APK from this workflow run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: android-smoke-shared-debug
+          path: app/build/outputs/apk/debug
+
+      - name: Verify the exact APK before installing it
+        working-directory: app/build/outputs/apk/debug
+        run: |
+          set -euo pipefail
+          test "$(cat smoke-source-sha.txt)" = "$(git rev-parse HEAD)"
+          sha256sum --strict -c app-debug.apk.sha256
+          mkdir -p /tmp/zte-functional
+          cp smoke-source-sha.txt app-debug.apk.sha256 /tmp/zte-functional/
+
       - name: Enable KVM
         id: kvm
         run: |
@@ -89,8 +153,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Onboarding, backups and offline income
-        id: journey
+      - name: Run the isolated emulator journey
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 35
@@ -99,41 +162,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: bash tools/android/emulator_functional_smoke.sh
-
-      - name: Later progression and recovery on a fresh emulator
-        id: progression
-        if: ${{ !cancelled() && steps.kvm.outcome == 'success' }}
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
-        with:
-          api-level: 35
-          target: default
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: bash tools/android/emulator_functional_smoke.sh progression
-
-      - name: Record main journey success
-        if: ${{ !cancelled() && steps.journey.outcome == 'success' && steps.progression.outcome == 'success' }}
-        run: printf '%s\n' 'FUNCTIONAL_MAIN_JOURNEY_PASS=1'
-
-      - name: Investment quotes on a fresh emulator
-        id: investment
-        if: ${{ !cancelled() && steps.kvm.outcome == 'success' }}
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
-        with:
-          api-level: 35
-          target: default
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: bash tools/android/emulator_functional_smoke.sh investment
-
-      - name: Record combined smoke success
-        if: ${{ !cancelled() && steps.journey.outcome == 'success' && steps.progression.outcome == 'success' && steps.investment.outcome == 'success' }}
-        run: printf '%s\n' 'FUNCTIONAL_SMOKE_PASS=1'
+          script: bash tools/android/emulator_functional_smoke.sh ${{ matrix.suite }}
 
       - name: Capture host diagnostics after a failed smoke
         if: failure()
@@ -160,11 +189,32 @@ jobs:
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: android-emulator-smoke-evidence
+          name: ${{ matrix.evidence }}
           path: |
             /tmp/zte-functional/**
           if-no-files-found: warn
           retention-days: 14
+          overwrite: true
+
+  # Preserve the existing required-check name and report success only once
+  # all three real journeys and their exact source build succeeded.
+  smoke:
+    needs: [smoke-build, smoke-suite]
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.first_session_apk_run == '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Record combined smoke success
+        env:
+          BUILD_RESULT: ${{ needs.smoke-build.result }}
+          SUITE_RESULT: ${{ needs.smoke-suite.result }}
+        run: |
+          set -euo pipefail
+          if [[ "$BUILD_RESULT" != success || "$SUITE_RESULT" != success ]]; then
+            printf 'Android smoke incomplete: build=%s suites=%s\n' "$BUILD_RESULT" "$SUITE_RESULT" >&2
+            exit 1
+          fi
+          printf '%s\n' 'FUNCTIONAL_MAIN_JOURNEY_PASS=1' 'FUNCTIONAL_SMOKE_PASS=1'
 
   first-session:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.first_session_apk_run != '' }}
