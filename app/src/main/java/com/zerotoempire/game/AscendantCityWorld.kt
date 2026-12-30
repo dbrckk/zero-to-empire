@@ -123,6 +123,7 @@ internal fun AscendantCityEmpireWorld(
     missionRoute: MissionRoute? = null,
     onMissionRouteHandled: () -> Unit = {},
     onReturnToInvestmentMission: (() -> Unit)? = null,
+    investmentMissionId: String? = null,
     cityCovered: Boolean = false,
     returnInspectedLotId: Int? = null,
     onInspectedLotRestored: () -> Unit = {},
@@ -687,6 +688,14 @@ internal fun AscendantCityEmpireWorld(
                                 detail(Modifier.weight(1f))
                                 price()
                             }
+                        }
+                        if (investmentMissionId != null) {
+                            InvestmentMissionForecast(
+                                vm = vm,
+                                state = state,
+                                missionId = investmentMissionId,
+                                affordableCount = quote.count.takeIf { canBuy },
+                            )
                         }
                         DistrictGrowthPreview(
                             business, nextLevel,
@@ -1972,6 +1981,44 @@ private fun InvestmentSavingControl(autoReinvests: Boolean) {
                 maxTextLines = 2,
             )
         }
+    }
+}
+
+@Composable
+private fun InvestmentMissionForecast(
+    vm: GameViewModel,
+    state: GameState,
+    missionId: String,
+    affordableCount: Int?,
+) {
+    val meta by vm.meta.collectAsStateWithLifecycle()
+    // These routes cover purchased levels and owned levels; neither has a
+    // different contribution multiplier or uses price, boosts or cash growth.
+    val mission = remember(missionId, state.businesses, meta.totalPurchases, meta.claimedMissionIds) {
+        Progression.missions(state, meta).firstOrNull { it.id == missionId && !it.claimed }
+    } ?: return
+    val current = mission.progress.coerceIn(0.0, mission.target)
+    val forecast = affordableCount?.takeIf { it > 0 }?.let { (current + it).coerceAtMost(mission.target) }
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 5.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(EmpireColors.Cyan.copy(alpha = .09f))
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Text(missionTitle(mission), color = EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text(
+            stringResource(R.string.city_investment_mission_current, current.toLong(), mission.target.toLong()),
+            color = EmpireColors.TextSecondary, fontSize = 11.sp,
+        )
+        val detail = when {
+            mission.completed -> stringResource(R.string.city_investment_mission_ready)
+            forecast != null && forecast >= mission.target -> stringResource(R.string.city_investment_mission_quote_finishes)
+            forecast != null -> stringResource(R.string.city_investment_mission_after_quote, forecast.toLong(), mission.target.toLong())
+            else -> null
+        }
+        if (detail != null) Text(detail, color = EmpireColors.TextPrimary, fontSize = 11.sp)
     }
 }
 

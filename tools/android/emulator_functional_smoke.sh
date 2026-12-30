@@ -2857,7 +2857,9 @@ click_node "OBJECTIFS" "ava-funding-open-goals"
 click_node "Ouvrir le conseiller d’investissement" "ava-funding-investment-mission-route"
 assert_ui_snapshot "ava-funding-investment-mission-target" \
   "Quantité à améliorer" "mission-quantity-selector" \
-  "PROCHAIN INVESTISSEMENT" "mission-investment-advisor"
+  "PROCHAIN INVESTISSEMENT" "mission-investment-advisor" \
+  "Progression de la mission : 11 / 25" "mission-investment-current-levels" \
+  "Après cet achat : 12 / 25" "mission-investment-projected-levels"
 if grep -Fq 'GÉRANTE DE L’ATELIER : Ava' "$EVIDENCE/ava-funding-investment-mission-target.xml"; then
   fail "mission-landed-on-ava-instead-of-the-advisor"
 fi

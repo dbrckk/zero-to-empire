@@ -253,6 +253,7 @@ internal fun PremiumZeroToEmpireApp(
                             cityCovered = cityCovered || tab != PremiumTab.EMPIRE,
                             onMissionRouteHandled = { missionCityRoute = null },
                             onReturnToInvestmentMission = returnToInvestmentMission.takeIf { investmentMissionId != null },
+                            investmentMissionId = investmentMissionId,
                             returnInspectedLotId = requestedDistrictId ?: cityReturnLotId,
                             revealHiringGoalId = cityHiringGoalHandoff,
                             onHiringGoalHandoff = { cityHiringGoalHandoff = it },

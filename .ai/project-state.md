@@ -466,6 +466,11 @@ Status: active — Android pipelines functional; original character art still re
 - Purchase-mission navigation carries the real campaign ID and brings that card back to the top, even if income completes another task in the meantime. An available reward on that card stays explicit; a claimed mission falls back to the normal selection.
 - An explicit offline receipt keeps its own focus and manual tab navigation clears the resumed focus. Verify the French resumed heading during the district journey.
 
+## Show what a real investment adds to its mission (2026-12-30)
+
+- For an advisor opened through a purchase/level objective, show its current progress and the effect of the exact affordable quote. Make a completing quote explicit; if funds are missing, do not project a purchase.
+- The French district fixture checks the funded starting quote moves the display from 11/25 to a projected 12/25 without spending. Buying and claiming stay separate.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 
