@@ -10,10 +10,10 @@ on:
       existing_apk_suite:
         description: "Suite to replay when reusing an existing Android CI APK"
         type: choice
-        options: [first-session, investment]
+        options: [first-session, investment, districts, progression, journey]
         default: first-session
       first_session_apk_run:
-        description: "Completed Android CI run ID (required for investment replay)"
+        description: "Completed Android CI run ID (required for a targeted replay)"
         type: string
         required: false
       expected_apk_sha:
@@ -65,7 +65,7 @@ concurrency:
 
 jobs:
   smoke-build:
-    if: ${{ github.event_name != 'workflow_dispatch' || (inputs.first_session_apk_run == '' && inputs.existing_apk_suite != 'investment') }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (inputs.first_session_apk_run == '' && (inputs.existing_apk_suite == '' || inputs.existing_apk_suite == 'first-session')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -211,7 +211,7 @@ jobs:
   # all four real journeys and their exact source build succeeded.
   smoke:
     needs: [smoke-build, smoke-suite]
-    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || (inputs.first_session_apk_run == '' && inputs.existing_apk_suite != 'investment')) }}
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || (inputs.first_session_apk_run == '' && (inputs.existing_apk_suite == '' || inputs.existing_apk_suite == 'first-session'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -228,7 +228,7 @@ jobs:
           printf '%s\n' 'FUNCTIONAL_MAIN_JOURNEY_PASS=1' 'FUNCTIONAL_SMOKE_PASS=1'
 
   first-session:
-    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.first_session_apk_run != '' || inputs.existing_apk_suite == 'investment') }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.first_session_apk_run != '' || (inputs.existing_apk_suite != '' && inputs.existing_apk_suite != 'first-session')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 37
     permissions:
@@ -283,13 +283,13 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           # Each route clears only this disposable emulator's game data.
-          script: bash -c 'case "$REPLAY_SUITE" in investment) exec bash tools/android/emulator_functional_smoke.sh investment ;; first-session) ;; *) exit 2 ;; esac; status=0; if [[ "$COMPARE_NOAH" == "true" ]]; then export ZTE_NOAH_HORIZON_SECONDS=660; ZTE_MEASURE_NOAH=1 ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided-fast bash tools/android/emulator_functional_smoke.sh first-session || status=1; else ZTE_FIRST_SESSION_ROUTE=stand-only bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; fi; exit "$status"'
+          script: bash -c 'case "$REPLAY_SUITE" in investment|districts|progression|journey) exec bash tools/android/emulator_functional_smoke.sh "$REPLAY_SUITE" ;; first-session|"") ;; *) exit 2 ;; esac; status=0; if [[ "$COMPARE_NOAH" == "true" ]]; then export ZTE_NOAH_HORIZON_SECONDS=660; ZTE_MEASURE_NOAH=1 ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided-fast bash tools/android/emulator_functional_smoke.sh first-session || status=1; else ZTE_FIRST_SESSION_ROUTE=stand-only bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; fi; exit "$status"'
 
       - name: Upload replay observations
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: ${{ inputs.existing_apk_suite == 'investment' && 'investment-replay-observations' || 'first-session-observations' }}
+          name: ${{ (inputs.existing_apk_suite == '' || inputs.existing_apk_suite == 'first-session') && 'first-session-observations' || format('{0}-replay-observations', inputs.existing_apk_suite) }}
           path: |
             ${{ runner.temp }}/first-session-source/*
             /tmp/zte-first-session.*/timing.csv
@@ -299,6 +299,6 @@ jobs:
             /tmp/zte-first-session.*/emulator-date.txt
             /tmp/zte-first-session.*/last-ui.xml
             /tmp/zte-first-session.*/failure.png
-            /tmp/zte-functional/investment/**
+            /tmp/zte-functional/**
           if-no-files-found: warn
           retention-days: 14
