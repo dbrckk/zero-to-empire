@@ -354,8 +354,20 @@ internal sealed interface IndustrialFrontier {
 }
 
 internal fun firstIndustrialFrontier(state: GameState): IndustrialFrontier? {
+    if (state.prestigePoints != 0) return null
+    // After the industrial introduction, follow where the player actually built.
+    // Skipping an older manager should not erase a later city's route.
+    val latest = state.businesses.asSequence()
+        .filter { it.id >= 5 && it.level > 0 && ContentUnlocks.isBusinessVisible(it.id, state.eraLifetimeCash) }
+        .maxByOrNull(Business::id)
+    if (latest != null) {
+        val manager = Managers.catalog.firstOrNull { it.businessId == latest.id } ?: return null
+        if (manager.businessId !in state.hiredManagerIds) return IndustrialFrontier.Hire(latest, manager)
+        val nextLot = state.businesses.firstOrNull { it.id == latest.id + 1 && it.level == 0 } ?: return null
+        return IndustrialFrontier.Expand(latest, nextLot, manager)
+    }
     val n = state.hiredManagerIds.size
-    if (state.prestigePoints != 0 || n < 2 || (0 until n).any { it !in state.hiredManagerIds }) return null
+    if (n < 2 || (0 until n).any { it !in state.hiredManagerIds }) return null
     val nextManager = Managers.catalog.firstOrNull { it.businessId == n } ?: return null
     if (state.businesses.none { it.id > n && it.level > 0 }) {
         val district = state.businesses.firstOrNull { it.id == n && it.level > 0 }

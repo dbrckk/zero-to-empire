@@ -191,7 +191,7 @@ internal fun AscendantCityEmpireWorld(
             if (shop != null && workshop != null && noah != null) Triple(shop, workshop, noah) else null
         }
     }
-    val industrialGoal = remember(state.businesses, state.hiredManagerIds, state.prestigePoints) {
+    val industrialGoal = remember(state.businesses, state.hiredManagerIds, state.prestigePoints, bracket) {
         firstIndustrialFrontier(state)
     }
     val industrialHiringGoal = industrialGoal as? IndustrialFrontier.Hire
@@ -2096,7 +2096,8 @@ private fun ManagedIndustrialExpansionCard(
             }
             TextButton(onClick = onInspect, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(
-                    stringResource(R.string.city_after_ava_view_next),
+                    if (later) stringResource(R.string.first_expansion_inspect_next, businessName(nextLot))
+                    else stringResource(R.string.city_after_ava_view_next),
                     color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
                 )
             }
