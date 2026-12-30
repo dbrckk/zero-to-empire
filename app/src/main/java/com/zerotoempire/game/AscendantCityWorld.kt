@@ -244,7 +244,7 @@ internal fun AscendantCityEmpireWorld(
     val openingHiringGoalId = when {
         firstShopOpeningPlan != null -> firstExpansionShop?.id
         afterNoah != null && state.hiredManagerIds == setOf(0, 1) -> afterNoah.second.id
-        else -> managedIndustrialGoal?.nextLot?.id?.takeIf { it in 3..4 }
+        else -> managedIndustrialGoal?.nextLot?.id
     }
     val visibleHiringGoalId = firstShopManager?.businessId ?: industrialHiringGoal?.manager?.businessId
     val cityReadyForHandoff = !cityCovered && !showSettings && inspectedLotId == null && returnInspectedLotId == null
@@ -1895,8 +1895,11 @@ private fun IndustrialHiringGoalCard(
     onHire: () -> Boolean,
     onViewManager: () -> Unit,
 ) {
+    val workshop = district.id == 2
     val factory = district.id == 3
     val tech = district.id == 4
+    val early = workshop || factory || tech
+    val districtLabel = businessName(district)
     val context = LocalContext.current
     val haptic = rememberHapticPlayer()
     val offlineRate = remember(district, manager, permanentMultiplier) {
@@ -1921,7 +1924,8 @@ private fun IndustrialHiringGoalCard(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                stringResource(
+                if (!early) stringResource(R.string.city_district_manager_goal, manager.name, districtLabel)
+                else stringResource(
                     when {
                         tech -> R.string.city_tech_manager_goal
                         factory -> R.string.city_factory_manager_goal
@@ -1951,6 +1955,14 @@ private fun IndustrialHiringGoalCard(
                 )
             }
             if (missing == 0.0) {
+                val hiredNotice = if (!early) stringResource(R.string.city_district_manager_hired, manager.name, districtLabel)
+                else stringResource(
+                    when {
+                        tech -> R.string.city_tech_hired
+                        factory -> R.string.city_factory_hired
+                        else -> R.string.city_workshop_hired
+                    },
+                )
                 EmpireGoldButton(
                     text = stringResource(R.string.city_workshop_hire_price, manager.name, moneyV2(manager.cost)),
                     onClick = {
@@ -1958,11 +1970,7 @@ private fun IndustrialHiringGoalCard(
                             haptic(HapticFeedbackType.LongPress)
                             Toast.makeText(
                                 context,
-                                when {
-                                    tech -> R.string.city_tech_hired
-                                    factory -> R.string.city_factory_hired
-                                    else -> R.string.city_workshop_hired
-                                },
+                                hiredNotice,
                                 Toast.LENGTH_SHORT,
                             ).show()
                         } else {
@@ -1989,7 +1997,8 @@ private fun IndustrialHiringGoalCard(
                             when {
                                 tech -> R.string.city_tech_hiring_saving_competition
                                 factory -> R.string.city_factory_hiring_saving_competition
-                                else -> R.string.city_workshop_saving_competition
+                                workshop -> R.string.city_workshop_saving_competition
+                                else -> R.string.city_district_hiring_saving_competition
                             },
                         )
                         else stringResource(R.string.first_expansion_noah_paused),
@@ -2002,7 +2011,8 @@ private fun IndustrialHiringGoalCard(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {
                     Text(
-                        stringResource(
+                        if (autoReinvests && !early) stringResource(R.string.city_district_save_for_manager, manager.name)
+                        else stringResource(
                             when {
                                 !autoReinvests -> R.string.investment_resume_reinvestment
                                 tech -> R.string.city_tech_start_saving_for_nova
@@ -2030,6 +2040,7 @@ private fun ManagedIndustrialExpansionCard(
     budgetProtected: Boolean,
     onInspect: () -> Unit,
 ) {
+    val later = nextLot.id > 5
     val towardTech = nextLot.id == 4
     val towardMegacity = nextLot.id == 5
     val permanentMultiplier = state.permanentIncomeMultiplier
@@ -2055,7 +2066,9 @@ private fun ManagedIndustrialExpansionCard(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                stringResource(
+                if (later) stringResource(
+                    R.string.city_district_running_offline, businessName(district), moneyV2(offlineRate),
+                ) else stringResource(
                     when {
                         towardMegacity -> R.string.city_tech_running_offline
                         towardTech -> R.string.city_factory_running_offline
@@ -2092,6 +2105,8 @@ private fun ManagedIndustrialExpansionCard(
                     !autoReinvests -> R.string.first_expansion_noah_paused
                     towardMegacity && budgetProtected -> R.string.city_megacity_budget_reserved
                     towardMegacity -> R.string.city_megacity_auto_spending
+                    later && budgetProtected -> R.string.city_district_budget_reserved
+                    later -> R.string.city_district_auto_spending
                     budgetProtected -> if (towardTech) R.string.city_tech_budget_reserved else R.string.city_factory_budget_reserved
                     else -> if (towardTech) R.string.city_tech_auto_spending else R.string.city_factory_auto_spending
                 }
@@ -2109,7 +2124,8 @@ private fun ManagedIndustrialExpansionCard(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {
                     Text(
-                        stringResource(
+                        if (autoReinvests && later) stringResource(R.string.city_save_for_next_district)
+                        else stringResource(
                             when {
                                 !autoReinvests -> R.string.investment_resume_reinvestment
                                 towardMegacity -> R.string.city_megacity_save_action

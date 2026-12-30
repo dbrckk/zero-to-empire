@@ -355,11 +355,11 @@ internal sealed interface IndustrialFrontier {
 
 internal fun firstIndustrialFrontier(state: GameState): IndustrialFrontier? {
     val n = state.hiredManagerIds.size
-    if (state.prestigePoints != 0 || n !in 2..5 || (0 until n).any { it !in state.hiredManagerIds }) return null
-    if (n <= 4 && state.businesses.none { it.id > n && it.level > 0 }) {
+    if (state.prestigePoints != 0 || n < 2 || (0 until n).any { it !in state.hiredManagerIds }) return null
+    val nextManager = Managers.catalog.firstOrNull { it.businessId == n } ?: return null
+    if (state.businesses.none { it.id > n && it.level > 0 }) {
         val district = state.businesses.firstOrNull { it.id == n && it.level > 0 }
-        val manager = Managers.catalog.firstOrNull { it.businessId == n }
-        if (district != null && manager != null) return IndustrialFrontier.Hire(district, manager)
+        if (district != null) return IndustrialFrontier.Hire(district, nextManager)
     }
     // The existing Noah-to-workshop card handles the n=2 expansion.
     if (n < 3 || state.businesses.any { it.id >= n && it.level > 0 }) return null
