@@ -53,25 +53,25 @@ class SmokeSeedReceiver : BroadcastReceiver() {
             }
             if (offlineFundsMars) {
                 val businesses = defaultBusinesses().map { business ->
-                    if (business.id == 0 || business.id == 6) business.copy(level = 1) else business
+                    if (business.id in setOf(0, 5, 6)) business.copy(level = 1) else business
                 }
-                val capital = BulkPurchase.cost(businesses[7], 1) - 1_000_000_000.0
-                val lifetime = capital + 26_000_000_000.0
+                val capital = Managers.catalog.first { it.businessId == 5 }.cost - 1_000_000_000.0
+                val lifetime = capital + 96_000_000_000.0
                 val state = GameState(
                     cash = capital,
                     lifetimeCash = lifetime,
                     businesses = businesses,
                     hiredManagerIds = setOf(0, 6),
                 )
-                // The old shop is already affordable; overnight production only funds Mars.
+                // An older shop is already affordable; the grant funds both Atlas and Mars.
                 check(BulkPurchase.cost(businesses[1], 1) < capital)
-                check(OfflineProgress.cashAtRate(state.automatedBaseIncomePerSecond, 90.0) > 1_000_000_000.0)
+                check(OfflineProgress.cashAtRate(state.automatedBaseIncomePerSecond, 7_200.0) > BulkPurchase.cost(businesses[7], 1) - capital)
                 repository.save(
                     s = state,
-                    m = PlayerMeta(totalPurchases = 2L, onboardingCompleted = true,
+                    m = PlayerMeta(totalPurchases = 3L, onboardingCompleted = true,
                         highestEraSeen = EmpireEras.current(lifetime).index),
                     creditedPurchaseTokens = save.creditedPurchaseTokens,
-                    now = System.currentTimeMillis() - 90_000L,
+                    now = System.currentTimeMillis() - 7_200_000L,
                     requireBackup = true,
                 )
                 return@runBlocking

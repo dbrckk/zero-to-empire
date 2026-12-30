@@ -3666,7 +3666,18 @@ adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
   -a "$PKG.DEBUG_SMOKE_SEED" --ez offlineFundsMars true > "$EVIDENCE/mars-offline-seed.txt"
 adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/mars-offline-start.txt" || fail "mars-offline-start"
-assert_ui_contains "BON RETOUR" "mars-offline-receipt"
+assert_ui_snapshot "mars-offline-receipt" \
+  "BON RETOUR" "mars-offline-dialog" \
+  "Voir le quartier financé hors ligne : Empire martien" "mars-offline-primary" \
+  "Voir Atlas · recrutement à" "mars-offline-secondary"
+python3 - "$EVIDENCE/mars-offline-receipt.xml" <<'PY_ORDER' || fail "mars-offline-construction-not-first"
+import re, sys, xml.etree.ElementTree as ET
+nodes = list(ET.parse(sys.argv[1]).iter("node"))
+def top(prefix):
+    node = next(n for n in nodes if n.get("text", "").startswith(prefix))
+    return int(re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", "")).group(2))
+assert top("Voir le quartier financé hors ligne : Empire martien") < top("Voir Atlas · recrutement à")
+PY_ORDER
 tap_industrial_goal "Voir le quartier financé hors ligne : Empire martien · construction à" "mars-offline-priced-action"
 assert_ui_snapshot "mars-offline-preview" \
   "Empire martien" "mars-offline-exact-district" \
@@ -3675,9 +3686,9 @@ assert_ui_not_contains "BON RETOUR" "mars-offline-receipt-closed"
 adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
 import json, math, sys
 p=json.loads(json.load(sys.stdin)["progress"])
-assert p["cash"] >= 75_000_000_000 and p["businessLevels"][:8] == [1, 0, 0, 0, 0, 0, 1, 0]
-assert p["meta"]["totalPurchases"] == 2 and set(p["hiredManagerIds"]) == {0, 6}
-assert math.isclose(p["lifetimeCash"]-p["cash"], 26_000_000_000.0, rel_tol=0, abs_tol=.1)
+assert p["cash"] >= 75_000_000_000 and p["businessLevels"][:8] == [1, 0, 0, 0, 0, 1, 1, 0]
+assert p["meta"]["totalPurchases"] == 3 and set(p["hiredManagerIds"]) == {0, 6}
+assert math.isclose(p["lifetimeCash"]-p["cash"], 96_000_000_000.0, rel_tol=0, abs_tol=.1)
 ' || fail "mars-offline-preview-spent"
 echo "FUNCTIONAL_OFFLINE_LATE_FRONTIER_PREVIEW_PASS=1"
 

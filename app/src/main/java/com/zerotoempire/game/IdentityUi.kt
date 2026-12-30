@@ -97,6 +97,10 @@ fun EmpireRoot(
                     state.cash >= constructionPrice && ContentUnlocks.isBusinessVisible(lot.id, state.eraLifetimeCash)
             }
             val readyManager = receipt.readyManagerId?.let { fundedOfflineManager(state, it) }
+            // One return may fund both an older hire and the next city expansion.
+            // Keep the current city goal first without dropping either free shortcut.
+            val districtFirst = readyDistrict != null && readyManager != null &&
+                (firstIndustrialFrontier(state) as? IndustrialFrontier.Expand)?.nextLot?.id == readyDistrict.id
             val readyManagerBasePerMinute = remember(
                 readyManager, state.businesses, state.prestigePoints, state.upgradeRanks, state.transcendenceMultiplier,
             ) {
@@ -111,6 +115,7 @@ fun EmpireRoot(
             OfflineReturnDialog(
                 receipt = receipt,
                 readyDistrict = readyDistrict,
+                districtFirst = districtFirst,
                 readyManager = readyManager,
                 readyManagerBasePerMinute = readyManagerBasePerMinute,
                 onInspectDistrict = { id ->
@@ -198,6 +203,7 @@ private fun SaveRetryStrip(vm: GameViewModel) {
 private fun OfflineReturnDialog(
     receipt: OfflineReceipt,
     readyDistrict: Business?,
+    districtFirst: Boolean,
     readyManager: Manager?,
     readyManagerBasePerMinute: Double,
     onInspectDistrict: (Int) -> Unit,
@@ -312,6 +318,7 @@ private fun OfflineReturnDialog(
                         manager = readyManager,
                         basePerMinute = readyManagerBasePerMinute,
                         district = readyDistrict,
+                        districtFirst = districtFirst,
                         onOpenManager = onOpenManagers,
                         onInspectDistrict = onInspectDistrict,
                     )
@@ -453,6 +460,7 @@ private fun OfflineFundedActions(
     manager: Manager?,
     basePerMinute: Double,
     district: Business?,
+    districtFirst: Boolean,
     onOpenManager: () -> Unit,
     onInspectDistrict: (Int) -> Unit,
 ) {
@@ -468,6 +476,7 @@ private fun OfflineFundedActions(
                 fontWeight = FontWeight.Black,
                 fontSize = 11.sp,
             )
+            if (districtFirst && district != null) OfflineDistrictPreviewAction(district, onInspectDistrict)
             if (manager != null) {
                 TextButton(
                     onClick = onOpenManager,
@@ -492,24 +501,27 @@ private fun OfflineFundedActions(
                     )
                 }
             }
-            if (district != null) {
-                TextButton(
-                    onClick = { onInspectDistrict(district.id) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) {
-                    Text(
-                        stringResource(
-                            R.string.offline_inspect_ready_district,
-                            businessName(district),
-                            EmpireNumberFormat.money(BulkPurchase.cost(district, 1)),
-                        ),
-                        color = EmpireColors.GoldBright,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
+            if (!districtFirst && district != null) OfflineDistrictPreviewAction(district, onInspectDistrict)
         }
+    }
+}
+
+@Composable
+private fun OfflineDistrictPreviewAction(district: Business, onInspectDistrict: (Int) -> Unit) {
+    TextButton(
+        onClick = { onInspectDistrict(district.id) },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+    ) {
+        Text(
+            stringResource(
+                R.string.offline_inspect_ready_district,
+                businessName(district),
+                EmpireNumberFormat.money(BulkPurchase.cost(district, 1)),
+            ),
+            color = EmpireColors.GoldBright,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
