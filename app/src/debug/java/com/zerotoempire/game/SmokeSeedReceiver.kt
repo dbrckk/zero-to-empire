@@ -35,6 +35,20 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         runBlocking(Dispatchers.IO) {
             val repository = GameRepository(context.applicationContext)
             val save = repository.load()
+            if (intent.getBooleanExtra("expiredDailyStreak", false)) {
+                repository.save(
+                    s = GameState(),
+                    m = PlayerMeta(
+                        totalTaps = 50L,
+                        streakDays = 30,
+                        lastDailyClaimEpochDay = java.time.LocalDate.now().minusDays(2).toEpochDay(),
+                        onboardingCompleted = true,
+                    ),
+                    creditedPurchaseTokens = save.creditedPurchaseTokens,
+                    requireBackup = true,
+                )
+                return@runBlocking
+            }
             if (fundedNova) {
                 val businesses = defaultBusinesses().map { business ->
                     when (business.id) {

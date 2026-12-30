@@ -2620,6 +2620,43 @@ assert restored["businessLevels"][0] >= exported["businessLevels"][0]
 ' "$EVIDENCE/portable-export.json" || fail "portable-import-checkpoint-mismatch"
 adb shell rm -- "$portable_path" || fail "portable-fixture-cleanup"
 echo "FUNCTIONAL_SAVE_DOCUMENT_ROUNDTRIP_PASS=1"
+
+# Seed a missed day at a 30-day record. A real shortcut tap restarts the
+# calendar, but the earned 14- and 30-day achievements must still pay after a cold launch.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez expiredDailyStreak true > "$EVIDENCE/expired-streak-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/expired-streak-start.txt" || fail "expired-streak-start"
+click_node "OBJECTIFS" "expired-streak-goals"
+click_resolved_node "BONUS DU JOUR · +5 GEMMES" "expired-streak-claim-day-one" --visible-button-prefix
+sleep 3
+assert_ui_contains "Demain : +7 gemmes" "expired-streak-restarted-calendar"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/expired-streak-after-daily.json"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/expired-streak-cold-start.txt" || fail "expired-streak-cold-start"
+click_node "OBJECTIFS" "expired-streak-goals-reopened"
+click_resolved_node "TOUT RÉCUPÉRER (3) · +65 GEMMES" "expired-streak-claim-earned" --visible-button-prefix
+sleep 2
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/expired-streak-after-batch.json"
+python3 - "$EVIDENCE" <<'PY_STREAK' || fail "expired-streak-checkpoint-mismatch"
+import json, sys
+from pathlib import Path
+folder = Path(sys.argv[1])
+def read(step):
+    return json.loads(json.loads((folder / f"expired-streak-after-{step}.json").read_text())["progress"])
+daily, batch = read("daily"), read("batch")
+assert daily["gems"] == 5 and batch["gems"] == 70
+for snapshot in (daily, batch):
+    assert snapshot["meta"]["streakDays"] == 1
+    assert snapshot["meta"]["bestDailyStreakDays"] == 30
+    assert not any(snapshot["businessLevels"]) and not snapshot["hiredManagerIds"]
+assert daily["meta"]["lastDailyClaimEpochDay"] == batch["meta"]["lastDailyClaimEpochDay"]
+assert daily["meta"]["claimedAchievementIds"] == []
+assert set(batch["meta"]["claimedAchievementIds"]) == {"streak_14", "streak_30"}
+assert batch["meta"]["claimedMissionIds"] == ["tap_50"]
+PY_STREAK
+echo "FUNCTIONAL_DAILY_STREAK_RECORD_AND_EARNED_REWARDS_PASS=1"
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"
