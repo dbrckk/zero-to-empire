@@ -191,24 +191,35 @@ internal fun AscendantCityEmpireWorld(
             if (shop != null && workshop != null && noah != null) Triple(shop, workshop, noah) else null
         }
     }
-    val workshopHiringGoal = remember(state.businesses, state.hiredManagerIds, state.prestigePoints) {
-        if (state.prestigePoints == 0 && state.hiredManagerIds == setOf(0, 1) &&
-            state.businesses.none { it.id > 2 && it.level > 0 }
-        ) {
-            val workshop = state.businesses.firstOrNull { it.id == 2 && it.level > 0 }
-            val ava = Managers.catalog.firstOrNull { it.businessId == 2 }
-            if (workshop != null && ava != null) workshop to ava else null
-        } else null
-    }
-    val afterAva = remember(state.businesses, state.hiredManagerIds, state.prestigePoints) {
-        if (state.prestigePoints != 0 || state.hiredManagerIds != setOf(0, 1, 2) ||
-            state.businesses.any { it.id > 2 && it.level > 0 }
+    val industrialHiringGoal = remember(state.businesses, state.hiredManagerIds, state.prestigePoints) {
+        val targetId = when (state.hiredManagerIds) {
+            setOf(0, 1) -> 2
+            setOf(0, 1, 2) -> 3
+            else -> null
+        }
+        if (state.prestigePoints != 0 || targetId == null ||
+            state.businesses.any { it.id > targetId && it.level > 0 }
         ) null
         else {
-            val workshop = state.businesses.firstOrNull { it.id == 2 && it.level > 0 }
-            val nextLot = state.businesses.firstOrNull { it.id == 3 && it.level == 0 }
-            val ava = Managers.catalog.firstOrNull { it.businessId == 2 }
-            if (workshop != null && nextLot != null && ava != null) Triple(workshop, nextLot, ava) else null
+            val district = state.businesses.firstOrNull { it.id == targetId && it.level > 0 }
+            val manager = Managers.catalog.firstOrNull { it.businessId == targetId }
+            if (district != null && manager != null) district to manager else null
+        }
+    }
+    val managedIndustrialGoal = remember(state.businesses, state.hiredManagerIds, state.prestigePoints) {
+        val managedId = when (state.hiredManagerIds) {
+            setOf(0, 1, 2) -> 2
+            setOf(0, 1, 2, 3) -> 3
+            else -> null
+        }
+        if (state.prestigePoints != 0 || managedId == null ||
+            state.businesses.any { it.id > managedId && it.level > 0 }
+        ) null
+        else {
+            val district = state.businesses.firstOrNull { it.id == managedId && it.level > 0 }
+            val nextLot = state.businesses.firstOrNull { it.id == managedId + 1 && it.level == 0 }
+            val manager = Managers.catalog.firstOrNull { it.businessId == managedId }
+            if (district != null && nextLot != null && manager != null) Triple(district, nextLot, manager) else null
         }
     }
     val newestDistrict = visible.lastOrNull()?.takeIf { visible.size > 4 }
@@ -251,16 +262,17 @@ internal fun AscendantCityEmpireWorld(
     // The goals shortcut must land at the quantity controls immediately above
     // the advisor, not at an early recruitment or automatic-purchase card.
     val hasEarlyDistrictGoal = firstShopManager != null || afterNoah != null ||
-        workshopHiringGoal != null || afterAva != null
+        industrialHiringGoal != null || managedIndustrialGoal != null
     val purchaseModeIndex = stageIndex + 1 +
         (if (hasEarlyDistrictGoal) 1 else 0) +
         (if (manualReinvestmentGate != null) 1 else 0)
     val openingHiringGoalId = when {
         firstShopOpeningPlan != null -> firstExpansionShop?.id
         afterNoah != null && state.hiredManagerIds == setOf(0, 1) -> afterNoah.second.id
+        managedIndustrialGoal?.second?.id == 3 -> 3
         else -> null
     }
-    val visibleHiringGoalId = firstShopManager?.businessId ?: workshopHiringGoal?.second?.businessId
+    val visibleHiringGoalId = firstShopManager?.businessId ?: industrialHiringGoal?.second?.businessId
     val cityReadyForHandoff = !cityCovered && !showSettings && inspectedLotId == null && returnInspectedLotId == null
     LaunchedEffect(revealHiringGoalId, visibleHiringGoalId, cityReadyForHandoff, stageIndex) {
         val pending = revealHiringGoalId
@@ -466,31 +478,31 @@ internal fun AscendantCityEmpireWorld(
                     onInspect = { inspectedLotId = workshop.id },
                 )
             }
-        } else if (workshopHiringGoal != null) {
-            val (workshop, ava) = workshopHiringGoal
+        } else if (industrialHiringGoal != null) {
+            val (district, manager) = industrialHiringGoal
             item(key = "city-first-shop-hire") {
-                WorkshopHiringGoalCard(
-                    workshop = workshop,
-                    manager = ava,
+                IndustrialHiringGoalCard(
+                    district = district,
+                    manager = manager,
                     state = state,
                     permanentMultiplier = readout.permanent,
                     autoReinvests = settings.autoInvestEnabled,
                     autoHasCandidates = reinvestmentPlan.candidates.isNotEmpty(),
-                    onHire = { vm.hireOpenedManagerQuote(ava.businessId, ava.cost) },
+                    onHire = { vm.hireOpenedManagerQuote(manager.businessId, manager.cost) },
                     onViewManager = {
                         onOpenDistrictManager(
-                            ava.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, false,
+                            manager.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, false,
                         )
                     },
                 )
             }
-        } else if (afterAva != null) {
-            val (workshop, nextLot, ava) = afterAva
+        } else if (managedIndustrialGoal != null) {
+            val (district, nextLot, manager) = managedIndustrialGoal
             item(key = "city-first-shop-hire") {
-                AfterAvaExpansionCard(
-                    workshop = workshop,
+                ManagedIndustrialExpansionCard(
+                    district = district,
                     nextLot = nextLot,
-                    ava = ava,
+                    manager = manager,
                     state = state,
                     permanentRate = scaledPortfolioIncome(businessRate, readout.permanent),
                     autoReinvests = settings.autoInvestEnabled,
@@ -1815,8 +1827,8 @@ private fun FirstManagedExpansionCard(
 
 /** Continue the early expansion without turning a profile visit into a hire. */
 @Composable
-private fun WorkshopHiringGoalCard(
-    workshop: Business,
+private fun IndustrialHiringGoalCard(
+    district: Business,
     manager: Manager,
     state: GameState,
     permanentMultiplier: Double,
@@ -1825,10 +1837,11 @@ private fun WorkshopHiringGoalCard(
     onHire: () -> Boolean,
     onViewManager: () -> Unit,
 ) {
+    val factory = district.id == 3
     val context = LocalContext.current
     val haptic = rememberHapticPlayer()
-    val offlineRate = remember(workshop, manager, permanentMultiplier) {
-        OfflineProgress.managerCashPerMinute(workshop, manager, permanentMultiplier)
+    val offlineRate = remember(district, manager, permanentMultiplier) {
+        OfflineProgress.managerCashPerMinute(district, manager, permanentMultiplier)
     }
     val missing = (manager.cost - EconomyMath.finite(state.cash)).coerceAtLeast(0.0)
     val baseRate = remember(state.businesses, state.hiredManagerIds, permanentMultiplier) {
@@ -1849,7 +1862,7 @@ private fun WorkshopHiringGoalCard(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                stringResource(R.string.city_workshop_manager_goal, manager.name),
+                stringResource(if (factory) R.string.city_factory_manager_goal else R.string.city_workshop_manager_goal, manager.name),
                 color = accent, fontSize = 12.sp, fontWeight = FontWeight.Black,
             )
             Text(
@@ -1877,7 +1890,11 @@ private fun WorkshopHiringGoalCard(
                     onClick = {
                         if (onHire()) {
                             haptic(HapticFeedbackType.LongPress)
-                            Toast.makeText(context, R.string.city_workshop_hired, Toast.LENGTH_SHORT).show()
+                            Toast.makeText(
+                                context,
+                                if (factory) R.string.city_factory_hired else R.string.city_workshop_hired,
+                                Toast.LENGTH_SHORT,
+                            ).show()
                         } else {
                             Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
                         }
@@ -1898,7 +1915,10 @@ private fun WorkshopHiringGoalCard(
             if (missing > 0.0 || !autoReinvests) {
                 if (!autoReinvests || autoCanSpend) {
                     Text(
-                        if (autoReinvests) stringResource(R.string.city_workshop_saving_competition)
+                        if (autoReinvests) stringResource(
+                            if (factory) R.string.city_factory_hiring_saving_competition
+                            else R.string.city_workshop_saving_competition,
+                        )
                         else stringResource(R.string.first_expansion_noah_paused),
                         color = EmpireColors.TextSecondary, fontSize = 11.sp,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -1910,8 +1930,11 @@ private fun WorkshopHiringGoalCard(
                 ) {
                     Text(
                         stringResource(
-                            if (autoReinvests) R.string.city_workshop_start_saving
-                            else R.string.investment_resume_reinvestment,
+                            when {
+                                !autoReinvests -> R.string.investment_resume_reinvestment
+                                factory -> R.string.city_factory_start_saving
+                                else -> R.string.city_workshop_start_saving
+                            },
                         ),
                         color = accent, fontWeight = FontWeight.Bold,
                     )
@@ -1921,21 +1944,22 @@ private fun WorkshopHiringGoalCard(
     }
 }
 
-/** Show Ava's payoff and keep the first industrial goal in the same city slot. */
+/** Show the hired district’s payoff and the next construction in the same city slot. */
 @Composable
-private fun AfterAvaExpansionCard(
-    workshop: Business,
+private fun ManagedIndustrialExpansionCard(
+    district: Business,
     nextLot: Business,
-    ava: Manager,
+    manager: Manager,
     state: GameState,
     permanentRate: Double,
     autoReinvests: Boolean,
     budgetProtected: Boolean,
     onInspect: () -> Unit,
 ) {
+    val towardTech = nextLot.id == 4
     val permanentMultiplier = state.permanentIncomeMultiplier
-    val offlineRate = remember(workshop, ava, permanentMultiplier) {
-        OfflineProgress.managerCashPerMinute(workshop, ava, permanentMultiplier)
+    val offlineRate = remember(district, manager, permanentMultiplier) {
+        OfflineProgress.managerCashPerMinute(district, manager, permanentMultiplier)
     }
     val price = remember(nextLot) { BulkPurchase.cost(nextLot, 1) }
     val unlock = cityExpansionProgress(
@@ -1956,7 +1980,10 @@ private fun AfterAvaExpansionCard(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                stringResource(R.string.city_workshop_running_offline, moneyV2(offlineRate)),
+                stringResource(
+                    if (towardTech) R.string.city_factory_running_offline else R.string.city_workshop_running_offline,
+                    moneyV2(offlineRate),
+                ),
                 color = EmpireColors.Success, fontSize = 12.sp, fontWeight = FontWeight.Bold,
             )
             val title = stringResource(R.string.city_next_district, businessName(nextLot))
@@ -1984,8 +2011,8 @@ private fun AfterAvaExpansionCard(
             if (waitingForCash) {
                 val detail = when {
                     !autoReinvests -> R.string.first_expansion_noah_paused
-                    budgetProtected -> R.string.city_factory_budget_reserved
-                    else -> R.string.city_factory_auto_spending
+                    budgetProtected -> if (towardTech) R.string.city_tech_budget_reserved else R.string.city_factory_budget_reserved
+                    else -> if (towardTech) R.string.city_tech_auto_spending else R.string.city_factory_auto_spending
                 }
                 Text(stringResource(detail), color = EmpireColors.TextSecondary, fontSize = 11.sp)
                 eta?.let { time ->
@@ -2002,8 +2029,11 @@ private fun AfterAvaExpansionCard(
                 ) {
                     Text(
                         stringResource(
-                            if (autoReinvests) R.string.city_factory_save_action
-                            else R.string.investment_resume_reinvestment,
+                            when {
+                                !autoReinvests -> R.string.investment_resume_reinvestment
+                                towardTech -> R.string.city_tech_save_action
+                                else -> R.string.city_factory_save_action
+                            },
                         ),
                         color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
                     )

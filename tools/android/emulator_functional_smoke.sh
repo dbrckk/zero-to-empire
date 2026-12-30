@@ -3098,6 +3098,72 @@ echo "FUNCTIONAL_FACTORY_BUDGET_AND_ETA_PASS=1"
 
 
 
+# The first industrial handoff continues from paid construction to Leo,
+# then to a read-only technology preview. Only explicit actions debit.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez fundedLeoCityHire true > "$EVIDENCE/leo-funded-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/leo-funded-start.txt" || fail "leo-funded-start"
+dismiss_offline_dialog_if_present "leo-funded-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
+tap_industrial_goal() {
+  local label="$1" key="$2" attempt snapshot coords x y
+  for attempt in {1..8}; do
+    dump_ui "$key-$attempt"
+    snapshot="$EVIDENCE/$key-$attempt.xml"
+    if coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "$label" --visible-button-prefix 2>/dev/null); then
+      read -r x y <<<"$coords"
+      if (( y >= 300 && y <= 1740 )); then
+        adb shell input tap "$x" "$y"
+        return
+      fi
+      if (( y < 300 && attempt < 8 )); then
+        adb shell input swipe 560 1010 560 1260 420
+        continue
+      fi
+    fi
+    adb shell input swipe 560 1520 560 1230 420
+  done
+  fail "$key-not-visible"
+}
+tap_industrial_goal "Voir le prochain quartier" "leo-open-factory-preview"
+assert_ui_snapshot "leo-factory-preview" \
+  "Usine" "leo-factory-name" \
+  "Consulter cet aperçu ne coûte rien" "leo-factory-no-spend"
+click_resolved_node "Construire le niveau 1 ·" "leo-factory-build" --visible-button-prefix
+assert_ui_contains "Construction payée" "leo-factory-opening-receipt"
+click_resolved_node "Retour à la ville" "leo-factory-back" --owned-label
+for attempt in {1..5}; do
+  dump_ui "leo-city-handoff-$attempt"
+  snapshot="$EVIDENCE/leo-city-handoff-$attempt.xml"
+  if grep -Fq 'GÉRANT DE L’USINE : Leo' "$snapshot" &&
+     grep -Fq 'Recruter Leo ·' "$snapshot"; then break; fi
+  (( attempt < 5 )) || fail "factory-opening-did-not-focus-leo"
+  sleep 1
+done
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][:5] == [9, 1, 1, 1, 0]
+assert p["meta"]["totalPurchases"] == 12 and set(p["hiredManagerIds"]) == {0, 1, 2}
+assert math.isclose(p["lifetimeCash"] - p["cash"], 25000.0, rel_tol=0, abs_tol=.01)
+' || fail "leo-factory-opening-not-exact"
+echo "FUNCTIONAL_FACTORY_OPENING_LEO_HANDOFF_PASS=1"
+tap_industrial_goal "Recruter Leo ·" "leo-hire-from-city"
+assert_ui_contains "hors ligne avec Leo" "leo-production-confirmed"
+tap_industrial_goal "Voir le prochain quartier" "leo-open-tech-preview"
+assert_ui_snapshot "leo-tech-preview" \
+  "Entreprise tech" "leo-tech-name" \
+  "Consulter cet aperçu ne coûte rien" "leo-tech-no-spend"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][:5] == [9, 1, 1, 1, 0]
+assert p["meta"]["totalPurchases"] == 12 and set(p["hiredManagerIds"]) == {0, 1, 2, 3}
+assert math.isclose(p["lifetimeCash"] - p["cash"], 8025000.0, rel_tol=0, abs_tol=.01)
+' || fail "leo-hire-debit-or-tech-preview"
+echo "FUNCTIONAL_LEO_HIRE_AND_TECH_PREVIEW_PASS=1"
+
 # Offer only the final level of a purchase mission instead of forcing the
 # selected ×10 pack. Keep this debit isolated from the Ava recruitment fixture.
 adb shell am force-stop "$PKG"

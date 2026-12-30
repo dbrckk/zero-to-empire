@@ -20,10 +20,11 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         val fundedWorkshop = intent.getBooleanExtra("fundedWorkshopPreview", false)
         val splitWorkshop = overnightWorkshop && intent.getBooleanExtra("splitWorkshopCredit", false)
         val fundedAva = intent.getBooleanExtra("fundedAvaCityHire", false)
+        val fundedLeo = intent.getBooleanExtra("fundedLeoCityHire", false)
         val offlineFundsNoah = intent.getBooleanExtra("offlineFundsNoah", false)
         val careerIncomeMission = fundedAva && intent.getBooleanExtra("careerIncomeMission", false)
         val finishPurchaseMission = fundedAva && intent.getBooleanExtra("finishPurchaseMission", false)
-        if (overnightWorkshop || fundedWorkshop || fundedAva || offlineFundsNoah) {
+        if (overnightWorkshop || fundedWorkshop || fundedAva || fundedLeo || offlineFundsNoah) {
             // Keep price and offline-funding fixtures free of automatic upgrades.
             // Production settings and the real reinvestment path are untouched.
             GameSettings.init(context.applicationContext)
@@ -33,6 +34,29 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         runBlocking(Dispatchers.IO) {
             val repository = GameRepository(context.applicationContext)
             val save = repository.load()
+            if (fundedLeo) {
+                val businesses = defaultBusinesses().map { business ->
+                    when (business.id) {
+                        0 -> business.copy(level = 9)
+                        1, 2 -> business.copy(level = 1)
+                        else -> business
+                    }
+                }
+                val factory = businesses.first { it.id == 3 }
+                val leo = Managers.catalog.first { it.businessId == factory.id }
+                val capital = BulkPurchase.cost(factory, 1) + leo.cost + 100.0
+                repository.save(
+                    s = GameState(
+                        cash = capital,
+                        lifetimeCash = capital,
+                        businesses = businesses,
+                        hiredManagerIds = setOf(0, 1, 2),
+                    ),
+                    m = PlayerMeta(totalPurchases = 11L, onboardingCompleted = true),
+                    creditedPurchaseTokens = save.creditedPurchaseTokens,
+                )
+                return@runBlocking
+            }
             if (intent.getBooleanExtra("eraArrival", false)) {
                 val threshold = EmpireEras.catalog[1].requiredLifetimeCash
                 repository.save(
@@ -158,7 +182,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                 )
                 return@runBlocking
             }
-            if (overnightWorkshop || fundedWorkshop || fundedAva || offlineFundsNoah || intent.getBooleanExtra("noahCityHire", false)) {
+            if (overnightWorkshop || fundedWorkshop || fundedAva || fundedLeo || offlineFundsNoah || intent.getBooleanExtra("noahCityHire", false)) {
                 val businesses = defaultBusinesses().map { business ->
                     when (business.id) {
                         0 -> business.copy(level = if (finishPurchaseMission) 22 else 9)
