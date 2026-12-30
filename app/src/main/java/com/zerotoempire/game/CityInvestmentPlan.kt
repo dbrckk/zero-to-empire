@@ -262,3 +262,25 @@ internal fun chooseNoahInvestment(
     }
     return best
 }
+
+/** One first-run city goal at a time: hire in a built district or inspect its successor. */
+internal sealed interface IndustrialFrontier {
+    data class Hire(val district: Business, val manager: Manager) : IndustrialFrontier
+    data class Expand(val district: Business, val nextLot: Business, val manager: Manager) : IndustrialFrontier
+}
+
+internal fun firstIndustrialFrontier(state: GameState): IndustrialFrontier? {
+    val n = state.hiredManagerIds.size
+    if (state.prestigePoints != 0 || n !in 2..5 || (0 until n).any { it !in state.hiredManagerIds }) return null
+    if (n <= 4 && state.businesses.none { it.id > n && it.level > 0 }) {
+        val district = state.businesses.firstOrNull { it.id == n && it.level > 0 }
+        val manager = Managers.catalog.firstOrNull { it.businessId == n }
+        if (district != null && manager != null) return IndustrialFrontier.Hire(district, manager)
+    }
+    // The existing Noah-to-workshop card handles the n=2 expansion.
+    if (n < 3 || state.businesses.any { it.id >= n && it.level > 0 }) return null
+    val district = state.businesses.firstOrNull { it.id == n - 1 && it.level > 0 } ?: return null
+    val nextLot = state.businesses.firstOrNull { it.id == n && it.level == 0 } ?: return null
+    val manager = Managers.catalog.firstOrNull { it.businessId == district.id } ?: return null
+    return IndustrialFrontier.Expand(district, nextLot, manager)
+}

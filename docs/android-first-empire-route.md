@@ -20,3 +20,7 @@ La [comparaison sur émulateur](https://github.com/dbrckk/zero-to-empire/actions
 | Arrêt depuis la ville lisible | 9 min 52 s | 9 min 46 s |
 
 Les deux résultats s'arrêtent avant l'embauche : les montants à la fin ne donnent pas un gain de temps mesuré. Les captures n'ont pas exactement le même horodatage et les gains du calendrier peuvent intervenir. La prochaine comparaison prolongée vise jusqu'à 11 min par parcours après la sauvegarde de Maya, relève les montants manquants à des jalons communs et conserve le temps exact de chaque observation. Ce ne sont ni des temps joueur ni des mesures sur Redmi. Aucun changement de prix n'est justifié par cette comparaison seule.
+
+## Du quartier technologique à la mégapole
+
+Après l’ouverture manuelle du quartier technologique, Nova a un objectif distinct avec coût, revenu hors ligne de base et accès à sa fiche sans embauche. Son recrutement explicite remplace cet objectif par l’aperçu gratuit de la mégapole : revenu de Nova, seuil du quartier, coût de construction et budget à réunir. Le joueur peut avancer autrement ; un quartier suivant déjà construit met fin à ce conseil. Aucun prix, gain d’économie, placement ou automatisme d’achat ne change.
