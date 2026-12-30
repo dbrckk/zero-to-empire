@@ -196,6 +196,8 @@ internal fun PremiumGoalsCenter(
     val haptic = rememberHapticPlayer()
     val campaignDay = campaignDate.toEpochDay()
     val activeStreak = meta.activeStreakOn(campaignDay)
+    val dailyOffer = dailyRewardOffer(meta, state.gems, campaignDay)
+    var quickDailyClaim by rememberSaveable { mutableStateOf<Long?>(null) }
     // Use the same render snapshot for the wallet, completed goals and preview.
     val missions = Progression.missions(state, meta)
     val achievements = Progression.achievements(state, meta)
@@ -325,6 +327,49 @@ internal fun PremiumGoalsCenter(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     heading(Modifier.weight(1f))
                     ViralShareChip(state, meta, compact = true)
+                }
+            }
+        }
+
+        // A daily shortcut must not compete with a deliberately opened objective.
+        if (returnMission == null && gemTarget == null &&
+            (dailyOffer?.claimable == true || quickDailyClaim == campaignDay)
+        ) {
+            item(key = "daily-drop-shortcut") {
+                val offer = dailyOffer?.takeIf { it.claimable }
+                if (offer != null) {
+                    val reward = offer.reward
+                    val label = if (reward.multiplierMinutes > 0) {
+                        stringResource(R.string.goals_daily_quick_boost, reward.gems, reward.multiplierMinutes)
+                    } else {
+                        stringResource(R.string.goals_daily_quick, reward.gems)
+                    }
+                    EmpireGoldButton(
+                        text = label,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        maxTextLines = 2,
+                        textSize = 11,
+                        onClick = {
+                            if (vm.claimDailyQuote(campaignDay, offer) != null) {
+                                quickDailyClaim = campaignDay
+                                haptic(HapticFeedbackType.LongPress)
+                            }
+                        },
+                    )
+                } else if (meta.lastDailyClaimEpochDay == campaignDay) {
+                    val next = LoginCalendar.rewardFor(meta.nextDailyStreakOn(campaignDay + 1L))
+                    Text(
+                        text = stringResource(R.string.goals_daily_done) + " " + if (next.multiplierMinutes > 0) {
+                            stringResource(R.string.goals_daily_tomorrow_boost, next.gems, next.multiplierMinutes)
+                        } else {
+                            stringResource(R.string.goals_daily_tomorrow, next.gems)
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics {
+                            liveRegion = LiveRegionMode.Polite
+                        },
+                        color = EmpireColors.Cyan,
+                        fontSize = 12.sp,
+                    )
                 }
             }
         }
@@ -477,7 +522,7 @@ internal fun PremiumGoalsCenter(
         }
 
         item {
-            val offer = dailyRewardOffer(meta, state.gems, campaignDay)
+            val offer = dailyOffer
             val rewardReady = offer != null
             val reward = offer?.reward ?: LoginCalendar.rewardFor(meta.streakDays)
             val claimable = offer?.claimable == true

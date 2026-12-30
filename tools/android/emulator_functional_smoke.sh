@@ -1797,37 +1797,16 @@ echo "FUNCTIONAL_CROSS_CATEGORY_GOALS_PASS=1"
   echo "FUNCTIONAL_MANAGER_SAVING_SWITCH_PASS=1"
 
   click_node "GOALS" "daily-large-font-open"
-  for attempt in 1 2 3 4; do
-    dump_ui "daily-large-font-find-$attempt"
-    if grep -Fq 'Day 7.' "$EVIDENCE/daily-large-font-find-$attempt.xml"; then
-      break
-    fi
-    (( attempt < 4 )) || fail "daily-calendar-day-seven-missing"
-    adb shell input swipe 530 1600 530 1090 400
-    sleep 1
-  done
-  adb shell input swipe 530 1550 530 1180 350
-  sleep 1
-  assert_ui_contains "Day 1." "daily-large-font-day-one"
-  assert_ui_contains "Day 7." "daily-large-font-day-seven"
-  timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/daily-large-font.png" || fail "daily-large-font-screenshot"
-  test -s "$EVIDENCE/daily-large-font.png" || fail "daily-large-font-screenshot-empty"
-  # The same large-text session can claim exactly today's five gems, once.
-  for attempt in 1 2 3 4; do
-    dump_ui "daily-claim-target-$attempt"
-    if claim_point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/daily-claim-target-$attempt.xml" "CLAIM DAILY REWARD" --visible-button-prefix 2>/dev/null); then
-      break
-    fi
-    (( attempt < 4 )) || fail "daily-claim-not-visible-at-large-font"
-    adb shell input swipe 530 1060 530 1380 380
-  done
+  dump_ui "daily-first-screen-120"
+  claim_point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/daily-first-screen-120.xml" \
+    "CLAIM DAILY BONUS · +5 GEMS" --visible-button-prefix) || fail "daily-claim-requires-scroll"
+  echo "FUNCTIONAL_DAILY_FIRST_SCREEN_LARGE_FONT_PASS=1"
   adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/daily-claim-before.json"
   read -r claim_x claim_y <<<"$claim_point"
   adb shell input tap "$claim_x" "$claim_y"
   sleep 3
   assert_ui_snapshot "daily-claim-next-day" \
-    "Today's reward secured." "daily-claimed-state" \
-    "Tomorrow: +7 gems" "daily-tomorrow-exact-reward"
+    "Today's reward secured. Tomorrow: +7 gems" "daily-claimed-state-and-tomorrow"
   adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/daily-claim-after.json"
   python3 - "$EVIDENCE/daily-claim-before.json" "$EVIDENCE/daily-claim-after.json" <<'PY_DAILY' ||
 import json, sys
@@ -1839,6 +1818,21 @@ assert b["meta"]["lastDailyClaimEpochDay"] > a["meta"]["lastDailyClaimEpochDay"]
 PY_DAILY
     fail "daily-claim-checkpoint-mismatch"
   echo "FUNCTIONAL_DAILY_CLAIM_AND_TOMORROW_PASS=1"
+  # The detailed seven-day streak remains reachable after claiming from the shortcut.
+  for attempt in 1 2 3 4 5; do
+    dump_ui "daily-large-font-find-$attempt"
+    if grep -Fq 'Day 7.' "$EVIDENCE/daily-large-font-find-$attempt.xml"; then
+      break
+    fi
+    (( attempt < 5 )) || fail "daily-calendar-day-seven-missing"
+    adb shell input swipe 530 1600 530 1090 400
+    sleep 1
+  done
+  assert_ui_snapshot "daily-large-font-calendar" \
+    "Day 1." "daily-large-font-day-one" \
+    "Day 7." "daily-large-font-day-seven"
+  timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/daily-large-font.png" || fail "daily-large-font-screenshot"
+  test -s "$EVIDENCE/daily-large-font.png" || fail "daily-large-font-screenshot-empty"
 
 )
 echo "FUNCTIONAL_DAILY_CALENDAR_LARGE_FONT_PASS=1"

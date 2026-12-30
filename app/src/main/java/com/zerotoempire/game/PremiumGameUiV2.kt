@@ -91,6 +91,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -1134,6 +1135,9 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
         ) {
             PremiumTab.entries.forEachIndexed { index, tab ->
                 val active = selected == tab
+                val dailyState = if (tab == PremiumTab.GOALS && dailyReady) {
+                    stringResource(R.string.goals_daily_available_accessibility)
+                } else null
                 val shape = RoundedCornerShape(15.dp)
                 Box(
                     modifier = Modifier
@@ -1159,7 +1163,10 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                             }
                             onSelect(tab)
                         }
-                        .semantics { this.selected = active },
+                        .semantics {
+                            this.selected = active
+                            if (dailyState != null) stateDescription = dailyState
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(
