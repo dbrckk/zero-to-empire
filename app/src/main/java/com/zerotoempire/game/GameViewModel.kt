@@ -252,6 +252,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 if (_goldenOrb.value?.id == orb.id) {
                     // Do not cancel the expiry coroutine from inside itself.
                     orbExpiryJob = null
+                    if (BuildConfig.DEBUG) Log.d("ZeroEmpireOrb", "ORB_EXPIRED id=${orb.id}")
                     clearGoldenOrb()
                 }
             }
@@ -267,11 +268,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun claimGoldenOrb(orbId: Int): Boolean {
-        val orb = _goldenOrb.value?.takeIf { it.id == orbId } ?: return false
-        if (!orbSurfaceActive.value || orbVisibleDeadline == 0L) return false
-        val expired = SystemClock.elapsedRealtime() >= orbVisibleDeadline
+        val orb = _goldenOrb.value?.takeIf { it.id == orbId }
+        if (orb == null || !orbSurfaceActive.value || orbVisibleDeadline == 0L) {
+            if (BuildConfig.DEBUG) Log.d("ZeroEmpireOrb", "CLAIM_REJECTED id=$orbId active=${orb != null} visible=${orbVisibleDeadline != 0L}")
+            return false
+        }
+        val remaining = orbVisibleDeadline - SystemClock.elapsedRealtime()
         clearGoldenOrb()
-        if (expired) return false
+        if (remaining <= 0L) {
+            if (BuildConfig.DEBUG) Log.d("ZeroEmpireOrb", "CLAIM_EXPIRED id=$orbId")
+            return false
+        }
         val s = _state.value
         val reward = when (orb.kind) {
             GoldenOrbKind.CASH_SURGE -> {
@@ -295,6 +302,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         val receipt = reward.copy(spot = orb.spot)
         _goldenOrbReward.value = receipt
+        if (BuildConfig.DEBUG) Log.d("ZeroEmpireOrb", "CLAIM_CREDITED id=$orbId kind=${orb.kind} remainingMs=$remaining")
         scheduleSave()
         orbRewardJob?.cancel()
         orbRewardJob = viewModelScope.launch {

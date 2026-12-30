@@ -1481,7 +1481,10 @@ done
 [ "$orb_seen" -eq 1 ] || fail "golden-orb-not-spawned"
 sleep 1
 dump_ui "golden-orb-reward"
-python3 - "$EVIDENCE/golden-orb-reward.xml" <<'PY_ORB_RECEIPT'
+# A missing receipt is still a failure, but must not prevent independent
+# checks later in this journey from recording their own evidence.
+orb_receipt_missing=0
+if ! python3 - "$EVIDENCE/golden-orb-reward.xml" <<'PY_ORB_RECEIPT'
 import sys,xml.etree.ElementTree as ET
 labels=('GOLDEN SURGE','GOLDEN BOOST','GOLDEN CACHE')
 for n in ET.parse(sys.argv[1]).getroot().iter('node'):
@@ -1491,8 +1494,15 @@ for n in ET.parse(sys.argv[1]).getroot().iter('node'):
             raise SystemExit(0)
 raise SystemExit(1)
 PY_ORB_RECEIPT
-adb exec-out screencap -p > "$EVIDENCE/golden-orb-reward.png"
-test -s "$EVIDENCE/golden-orb-reward.png" || fail "golden-orb-screenshot-empty"
+then
+  orb_receipt_missing=1
+  echo "FUNCTIONAL_GOLDEN_ORB_RECEIPT_MISSING=1; continuing independent checks"
+  timeout -k 2s 10s adb logcat -d -s ZeroEmpireOrb:D > "$EVIDENCE/golden-orb-claim-log.txt" 2>&1 || true
+  timeout -k 2s 10s adb exec-out screencap -p > "$EVIDENCE/golden-orb-receipt-missing.png" || true
+else
+  adb exec-out screencap -p > "$EVIDENCE/golden-orb-reward.png"
+  test -s "$EVIDENCE/golden-orb-reward.png" || fail "golden-orb-screenshot-empty"
+fi
 
 # The sticky controls can cut off the bottom of the investment card.
 # Require both amounts in the same visible snapshot before recording the proof.
@@ -1843,11 +1853,12 @@ echo "FUNCTIONAL_MANAGER_AUTOMATION_PASS=1"
 echo "FUNCTIONAL_OFFLINE_ECONOMY_PASS=1"
 echo "FUNCTIONAL_RESTART_STATE_PASS=1"
 echo "FUNCTIONAL_PERSISTENCE_PASS=1"
-echo "FUNCTIONAL_GOLDEN_ORB_PASS=1"
+if (( ! orb_receipt_missing )); then echo "FUNCTIONAL_GOLDEN_ORB_PASS=1"; fi
 echo "FUNCTIONAL_AUTOSAVE_DURABILITY_PASS=1"
 echo "FUNCTIONAL_SAVE_IMPORT_REVIEW_CANCEL_PASS=1"
 echo "FUNCTIONAL_SAVE_IMPORT_COPY_CURRENT_PASS=1"
 echo "FUNCTIONAL_SOAK_PASS=1"
+(( ! orb_receipt_missing )) || fail "golden-orb-receipt-not-observed"
 echo "FUNCTIONAL_EARLY_JOURNEY_PASS=1"
 exit 0
 fi
