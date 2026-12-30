@@ -7,8 +7,13 @@ on:
         description: "Compare saving alone with one approved optional investment toward Noah"
         type: boolean
         default: false
+      existing_apk_suite:
+        description: "Suite to replay when reusing an existing Android CI APK"
+        type: choice
+        options: [first-session, investment]
+        default: first-session
       first_session_apk_run:
-        description: "Optional: completed Android CI run ID to benchmark without rebuilding"
+        description: "Completed Android CI run ID (required for investment replay)"
         type: string
         required: false
       expected_apk_sha:
@@ -60,7 +65,7 @@ concurrency:
 
 jobs:
   smoke-build:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.first_session_apk_run == '' }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (inputs.first_session_apk_run == '' && inputs.existing_apk_suite != 'investment') }}
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -206,7 +211,7 @@ jobs:
   # all four real journeys and their exact source build succeeded.
   smoke:
     needs: [smoke-build, smoke-suite]
-    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.first_session_apk_run == '') }}
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || (inputs.first_session_apk_run == '' && inputs.existing_apk_suite != 'investment')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -223,7 +228,7 @@ jobs:
           printf '%s\n' 'FUNCTIONAL_MAIN_JOURNEY_PASS=1' 'FUNCTIONAL_SMOKE_PASS=1'
 
   first-session:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.first_session_apk_run != '' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.first_session_apk_run != '' || inputs.existing_apk_suite == 'investment') }}
     runs-on: ubuntu-latest
     timeout-minutes: 37
     permissions:
@@ -242,7 +247,10 @@ jobs:
         run: |
           set -euo pipefail
           expected="${EXPECTED_SHA:-$GITHUB_SHA}"
-          [[ "$APK_RUN" =~ ^[0-9]+$ && "$expected" =~ ^[0-9a-f]{40}$ ]]
+          if [[ ! "$APK_RUN" =~ ^[0-9]+$ || ! "$expected" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Provide an existing successful Android CI run ID and its full APK commit SHA."
+            exit 1
+          fi
           mkdir -p "$RUNNER_TEMP/first-session-source" app/build/outputs/apk/debug
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APK_RUN" \
             | jq -e --arg sha "$expected" --arg repository "$GITHUB_REPOSITORY" '
@@ -253,6 +261,7 @@ jobs:
           gh run download "$APK_RUN" --repo "$GITHUB_REPOSITORY" --name debug-apk \
             --dir app/build/outputs/apk/debug
           test -s app/build/outputs/apk/debug/app-debug.apk
+          sha256sum app/build/outputs/apk/debug/app-debug.apk > "$RUNNER_TEMP/first-session-source/app-debug.apk.sha256"
           printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/first-session-source/benchmark-revision.txt"
 
       - name: Enable KVM
@@ -261,8 +270,9 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Compare both first-session routes without seeded cash
+      - name: Replay the selected suite without rebuilding
         env:
+          REPLAY_SUITE: ${{ inputs.existing_apk_suite }}
           COMPARE_NOAH: ${{ inputs.compare_noah }}
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
@@ -273,13 +283,13 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           # Each route clears only this disposable emulator's game data.
-          script: bash -c 'status=0; if [[ "$COMPARE_NOAH" == "true" ]]; then export ZTE_NOAH_HORIZON_SECONDS=660; ZTE_MEASURE_NOAH=1 ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided-fast bash tools/android/emulator_functional_smoke.sh first-session || status=1; else ZTE_FIRST_SESSION_ROUTE=stand-only bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; fi; exit "$status"'
+          script: bash -c 'case "$REPLAY_SUITE" in investment) exec bash tools/android/emulator_functional_smoke.sh investment ;; first-session) ;; *) exit 2 ;; esac; status=0; if [[ "$COMPARE_NOAH" == "true" ]]; then export ZTE_NOAH_HORIZON_SECONDS=660; ZTE_MEASURE_NOAH=1 ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided-fast bash tools/android/emulator_functional_smoke.sh first-session || status=1; else ZTE_FIRST_SESSION_ROUTE=stand-only bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; fi; exit "$status"'
 
-      - name: Upload first-session observations
+      - name: Upload replay observations
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: first-session-observations
+          name: ${{ inputs.existing_apk_suite == 'investment' && 'investment-replay-observations' || 'first-session-observations' }}
           path: |
             ${{ runner.temp }}/first-session-source/*
             /tmp/zte-first-session.*/timing.csv
@@ -289,5 +299,6 @@ jobs:
             /tmp/zte-first-session.*/emulator-date.txt
             /tmp/zte-first-session.*/last-ui.xml
             /tmp/zte-first-session.*/failure.png
+            /tmp/zte-functional/investment/**
           if-no-files-found: warn
           retention-days: 14
