@@ -400,6 +400,11 @@ Status: active — Android pipelines functional; original character art still re
 - In the French first expansion journey, six captures still showed the unopened shop after a tap at y=1921. The target label was clipped at y=1917. Resolve the real purchase control in a safe area, tap once, then look upward for Noah. Existing level and debit assertions stay in place.
 - Group these evidence-based harness fixes with era comparison. No Android release or device validation is implied.
 
+## From construction to the right manager (2026-12-30)
+
+- Opening the first shop or workshop on the early path reveals the associated hiring goal after the exact on-screen purchase succeeds. A lot opened from the map still shows its construction receipt; only closing the lot reveals the city goal. Previewing a manager never recruits them.
+- Next grouped Android run should verify the workshop receipt, returning via the manager profile, then Ava's actual goal visible without scrolling. No change to pricing, hiring, or automatic reinvestment.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

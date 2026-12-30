@@ -125,6 +125,8 @@ internal fun AscendantCityEmpireWorld(
     cityCovered: Boolean = false,
     returnInspectedLotId: Int? = null,
     onInspectedLotRestored: () -> Unit = {},
+    revealHiringGoalId: Int? = null,
+    onHiringGoalHandoff: (Int?) -> Unit = {},
     onOpenDistrictManager: (Int, Int, Int, Boolean) -> Unit = { _, _, _, _ -> },
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -233,13 +235,20 @@ internal fun AscendantCityEmpireWorld(
     val showReinvestmentBanner = state.hiredManagerIds.isNotEmpty() && !settings.autoInvestEnabled
     // HUD plus the optional sections that precede the city stage.
     val stageIndex = 1 + listOf(showReinvestmentBanner, ascensionReady, reopeningStand != null).count { it }
-    var revealNoahAfterOpening by remember { mutableStateOf(false) }
-    LaunchedEffect(revealNoahAfterOpening, firstShopManager, stageIndex) {
-        if (revealNoahAfterOpening && firstShopManager != null) {
-            // The keyed advisor would otherwise keep its position and leave the
-            // newly inserted Noah goal above the screen after opening the shop.
-            listState.requestScrollToItem(stageIndex + 1)
-            revealNoahAfterOpening = false
+    val openingHiringGoalId = when {
+        firstShopOpeningPlan != null -> firstExpansionShop?.id
+        afterNoah != null && state.hiredManagerIds == setOf(0, 1) -> afterNoah.second.id
+        else -> null
+    }
+    val visibleHiringGoalId = firstShopManager?.businessId ?: workshopHiringGoal?.second?.businessId
+    val cityReadyForHandoff = !cityCovered && !showSettings && inspectedLotId == null && returnInspectedLotId == null
+    LaunchedEffect(revealHiringGoalId, visibleHiringGoalId, cityReadyForHandoff, stageIndex) {
+        val pending = revealHiringGoalId
+        if (pending != null && cityReadyForHandoff) {
+            // Keep the paid construction receipt in place inside the lot. Once
+            // it closes, land on the corresponding hiring goal, not the advisor.
+            if (pending == visibleHiringGoalId) listState.requestScrollToItem(stageIndex + 1)
+            onHiringGoalHandoff(null)
         }
     }
     LaunchedEffect(missionRoute) {
@@ -637,7 +646,9 @@ internal fun AscendantCityEmpireWorld(
                                 onClick = {
                                     val bought = vm.buyInvestmentQuote(business.id, business.level, quote.count, quote.cost)
                                     staleQuote = !bought
-                                    if (bought && openingFirstShop) revealNoahAfterOpening = true
+                                    if (bought && business.level == 0 && business.id == openingHiringGoalId) {
+                                        onHiringGoalHandoff(business.id)
+                                    }
                                 },
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 10.dp).heightIn(min = 48.dp),
                                 shape = RoundedCornerShape(12.dp),
@@ -817,7 +828,11 @@ internal fun AscendantCityEmpireWorld(
             eraCapital = state.eraLifetimeCash,
             permanentRate = scaledPortfolioIncome(businessRate, readout.permanent),
             state = state,
-            onBuild = vm::buyDistrictOpeningQuote,
+            onBuild = { businessId, price ->
+                vm.buyDistrictOpeningQuote(businessId, price).also { bought ->
+                    if (bought && businessId == openingHiringGoalId) onHiringGoalHandoff(businessId)
+                }
+            },
             onViewManager = {
                 onOpenDistrictManager(
                     inspectedLot.id, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, true,

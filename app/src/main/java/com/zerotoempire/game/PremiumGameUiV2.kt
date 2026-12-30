@@ -149,6 +149,8 @@ internal fun PremiumZeroToEmpireApp(
     var cityReturnOffset by rememberSaveable { mutableStateOf(0) }
     var managerOpenedFromPreview by rememberSaveable { mutableStateOf(false) }
     var cityReturnLotId by rememberSaveable { mutableStateOf<Int?>(null) }
+    // The Empire tab can leave composition while inspecting the manager profile.
+    var cityHiringGoalHandoff by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(tab) {
         if (tab != PremiumTab.MANAGERS) {
             requestedManagerId = null
@@ -238,6 +240,8 @@ internal fun PremiumZeroToEmpireApp(
                             cityCovered = cityCovered || tab != PremiumTab.EMPIRE,
                             onMissionRouteHandled = { missionCityRoute = null },
                             returnInspectedLotId = requestedDistrictId ?: cityReturnLotId,
+                            revealHiringGoalId = cityHiringGoalHandoff,
+                            onHiringGoalHandoff = { cityHiringGoalHandoff = it },
                             onInspectedLotRestored = {
                                 if (requestedDistrictId != null) onDistrictRequestHandled()
                                 cityReturnLotId = null

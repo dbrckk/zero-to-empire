@@ -2715,6 +2715,10 @@ echo "FUNCTIONAL_WORKSHOP_MANAGER_RETURN_PASS=1"
 
 # Reopen the completed building directly from its artwork, not its upgrade price.
 click_resolved_node "Retour à la ville" "workshop-manager-preview-close"
+assert_ui_snapshot "workshop-return-hiring-goal" \
+  "GÉRANTE DE L’ATELIER : Ava" "workshop-return-reveals-exact-goal" \
+  "Après embauche :" "workshop-return-keeps-offline-forecast"
+echo "FUNCTIONAL_WORKSHOP_RETURN_REVEALS_AVA_PASS=1"
 for attempt in {1..5}; do
   dump_ui "workshop-built-map-$attempt"
   if point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/workshop-built-map-$attempt.xml" "Inspecter le commerce : Atelier" --owned-label 2>/dev/null); then
