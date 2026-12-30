@@ -22,10 +22,11 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         val fundedAva = intent.getBooleanExtra("fundedAvaCityHire", false)
         val fundedLeo = intent.getBooleanExtra("fundedLeoCityHire", false)
         val fundedNova = intent.getBooleanExtra("fundedNovaCityHire", false)
+        val fundedAtlas = intent.getBooleanExtra("fundedAtlasCityHire", false)
         val offlineFundsNoah = intent.getBooleanExtra("offlineFundsNoah", false)
         val careerIncomeMission = fundedAva && intent.getBooleanExtra("careerIncomeMission", false)
         val finishPurchaseMission = fundedAva && intent.getBooleanExtra("finishPurchaseMission", false)
-        if (overnightWorkshop || fundedWorkshop || fundedAva || fundedLeo || fundedNova || offlineFundsNoah) {
+        if (overnightWorkshop || fundedWorkshop || fundedAva || fundedLeo || fundedNova || fundedAtlas || offlineFundsNoah) {
             // Keep price and offline-funding fixtures free of automatic upgrades.
             // Production settings and the real reinvestment path are untouched.
             GameSettings.init(context.applicationContext)
@@ -49,25 +50,26 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                 )
                 return@runBlocking
             }
-            if (fundedNova) {
+            if (fundedNova || fundedAtlas) {
+                val target = if (fundedAtlas) 5 else 4
                 val businesses = defaultBusinesses().map { business ->
                     when (business.id) {
                         0 -> business.copy(level = 9)
-                        1, 2, 3 -> business.copy(level = 1)
+                        in 1 until target -> business.copy(level = 1)
                         else -> business
                     }
                 }
-                val tech = businesses.first { it.id == 4 }
-                val nova = Managers.catalog.first { it.businessId == tech.id }
-                val capital = BulkPurchase.cost(tech, 1) + nova.cost + 100.0
+                val district = businesses.first { it.id == target }
+                val manager = Managers.catalog.first { it.businessId == target }
+                val capital = BulkPurchase.cost(district, 1) + manager.cost + 100.0
                 repository.save(
                     s = GameState(
                         cash = capital,
                         lifetimeCash = capital,
                         businesses = businesses,
-                        hiredManagerIds = setOf(0, 1, 2, 3),
+                        hiredManagerIds = (0 until target).toSet(),
                     ),
-                    m = PlayerMeta(totalPurchases = 12L, onboardingCompleted = true),
+                    m = PlayerMeta(totalPurchases = target + 8L, onboardingCompleted = true),
                     creditedPurchaseTokens = save.creditedPurchaseTokens,
                 )
                 return@runBlocking

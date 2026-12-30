@@ -37,12 +37,12 @@ case "$MODE" in
     fi
     export ANDROID_SERIAL="$adb_serial"
     ;;
-  districts|districts-base|noah-choice|districts-tail|districts-expansion) EVIDENCE="/tmp/zte-functional/$MODE" ;;
+  districts|districts-base|noah-choice|late-frontier|districts-tail|districts-expansion) EVIDENCE="/tmp/zte-functional/$MODE" ;;
   investment) EVIDENCE="/tmp/zte-functional/investment" ;;
   *) echo "Unsupported smoke mode: $MODE" >&2; exit 2 ;;
 esac
 mkdir -p "$EVIDENCE"
-if [[ "$MODE" == districts-tail || "$MODE" == noah-choice ]]; then
+if [[ "$MODE" == districts-tail || "$MODE" == noah-choice || "$MODE" == late-frontier ]]; then
   adb_serial="$(adb get-serialno)"
   if [[ ! "$adb_serial" =~ ^emulator-[0-9]+$ ]] ||
      [[ "$(adb -s "$adb_serial" shell getprop ro.kernel.qemu | tr -d '\r')" != 1 ]]; then
@@ -1931,7 +1931,7 @@ fi
 
 # No timing-only execution may silently fall through to a seeded fixture.
 case "$MODE" in
-  progression|districts|districts-base|noah-choice|districts-tail|districts-expansion) ;;
+  progression|districts|districts-base|noah-choice|late-frontier|districts-tail|districts-expansion) ;;
   *) fail "unexpected-progression-mode:$MODE" ;;
 esac
 if [[ "$MODE" == progression ]]; then
@@ -2714,7 +2714,7 @@ click_node "FERMER" "districts-close-settings"
 
 # The two scopes share setup, not emulator state. The latter starts at its
 # own paid-construction fixture below, so a stopped emulator cannot erase it.
-if [[ "$MODE" != districts-expansion ]]; then
+if [[ "$MODE" != districts-expansion && "$MODE" != late-frontier ]]; then
 assert_noah_auto_invest() {
   local expected="$1" attempt
   for attempt in {1..5}; do
@@ -3307,14 +3307,6 @@ echo "FUNCTIONAL_DISTRICTS_BASE_PASS=1"
 if [[ "$MODE" == districts-base ]]; then exit 0; fi
 fi
 
-# The first industrial handoff continues from paid construction to Leo,
-# then to a read-only technology preview. Only explicit actions debit.
-adb shell am force-stop "$PKG"
-adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
-  -a "$PKG.DEBUG_SMOKE_SEED" --ez fundedLeoCityHire true > "$EVIDENCE/leo-funded-seed.txt"
-adb shell am force-stop "$PKG"
-adb shell am start -W -n "$ACT" > "$EVIDENCE/leo-funded-start.txt" || fail "leo-funded-start"
-dismiss_offline_dialog_if_present "leo-funded-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
 tap_industrial_goal() {
   local label="$1" key="$2" attempt snapshot coords x y
   for attempt in {1..8}; do
@@ -3335,6 +3327,58 @@ tap_industrial_goal() {
   done
   fail "$key-not-visible"
 }
+if [[ "$MODE" == late-frontier ]]; then
+  adb shell am force-stop "$PKG"
+  adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+    -a "$PKG.DEBUG_SMOKE_SEED" --ez fundedAtlasCityHire true > "$EVIDENCE/atlas-funded-seed.txt"
+  adb shell am force-stop "$PKG"
+  adb shell am start -W -n "$ACT" > "$EVIDENCE/atlas-funded-start.txt" || fail "atlas-funded-start"
+  dismiss_offline_dialog_if_present "atlas-funded-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
+  verify_atlas_checkpoint() {
+    local phase="$1" attempt
+    for attempt in {1..5}; do
+      if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+built=sys.argv[1] != "preview"
+hired=sys.argv[1] == "hired"
+assert p["businessLevels"][:7] == [9,1,1,1,1,int(built),0]
+assert p["meta"]["totalPurchases"] == 13 + int(built)
+assert set(p["hiredManagerIds"]) == set(range(5 + int(hired)))
+expected = 15_000_000.0 * int(built) + 5_000_000_000.0 * int(hired)
+assert math.isclose(p["lifetimeCash"] - p["cash"], expected, rel_tol=0, abs_tol=.01)
+' "$phase" 2>/dev/null; then return; fi
+      sleep 1
+    done
+    fail "atlas-checkpoint-mismatch:$phase"
+  }
+  tap_industrial_goal "Voir le prochain quartier" "atlas-open-megacity-preview"
+  assert_ui_snapshot "atlas-megacity-preview" "Mégacité" "atlas-megacity-name" \
+    "Consulter cet aperçu ne coûte rien" "atlas-megacity-no-debit"
+  verify_atlas_checkpoint preview
+  click_resolved_node "Construire le niveau 1 ·" "atlas-megacity-build" --visible-button-prefix
+  assert_ui_contains "Construction payée" "atlas-megacity-opening-receipt"
+  verify_atlas_checkpoint built
+  click_resolved_node "Retour à la ville" "atlas-megacity-back" --owned-label
+  assert_ui_snapshot "atlas-city-handoff" "Recrutement : Atlas" "atlas-city-direct-goal" \
+    "Budget de recrutement" "atlas-city-budget"
+  tap_industrial_goal "Recruter Atlas ·" "atlas-hire-from-city"
+  tap_industrial_goal "Voir le prochain quartier" "atlas-open-moon-preview"
+  assert_ui_snapshot "atlas-moon-preview" "Colonie lunaire" "atlas-next-district" \
+    "Consulter cet aperçu ne coûte rien" "atlas-moon-no-debit"
+  verify_atlas_checkpoint hired
+  check_no_fatal
+  echo "FUNCTIONAL_MEGACITY_ATLAS_MOON_PASS=1"
+  exit 0
+fi
+# The first industrial handoff continues from paid construction to Leo,
+# then to a read-only technology preview. Only explicit actions debit.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez fundedLeoCityHire true > "$EVIDENCE/leo-funded-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/leo-funded-start.txt" || fail "leo-funded-start"
+dismiss_offline_dialog_if_present "leo-funded-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
 tap_industrial_goal "Voir le prochain quartier" "leo-open-factory-preview"
 assert_ui_snapshot "leo-factory-preview" \
   "Usine" "leo-factory-name" \
