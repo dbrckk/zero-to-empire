@@ -517,6 +517,13 @@ Status: active — Android pipelines functional; original character art still re
 - Progression run 52763748753 restored the guide and tapped the visible first stand, but the guide stayed open. The budget guard rejected any quote when Maya was hired, including an unopened stand.
 - Allow the one allowed initial opening for a closed stand, even if Maya is hired. After opening, the normal onboarding completion and offline income apply. The existing restored-guide scenario remains the Android acceptance check.
 
+## Noah recruitment benchmark and optional investment — 2026-12-30
+
+- Exact APK `41c28a32`, run [52783520268](https://github.com/dbrckk/zero-to-empire/actions/runs/52783520268): guided Maya at 110 s, saving confirmed at 129 s, no Noah hire at 596 s. At the final snapshot the shortfall was 12,300 on the 35,000 hire. This was the path that did not make another investment.
+- The Kotlin 2.2.10 JVM check compiled the actual planner and economy sources, and compared the selected offer against recomputed post-purchase portfolio rates for 412,200 balance and level combinations. It confirmed the quote disappears when Noah is affordable, and no quote is returned for closed-shop, after-hire or ascended states. It does not validate Compose or prove a real elapsed-time gain.
+- Run the manual `compare_noah` Android Emulator Smoke input with a successful Android CI artifact for this branch. The two paths use the same APK and fresh saves. The second may accept exactly one explicitly priced offer and validates its debit and persisted level. A timeout is a censored observation, not a hire time. Authored milestone boosts may apply; do not infer a real-phone result.
+- Prior Android gate (738ed020): the shop forecast and exact Noah debit passed, and the district emulator lost transport during the workshop/Ava handoff. No merge, signing, or production publication.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 
