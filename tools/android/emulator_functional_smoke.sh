@@ -1559,6 +1559,17 @@ echo "FUNCTIONAL_CROSS_CATEGORY_GOALS_PASS=1"
     "Back to city" "city-next-era-art-return"
   timeout -k 3s 15s adb exec-out screencap -p > "$EVIDENCE/city-next-era-art.png" || fail "city-next-era-art-capture"
   test -s "$EVIDENCE/city-next-era-art.png" || fail "city-next-era-art-empty"
+  click_node "Before" "city-era-compare-before-tap"
+  assert_ui_snapshot "city-era-compare-before" \
+    "Previous skyline:" "city-era-before-distinct-art" \
+    "Era unlocked at" "city-era-before-same-target"
+  timeout -k 3s 15s adb exec-out screencap -p > "$EVIDENCE/city-era-compare-before.png" || fail "city-era-before-capture"
+  test -s "$EVIDENCE/city-era-compare-before.png" || fail "city-era-before-empty"
+  click_node "After" "city-era-compare-after-tap"
+  assert_ui_snapshot "city-era-compare-after" \
+    "Skyline preview:" "city-era-after-distinct-art" \
+    "Era unlocked at" "city-era-after-same-target"
+  echo "FUNCTIONAL_CITY_ERA_BEFORE_AFTER_PASS=1"
   click_node "Back to city" "city-next-era-art-closed"
   echo "FUNCTIONAL_CITY_NEXT_ERA_ART_PASS=1"
   click_node "MANAGERS" "managers-after-city-saving"

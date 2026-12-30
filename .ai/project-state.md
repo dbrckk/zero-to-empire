@@ -389,6 +389,11 @@ Status: active — Android pipelines functional; original character art still re
 - Keep the workshop gate running. At the next combined Android checkpoint, capture the era preview artwork with 120% text and verify normal return.
 
 
+## Before and after the next era (2026-12-30)
+
+- The next-era preview can switch between both real skylines in the same frame. The destination threshold stays visible while comparing. Only one skyline is composed at a time; no added artwork, animation, or game-state mutation.
+- Capture both states during the next grouped Android check at 120% text and verify return to the city. The preceding run does not include this follow-up.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 

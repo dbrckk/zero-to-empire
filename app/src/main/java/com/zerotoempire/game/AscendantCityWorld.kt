@@ -1260,7 +1260,10 @@ private fun CityEraPreviewDialog(
     permanentRate: Double,
     onClose: () -> Unit,
 ) {
-    val art = remember(era.index) { shareEraArt(era.index) }
+    val previousEra = EmpireEras.catalog.getOrNull(era.index - 1)
+    var showPrevious by rememberSaveable(era.index) { mutableStateOf(false) }
+    val displayedEra = if (showPrevious) previousEra ?: era else era
+    val art = remember(displayedEra.index) { shareEraArt(displayedEra.index) }
     val title = eraName(era)
     val progress = cityExpansionProgress(era.requiredLifetimeCash, runCapital, eraCapital, permanentRate)
     AlertDialog(
@@ -1271,8 +1274,31 @@ private fun CityEraPreviewDialog(
                 Modifier.fillMaxWidth().heightIn(max = 350.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                val description = stringResource(R.string.city_era_skyline_preview, title)
-                val skylineAccent = if (era.index < 4) EmpireColors.Gold else EmpireColors.Violet
+                if (previousEra != null) {
+                    Row(
+                        Modifier.fillMaxWidth().selectableGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        EraPreviewChoice(
+                            label = stringResource(R.string.city_era_preview_before),
+                            selected = showPrevious,
+                            modifier = Modifier.weight(1f),
+                            onSelect = { showPrevious = true },
+                        )
+                        EraPreviewChoice(
+                            label = stringResource(R.string.city_era_preview_after),
+                            selected = !showPrevious,
+                            modifier = Modifier.weight(1f),
+                            onSelect = { showPrevious = false },
+                        )
+                    }
+                }
+                val displayedName = eraName(displayedEra)
+                val description = stringResource(
+                    if (showPrevious) R.string.city_era_previous_skyline_preview else R.string.city_era_skyline_preview,
+                    displayedName,
+                )
+                val skylineAccent = if (displayedEra.index < 4) EmpireColors.Gold else EmpireColors.Violet
                 Box(
                     Modifier.fillMaxWidth().height(132.dp)
                         .clip(RoundedCornerShape(14.dp))
@@ -1290,7 +1316,8 @@ private fun CityEraPreviewDialog(
                         modifier = Modifier.align(Alignment.Center).size(116.dp),
                     )
                 }
-                Text(eraSubtitle(era), color = EmpireColors.TextPrimary, fontSize = 13.sp)
+                Text(displayedName, color = EmpireColors.GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(eraSubtitle(displayedEra), color = EmpireColors.TextPrimary, fontSize = 13.sp)
                 Text(
                     stringResource(R.string.city_era_preview_goal, moneyV2(era.requiredLifetimeCash)),
                     color = EmpireColors.TextSecondary, fontSize = 12.sp,
@@ -1317,6 +1344,33 @@ private fun CityEraPreviewDialog(
         containerColor = Color(0xFF14243A),
         textContentColor = EmpireColors.TextSecondary,
     )
+}
+
+@Composable
+private fun EraPreviewChoice(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier,
+    onSelect: () -> Unit,
+) {
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(if (selected) EmpireColors.Violet.copy(alpha = .21f) else Color.Transparent)
+            .border(1.dp, if (selected) EmpireColors.Violet else EmpireColors.TextSecondary.copy(alpha = .30f), shape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = if (selected) EmpireColors.TextPrimary else EmpireColors.TextSecondary,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+        )
+    }
 }
 
 @Composable
