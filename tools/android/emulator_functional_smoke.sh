@@ -583,10 +583,13 @@ if [[ "$MODE" == first-session ]]; then
     local maya_elapsed="$1" started=$SECONDS step ui coords label label_candidate cash x y elapsed attempt
     local fast_clicked=false fast_searches=0 target
     local saw_goal=false pause_requested=false paused=false saw_ready=false scrolls=0
-    local maya_shop_level
+    local maya_shop_level since_maya shortfall
+    local horizon="${ZTE_NOAH_HORIZON_SECONDS:-480}" checkpoint_index=0
+    local checkpoints=(120 300 450 600)
+    [[ "$horizon" =~ ^(480|660)$ ]] || fail "invalid-noah-observation-horizon"
     maya_shop_level=$(python3 -c 'import json,sys; print(json.loads(json.load(open(sys.argv[1]))["progress"])["businessLevels"][1])' "$EVIDENCE/maya-save.json")
     printf '%s,Shop level at Maya: %s,%d,\n' "$PACE_ROUTE" "$maya_shop_level" "$maya_elapsed" >> "$EVIDENCE/noah-timing.csv"
-    for ((step = 0; SECONDS - started < 480; step++)); do
+    for ((step = 0; SECONDS - started < horizon; step++)); do
       dump_ui "noah-timing"
       ui="$EVIDENCE/noah-timing.xml"
       cp "$ui" "$EVIDENCE/last-ui.xml"
@@ -603,6 +606,14 @@ if [[ "$MODE" == first-session ]]; then
           printf '%s,%s,%d,\n' "$PACE_ROUTE" "Saving paused and confirmed" "$((SECONDS - first_seconds))" >> "$EVIDENCE/noah-timing.csv"
         fi
         paused=true
+      fi
+      since_maya=$((SECONDS - first_seconds - maya_elapsed))
+      if "$paused" && (( checkpoint_index < ${#checkpoints[@]} )) &&
+         (( since_maya >= checkpoints[checkpoint_index] )) &&
+         shortfall=$(python3 "$SCRIPT_DIR/ui_economy_probe.py" noah-shortfall "$ui" 2>/dev/null); then
+        printf '%s,%s,%d,%d,%s\n' "$PACE_ROUTE" "${checkpoints[checkpoint_index]}" "$since_maya" "$((SECONDS - first_seconds))" "$shortfall" >> "$EVIDENCE/noah-shortfall.csv"
+        echo "FIRST_SESSION_NOAH_SHORTFALL route=$PACE_ROUTE target_seconds_after_maya=${checkpoints[checkpoint_index]} actual_seconds_after_maya=$since_maya shown_cash_missing=$shortfall"
+        ((checkpoint_index += 1))
       fi
       for label_candidate in "Recruit Noah ·" "Save for Noah" "Open the Corner Shop ·"; do
         if [[ "$label_candidate" == "Save for Noah" ]] && "$pause_requested"; then continue; fi
@@ -707,6 +718,10 @@ PY_NOAH_DEBIT
     "$paused" || fail "first-session-noah-saving-not-confirmed"
     [[ "$PACE_ROUTE" != guided-fast ]] || "$fast_clicked" || fail "first-session-noah-fast-offer-not-purchased"
     ! "$saw_ready" || fail "first-session-noah-ready-but-target-unreachable"
+    if shortfall=$(python3 "$SCRIPT_DIR/ui_economy_probe.py" noah-shortfall "$ui" 2>/dev/null); then
+      printf '%s,cap,%d,%d,%s\n' "$PACE_ROUTE" "$since_maya" "$((since_maya + maya_elapsed))" "$shortfall" >> "$EVIDENCE/noah-shortfall.csv"
+      echo "FIRST_SESSION_NOAH_CAP_SHORTFALL route=$PACE_ROUTE actual_seconds_after_maya=$since_maya shown_cash_missing=$shortfall"
+    fi
     # This is a timed observation, not a harness failure or a hire time.
     printf '%s,%s,%d,\n' "$PACE_ROUTE" "Noah not reached before cap" "$((SECONDS - first_seconds))" >> "$EVIDENCE/noah-timing.csv"
   }
@@ -749,6 +764,7 @@ PY_NOAH_DEBIT
             echo "FIRST_SESSION_MAYA_SECONDS=$elapsed"
             if [[ "$PACE_ROUTE" == guided-fast || "${ZTE_MEASURE_NOAH:-0}" == 1 ]]; then
               printf 'route,event,elapsed_seconds,capital\n' > "$EVIDENCE/noah-timing.csv"
+              printf 'route,checkpoint_seconds_after_maya,observed_seconds_after_maya,observed_seconds_from_city,shown_cash_missing\n' > "$EVIDENCE/noah-shortfall.csv"
               measure_noah "$elapsed"
             fi
             check_no_fatal

@@ -7,3 +7,16 @@ Au premier recrutement de Maya dans le parcours guidé, l'écran explique le rev
 Avant fusion : vérifier une ouverture directe, un achat en un geste, la progression vers le palier, puis l'embauche et une vraie reprise hors ligne. Contrôler FR/EN, grande police, économie d'énergie et l'absence de guide sur une sauvegarde qui a déjà terminé l'introduction. Le parcours CI utilise des données préremplies après le premier achat, donc ne mesure pas le délai jusqu'à Maya.
 
 Le parcours émulateur vérifie le budget affiché après le premier achat réel. Le scénario prérempli qui suit recrute Maya via le guide, puis vérifie que le guide disparaît et que le statut de la gérante est bien enregistré. Il ne valide pas le délai naturel jusqu’à l’embauche.
+
+
+## Passage de Maya à Noah
+
+La [comparaison sur émulateur](https://github.com/dbrckk/zero-to-empire/actions/runs/52794154162) a réutilisé le même APK (`a0c0177f`) sur deux parties neuves, sans capital injecté, publicité ni action sur le Cœur de puissance. L'épicerie était au niveau 2 à l'embauche de Maya dans les deux parcours. Le parcours avec investissement a payé **158,70** pour passer au niveau 3, débit et niveau confirmés par la sauvegarde.
+
+| Après Maya | Épargne seule | Épargne + un investissement |
+| --- | ---: | ---: |
+| Noah recruté pendant la fenêtre | Non | Non |
+| Dernier capital manquant affiché | 6,27 k | 849 |
+| Arrêt depuis la ville lisible | 9 min 52 s | 9 min 46 s |
+
+Les deux résultats s'arrêtent avant l'embauche : les montants à la fin ne donnent pas un gain de temps mesuré. Les captures n'ont pas exactement le même horodatage et les gains du calendrier peuvent intervenir. La prochaine comparaison prolongée vise jusqu'à 11 min par parcours après la sauvegarde de Maya, relève les montants manquants à des jalons communs et conserve le temps exact de chaque observation. Ce ne sont ni des temps joueur ni des mesures sur Redmi. Aucun changement de prix n'est justifié par cette comparaison seule.

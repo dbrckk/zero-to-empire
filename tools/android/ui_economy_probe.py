@@ -46,12 +46,31 @@ def read_capital(path: pathlib.Path | str) -> float:
     raise ValueError("CAPITAL label not found")
 
 
+def read_noah_shortfall(path: pathlib.Path | str) -> float:
+    texts = [
+        node.get("text", "").strip()
+        for node in ET.parse(path).getroot().iter("node")
+    ]
+    if not any(t.upper() == "NEXT HIRE: NOAH" for t in texts):
+        raise ValueError("Noah goal not in the current snapshot")
+    amounts = set()
+    for text in texts:
+        if text.endswith(" more to hire Noah"):
+            amounts.add(parse_money(text.removesuffix(" more to hire Noah")))
+        elif text.upper() == "READY TO HIRE":
+            amounts.add(0.0)
+    if len(amounts) != 1:
+        raise ValueError("No unambiguous Noah shortfall in the current snapshot")
+    return amounts.pop()
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) != 3 or argv[1] != "capital":
-        print(f"usage: {argv[0]} capital <ui.xml>", file=sys.stderr)
+    probes = {"capital": read_capital, "noah-shortfall": read_noah_shortfall}
+    if len(argv) != 3 or argv[1] not in probes:
+        print(f"usage: {argv[0]} {{capital|noah-shortfall}} <ui.xml>", file=sys.stderr)
         return 2
     try:
-        print(f"{read_capital(argv[2]):.12g}")
+        print(f"{probes[argv[1]](argv[2]):.12g}")
     except (OSError, ET.ParseError, ValueError) as exc:
         print(f"ECONOMY_PROBE_ERROR={exc}", file=sys.stderr)
         return 1
