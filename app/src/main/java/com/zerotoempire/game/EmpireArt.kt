@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
@@ -22,6 +25,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -43,17 +49,14 @@ fun BusinessArtIcon(id: Int, level: Int = 0, iconSize: Dp = 54.dp, modifier: Mod
     val context = LocalContext.current
     val reducedMotion = MotionQuality.reducedMotion(context)
     val lowPower = MotionQuality.lowPowerMode(context)
-    val pulse: Float = if (reducedMotion || lowPower) {
-        1f
-    } else {
+    val pulseState = if (reducedMotion) null else {
         val transition = rememberInfiniteTransition(label = "businessArt$id")
-        val animated by transition.animateFloat(
+        transition.animateFloat(
             initialValue = .82f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(tween(1800 + id * 90), RepeatMode.Reverse),
             label = "pulse"
         )
-        animated
     }
 
     Box(
@@ -63,6 +66,7 @@ fun BusinessArtIcon(id: Int, level: Int = 0, iconSize: Dp = 54.dp, modifier: Mod
         )
     ) {
         Canvas(Modifier.fillMaxSize()) {
+            val pulse = pulseState?.value ?: 1f
             val s = size.minDimension
             val glow = when (id) {
                 0, 1 -> EmpireArtPalette.Gold
@@ -151,13 +155,24 @@ fun BusinessArtIcon(id: Int, level: Int = 0, iconSize: Dp = 54.dp, modifier: Mod
 }
 
 @Composable
-fun EmpireAmbientBackdrop(eraIndex: Int, modifier: Modifier = Modifier) {
+internal fun EmpireAmbientBackdrop(eraIndex: Int, modifier: Modifier = Modifier, covered: Boolean = false) {
     val context = LocalContext.current
     val reducedMotion = MotionQuality.reducedMotion(context)
     val starCount = if (MotionQuality.lowPowerMode(context)) 18 else 34
-    val phase = if (reducedMotion) null else {
-        val transition = rememberInfiniteTransition(label = "empireAmbient")
-        transition.animateFloat(0f, 1f, infiniteRepeatable(tween(18_000, easing = LinearEasing)), label = "ambientPhase")
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val phase = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(lifecycle, reducedMotion, covered) {
+        if (reducedMotion || covered) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var lastSample = withFrameNanos { it }
+            while (true) {
+                val now = withFrameNanos { it }
+                val elapsed = now - lastSample
+                if (elapsed < 33_333_333L) continue
+                lastSample = now
+                phase.floatValue = (phase.floatValue + elapsed / 36_000_000_000f) % 1f
+            }
+        }
     }
     val accent = when (eraIndex) {
         0 -> EmpireArtPalette.Gold
@@ -184,7 +199,9 @@ fun EmpireAmbientBackdrop(eraIndex: Int, modifier: Modifier = Modifier) {
             .graphicsLayer {
                 // Animation only moves this retained layer; it never recomposes
                 // the screen or constructs a fresh shader on every frame.
-                translationX = size.width * ((phase?.value ?: .5f) - .5f) * .64f
+                translationX = if (reducedMotion) 0f else {
+                    size.width * .32f * sin(phase.floatValue * (2f * Math.PI.toFloat()))
+                }
             }
             .drawWithCache {
                 val center = Offset(size.width * .5f, size.height * .28f)

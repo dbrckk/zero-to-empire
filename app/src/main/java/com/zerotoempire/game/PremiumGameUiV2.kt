@@ -229,7 +229,7 @@ internal fun PremiumZeroToEmpireApp(
                     .statusBarsPadding()
                     .padding(bottom = 6.dp)
             ) {
-                EmpireAmbientBackdrop(eraIndex, Modifier.fillMaxSize())
+                EmpireAmbientBackdrop(eraIndex, Modifier.fillMaxSize(), covered = cityCovered)
                 val context = LocalContext.current
                 val fadeMs = MotionQuality.animationDuration(context, 180)
                 val slideMs = MotionQuality.animationDuration(context, 240)

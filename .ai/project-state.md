@@ -487,6 +487,11 @@ Status: active — Android pipelines functional; original character art still re
 - Skip cash animation when the newly formatted amount is identical; update the animated text when its displayed digits actually change. Reduced motion still shows the live balance immediately.
 - No change to quotes, income or effect timing where motion remains enabled. Compilation and physical-device frame time are not yet measured for this lot.
 
+## Smooth ambient rendering without changing city interactions (2026-12-30)
+
+- Keep colored sky, stars and both glows. The moving halo now follows a continuous loop, samples at most 30 times per second, and holds its position behind external dialogs or while Android is paused. Reduced motion keeps a static centered light.
+- Business icon pulses read animation state in drawing only. The remaining layout is unchanged, and there is no change to progression or touch input. Validate the full staged rendering batch together; no phone frame-time measurement yet.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 
