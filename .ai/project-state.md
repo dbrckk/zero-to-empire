@@ -685,6 +685,11 @@ Status: active — Android pipelines functional; original character art still re
 - The district detail can expand a read-only projection of the next authentic milestone: cost from the current level, base income gain, production multiplier and actual before/after sprite when its tier changes. The card stays compact until requested.
 - The French Workshop scenario will expand its level-ten forecast from level one, assert the tier artwork and no additional level or debit, then continue the existing grouped journey.
 
+## Isolate the actual Workshop tap from unrelated automation
+
+- Parallel run 52642524034 proved the alternative price and art, earlier saves and Noah’s offline-to-district route. Its Workshop capture showed level 0 for the Workshop and level 4 for the shop before the map tap: automatic purchases made the seeded purchase counter unsuitable for this assertion.
+- Disable automatic upgrades only for the two disposable Workshop fixtures, assert the setting before testing, and log the compact level/count state. The live game’s reinvestment rules have not changed. The next group also renames the early journey’s old map-purchase gesture to explicit construction.
+
 ## Automatic repository state
 
 Generated: 2026-12-23T19:41:17Z

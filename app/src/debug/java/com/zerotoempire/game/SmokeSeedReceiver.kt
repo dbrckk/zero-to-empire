@@ -17,8 +17,10 @@ class SmokeSeedReceiver : BroadcastReceiver() {
             ?: DEFAULT_CASH.toDouble()
 
         val overnightWorkshop = intent.getBooleanExtra("overnightWorkshopPreview", false)
-        if (overnightWorkshop) {
-            // Isolate the disclosed payout from unrelated automatic upgrades.
+        val fundedWorkshop = intent.getBooleanExtra("fundedWorkshopPreview", false)
+        if (overnightWorkshop || fundedWorkshop) {
+            // Isolate both workshop fixtures from unrelated automatic upgrades.
+            // Production settings and the real reinvestment path are untouched.
             GameSettings.init(context.applicationContext)
             GameSettings.setAutoInvestEnabled(false)
         }
@@ -151,7 +153,6 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                 )
                 return@runBlocking
             }
-            val fundedWorkshop = intent.getBooleanExtra("fundedWorkshopPreview", false)
             if (overnightWorkshop || fundedWorkshop || intent.getBooleanExtra("noahCityHire", false)) {
                 val businesses = defaultBusinesses().map { business ->
                     when (business.id) {

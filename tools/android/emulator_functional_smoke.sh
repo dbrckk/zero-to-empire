@@ -2575,6 +2575,8 @@ adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
 adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/workshop-build-start.txt" || fail "workshop-build-start"
 dismiss_offline_dialog_if_present "workshop-build-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
+# Establish that this fixture is isolated before observing the map action.
+assert_noah_auto_invest false
 # Inspect the map tile even though its whole construction cost is available.
 # Opening a plot's details must never invoke the bulk or one-level buy path.
 for attempt in {1..5}; do
@@ -2590,7 +2592,9 @@ adb shell input tap "$x" "$y"
 adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
 import json, sys
 p=json.loads(json.load(sys.stdin)["progress"])
-assert p["businessLevels"][2] == 0 and p["meta"]["totalPurchases"] == 10
+levels, purchases = p["businessLevels"][:3], p["meta"]["totalPurchases"]
+print(f"WORKSHOP_MAP_INSPECTION_STATE=levels:{levels};purchases:{purchases}")
+assert levels == [9, 1, 0] and purchases == 10
 ' || fail "workshop-map-inspection-spent"
 echo "FUNCTIONAL_CITY_MAP_EMPTY_LOT_INSPECTS_PASS=1"
 dump_ui "workshop-build-exact-quote"
