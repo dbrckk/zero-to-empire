@@ -3716,6 +3716,75 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], spent, rel_tol=0, abs_tol=.01
 ' || fail "legacy-workshop-preview-spent"
 echo "FUNCTIONAL_OFFLINE_AFTER_ASCENSION_PREVIEW_PASS=1"
 
+# A second credit unlocks Tech without replacing the active Factory shortcut.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez offlineRepeatFrontier true > "$EVIDENCE/repeat-frontier-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/repeat-frontier-start.txt" || fail "repeat-frontier-start"
+assert_ui_snapshot "repeat-frontier-first" \
+  "BON RETOUR" "repeat-frontier-dialog" \
+  "Voir le quartier financé hors ligne : Usine" "repeat-frontier-first-factory"
+adb shell input keyevent KEYCODE_HOME
+sleep 160
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert 25_000 <= p["cash"] < 500_000 and p["businessLevels"][3:5] == [0, 0]
+' || fail "repeat-frontier-tech-already-funded-before-return"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/repeat-frontier-resume.txt" || fail "repeat-frontier-resume"
+assert_ui_snapshot "repeat-frontier-second" \
+  "Autres gains ajoutés depuis" "repeat-frontier-separate-credit" \
+  "Voir le quartier financé hors ligne : Usine" "repeat-frontier-kept-factory"
+tap_industrial_goal "Voir le quartier financé hors ligne : Usine · construction à" "repeat-frontier-free-action"
+assert_ui_snapshot "repeat-frontier-factory-preview" \
+  "Usine" "repeat-frontier-factory-title" \
+  "Consulter cet aperçu ne coûte rien" "repeat-frontier-free-preview"
+assert_ui_not_contains "BON RETOUR" "repeat-frontier-receipt-closed"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["cash"] >= 500_000 and p["businessLevels"][3:5] == [0, 0]
+assert p["meta"]["totalPurchases"] == sum(p["businessLevels"])
+assert set(p["hiredManagerIds"]) == {0, 1, 2}
+assert math.isclose(p["lifetimeCash"] - p["cash"], 4_980_000.0, rel_tol=0, abs_tol=.01)
+' || fail "repeat-frontier-credit-or-guard"
+echo "FUNCTIONAL_OFFLINE_REPEAT_KEEPS_CITY_GOAL_PASS=1"
+
+# Maya reinvests after the real return. The receipt must stop promising
+# available funding but still allow the exact free district preview.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez offlineBudgetDrops true > "$EVIDENCE/offline-budget-drop-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/offline-budget-drop-start.txt" || fail "offline-budget-drop-start"
+for attempt in {1..5}; do
+  dump_ui_with_launcher_recovery "offline-budget-drop-$attempt"
+  snapshot="$EVIDENCE/offline-budget-drop-$attempt.xml"
+  if grep -Fq "Budget actuel : encore" "$snapshot" &&
+     grep -Fq "Voir Usine · construction à" "$snapshot" &&
+     ! grep -Fq "Voir le quartier financé hors ligne : Usine" "$snapshot"; then break; fi
+  (( attempt < 5 )) || fail "offline-budget-drop-no-current-shortfall"
+  sleep 1
+done
+tap_industrial_goal "Voir Usine · construction à" "offline-budget-drop-free-action"
+assert_ui_snapshot "offline-budget-drop-preview" \
+  "Usine" "offline-budget-drop-factory-title" \
+  "Consulter cet aperçu ne coûte rien" "offline-budget-drop-free-preview"
+assert_ui_not_contains "BON RETOUR" "offline-budget-drop-receipt-closed"
+adb shell input keyevent KEYCODE_HOME
+for attempt in {1..5}; do
+  if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][0] > 45 and p["businessLevels"][3] == 0
+assert p["meta"]["totalPurchases"] == p["businessLevels"][0] and set(p["hiredManagerIds"]) == {0}
+' 2>/dev/null; then break; fi
+  (( attempt < 5 )) || fail "offline-budget-drop-reinvestment-not-saved"
+  sleep 1
+done
+echo "FUNCTIONAL_OFFLINE_BUDGET_DROP_PREVIEW_PASS=1"
+
 # Cross the era naturally with two real taps; the notice must not turn
 # underlying controls off or duplicate itself after a cold start.
 adb shell am force-stop "$PKG"

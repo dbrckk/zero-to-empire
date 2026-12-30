@@ -92,17 +92,24 @@ fun EmpireRoot(
             // Keep the specific read-only shortcuts in place when automatic upgrades
             // use part of the wallet, but show the new funding gap instead.
             val constructionPrice = remember(receiptDistrict) { receiptDistrict?.let { BulkPurchase.cost(it, 1) } }
-            val readyDistrict = receiptDistrict?.takeIf { lot ->
-                constructionPrice != null && constructionPrice.isFinite() && constructionPrice > 0.0 &&
-                    ContentUnlocks.isBusinessVisible(lot.id, state.eraLifetimeCash)
+            val visibility = ContentUnlocks.businessVisibilityBracket(state.eraLifetimeCash)
+            val readyDistrict = remember(receiptDistrict, constructionPrice, visibility) {
+                receiptDistrict?.takeIf { lot ->
+                    constructionPrice != null && constructionPrice.isFinite() && constructionPrice > 0.0 &&
+                        ContentUnlocks.isBusinessVisible(lot.id, visibility)
+                }
             }
-            val readyManager = receipt.readyManagerId?.let { offlineManagerPreview(state, it) }
+            val readyManager = remember(receipt.readyManagerId, state.hiredManagerIds, state.businesses, visibility) {
+                receipt.readyManagerId?.let { offlineManagerPreview(state, it) }
+            }
             val districtShortfall = if (readyDistrict != null) ((constructionPrice ?: 0.0) - state.cash).coerceAtLeast(0.0) else 0.0
             val managerShortfall = readyManager?.let { (it.cost - state.cash).coerceAtLeast(0.0) } ?: 0.0
-            // One return may fund both an older hire and the next city expansion.
-            // Keep the current city goal first without dropping either free shortcut.
-            val districtFirst = readyDistrict != null && readyManager != null &&
-                (firstIndustrialFrontier(state) as? IndustrialFrontier.Expand)?.nextLot?.id == readyDistrict.id
+            // The city goal's identity need not be recalculated on each cash tick.
+            val districtFirst = remember(readyDistrict?.id, readyManager?.businessId,
+                state.businesses, state.hiredManagerIds, state.prestigePoints, visibility) {
+                readyDistrict != null && readyManager != null &&
+                    (firstIndustrialFrontier(state) as? IndustrialFrontier.Expand)?.nextLot?.id == readyDistrict.id
+            }
             val readyManagerBasePerMinute = remember(
                 readyManager, state.businesses, state.prestigePoints, state.upgradeRanks, state.transcendenceMultiplier,
             ) {
@@ -528,7 +535,7 @@ private fun OfflineDistrictPreviewAction(district: Business, shortfall: Double, 
     ) {
         Text(
             stringResource(
-                R.string.offline_inspect_ready_district,
+                if (shortfall > 0.0) R.string.offline_inspect_district else R.string.offline_inspect_ready_district,
                 businessName(district),
                 EmpireNumberFormat.money(BulkPurchase.cost(district, 1)),
             ),

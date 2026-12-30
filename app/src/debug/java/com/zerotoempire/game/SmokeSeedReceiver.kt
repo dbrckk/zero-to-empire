@@ -23,16 +23,18 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         val fundedLeo = intent.getBooleanExtra("fundedLeoCityHire", false)
         val fundedNova = intent.getBooleanExtra("fundedNovaCityHire", false)
         val fundedAtlas = intent.getBooleanExtra("fundedAtlasCityHire", false)
+        val offlineRepeatFrontier = intent.getBooleanExtra("offlineRepeatFrontier", false)
+        val offlineBudgetDrops = intent.getBooleanExtra("offlineBudgetDrops", false)
         val offlineAfterAscension = intent.getBooleanExtra("offlineAfterAscension", false)
         val offlineFundsMars = intent.getBooleanExtra("offlineFundsMars", false)
         val offlineFundsNoah = intent.getBooleanExtra("offlineFundsNoah", false)
         val careerIncomeMission = fundedAva && intent.getBooleanExtra("careerIncomeMission", false)
         val finishPurchaseMission = fundedAva && intent.getBooleanExtra("finishPurchaseMission", false)
-        if (overnightWorkshop || fundedWorkshop || fundedAva || fundedLeo || fundedNova || fundedAtlas || offlineFundsNoah || offlineFundsMars || offlineAfterAscension) {
-            // Keep price and offline-funding fixtures free of automatic upgrades.
+        if (overnightWorkshop || fundedWorkshop || fundedAva || fundedLeo || fundedNova || fundedAtlas || offlineFundsNoah || offlineFundsMars || offlineAfterAscension || offlineRepeatFrontier || offlineBudgetDrops) {
+            // Keep fixtures free of automatic upgrades unless they explicitly exercise them.
             // Production settings and the real reinvestment path are untouched.
             GameSettings.init(context.applicationContext)
-            GameSettings.setAutoInvestEnabled(false)
+            GameSettings.setAutoInvestEnabled(offlineBudgetDrops)
         }
 
         runBlocking(Dispatchers.IO) {
@@ -48,6 +50,39 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                         onboardingCompleted = true,
                     ),
                     creditedPurchaseTokens = save.creditedPurchaseTokens,
+                    requireBackup = true,
+                )
+                return@runBlocking
+            }
+            if (offlineRepeatFrontier || offlineBudgetDrops) {
+                val now = System.currentTimeMillis()
+                val awaySeconds = if (offlineBudgetDrops) 45L else 30L
+                val left = now - awaySeconds * 1_000L
+                val isDoubleEvent = LiveOps.currentEvent()?.incomeMultiplier == 2.0
+                val levels = if (offlineBudgetDrops) listOf(45, 0, 0) else listOf(1, 1, if (isDoubleEvent) 19 else 25)
+                val businesses = defaultBusinesses().map { it.copy(level = levels.getOrElse(it.id) { 0 }) }
+                val career = 5_000_000.0
+                val state = GameState(
+                    cash = if (offlineBudgetDrops) 0.0 else 20_000.0,
+                    lifetimeCash = career,
+                    businesses = businesses,
+                    hiredManagerIds = if (offlineBudgetDrops) setOf(0) else setOf(0, 1, 2),
+                )
+                val earned = OfflineProgress.calculate(state, left, now).cash
+                val factoryCost = BulkPurchase.cost(businesses[3], 1)
+                val techCost = BulkPurchase.cost(businesses[4], 1)
+                val capital = if (offlineBudgetDrops) factoryCost - earned + 150.0 else state.cash
+                check(capital in 0.0..<factoryCost)
+                check(capital + earned in factoryCost..<techCost)
+                val before = state.copy(cash = capital)
+                val first = before.copy(cash = capital + earned)
+                check(offlineConstructionOpportunity(before, first) == 3)
+                repository.save(
+                    s = before,
+                    m = PlayerMeta(totalPurchases = levels.sum().toLong(), onboardingCompleted = true,
+                        highestEraSeen = EmpireEras.current(career).index),
+                    creditedPurchaseTokens = save.creditedPurchaseTokens,
+                    now = left,
                     requireBackup = true,
                 )
                 return@runBlocking
