@@ -1948,39 +1948,34 @@ private fun IndustrialHiringGoalCard(
                 stringResource(R.string.manager_offline_after_hire, moneyV2(offlineRate)),
                 color = EmpireColors.Success, fontSize = 11.sp,
             )
-            eta?.let { time ->
-                Text(
-                    stringResource(R.string.first_expansion_noah_saving_eta, time),
-                    color = EmpireColors.TextPrimary, fontSize = 11.sp,
-                )
-            }
-            if (missing == 0.0) {
-                val hiredNotice = if (!early) stringResource(R.string.city_district_manager_hired, manager.name, districtLabel)
-                else stringResource(
-                    when {
-                        tech -> R.string.city_tech_hired
-                        factory -> R.string.city_factory_hired
-                        else -> R.string.city_workshop_hired
-                    },
-                )
-                EmpireGoldButton(
-                    text = stringResource(R.string.city_workshop_hire_price, manager.name, moneyV2(manager.cost)),
-                    onClick = {
-                        if (onHire()) {
-                            haptic(HapticFeedbackType.LongPress)
-                            Toast.makeText(
-                                context,
-                                hiredNotice,
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                        } else {
-                            Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    maxTextLines = 2,
-                )
-            }
+            Text(
+                if (eta != null) stringResource(R.string.first_expansion_noah_saving_eta, eta)
+                else stringResource(R.string.city_district_hire_explicit),
+                color = EmpireColors.TextSecondary, minLines = 2, fontSize = 11.sp,
+            )
+            // Keep the priced button in the same slot while income makes it affordable.
+            val hiredNotice = if (!early) stringResource(R.string.city_district_manager_hired, manager.name, districtLabel)
+            else stringResource(
+                when {
+                    tech -> R.string.city_tech_hired
+                    factory -> R.string.city_factory_hired
+                    else -> R.string.city_workshop_hired
+                },
+            )
+            EmpireGoldButton(
+                text = stringResource(R.string.city_workshop_hire_price, manager.name, moneyV2(manager.cost)),
+                enabled = missing == 0.0,
+                onClick = {
+                    if (onHire()) {
+                        haptic(HapticFeedbackType.LongPress)
+                        Toast.makeText(context, hiredNotice, Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                maxTextLines = 2,
+            )
             TextButton(
                 onClick = onViewManager,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -1990,7 +1985,7 @@ private fun IndustrialHiringGoalCard(
                     color = accent, fontWeight = FontWeight.Bold,
                 )
             }
-            if (missing > 0.0 || !autoReinvests) {
+            if (!autoReinvests || autoHasCandidates) {
                 if (!autoReinvests || autoCanSpend) {
                     Text(
                         if (autoReinvests) stringResource(
@@ -2054,7 +2049,7 @@ private fun ManagedIndustrialExpansionCard(
     val missing = (price - state.cash).coerceAtLeast(0.0)
     val waitingForCash = unlock == null && missing > 0.0
     val eta = if (waitingForCash && (!autoReinvests || budgetProtected) && permanentRate > 0.0) {
-        investmentDuration(missing / permanentRate)
+        investmentSentenceDuration(missing / permanentRate)
     } else null
     EmpirePanel(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
@@ -2088,10 +2083,12 @@ private fun ManagedIndustrialExpansionCard(
                 ),
                 color = EmpireColors.TextSecondary, fontSize = 11.sp,
             )
-            if (unlock == null && missing > 0.0) {
+            if (unlock == null) {
                 Text(
-                    stringResource(R.string.city_district_ready_shortfall, moneyV2(missing)),
-                    color = EmpireColors.TextPrimary, fontSize = 11.sp,
+                    if (waitingForCash) stringResource(R.string.city_district_ready_shortfall, moneyV2(missing))
+                    else stringResource(R.string.city_workshop_budget_ready),
+                    color = if (waitingForCash) EmpireColors.TextPrimary else EmpireColors.Success,
+                    minLines = 2, fontSize = 11.sp,
                 )
             }
             TextButton(onClick = onInspect, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
@@ -2101,7 +2098,7 @@ private fun ManagedIndustrialExpansionCard(
                     color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
                 )
             }
-            if (waitingForCash) {
+            if (unlock == null) {
                 val detail = when {
                     !autoReinvests -> R.string.first_expansion_noah_paused
                     towardMegacity && budgetProtected -> R.string.city_megacity_budget_reserved
@@ -2112,14 +2109,13 @@ private fun ManagedIndustrialExpansionCard(
                     else -> if (towardTech) R.string.city_tech_auto_spending else R.string.city_factory_auto_spending
                 }
                 Text(stringResource(detail), color = EmpireColors.TextSecondary, fontSize = 11.sp)
-                eta?.let { time ->
-                    Text(
-                        stringResource(R.string.city_factory_saving_eta, time),
-                        color = EmpireColors.TextPrimary, fontSize = 11.sp,
-                    )
-                }
+                Text(
+                    if (eta != null) stringResource(R.string.city_factory_saving_eta, eta)
+                    else stringResource(R.string.city_workshop_preview_no_purchase),
+                    color = EmpireColors.TextPrimary, minLines = 2, fontSize = 11.sp,
+                )
             }
-            if (!autoReinvests || (waitingForCash && !budgetProtected)) {
+            if (!autoReinvests || (unlock == null && !budgetProtected)) {
                 TextButton(
                     onClick = { GameSettings.setAutoInvestEnabled(!autoReinvests) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
