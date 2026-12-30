@@ -1037,6 +1037,15 @@ private fun DistrictDetails(
                             fontSize = 12.sp,
                         )
                         if (!managed) {
+                            val additionalInGame = remember(
+                                manager, state.businesses, state.hiredManagerIds, multiplier, permanentRate,
+                            ) { managerInGameBaseGain(state, manager, permanentRate) }
+                            if (additionalInGame > 0.0) {
+                                Text(
+                                    stringResource(R.string.city_opened_manager_live_gain, moneyV2(additionalInGame)),
+                                    color = EmpireColors.Cyan, fontSize = 12.sp,
+                                )
+                            }
                             val missing = (manager.cost - state.cash).coerceAtLeast(0.0)
                             Text(
                                 if (missing > 0.0) {

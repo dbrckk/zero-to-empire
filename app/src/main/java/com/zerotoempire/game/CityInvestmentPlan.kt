@@ -142,6 +142,15 @@ internal data class InvestmentBaseRates(val inGame: Double, val offline: Double)
 internal fun baseInvestmentInGameRate(state: GameState): Double =
     EconomyMath.finite(state.businesses.sumOf(state::businessIncome) * state.permanentIncomeMultiplier)
 
+/** Preview the real portfolio difference without applying a boost or buying anything. */
+internal fun managerInGameBaseGain(state: GameState, manager: Manager, currentRate: Double): Double {
+    if (manager.businessId in state.hiredManagerIds ||
+        state.businesses.none { it.id == manager.businessId && it.level > 0 }
+    ) return 0.0
+    val hypotheticalHire = state.copy(hiredManagerIds = state.hiredManagerIds + manager.businessId)
+    return EconomyMath.finite(baseInvestmentInGameRate(hypotheticalHire) - currentRate)
+}
+
 /**
  * Same first purchase in the read-only confirmation and the live restart card.
  * Calculate the rate from the post-purchase portfolio, not from the old city's
