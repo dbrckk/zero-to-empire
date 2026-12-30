@@ -969,9 +969,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return bundle.gemTotal
     }
 
-    fun prestige(): Boolean {
-        val reset = Progression.prestigeReset(_state.value) ?: return false
+    internal fun prestige(acceptedLoss: AscensionRewardLoss?): Boolean {
+        if (!loaded || Progression.prestigeReward(_state.value.lifetimeCash) <= _state.value.prestigePoints) return false
         ensureChallengeWeek()
+        val reset = prepareAscensionReset(_state.value, _meta.value, LocalDate.now(), acceptedLoss) ?: return false
         clearDistrictOpening()
         rewardedGate.cancel()
         _offlineReceipt.value = null

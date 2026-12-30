@@ -53,6 +53,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -376,6 +377,8 @@ internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState, onAscende
         val meta by vm.meta.collectAsStateWithLifecycle()
         val day by rememberCampaignDate()
         val atRisk = ascensionRewardsAtRisk(state, meta, nextRun, day)
+        val lossQuote = atRisk.ascensionRewardLoss()
+        var acceptLoss by remember(lossQuote) { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { confirmAscension = false },
             title = { Text(stringResource(R.string.ascension_confirm_title), fontWeight = FontWeight.Black) },
@@ -416,6 +419,19 @@ internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState, onAscende
                         } else {
                             Text(stringResource(R.string.ascension_rewards_wallet_limit))
                         }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .toggleable(value = acceptLoss, role = Role.Checkbox, onValueChange = { acceptLoss = it }),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(checked = acceptLoss, onCheckedChange = null)
+                            Text(
+                                stringResource(R.string.ascension_accept_reward_loss, atRisk.gemTotal),
+                                modifier = Modifier.weight(1f),
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                     }
                     opening?.let { quote ->
                         HorizontalDivider(color = EmpireColors.TextSecondary.copy(alpha = .24f))
@@ -447,9 +463,16 @@ internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState, onAscende
             confirmButton = {
                 TextButton(
                     onClick = {
-                        confirmAscension = false
-                        if (vm.prestige()) onAscended()
+                        if (vm.prestige(lossQuote.takeIf { acceptLoss })) {
+                            confirmAscension = false
+                            onAscended()
+                        } else {
+                            // A reward may have unlocked after the last visible frame.
+                            // Keep the summary open; require consent to the new quote.
+                            acceptLoss = false
+                        }
                     },
+                    enabled = lossQuote == null || acceptLoss,
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text(stringResource(R.string.ascension_confirm_cta, gain), fontWeight = FontWeight.Black)

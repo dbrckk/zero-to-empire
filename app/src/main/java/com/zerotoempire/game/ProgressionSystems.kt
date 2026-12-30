@@ -275,3 +275,29 @@ internal fun ascensionRewardsAtRisk(
         ChallengeRotation.current(state, meta, date).filterNot { it.id in weeklyKept },
     )
 }
+
+/** Only IDs and payouts are consented to; live progress is not part of the decision. */
+internal data class AscensionRewardLoss(
+    val missions: Set<Pair<String, Int>>,
+    val achievements: Set<Pair<String, Int>>,
+    val weekly: Set<Pair<String, Int>>,
+)
+
+internal fun ReadyGoalBundle.ascensionRewardLoss(): AscensionRewardLoss? =
+    if (count == 0) null else AscensionRewardLoss(
+        missions.mapTo(mutableSetOf()) { it.id to it.rewardGems },
+        achievements.mapTo(mutableSetOf()) { it.id to it.rewardGems },
+        weekly.mapTo(mutableSetOf()) { it.id to it.rewardGems },
+    )
+
+/** Recheck the exact reward loss against live state before resetting anything. */
+internal fun prepareAscensionReset(
+    state: GameState,
+    meta: PlayerMeta,
+    date: java.time.LocalDate,
+    acceptedLoss: AscensionRewardLoss?,
+): GameState? {
+    val reset = Progression.prestigeReset(state) ?: return null
+    val currentLoss = ascensionRewardsAtRisk(state, meta, reset, date).ascensionRewardLoss()
+    return reset.takeIf { currentLoss == null || currentLoss == acceptedLoss }
+}
