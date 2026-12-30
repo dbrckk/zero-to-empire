@@ -1570,16 +1570,13 @@ private fun FirstExpansionHiringCard(
     val missing = (manager.cost - cash).coerceAtLeast(0.0)
     val canHire = missing == 0.0
     val autoCanSpend = autoReinvests && autoHasCandidates
-    val savingEta = if (!canHire && !autoCanSpend) {
-        val rate = remember(state.businesses, state.hiredManagerIds, permanentMultiplier) {
-            baseInvestmentInGameRate(state)
-        }
-        if (rate > 0.0) investmentDuration(missing / rate) else null
+    val baseRate = remember(state.businesses, state.hiredManagerIds, permanentMultiplier) {
+        baseInvestmentInGameRate(state)
+    }
+    val savingEta = if (!canHire && !autoCanSpend && baseRate > 0.0) {
+        investmentDuration(missing / baseRate)
     } else null
     val (faster, nearMilestone) = if (!canHire && !autoReinvests) {
-        val baseRate = remember(state.businesses, state.hiredManagerIds, permanentMultiplier) {
-            baseInvestmentInGameRate(state)
-        }
         val candidates = remember(state.businesses, state.hiredManagerIds, permanentMultiplier) {
             noahInvestmentOptions(state, baseRate)
         }
@@ -1693,6 +1690,24 @@ private fun FirstExpansionHiringCard(
                         stringResource(R.string.first_expansion_noah_time_saved, time),
                         color = EmpireColors.TextSecondary, fontSize = 11.sp,
                     )
+                    val hireEta = firstManagerWaitAfterInvestment(option, cash, missing, baseRate)
+                    val afterText = hireEta?.let { investmentPaybackDuration(it) }
+                    val inGame = stringResource(R.string.investment_base_gain, moneyV2(option.baseGain))
+                    val offline = if (option.offlineGain > 0.0) {
+                        stringResource(R.string.investment_offline_gain, moneyV2(option.offlineGain))
+                    } else {
+                        stringResource(R.string.investment_no_offline_gain)
+                    }
+                    Text(
+                        text = stringResource(R.string.first_expansion_noah_portfolio_gain, inGame, offline),
+                        color = EmpireColors.Cyan, fontSize = 11.sp,
+                    )
+                    if (afterText != null) {
+                        Text(
+                            stringResource(R.string.first_expansion_noah_after_purchase_eta, afterText),
+                            color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                        )
+                    }
                     TextButton(
                         onClick = {
                             if (!onBuyFasterQuote(option)) {

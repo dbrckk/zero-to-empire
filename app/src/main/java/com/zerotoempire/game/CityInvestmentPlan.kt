@@ -152,7 +152,9 @@ internal fun projectedInvestmentIncome(
     )
 }
 
-internal data class FirstManagerInvestment(val business: Business, val count: Int, val cost: Double, val baseGain: Double)
+internal data class FirstManagerInvestment(
+    val business: Business, val count: Int, val cost: Double, val baseGain: Double, val offlineGain: Double = 0.0,
+)
 internal data class FirstManagerFastTrack(val option: FirstManagerInvestment, val secondsSaved: Double)
 
 /** Compare real upgrades in the two early districts, never locked construction. */
@@ -169,8 +171,10 @@ internal fun firstManagerInvestmentOptions(
             if (count <= 0 || count > Int.MAX_VALUE - business.level) return
             val price = BulkPurchase.cost(business, count)
             if (!price.isFinite() || price <= 0.0) return
-            val gain = projectedInvestmentIncome(state, business, business.level + count, baseline).inGame
-            if (gain.isFinite() && gain > 0.0) add(FirstManagerInvestment(business, count, price, gain))
+            val gain = projectedInvestmentIncome(state, business, business.level + count, baseline)
+            if (gain.inGame.isFinite() && gain.inGame > 0.0) {
+                add(FirstManagerInvestment(business, count, price, gain.inGame, gain.offline))
+            }
         }
         // Keep shop opening first on a tie, then the least costly stand quote.
         visibleShop?.let { shop ->
@@ -195,15 +199,30 @@ internal fun firstGuideSavingForMaya(state: GameState, stand: Business, mayaCost
     stand.id !in state.hiredManagerIds && stand.level > 0 &&
         (stand.level >= (GameEconomy.nextMilestoneLevel(0) ?: 10) || state.cash >= mayaCost)
 
+/** Same no-boost calculation in the advice and in its optional purchase readout. */
+internal fun firstManagerWaitAfterInvestment(
+    option: FirstManagerInvestment,
+    cash: Double,
+    shortfall: Double,
+    baseIncome: Double,
+): Double? {
+    if (!cash.isFinite() || !shortfall.isFinite() || shortfall <= 0.0 || !baseIncome.isFinite() || baseIncome <= 0.0 ||
+        !option.cost.isFinite() || option.cost <= 0.0 || option.cost > cash ||
+        !option.baseGain.isFinite() || option.baseGain <= 0.0
+    ) return null
+    val afterRate = baseIncome + option.baseGain
+    if (!afterRate.isFinite()) return null
+    return ((shortfall + option.cost) / afterRate).takeIf { it.isFinite() && it > 0.0 }
+}
+
 internal fun firstManagerInvestmentTimeSaved(
     option: FirstManagerInvestment,
     cash: Double,
     shortfall: Double,
     baseIncome: Double,
 ): Double? {
-    if (shortfall <= 0.0 || baseIncome <= 0.0 || !baseIncome.isFinite() || option.cost > cash) return null
+    val waitWithPurchase = firstManagerWaitAfterInvestment(option, cash, shortfall, baseIncome) ?: return null
     val waitWithoutPurchase = shortfall / baseIncome
-    val waitWithPurchase = (shortfall + option.cost) / (baseIncome + option.baseGain)
     val saved = waitWithoutPurchase - waitWithPurchase
     return saved.takeIf { it.isFinite() && it >= 5.0 }
 }
