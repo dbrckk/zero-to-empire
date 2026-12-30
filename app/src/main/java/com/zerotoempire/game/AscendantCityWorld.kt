@@ -414,6 +414,12 @@ internal fun AscendantCityEmpireWorld(
                     noah = noah,
                     permanentMultiplier = state.permanentIncomeMultiplier,
                     eraCapital = state.eraLifetimeCash,
+                    runCapital = state.lifetimeCash,
+                    wallet = state.cash,
+                    permanentRate = scaledPortfolioIncome(businessRate, readout.permanent),
+                    autoReinvests = settings.autoInvestEnabled,
+                    reservedForWorkshop = reinvestmentPlan.reservedFor?.id == workshop.id &&
+                        reinvestmentPlan.reserve >= BulkPurchase.cost(workshop, 1),
                     onInspect = { inspectedLotId = workshop.id },
                 )
             }
@@ -1389,6 +1395,11 @@ private fun FirstManagedExpansionCard(
     noah: Manager,
     permanentMultiplier: Double,
     eraCapital: Double,
+    runCapital: Double,
+    wallet: Double,
+    permanentRate: Double,
+    autoReinvests: Boolean,
+    reservedForWorkshop: Boolean,
     onInspect: () -> Unit,
 ) {
     val rate = remember(shop, noah, permanentMultiplier) {
@@ -1396,6 +1407,9 @@ private fun FirstManagedExpansionCard(
     }
     val unlocked = ContentUnlocks.isBusinessVisible(workshop.id, eraCapital)
     val threshold = ContentUnlocks.thresholdForBusiness(workshop.id)
+    val price = BulkPurchase.cost(workshop, 1)
+    val missing = (price - EconomyMath.finite(wallet)).coerceAtLeast(0.0)
+    val canBuild = unlocked && price.isFinite() && price > 0.0 && missing == 0.0
     EmpirePanel(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
         shape = RoundedCornerShape(14.dp),
@@ -1423,11 +1437,51 @@ private fun FirstManagedExpansionCard(
                     )
                 }
             }
-            Text(
-                if (unlocked) stringResource(R.string.city_district_ready_price, moneyV2(workshop.nextCost))
-                else stringResource(R.string.city_district_unlock_heading, moneyV2(threshold)),
-                color = EmpireColors.TextSecondary, fontSize = 11.sp,
-            )
+            if (!unlocked) {
+                val progress = cityExpansionProgress(threshold, runCapital, eraCapital, permanentRate)
+                if (progress != null) {
+                    CityExpansionMilestone(
+                        title = stringResource(R.string.city_district_unlock_heading, moneyV2(threshold)),
+                        progress = progress,
+                        accent = EmpireColors.Cyan,
+                    )
+                }
+            }
+            if (price.isFinite() && price > 0.0) {
+                Text(
+                    stringResource(
+                        if (unlocked) R.string.city_district_ready_price else R.string.city_next_district_opening_cost,
+                        moneyV2(price),
+                    ),
+                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                )
+            }
+            if (canBuild) {
+                Text(
+                    stringResource(R.string.city_workshop_budget_ready),
+                    color = EmpireColors.Success, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                )
+            } else if (unlocked && missing.isFinite() && missing > 0.0) {
+                Text(
+                    stringResource(R.string.city_district_ready_shortfall, moneyV2(missing)),
+                    color = EmpireColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                )
+                if (autoReinvests && reservedForWorkshop) {
+                    Text(
+                        stringResource(R.string.city_workshop_budget_protected),
+                        color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                    )
+                }
+                // Do not promise a saving time if automation can spend against this goal.
+                if ((!autoReinvests || reservedForWorkshop) && permanentRate > 0.0) {
+                    investmentDuration(missing / permanentRate)?.let { eta ->
+                        Text(
+                            stringResource(R.string.city_expansion_base_eta, eta),
+                            color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                        )
+                    }
+                }
+            }
             TextButton(
                 onClick = onInspect,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),

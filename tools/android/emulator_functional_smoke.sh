@@ -2545,6 +2545,8 @@ for attempt in {1..5}; do
   snapshot="$EVIDENCE/noah-next-district-$attempt.xml"
   if grep -Fq 'NOAH GÈRE L’ÉPICERIE' "$snapshot" &&
      grep -Fq 'hors ligne (base)' "$snapshot" &&
+     grep -Fq 'Prix de construction : 1,50K' "$snapshot" &&
+     grep -Fq 'Capital encore nécessaire :' "$snapshot" &&
      preview_point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "Voir le prochain quartier : Atelier" --visible-button-prefix 2>/dev/null); then
     break
   fi
@@ -2570,6 +2572,7 @@ assert p["businessLevels"][2] == 0 and p["meta"]["totalPurchases"] == 10
 assert math.isclose(p["lifetimeCash"] - p["cash"], 35000.0, rel_tol=0, abs_tol=.01)
 ' || fail "noah-workshop-consultation-charged"
 echo "FUNCTIONAL_NOAH_NEXT_DISTRICT_PREVIEW_PASS=1"
+echo "FUNCTIONAL_NOAH_WORKSHOP_FUNDING_READOUT_PASS=1"
 
 # With the required budget, the new button can buy one level only and
 # leaves the manager roster untouched. Use a disposable seeded emulator.

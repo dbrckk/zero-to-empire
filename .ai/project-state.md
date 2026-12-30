@@ -363,6 +363,13 @@ Status: active — Android pipelines functional; original character art still re
 - Backup file export was verified, but two identical Close labels let the progression script reuse the wrong dialog snapshot. Name the nested Back to Settings action and wait for the real city control before the import round-trip.
 
 
+## First workshop funding after Noah (2026-12-30)
+
+- Keep cumulative commercial earnings, workshop construction price and available wallet separate. The opening remains manual and the action still opens an inspection first.
+- Show a base-income estimate only when saving is protected by the actual investment reserve or automatic investment is disabled. Neither income rules nor the reserve change.
+- Group the localized under-budget reading and no-debit preview with the next Android checkpoint. Keep the existing Android run intact.
+
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 
