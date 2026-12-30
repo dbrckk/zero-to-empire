@@ -2834,6 +2834,35 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 500000.0, rel_tol=0, abs_tol=
   sleep 1
 done
 echo "FUNCTIONAL_AVA_CITY_HIRE_EXACT_DEBIT_PASS=1"
+for attempt in {1..5}; do
+  dump_ui "ava-next-lot-$attempt"
+  snapshot="$EVIDENCE/ava-next-lot-$attempt.xml"
+  if grep -Fq 'Avec Ava, l’atelier rapporte' "$snapshot" &&
+     grep -Fq 'Usine' "$snapshot" &&
+     point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "Voir le prochain quartier" --visible-button-prefix 2>/dev/null); then
+    read -r lot_x lot_y <<<"$point"
+    if (( lot_y >= 300 && lot_y <= 1740 )); then break; fi
+    if (( lot_y < 300 && attempt < 5 )); then
+      adb shell input swipe 560 1010 560 1240 420
+      continue
+    fi
+  fi
+  (( attempt < 5 )) || fail "ava-next-district-not-visible"
+  adb shell input swipe 560 1520 560 1260 420
+done
+adb shell input tap "$lot_x" "$lot_y"
+assert_ui_snapshot "ava-next-lot-inspected" \
+  "Usine" "ava-next-exact-district" \
+  "Consulter cet aperçu ne coûte rien" "ava-next-read-only"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][:4] == [9, 1, 1, 0]
+assert p["meta"]["totalPurchases"] == 11 and set(p["hiredManagerIds"]) == {0, 1, 2}
+assert math.isclose(p["lifetimeCash"] - p["cash"], 500000.0, rel_tol=0, abs_tol=.01)
+' || fail "ava-next-district-preview-spent"
+echo "FUNCTIONAL_AVA_FACTORY_PREVIEW_PASS=1"
+
 
 # A real cold-start offline credit can fund the next lot, but its receipt
 # and drilldown cannot build it or debit the wallet without another tap.

@@ -198,6 +198,17 @@ internal fun AscendantCityEmpireWorld(
             if (workshop != null && ava != null) workshop to ava else null
         } else null
     }
+    val afterAva = remember(state.businesses, state.hiredManagerIds, state.prestigePoints) {
+        if (state.prestigePoints != 0 || state.hiredManagerIds != setOf(0, 1, 2) ||
+            state.businesses.any { it.id > 2 && it.level > 0 }
+        ) null
+        else {
+            val workshop = state.businesses.firstOrNull { it.id == 2 && it.level > 0 }
+            val nextLot = state.businesses.firstOrNull { it.id == 3 && it.level == 0 }
+            val ava = Managers.catalog.firstOrNull { it.businessId == 2 }
+            if (workshop != null && nextLot != null && ava != null) Triple(workshop, nextLot, ava) else null
+        }
+    }
     val newestDistrict = visible.lastOrNull()?.takeIf { visible.size > 4 }
     val era = EmpireEras.current(state.eraLifetimeCash)
     var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -459,6 +470,18 @@ internal fun AscendantCityEmpireWorld(
                             ava.businessId, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, false,
                         )
                     },
+                )
+            }
+        } else if (afterAva != null) {
+            val (workshop, nextLot, ava) = afterAva
+            item(key = "city-first-shop-hire") {
+                AfterAvaExpansionCard(
+                    workshop = workshop,
+                    nextLot = nextLot,
+                    ava = ava,
+                    state = state,
+                    permanentRate = scaledPortfolioIncome(businessRate, readout.permanent),
+                    onInspect = { inspectedLotId = nextLot.id },
                 )
             }
         }
@@ -1791,6 +1814,64 @@ private fun WorkshopHiringGoalCard(
                 Text(
                     stringResource(R.string.first_expansion_noah_saving_eta, time),
                     color = EmpireColors.TextPrimary, fontSize = 11.sp,
+                )
+            }
+        }
+    }
+}
+
+/** Show Ava's payoff and keep the first industrial goal in the same city slot. */
+@Composable
+private fun AfterAvaExpansionCard(
+    workshop: Business,
+    nextLot: Business,
+    ava: Manager,
+    state: GameState,
+    permanentRate: Double,
+    onInspect: () -> Unit,
+) {
+    val permanentMultiplier = state.permanentIncomeMultiplier
+    val offlineRate = remember(workshop, ava, permanentMultiplier) {
+        OfflineProgress.managerCashPerMinute(workshop, ava, permanentMultiplier)
+    }
+    val price = remember(nextLot) { BulkPurchase.cost(nextLot, 1) }
+    val unlock = cityExpansionProgress(
+        ContentUnlocks.thresholdForBusiness(nextLot.id), state.lifetimeCash, state.eraLifetimeCash, permanentRate,
+    )
+    val missing = (price - state.cash).coerceAtLeast(0.0)
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(14.dp),
+        accent = EmpireColors.Success,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                stringResource(R.string.city_workshop_running_offline, moneyV2(offlineRate)),
+                color = EmpireColors.Success, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            )
+            val title = stringResource(R.string.city_next_district, businessName(nextLot))
+            if (unlock != null) CityExpansionMilestone(title, unlock, EmpireColors.Cyan)
+            else Text(title, color = EmpireColors.GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Black)
+            Text(
+                stringResource(
+                    if (unlock != null) R.string.city_next_district_opening_cost else R.string.city_district_ready_price,
+                    moneyV2(price),
+                ),
+                color = EmpireColors.TextSecondary, fontSize = 11.sp,
+            )
+            if (unlock == null && missing > 0.0) {
+                Text(
+                    stringResource(R.string.city_district_ready_shortfall, moneyV2(missing)),
+                    color = EmpireColors.TextPrimary, fontSize = 11.sp,
+                )
+            }
+            TextButton(onClick = onInspect, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(
+                    stringResource(R.string.city_after_ava_view_next),
+                    color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
                 )
             }
         }

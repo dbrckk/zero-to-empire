@@ -415,6 +415,11 @@ Status: active — Android pipelines functional; original character art still re
 - Once the workshop exists and Ava's actual quote is affordable, the city offers a separate priced hire beside her no-debit profile shortcut. It delegates to the existing opened-manager guard and private progress checkpoint. No level is purchased and no other manager is changed.
 - A separate funded debug fixture exercises one explicit hire, checks the exact 500,000 debit and confirms all workshop levels and purchase counts are unchanged. Keep it in the next grouped Android gate, not the current run.
 
+## From the managed workshop to the factory (2026-12-30)
+
+- After the first three hires, the early city goal shows the workshop's actual base offline earnings, then leads to the exact factory plot. Distinguish the unlock threshold, actual opening price and missing cash; inspection never spends.
+- The funded Ava test can now verify the factory is still level zero after opening its preview and that only Ava's price was debited. Normal city objectives resume after the next district opens.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 
