@@ -10,7 +10,7 @@ on:
       existing_apk_suite:
         description: "Suite to replay when reusing an existing Android CI APK"
         type: choice
-        options: [first-session, investment, districts, progression, journey]
+        options: [first-session, investment, districts-base, districts-expansion, districts, progression, journey]
         default: first-session
       first_session_apk_run:
         description: "Completed Android CI run ID (required for a targeted replay)"
@@ -128,8 +128,10 @@ jobs:
             evidence: android-emulator-smoke-evidence
           - suite: progression
             evidence: android-emulator-smoke-evidence-progression
-          - suite: districts
-            evidence: android-emulator-smoke-evidence-districts
+          - suite: districts-base
+            evidence: android-emulator-smoke-evidence-districts-base
+          - suite: districts-expansion
+            evidence: android-emulator-smoke-evidence-districts-expansion
           - suite: investment
             evidence: android-emulator-smoke-evidence-investment
     steps:
@@ -208,7 +210,7 @@ jobs:
           overwrite: true
 
   # Preserve the existing required-check name and report success only once
-  # all four real journeys and their exact source build succeeded.
+  # all five real journeys and their exact source build succeeded.
   smoke:
     needs: [smoke-build, smoke-suite]
     if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || (inputs.first_session_apk_run == '' && (inputs.existing_apk_suite == '' || inputs.existing_apk_suite == 'first-session'))) }}
@@ -283,7 +285,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           # Each route clears only this disposable emulator's game data.
-          script: bash -c 'case "$REPLAY_SUITE" in investment|districts|progression|journey) exec bash tools/android/emulator_functional_smoke.sh "$REPLAY_SUITE" ;; first-session|"") ;; *) exit 2 ;; esac; status=0; if [[ "$COMPARE_NOAH" == "true" ]]; then export ZTE_NOAH_HORIZON_SECONDS=660; ZTE_MEASURE_NOAH=1 ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided-fast bash tools/android/emulator_functional_smoke.sh first-session || status=1; else ZTE_FIRST_SESSION_ROUTE=stand-only bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; fi; exit "$status"'
+          script: bash -c 'case "$REPLAY_SUITE" in investment|districts|districts-base|districts-expansion|progression|journey) exec bash tools/android/emulator_functional_smoke.sh "$REPLAY_SUITE" ;; first-session|"") ;; *) exit 2 ;; esac; status=0; if [[ "$COMPARE_NOAH" == "true" ]]; then export ZTE_NOAH_HORIZON_SECONDS=660; ZTE_MEASURE_NOAH=1 ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided-fast bash tools/android/emulator_functional_smoke.sh first-session || status=1; else ZTE_FIRST_SESSION_ROUTE=stand-only bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; fi; exit "$status"'
 
       - name: Upload replay observations
         if: always()

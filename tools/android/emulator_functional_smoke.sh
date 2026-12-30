@@ -27,7 +27,7 @@ case "$MODE" in
     ;;
 
   progression) EVIDENCE="/tmp/zte-functional/progression" ;;
-  districts) EVIDENCE="/tmp/zte-functional/districts" ;;
+  districts|districts-base|districts-expansion) EVIDENCE="/tmp/zte-functional/$MODE" ;;
   investment) EVIDENCE="/tmp/zte-functional/investment" ;;
   *) echo "Unsupported smoke mode: $MODE" >&2; exit 2 ;;
 esac
@@ -1864,7 +1864,10 @@ exit 0
 fi
 
 # No timing-only execution may silently fall through to a seeded fixture.
-[[ "$MODE" == progression || "$MODE" == districts ]] || fail "unexpected-progression-mode:$MODE"
+case "$MODE" in
+  progression|districts|districts-base|districts-expansion) ;;
+  *) fail "unexpected-progression-mode:$MODE" ;;
+esac
 if [[ "$MODE" == progression ]]; then
 
 # Progression mode starts from authored debug fixtures. It does not depend on
@@ -2640,6 +2643,9 @@ click_node "LANGUAGE" "districts-open-language"
 click_node "FRANÇAIS" "districts-choose-french"
 click_node "FERMER" "districts-close-settings"
 
+# The two scopes share setup, not emulator state. The latter starts at its
+# own paid-construction fixture below, so a stopped emulator cannot erase it.
+if [[ "$MODE" != districts-expansion ]]; then
 # Seed an exact priced level-10 guide independently of the save suite.
 adb shell am force-stop "$PKG"
 adb shell am broadcast --include-stopped-packages -a "$PKG.DEBUG_SMOKE_SEED" \
@@ -3200,6 +3206,14 @@ echo "FUNCTIONAL_FACTORY_BUDGET_AND_ETA_PASS=1"
 
 
 
+check_no_fatal
+if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
+  fail "districts-base-anr-detected"
+fi
+echo "FUNCTIONAL_DISTRICTS_BASE_PASS=1"
+if [[ "$MODE" == districts-base ]]; then exit 0; fi
+fi
+
 # The first industrial handoff continues from paid construction to Leo,
 # then to a read-only technology preview. Only explicit actions debit.
 adb shell am force-stop "$PKG"
@@ -3525,4 +3539,7 @@ check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"
 fi
-echo "FUNCTIONAL_DISTRICTS_SMOKE_PASS=1"
+echo "FUNCTIONAL_DISTRICTS_EXPANSION_PASS=1"
+if [[ "$MODE" == districts ]]; then
+  echo "FUNCTIONAL_DISTRICTS_SMOKE_PASS=1"
+fi
