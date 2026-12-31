@@ -1369,14 +1369,23 @@ private fun DistrictOpeningForecast(
                     stringResource(R.string.city_opening_automation_plan, moneyV2(total), moneyV2(managedMinute)),
                     color = EmpireColors.TextSecondary, fontSize = 11.sp,
                 )
-                val missing = (total - state.cash).coerceAtLeast(0.0)
-                if (showWalletShortfall && missing > 0.0) {
-                    Text(
-                        stringResource(R.string.city_opening_automation_remaining, moneyV2(missing)),
-                        color = EmpireColors.TextSecondary, fontSize = 11.sp,
-                    )
-                    val beforeOpeningCanCompete =
-                        state.cash < price && activeReinvestment?.competesWith(price) == true
+                val buildReady = state.cash >= price
+                val cashAfterOpening = (state.cash - price).coerceAtLeast(0.0)
+                val missingToHire = (manager.cost - cashAfterOpening).coerceAtLeast(0.0)
+                if (showWalletShortfall && (!buildReady || missingToHire > 0.0)) {
+                    val stageCopy = if (buildReady) {
+                        stringResource(
+                            R.string.city_opening_wallet_after_build, moneyV2(cashAfterOpening),
+                            moneyV2(missingToHire), manager.name,
+                        )
+                    } else {
+                        stringResource(
+                            R.string.city_opening_wallet_before_build, moneyV2(price - state.cash),
+                            manager.name, moneyV2(manager.cost),
+                        )
+                    }
+                    Text(stageCopy, color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                    val beforeOpeningCanCompete = !buildReady && activeReinvestment?.competesWith(price) == true
                     if (beforeOpeningCanCompete || afterOpeningCanCompete) {
                         Text(
                             stringResource(R.string.city_opening_automation_budget_pressure),
