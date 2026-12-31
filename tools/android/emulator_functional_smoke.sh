@@ -2435,6 +2435,7 @@ for attempt in 1 2 3 4 5; do
 done
 click_node "Milestone bonus ×2" "investment-milestone-read-forecast"
 assert_ui_contains "LV 9 → 10" "investment-milestone-no-preview-charge"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/investment-milestone-before.json"
 click_resolved_node "Buy 1 level for" "investment-milestone-buy" --visible-button-prefix
 sleep 3
 for attempt in 1 2 3 4; do
@@ -2445,6 +2446,15 @@ for attempt in 1 2 3 4; do
   (( attempt < 4 )) || fail "investment-milestone-not-purchased"
   sleep 1
 done
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys, time
+old = json.loads(json.load(open(sys.argv[1]))["progress"])
+new = json.loads(json.load(sys.stdin)["progress"])
+assert old["boostEndsAtMillis"] > int(time.time() * 1000)
+assert new["boostEndsAtMillis"] - old["boostEndsAtMillis"] == 300_000
+assert new["gems"] - old["gems"] == 5
+' "$EVIDENCE/investment-milestone-before.json" || fail "investment-milestone-boost-must-extend"
+echo "FUNCTIONAL_MILESTONE_BOOST_EXTENSION_PASS=1"
 echo "FUNCTIONAL_CITY_MILESTONE_PREVIEW_PASS=1 from=9 to=10 factor=2"
 
 # A hired manager with a closed business should become productive via the real

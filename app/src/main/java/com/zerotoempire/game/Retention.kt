@@ -27,6 +27,14 @@ internal fun dailyRewardOffer(meta: PlayerMeta, gems: Int, today: Long): DailyRe
     return DailyRewardOffer(reward, streak, (reward.gems - room).coerceAtLeast(0))
 }
 
+/** Boosts extend time rather than multiplying the rate again. */
+internal fun extendProfitBoost(existingEnd: Long, now: Long, minutes: Int): Long {
+    if (minutes <= 0) return existingEnd
+    val start = maxOf(now, existingEnd)
+    val extension = minutes.toLong() * 60_000L
+    return if (start > Long.MAX_VALUE - extension) Long.MAX_VALUE else start + extension
+}
+
 data class ChestReward(val gems: Int, val boostMinutes: Int, val label: String)
 
 object RewardChest {

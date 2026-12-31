@@ -501,6 +501,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                         lifetimeCash = ContentUnlocks.thresholdForBusiness(shop.id),
                         businesses = businesses,
                         hiredManagerIds = setOf(shop.id),
+                        boostEndsAtMillis = System.currentTimeMillis() + 300_000L,
                     ),
                     m = PlayerMeta(onboardingCompleted = true),
                     creditedPurchaseTokens = save.creditedPurchaseTokens,

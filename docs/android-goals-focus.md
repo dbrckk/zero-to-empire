@@ -12,3 +12,5 @@ Avant une ascension, le jeu permet de récupérer les récompenses menacées qui
 Le bouton de collecte groupée d’Objectifs accepte également un lot partiel quand plusieurs catégories ont des récompenses mais que le portefeuille est presque plein. Les gemmes restantes sont annoncées et demeurent disponibles. Le financement d’une amélioration suivie utilise la même sélection de récompenses entières : la collecte crédite le portefeuille, sans acheter de rang.
 
 L’orbe dorée demande une sauvegarde et une copie de secours dès la collecte. Le reçu affiche le gain effectivement ajouté, ou indique une réserve pleine. Le parcours Android vérifie le reçu et la confirmation de sauvegarde pour le même orbe.
+
+Les récompenses à ×2 prolongent le bonus en cours au lieu de le remplacer. L’échéance est calculée de la même façon pour le bonus quotidien, les paliers, l’orbe et la vidéo. Un bonus vidéo gagné déclenche une sauvegarde immédiate ; le scénario du premier palier vérifie que cinq minutes s’ajoutent à un bonus déjà actif, et que les cinq gemmes sont sauvegardées.

@@ -465,8 +465,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (expectedOffer != null && offer != expectedOffer) return null
         val nextStreak = offer.nextStreak
         val reward = offer.reward
-        val boostBase = maxOf(System.currentTimeMillis(), s.boostEndsAtMillis)
-        val boostEnd = if (reward.multiplierMinutes > 0) boostBase + reward.multiplierMinutes * 60_000L else s.boostEndsAtMillis
+        val boostEnd = extendProfitBoost(s.boostEndsAtMillis, System.currentTimeMillis(), reward.multiplierMinutes)
         val newGems = s.gems + reward.gems
         _state.value = s.copy(gems = newGems, boostEndsAtMillis = boostEnd)
         _meta.value = meta.recordDailyClaim(today, nextStreak).copy(
@@ -703,7 +702,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
     private fun rewardProfitBoost() {
         activateProfitBoost(10)
-        _celebration.value = MajorCelebration("OVERDRIVE ACTIVE", "All profits doubled for 10 minutes.", "⚡", "REWARDED", copyId = "overdrive")
+        _celebration.value = MajorCelebration("OVERDRIVE ACTIVE", "Added 10 minutes at ×2.", "⚡", "REWARDED", copyId = "overdrive")
+        checkpointProgressSoon()
     }
 
     /** Return the amount this tap actually added to the wallet for display. */
@@ -843,13 +843,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val chest = RewardChest.milestone(top)
             val after = _state.value
             val newGems = safeGemAdd(after.gems, chest.gems)
-            val boostBase = maxOf(System.currentTimeMillis(), after.boostEndsAtMillis)
-            val boostEnd = boostBase + chest.boostMinutes * 60_000L
+            val boostEnd = extendProfitBoost(after.boostEndsAtMillis, System.currentTimeMillis(), chest.boostMinutes)
+            val creditedGems = newGems - after.gems
             _state.value = after.copy(gems = newGems, boostEndsAtMillis = boostEnd)
             _meta.value = _meta.value.copy(gems = newGems, boostEndsAtMillis = boostEnd)
             _celebration.value = MajorCelebration(
                 "POWER SPIKE ×${GameEconomy.milestoneMultiplier(top).toInt()}",
-                "${b.name} LV $top • +${chest.gems} gems • +${chest.boostMinutes} min ×2",
+                "${b.name} LV $top • +${creditedGems} gems • +${chest.boostMinutes} min ×2",
                 "◆",
                 "MILESTONE",
                 businessId = id,
@@ -857,7 +857,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 copyId = "power_spike",
                 copyParams = listOf(
                     GameEconomy.milestoneMultiplier(top).toInt().toString(),
-                    chest.gems.toString(),
+                    creditedGems.toString(),
                     chest.boostMinutes.toString()
                 )
             )
@@ -998,7 +998,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
     private fun grantGems(amount:Int){if(amount>0){_state.value=_state.value.copy(gems=safeGemAdd(_state.value.gems,amount));syncMetaCurrency();scheduleSave()}}
     fun activateProfitBoost(){requestProfitBoostAd()}
-    fun activateProfitBoost(minutes:Int){if(minutes<=0)return;val s=_state.value;val base=maxOf(System.currentTimeMillis(),s.boostEndsAtMillis);val extension=minutes.toLong()*60_000L;val end=if(base>Long.MAX_VALUE-extension)Long.MAX_VALUE else base+extension;_state.value=s.copy(boostEndsAtMillis=end);_meta.value=_meta.value.copy(boostEndsAtMillis=end);scheduleSave()}
+    fun activateProfitBoost(minutes: Int) {
+        if (minutes <= 0) return
+        val current = _state.value
+        val end = extendProfitBoost(current.boostEndsAtMillis, System.currentTimeMillis(), minutes)
+        _state.value = current.copy(boostEndsAtMillis = end)
+        _meta.value = _meta.value.copy(boostEndsAtMillis = end)
+        scheduleSave()
+    }
     internal fun collectRewardsAtRiskBeforeAscension(shown: ReadyGoalBundle): Int {
         if (!loaded) return 0
         val before = _state.value
