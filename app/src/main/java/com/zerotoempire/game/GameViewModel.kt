@@ -70,6 +70,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (appForeground) persistNow()
 
             launch {
+                var activeSeconds = 0.0
                 var previousTickNanos = SystemClock.elapsedRealtimeNanos()
                 while (true) {
                     delay(250L)
@@ -81,6 +82,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     val elapsedSeconds = (nowNanos - previousTickNanos).coerceAtLeast(0L) / 1_000_000_000.0
                     previousTickNanos = nowNanos
+                    if (_meta.value.onboardingCompleted && !videoClock.showing && _offlineReward.value == null) {
+                        activeSeconds += elapsedSeconds.coerceAtMost(1.0)
+                        if (activeSeconds >= 1.0) {
+                            activeSeconds -= 1.0
+                            ensureChallengeWeek()
+                            val current = _state.value
+                            var j = current.campaign.journey.count(5).copy(clock = minOf(1000000000L,current.campaign.journey.clock + 1))
+                            if (current.automatedBaseIncomePerSecond > 0) j = j.count(8)
+                            if (current.boostMultiplier > 1) j = j.count(7)
+                            _state.value = current.withJourney(j)
+                        }
+                    }
                     val s = _state.value
                     if (_meta.value.onboardingCompleted && _celebration.value == null && _offlineReward.value == null && dynastyPage.value < 0 && s.campaign.journey.guide == 63)
                         videoClock.tick((elapsedSeconds * 1000).toLong())
@@ -271,12 +284,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val m = _meta.value
         val today = LocalDate.now().toEpochDay()
         val c = _state.value.campaign
+        if (today < c.day) return
+        val date = LocalDate.ofEpochDay(today)
         if (today != c.day || m.challengeWeekKey != key) {
             val rank = DynastyProgression.status(_state.value, m).rank.level
             val daily = if (today == c.day) c else c.copy(day = today, taps = m.totalTaps,
-                levels = m.totalPurchases, orbs = 0, collected = 0, tier = 1 + rank / 20)
+                levels = m.totalPurchases, orbs = 0, collected = 0, tier = 1 + rank / 20,
+                journey = c.journey.copy(daily = List(9) { 0L },dailySet = ObjectiveEngine.selection(_state.value,date,false)))
             updateCampaign(if (m.challengeWeekKey == key) daily else daily.copy(
-                weekRank = rank, weeklyOrbs = 0, weeklyChests = 0))
+                weekRank = rank, weeklyOrbs = 0, weeklyChests = 0,
+                journey = daily.journey.copy(weekly = List(9) { 0L },weekSet = ObjectiveEngine.selection(_state.value,date,true))))
         }
         if (m.challengeWeekKey == key) return
         _meta.value = m.copy(
@@ -289,6 +306,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun claimDaily(): RewardDay? {
+        ensureChallengeWeek()
         val today = LocalDate.now().toEpochDay(); val meta = _meta.value
         if (meta.lastDailyClaimEpochDay >= today) return null
         val nextStreak = if (meta.lastDailyClaimEpochDay == today - 1) meta.streakDays + 1 else 1
@@ -297,7 +315,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val boostEnd = if (reward.multiplierMinutes > 0) boostBase + reward.multiplierMinutes * s.campaign.boostMinute else s.boostEndsAtMillis
         val newGems = safeGemAdd(s.gems, reward.gems)
         _state.value = s.copy(gems = newGems, boostEndsAtMillis = boostEnd)
-        updateCampaign(s.campaign.copy(bestStreak = maxOf(nextStreak, s.campaign.bestStreak)))
+        updateCampaign(s.campaign.copy(bestStreak = maxOf(nextStreak, s.campaign.bestStreak),
+            journey = s.campaign.journey.count(6).receipt("◷ $nextStreak · +${reward.gems} ◆")))
         _meta.value = meta.copy(gems = newGems, streakDays = nextStreak, lastDailyClaimEpochDay = today, boostEndsAtMillis = boostEnd)
         _celebration.value = MajorCelebration(
             title = "DAILY DROP",
@@ -316,6 +335,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun claimMission(id: String): Boolean { val m=missions().firstOrNull{it.id==id}?:return false; if(!m.completed||m.claimed)return false; val g=safeGemAdd(_state.value.gems,m.rewardGems);_state.value=_state.value.copy(gems=g); _meta.value=_meta.value.copy(gems=g,claimedMissionIds=_meta.value.claimedMissionIds+id); scheduleSave(); return true }
     fun claimAchievement(id: String):Boolean { val a=achievements().firstOrNull{it.id==id}?:return false; if(!a.unlocked||a.claimed)return false; val g=safeGemAdd(_state.value.gems,a.rewardGems);_state.value=_state.value.copy(gems=g); _meta.value=_meta.value.copy(gems=g,claimedAchievementIds=_meta.value.claimedAchievementIds+id); scheduleSave(); return true }
+    fun collectEverything() {
+        val before = _state.value.gems
+        if (canClaimDaily()) claimDaily()
+        claimAllMissions()
+        claimAllAchievements()
+        claimAllChallenges()
+        collectDaily()
+        val gain = _state.value.gems - before
+        if (gain > 0) changeJourney { it.receipt("★ +$gain ◆") }
+        saveTransaction()
+    }
+
     fun claimAllMissions(): Int {
         val ids = missions().filter { it.completed && !it.claimed }.map { it.id }
         return ids.count { claimMission(it) }
@@ -540,13 +571,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val project = s.project() ?: return
         if (!project.ready(s)) return
         _state.value = s.copy(cash = s.cash - project.cost,
-            campaign = s.campaign.copy(steps = s.campaign.steps + 1, credit = 0))
-        scheduleSave()
+            campaign = s.campaign.copy(steps = s.campaign.steps + 1, credit = 0,
+                journey = s.campaign.journey.copy(saveWonder = false).receipt("✦ ${s.campaign.steps + 1}/30")))
+        saveTransaction()
     }
 
     fun collectDaily() {
         ensureChallengeWeek()
         val c = _state.value.campaign
+        val before = _state.value.gems
         var mask = c.collected
         c.missions(_meta.value).forEachIndexed { index, mission ->
             val bit = 1 shl index
@@ -556,7 +589,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         if (mask == 7 && c.collected != 7) activateProfitBoost(10)
-        updateCampaign(c.copy(collected = mask))
+        if (mask != c.collected) {
+            updateCampaign(c.copy(collected = mask,journey = c.journey.receipt("☀ +${_state.value.gems - before} ◆")))
+            saveTransaction()
+        }
     }
 
     private var pendingVideo: Triple<RewardPlacement,Long,Long>? = null
@@ -589,14 +625,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun prestige(choice: Specialty = Specialty.ENTREPRENEUR){
         ensureChallengeWeek()
         val reset = _state.value.ascend(choice) ?: return
-        _state.value = reset
+        _state.value = reset.withJourney(reset.campaign.journey.copy(clock = 0))
         advanceGuide()
         _meta.value = _meta.value.copy(
             prestigeCount = if (_meta.value.prestigeCount == Int.MAX_VALUE) Int.MAX_VALUE else _meta.value.prestigeCount + 1,
             boostEndsAtMillis = reset.boostEndsAtMillis
         )
         _celebration.value = MajorCelebration("ASCENSION COMPLETE","Legacy power permanently increased.","◇","PRESTIGE", copyId = "ascension_complete")
-        scheduleSave()
+        saveTransaction()
     }
 
     fun exportSave(): String = SaveTransfer.encode(_state.value, _meta.value.copy(adsRemoved = false, starterPackOwned = false))

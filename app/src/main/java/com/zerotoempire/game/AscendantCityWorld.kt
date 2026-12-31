@@ -300,55 +300,13 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
 private fun AscendantCompactHud(state: GameState, onOpenSettings: () -> Unit) {
     val settingsLabel = stringResource(R.string.hud_settings)
     val multiplier = state.permanentIncomeMultiplier * state.boostMultiplier * state.eventMultiplier
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color(0xF20A1627), Color(0xCC0A1627))))
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.hud_capital),
-                        color = EmpireColors.TextSecondary,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 2.sp,
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        MetaSprite(MetaSpriteKind.CASH, 34.dp)
-                        Spacer(Modifier.width(8.dp))
-                        AnimatedMoneyText(
-                            value = state.cash,
-                            modifier = Modifier,
-                        )
-                    }
-                }
-                EmpireIconButton(
-                    onClick = onOpenSettings,
-                    contentDescription = settingsLabel,
-                ) {
-                    Text("⚙", color = EmpireColors.GoldBright, fontSize = 21.sp)
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                EmpireStatChip(
-                    label = "+${moneyV2(state.incomePerSecond)}/s",
-                    accent = EmpireColors.Success,
-                    modifier = Modifier.weight(1f),
-                )
-                EmpireStatChip(
-                    label = "◆ ${state.gems}",
-                    accent = EmpireColors.Violet,
-                    modifier = Modifier.weight(1f),
-                )
-                EmpireStatChip(
-                    label = "×${String.format(java.util.Locale.US, "%.1f", multiplier)}",
-                    accent = EmpireColors.GoldBright,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        EmpireStatChip(label = "◆ ${state.gems}",accent = EmpireColors.Violet,modifier = Modifier.weight(1f))
+        EmpireStatChip(label = "×${String.format(java.util.Locale.US,"%.1f",multiplier)}",
+            accent = EmpireColors.GoldBright,modifier = Modifier.weight(1f))
+        EmpireIconButton(onClick = onOpenSettings,contentDescription = settingsLabel) {
+            Text("⚙",color = EmpireColors.GoldBright,fontSize = 21.sp)
         }
     }
 }

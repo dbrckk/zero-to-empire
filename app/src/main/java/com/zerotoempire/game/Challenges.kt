@@ -34,6 +34,7 @@ object ChallengeRotation {
         val weeklyPurchases = if (baselineReady) (meta.totalPurchases - meta.challengeWeekPurchaseBase).coerceAtLeast(0L).toDouble() else 0.0
         val weeklyPrestiges = if (baselineReady) (meta.prestigeCount - meta.challengeWeekPrestigeBase).coerceAtLeast(0).toDouble() else 0.0
         val c = state.campaign
+        if (c.journey.weekSet >= 0 && (baselineReady || c.day > date.toEpochDay())) return ObjectiveEngine.weekly(c,meta)
         if (baselineReady && c.weekRank > 0) {
             val rotation = Math.floorDiv(date.toEpochDay() + 3, 7L)
             val progress = listOf(weeklyTaps, weeklyPurchases, state.lifetimeCash, weeklyPrestiges,

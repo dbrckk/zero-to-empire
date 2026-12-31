@@ -27,6 +27,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -188,6 +191,28 @@ fun PremiumGoalsCenter(
                     }
                     Spacer(Modifier.height(8.dp))
                     DailyStreakStrip(meta = meta, claimable = claimable)
+                    var expanded by remember { mutableStateOf(false) }
+                    TextButton(onClick = { expanded = !expanded }) {
+                        Text(campaignText("Calendrier · 30 jours","Calendar · 30 days") + if (expanded) " −" else " +")
+                    }
+                    if (expanded) {
+                        LoginCalendar.month.chunked(5).forEach { week ->
+                            Row(Modifier.fillMaxWidth()) {
+                                week.forEach { reward ->
+                                    val color = if (reward.special != null) EmpireColors.Gold else EmpireColors.TextPrimary
+                                    Column(Modifier.weight(1f).padding(vertical = 4.dp),horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("${reward.day}",color = color,fontWeight = FontWeight.Black)
+                                        Text("+${reward.gems}◆",color = color,fontSize = 11.sp)
+                                        if (reward.multiplierMinutes > 0) Text("×2 ${reward.multiplierMinutes}m",color = EmpireColors.Cyan,fontSize = 9.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Row {
+                        TextButton(onClick = { vm.showDynasty(0) }) { Text(campaignText("Du jour","Today")) }
+                        TextButton(onClick = vm::collectEverything) { Text(campaignText("Tout récupérer","Claim all")) }
+                    }
                 }
             }
         }

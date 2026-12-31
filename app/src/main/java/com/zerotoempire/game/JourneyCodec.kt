@@ -48,7 +48,7 @@ internal object JourneyCodec {
             saveWonder = data.optBoolean("saveWonder"), saveLevel = data.optInt("saveLevel").coerceAtLeast(0),
             slotNames = List(3) { array("slots").optString(it,"").take(22) },
             daily = counters("daily"), weekly = counters("weekly"), clock = data.optLong("clock").coerceAtLeast(0),
-            dailySet = data.optInt("dailySet",-1).coerceIn(-1,11), weekSet = data.optInt("weekSet",-1).coerceIn(-1,9),
+            dailySet = data.optInt("dailySet",-1).coerceIn(-1,4095), weekSet = data.optInt("weekSet",-1).coerceIn(-1,65535),
             receipts = List(minOf(16,array("receipts").length())) { array("receipts").optString(it).take(100) },
             fleet = if (steps < 30) ExpeditionState() else ExpeditionState(stages,
                 e.optLong("launches").coerceIn(stages.toLong(),1000000000L),

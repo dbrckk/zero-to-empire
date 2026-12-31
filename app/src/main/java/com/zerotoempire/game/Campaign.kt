@@ -51,14 +51,14 @@ data class Campaign(
     fun completed(index: Int) = steps >= (index + 1) * 5
     val boostMinute get() = if (completed(4)) 66000L else 60000L
     val nextCycle get() = 10.0.pow(30 + minOf(6,cycles))
-    fun missions(meta: PlayerMeta) = listOf(
+    fun missions(meta: PlayerMeta) = if (journey.dailySet >= 0) ObjectiveEngine.daily(this,meta) else listOf(
         DailyMission("☝", meta.totalTaps - taps, 20 * tier, 4),
-        DailyMission("↗", meta.totalPurchases - levels, 15 * tier, 6),
-        DailyMission("✦", orbs.toLong(), tier, 8)
+        DailyMission("↗", meta.totalPurchases - levels, 15 * tier, 6,5),
+        DailyMission("✦", orbs.toLong(), tier, 8,1)
     )
 }
 
-data class DailyMission(val icon: String, val progress: Long, val target: Int, val gems: Int)
+data class DailyMission(val icon: String, val progress: Long, val target: Int, val gems: Int,val kind: Int = 0)
 data class WonderProgress(val index: Int, val stage: Int, val cost: Double, val production: Double,
                           val business: Business, val required: Int) {
     fun ready(s: GameState) = s.cash >= cost && s.automatedBaseIncomePerSecond >= production && business.level >= required

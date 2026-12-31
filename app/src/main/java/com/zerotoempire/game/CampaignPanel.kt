@@ -91,7 +91,7 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                 }
                 HorizontalDivider()
                 Text(campaignText("Aujourd’hui · coffre ×2 pendant 10 min", "Today · chest with 10 min ×2"), fontWeight = FontWeight.Bold)
-                val names = listOf(campaignText("Touches","Taps"), campaignText("Niveaux","Levels"), campaignText("Orbes","Orbs"))
+                val names = missions.map { campaignText(ObjectiveEngine.fr[it.kind],ObjectiveEngine.en[it.kind]) }
                 missions.forEachIndexed { i, goal ->
                     val claimed = c.collected and (1 shl i) != 0
                     Text("${goal.icon} ${names[i]}   ${goal.progress.coerceIn(0L,goal.target.toLong())}/${goal.target}   " +
@@ -106,6 +106,9 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                 HorizontalDivider()
                 Text(campaignText("4 défis hebdomadaires · +50 ◆ et 15 min ×2",
                     "4 weekly challenges · +50 ◆ and 15 min ×2"))
+                TextButton(onClick = vm::collectEverything) {
+                    Text(campaignText("Tout récupérer","Claim all available rewards"))
+                }
                 ProgressionSummary(vm,s)
                 }
                 1 -> {

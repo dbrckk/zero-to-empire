@@ -347,6 +347,10 @@ internal fun achievementDescription(achievement: Achievement): String {
 
 @Composable
 internal fun challengeTitle(challenge: TimedChallenge): String {
+    if (":v5-" in challenge.id) {
+        val id = challenge.id.substringAfter(":v5-").substringBefore("-").toInt()
+        return campaignText(ObjectiveEngine.fr[id],ObjectiveEngine.en[id])
+    }
     if (":rotation-" in challenge.id) {
         return when (challenge.id.substringAfter(":rotation-").substringBefore("-")) {
             "0" -> stringResource(R.string.goal_challenge_tap_title)
@@ -369,6 +373,7 @@ internal fun challengeTitle(challenge: TimedChallenge): String {
 
 @Composable
 internal fun challengeDescription(challenge: TimedChallenge): String {
+    if (":v5-" in challenge.id) return campaignText("Cette semaine","This week") + " · ${challenge.target.toInt()}"
     if (":rotation-" in challenge.id) {
         val target = if (challenge.metric == ChallengeMetric.LIFETIME_CASH)
             EmpireNumberFormat.money(challenge.target) else challenge.target.toLong().toString()

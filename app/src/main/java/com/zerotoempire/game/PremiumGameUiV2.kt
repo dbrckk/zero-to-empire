@@ -52,6 +52,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -103,7 +105,7 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
         initialValue = remember(vm) { EmpireEras.current(vm.state.value.eraLifetimeCash).index }
     )
     val dailyFlow = remember(vm) {
-        vm.meta.map { it.lastDailyClaimEpochDay != java.time.LocalDate.now().toEpochDay() }.distinctUntilChanged()
+        vm.meta.map { it.lastDailyClaimEpochDay < java.time.LocalDate.now().toEpochDay() }.distinctUntilChanged()
     }
     val dailyReady by dailyFlow.collectAsStateWithLifecycle(
         initialValue = remember(vm) { vm.canClaimDaily() }
@@ -182,7 +184,20 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
         AlertDialog(
             onDismissRequest={confirmAscension=false},
             title={Text(stringResource(R.string.ascension_confirm_title),fontWeight=FontWeight.Black)},
-            text={Column {
+            text={Column(Modifier.verticalScroll(rememberScrollState())) {
+                val after = state.ascend(choice)
+                if (after != null) {
+                    val old = String.format(java.util.Locale.US,"%.2f",state.legacyPower)
+                    val new = String.format(java.util.Locale.US,"%.2f",after.legacyPower)
+                    Text("Legacy ×$old → ×$new",fontWeight = FontWeight.Bold)
+                    Text(campaignText("Capital","Capital") + " ${moneyV2(state.cash)} → 10")
+                    Text(campaignText("Gérants","Managers") + " ${state.hiredManagerIds.size} → 0")
+                    Text("◆ ${state.gems} · ✦ ${state.campaign.steps}/30 · ${state.campaign.journey.fleet.stages}/54")
+                    val seconds = state.campaign.journey.clock
+                    if (seconds > 0) Text(campaignText("Retour estimé au rythme de cette partie","Estimated recovery at this run’s pace") +
+                        " · " + shortTime((seconds * state.legacyPower / after.legacyPower).toLong()))
+                    if (transcend && state.campaign.cycles >= 9) Text(campaignText("Distinction visuelle ★","Visual distinction ★"))
+                }
                 Text(if (transcend) campaignText(
                     "Repartez avec 10. Les commerces et gérants sont réinitialisés. Vous gardez vos merveilles, bonus et progrès permanents.",
                     "Restart with 10. Businesses and managers reset. Wonders, boosts and permanent progress carry over."
@@ -193,7 +208,7 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
                     }
                 }
             }},
-            confirmButton={TextButton(onClick={confirmAscension=false;vm.prestige(choice)},modifier=Modifier.height(48.dp)){Text(if (transcend) "✦ +1" else stringResource(R.string.ascension_confirm_cta, gain),fontWeight=FontWeight.Black)}},
+            confirmButton={TextButton(onClick={confirmAscension=false;vm.prestige(choice)},modifier=Modifier.height(48.dp)){Text(if (transcend) (if (state.campaign.cycles >= 9) "★ +1" else "✦ +1") else stringResource(R.string.ascension_confirm_cta, gain),fontWeight=FontWeight.Black)}},
             dismissButton={TextButton(onClick={confirmAscension=false},modifier=Modifier.height(48.dp)){Text(stringResource(R.string.cancel),fontWeight=FontWeight.Black)}}
         )
     }
@@ -281,6 +296,8 @@ private fun PremiumManagersTab(vm: GameViewModel) {
             }
             val status = when {
                 autoOff -> stringResource(R.string.manager_auto_off)
+                hired && state.campaign.excluded and (1 shl manager.businessId) != 0 -> campaignText("Exclu","Excluded")
+                (business?.level ?: 0) == 0 -> campaignText("Commerce non ouvert","Business unopened")
                 hired && autoPaused -> stringResource(R.string.manager_auto_paused, business?.nextMilestone ?: 0)
                 hired -> stringResource(R.string.manager_auto_active)
                 canHire -> stringResource(R.string.manager_ready_status)
@@ -342,6 +359,17 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                         )
+                        if (business != null && business.level > 0) {
+                            val withHire = if (hired) state else state.copy(hiredManagerIds = state.hiredManagerIds + manager.businessId)
+                            val operated = withHire.businessIncome(business)
+                            val added = (operated - business.rawIncomePerSecond *
+                                (1 + .02 * state.campaign.journey.mastery.rank(business))) * state.permanentIncomeMultiplier
+                            val payback = state.hireCost(manager) / added.coerceAtLeast(.0001)
+                            Text("+${moneyV2(added)}/s · " + shortTime(kotlin.math.ceil(payback).toLong()),
+                                color = EmpireColors.TextSecondary,fontSize = 11.sp)
+                            Text(campaignText("Hors ligne","Offline") + " ${moneyV2(operated * state.permanentIncomeMultiplier * state.offlineRate)}/s",
+                                color = EmpireColors.Cyan,fontSize = 11.sp)
+                        }
                         Text(
                             status,
                             color = statusColor,
