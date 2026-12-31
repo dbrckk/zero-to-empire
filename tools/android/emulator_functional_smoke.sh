@@ -2314,6 +2314,13 @@ done
 timeout -k 5s 25s adb exec-out screencap -p > "$EVIDENCE/weekly-summary.png" || fail "weekly-summary-capture"
 test -s "$EVIDENCE/weekly-summary.png" || fail "weekly-summary-empty"
 echo "FUNCTIONAL_WEEKLY_ASCENSION_FIXTURE_PASS=1 completed=1/4 focus=tap progress=350/500"
+click_resolved_node "WEEKLY COMMAND" "weekly-open-command" --owned-label
+click_resolved_node "Go to the Power Core" "weekly-route-to-core" --owned-label
+assert_ui_snapshot "weekly-core-destination" \
+  "Power Core" "weekly-core-visible" \
+  "CAPITAL" "weekly-city-visible"
+assert_ui_not_contains "Go to the Power Core" "weekly-dialog-closed-on-navigation"
+echo "FUNCTIONAL_WEEKLY_ACTION_ROUTE_PASS=1"
 
 # Verify the multiplier preview and the actual purchase on the same quoted level.
 adb shell am force-stop "$PKG"

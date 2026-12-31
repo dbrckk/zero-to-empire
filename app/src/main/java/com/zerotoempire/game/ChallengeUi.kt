@@ -27,7 +27,12 @@ import java.time.temporal.TemporalAdjusters
 
 /** Goals command module: permanent Dynasty campaign rank + rotating weekly challenges. */
 @Composable
-fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier, today: LocalDate = LocalDate.now()) {
+internal fun ChallengeDock(
+    vm: GameViewModel,
+    modifier: Modifier = Modifier,
+    today: LocalDate = LocalDate.now(),
+    onOpenRoute: ((MissionRoute) -> Unit)? = null,
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
     val currentWeek = ChallengeRotation.weeklyKey(today)
@@ -89,6 +94,12 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier, today: Local
             today = today,
             onClaim = { vm.claimChallenge(it) },
             onClaimAll = vm::claimAllChallenges,
+            onOpenRoute = onOpenRoute?.let { navigate ->
+                { route ->
+                    open = false
+                    navigate(route)
+                }
+            },
             onDismiss = { open = false }
         )
     }
@@ -101,6 +112,7 @@ private fun ChallengeDialog(
     today: LocalDate,
     onClaim: (String) -> Boolean,
     onClaimAll: (List<Pair<String, Int>>) -> Int,
+    onOpenRoute: ((MissionRoute) -> Unit)?,
     onDismiss: () -> Unit
 ) {
     val haptic = rememberHapticPlayer()
@@ -230,6 +242,15 @@ private fun ChallengeDialog(
                                     status(Modifier)
                                 }
                             }
+                            if (!challenge.completed && !challenge.claimed && onOpenRoute != null) {
+                                val (route, label) = challenge.metric.weeklyAction()
+                                TextButton(
+                                    onClick = { onOpenRoute(route) },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                ) {
+                                    Text(stringResource(label), color = EmpireColors.Cyan, fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                     }
                 }
@@ -247,4 +268,12 @@ private fun ChallengeDialog(
 private fun TimedChallenge.progressLabel(): String = when (metric) {
     ChallengeMetric.LIFETIME_CASH -> "${EmpireNumberFormat.money(displayProgress)} / ${EmpireNumberFormat.money(target)}"
     else -> "${displayProgress.toLong()} / ${target.toLong()}"
+}
+
+/** Navigate only; claiming, purchasing and ascending remain separate explicit actions. */
+private fun ChallengeMetric.weeklyAction(): Pair<MissionRoute, Int> = when (this) {
+    ChallengeMetric.TAPS -> MissionRoute.CORE to R.string.goals_action_core
+    ChallengeMetric.PURCHASES, ChallengeMetric.LIFETIME_CASH ->
+        MissionRoute.DISTRICTS to R.string.goals_action_districts
+    ChallengeMetric.PRESTIGES -> MissionRoute.ASCENSION to R.string.goals_action_ascension
 }

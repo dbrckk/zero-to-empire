@@ -184,7 +184,7 @@ internal fun PremiumGoalsCenter(
     vm: GameViewModel,
     campaignDate: LocalDate,
     modifier: Modifier = Modifier,
-    onOpenMission: ((MissionRoute, String) -> Unit)? = null,
+    onOpenMission: ((MissionRoute, String?) -> Unit)? = null,
     gemTarget: Upgrade? = null,
     onReturnToUpgrade: () -> Unit = {},
     onStopTrackingUpgrade: () -> Unit = {},
@@ -618,7 +618,12 @@ internal fun PremiumGoalsCenter(
             }
         }
 
-        item { ChallengeDock(vm, Modifier.fillMaxWidth(), today = campaignDate) }
+        item {
+            ChallengeDock(
+                vm, Modifier.fillMaxWidth(), today = campaignDate,
+                onOpenRoute = onOpenMission?.let { open -> { route -> open(route, null) } },
+            )
+        }
 
         item { Spacer(Modifier.height(24.dp)) }
         item {
