@@ -8,6 +8,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.json.JSONObject
+import org.json.JSONArray
 
 private val Context.gameDataStore by preferencesDataStore(
     name = "zero_empire_save_v2",
@@ -31,6 +35,7 @@ class GameRepository(private val context: Context) {
         val missions = stringSetPreferencesKey("claimed_missions")
         val achievements = stringSetPreferencesKey("claimed_achievements")
         val challenges = stringSetPreferencesKey("claimed_challenges")
+        val campaign = stringPreferencesKey("campaign_v4")
         val challengeWeek = stringPreferencesKey("challenge_week")
         val challengeTapBase = longPreferencesKey("challenge_tap_base")
         val challengePurchaseBase = longPreferencesKey("challenge_purchase_base")
@@ -47,6 +52,7 @@ class GameRepository(private val context: Context) {
 
     data class Save(val state: GameState, val meta: PlayerMeta, val lastSeenMillis: Long, val creditedPurchaseTokens: Set<String>)
 
+    private val writes = Mutex()
     private val backupFile: File
         get() = File(context.filesDir, "zero_empire_backup.json")
 
@@ -55,13 +61,18 @@ class GameRepository(private val context: Context) {
         // A corrupted DataStore file is replaced by empty preferences. If that happens,
         // recover the last known-good JSON backup instead of silently wiping the empire.
         if (p.asMap().isEmpty()) {
-            val restored = withContext(Dispatchers.IO) {
+            val raw = withContext(Dispatchers.IO) {
                 runCatching { backupFile.takeIf { it.isFile }?.readText() }.getOrNull()
-            }?.let { SaveTransfer.decode(it) }
+            }
+            val restored = raw?.let { SaveTransfer.decode(it) }
             if (restored != null) {
                 val (state, meta) = restored
-                save(state, meta, now = System.currentTimeMillis())
-                return Save(state, meta, 0L, emptySet())
+                val backup = JSONObject(requireNotNull(raw))
+                val ledger = backup.optJSONArray("ledger") ?: JSONArray()
+                val tokens = (0 until ledger.length()).map { ledger.getString(it) }.toSet()
+                val seen = backup.optLong("seen")
+                save(state, meta, tokens, seen)
+                return Save(state, meta, seen, tokens)
             }
         }
         val businesses = defaultBusinesses().map { business ->
@@ -87,6 +98,7 @@ class GameRepository(private val context: Context) {
         val sameWeek = storedWeek == currentWeek
 
         val state = GameState(
+            campaign = CampaignCodec.read(p[Keys.campaign]),
             cash = cash,
             lifetimeCash = maxOf(lifetime, cash),
             prestigePoints = (p[Keys.prestige] ?: 0).coerceAtLeast(0),
@@ -108,7 +120,7 @@ class GameRepository(private val context: Context) {
             claimedMissionIds = p[Keys.missions] ?: emptySet(),
             claimedAchievementIds = p[Keys.achievements] ?: emptySet(),
             claimedChallengeIds = p[Keys.challenges] ?: emptySet(),
-            challengeWeekKey = currentWeek,
+            challengeWeekKey = storedWeek,
             challengeWeekTapBase = if (sameWeek) (p[Keys.challengeTapBase] ?: taps).coerceIn(0L, taps) else taps,
             challengeWeekPurchaseBase = if (sameWeek) (p[Keys.challengePurchaseBase] ?: purchases).coerceIn(0L, purchases) else purchases,
             challengeWeekPrestigeBase = if (sameWeek) (p[Keys.challengePrestigeBase] ?: prestigeCount).coerceIn(0, prestigeCount) else prestigeCount,
@@ -120,8 +132,9 @@ class GameRepository(private val context: Context) {
         return Save(state, meta, (p[Keys.lastSeen] ?: 0L).coerceAtLeast(0L), p[Keys.creditedPurchaseTokens] ?: emptySet())
     }
 
-    suspend fun save(s: GameState, m: PlayerMeta, creditedPurchaseTokens: Set<String> = emptySet(), now: Long = System.currentTimeMillis()) {
+    suspend fun save(s: GameState, m: PlayerMeta, creditedPurchaseTokens: Set<String>, now: Long = System.currentTimeMillis()) = writes.withLock {
         context.gameDataStore.edit { p ->
+            p[Keys.campaign] = CampaignCodec.encode(s.campaign).toString()
             p[Keys.cash] = EconomyMath.finite(s.cash)
             p[Keys.lifetime] = EconomyMath.finite(s.lifetimeCash)
             p[Keys.allTimeCash] = EconomyMath.finite(maxOf(s.allTimeCash, s.lifetimeCash, s.cash))
@@ -150,7 +163,8 @@ class GameRepository(private val context: Context) {
             Managers.catalog.forEach { p[Keys.manager(it.businessId)] = it.businessId in s.hiredManagerIds }
             Upgrades.catalog.forEach { upgrade -> p[Keys.upgrade(upgrade.id)] = (s.upgradeRanks[upgrade.id] ?: 0).coerceIn(0, upgrade.maxRank) }
         }
-        val backup = SaveTransfer.encode(s, m)
+        val backup = JSONObject(SaveTransfer.encode(s, m)).put("ledger", JSONArray(creditedPurchaseTokens))
+            .put("seen", now).toString()
         withContext(Dispatchers.IO) {
             runCatching {
                 val tmp = File(context.filesDir, "zero_empire_backup.json.tmp")

@@ -9,12 +9,13 @@ import org.json.JSONObject
  * that protects against a corrupted preferences file.
  */
 object SaveTransfer {
-    const val VERSION = 1
+    const val VERSION = 4
     private const val MAX_RAW_LENGTH = 512_000
 
     fun encode(state: GameState, meta: PlayerMeta): String {
         val root = JSONObject()
         root.put("version", VERSION)
+        root.put("campaign", CampaignCodec.encode(state.campaign))
         root.put("cash", sanitize(state.cash))
         root.put("lifetimeCash", sanitize(state.lifetimeCash))
         root.put("allTimeCash", sanitize(maxOf(state.allTimeCash, state.lifetimeCash)))
@@ -53,13 +54,13 @@ object SaveTransfer {
         return root.toString()
     }
 
-    /** Returns a sanitized state/meta pair, or null when the payload is not a valid version 1 export. */
+    /** Returns a sanitized state/meta pair, or null when the payload is not a supported export. */
     fun decode(raw: String): Pair<GameState, PlayerMeta>? {
         val text = raw.trim()
         if (text.isEmpty() || text.length > MAX_RAW_LENGTH) return null
         return runCatching {
             val root = JSONObject(text)
-            if (root.optInt("version", -1) != VERSION) return null
+            if (root.optInt("version", -1) !in 1..VERSION) return null
             val cash = sanitize(root.optDouble("cash", 10.0)).coerceAtLeast(0.0)
             val lifetime = sanitize(root.optDouble("lifetimeCash", 10.0)).coerceAtLeast(10.0)
             val allTime = maxOf(sanitize(root.optDouble("allTimeCash", 0.0)), lifetime, cash)
@@ -80,6 +81,7 @@ object SaveTransfer {
                 upgrade.id to (upgradeJson?.optInt(upgrade.id, 0) ?: 0).coerceIn(0, upgrade.maxRank)
             }
             val state = GameState(
+                campaign = CampaignCodec.decode(root.optJSONObject("campaign") ?: root),
                 cash = cash.coerceAtMost(EconomyMath.MAX_VALUE),
                 lifetimeCash = lifetime.coerceAtMost(EconomyMath.MAX_VALUE),
                 prestigePoints = root.optInt("prestigePoints", 0).coerceAtLeast(0),

@@ -8,7 +8,14 @@ object LoginCalendar {
         RewardDay(4, 12), RewardDay(5, 15, 10), RewardDay(6, 20),
         RewardDay(7, 50, 30, "LEGENDARY CHEST")
     )
-    fun rewardFor(streak: Int) = sevenDay[(streak.coerceAtLeast(1) - 1) % sevenDay.size]
+    val month = (1..30).map { day ->
+        when (day) {
+            28 -> RewardDay(28, 35, 20)
+            14, 21, 30 -> RewardDay(day, day * 4, day * 2, "LEGENDARY CHEST")
+            else -> sevenDay[(day - 1) % 7].copy(day = day)
+        }
+    }
+    fun rewardFor(streak: Int) = month[(streak.coerceAtLeast(1) - 1) % 30]
 }
 
 data class ChestReward(val gems: Int, val boostMinutes: Int, val label: String)

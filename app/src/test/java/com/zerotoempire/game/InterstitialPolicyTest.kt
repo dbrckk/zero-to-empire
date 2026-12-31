@@ -11,7 +11,7 @@ class InterstitialPolicyTest {
 
     @Test fun blocksDuringEarlySession() {
         val s = InterstitialPolicyState(sessionStartedAtMillis = sessionStart, dayEpoch = day)
-        assertFalse(InterstitialPolicy.canShow(s, sessionStart + 5 * 60_000L, day, NaturalBreakPoint.PRESTIGE, true, false))
+        assertFalse(InterstitialPolicy.canShow(s, sessionStart + 59_999L, day, NaturalBreakPoint.PRESTIGE, true, false))
     }
 
     @Test fun allowsExactlyAtSessionWarmupBoundary() {
@@ -36,7 +36,7 @@ class InterstitialPolicyTest {
 
     @Test fun enforcesMinimumGap() {
         val now = sessionStart + 30 * 60_000L
-        val s = InterstitialPolicyState(sessionStartedAtMillis = sessionStart, lastShownAtMillis = now - 2 * 60_000L, dayEpoch = day, dayShows = 1)
+        val s = InterstitialPolicyState(sessionStartedAtMillis = sessionStart, lastShownAtMillis = now - 119_999L, firstSession = false, dayEpoch = day, dayShows = 1)
         assertFalse(InterstitialPolicy.canShow(s, now, day, NaturalBreakPoint.PRESTIGE, true, false))
     }
 

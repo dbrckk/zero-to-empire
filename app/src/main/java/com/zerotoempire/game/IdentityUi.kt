@@ -45,6 +45,7 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), onOpenStore: () -> Unit = {}) {
         celebration?.let { item ->
             CelebrationOverlay(
                 item = item,
+                manual = item.breakPoint()?.let { vm.videoClock.available && vm.videoClock.eligible(it, meta) } == true,
                 onDismiss = vm::dismissCelebration
             )
         }
@@ -191,9 +192,9 @@ private fun OnboardingOverlay(onTapSound: () -> Unit, onComplete: () -> Unit) {
 }
 
 @Composable
-private fun CelebrationOverlay(item: MajorCelebration, onDismiss: () -> Unit) {
+private fun CelebrationOverlay(item: MajorCelebration, manual: Boolean, onDismiss: () -> Unit) {
     var visible by remember(item) { mutableStateOf(true) }
-    LaunchedEffect(item) { delay(1500); visible = false; delay(220); onDismiss() }
+    LaunchedEffect(item, manual) { if (manual) return@LaunchedEffect; delay(1500); visible = false; delay(220); onDismiss() }
     if (!visible) return
     val title = celebrationTitle(item)
     val subtitle = celebrationSubtitle(item)
@@ -216,6 +217,7 @@ private fun CelebrationOverlay(item: MajorCelebration, onDismiss: () -> Unit) {
                 Text(title, color = EmpireColors.TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
                 Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
+                if (manual) EmpireGoldButton(campaignText("Continuer", "Continue"), onDismiss)
             }
         }
     }

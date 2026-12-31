@@ -42,7 +42,7 @@ object ContentUnlocks {
                 compareBy<Manager> {
                     when {
                         it.businessId in state.hiredManagerIds -> 2
-                        state.cash >= it.cost -> 0
+                        state.cash >= state.hireCost(it) -> 0
                         else -> 1
                     }
                 }.thenBy { it.businessId }

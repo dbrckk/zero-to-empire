@@ -33,6 +33,22 @@ object ChallengeRotation {
         val weeklyTaps = if (baselineReady) (meta.totalTaps - meta.challengeWeekTapBase).coerceAtLeast(0L).toDouble() else 0.0
         val weeklyPurchases = if (baselineReady) (meta.totalPurchases - meta.challengeWeekPurchaseBase).coerceAtLeast(0L).toDouble() else 0.0
         val weeklyPrestiges = if (baselineReady) (meta.prestigeCount - meta.challengeWeekPrestigeBase).coerceAtLeast(0).toDouble() else 0.0
+        val c = state.campaign
+        if (baselineReady && c.weekRank > 0) {
+            val rotation = Math.floorDiv(date.toEpochDay() + 3, 7L)
+            val progress = listOf(weeklyTaps, weeklyPurchases, state.lifetimeCash, weeklyPrestiges,
+                c.weeklyOrbs.toDouble(), c.weeklyChests.toDouble())
+            val base = listOf(100.0, 60.0, 1e6, 1.0, 2.0, 3.0)
+            val titles = listOf("Tap Storm", "Scale Up", "Capital Surge", "Legacy Run", "Golden Orbs", "Chests")
+            return List(4) { slot ->
+                val i = Math.floorMod(rotation + slot, 6L).toInt()
+                val target = base[i] * (slot + 1) * (1 + c.weekRank / 20)
+                val suffix = "rotation-$i-$slot"
+                TimedChallenge("$key:$suffix", titles[i], titles[i] + " × " + target.toLong(),
+                    ChallengeMetric.entries.getOrNull(i) ?: ChallengeMetric.PURCHASES,
+                    target, 20 + slot * 10, progress[i], claimed(suffix))
+            }
+        }
         return listOf(
             TimedChallenge("$key:tap", "Tap Storm", "Generate capital manually 500 times this week.", ChallengeMetric.TAPS, 500.0, 20, weeklyTaps, claimed("tap")),
             TimedChallenge("$key:scale", "Scale Up", "Purchase 150 business levels this week.", ChallengeMetric.PURCHASES, 150.0, 30, weeklyPurchases, claimed("scale")),

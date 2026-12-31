@@ -347,6 +347,16 @@ internal fun achievementDescription(achievement: Achievement): String {
 
 @Composable
 internal fun challengeTitle(challenge: TimedChallenge): String {
+    if (":rotation-" in challenge.id) {
+        return when (challenge.id.substringAfter(":rotation-").substringBefore("-")) {
+            "0" -> stringResource(R.string.goal_challenge_tap_title)
+            "1" -> stringResource(R.string.goal_challenge_scale_title)
+            "2" -> stringResource(R.string.goal_challenge_wealth_title)
+            "3" -> stringResource(R.string.goal_challenge_ascend_title)
+            "4" -> campaignText("Orbes dorés", "Golden orbs")
+            else -> campaignText("Coffres de palier", "Milestone chests")
+        }
+    }
     val res = when (challenge.id.substringAfterLast(':')) {
         "tap" -> R.string.goal_challenge_tap_title
         "scale" -> R.string.goal_challenge_scale_title
@@ -359,6 +369,19 @@ internal fun challengeTitle(challenge: TimedChallenge): String {
 
 @Composable
 internal fun challengeDescription(challenge: TimedChallenge): String {
+    if (":rotation-" in challenge.id) {
+        val target = if (challenge.metric == ChallengeMetric.LIFETIME_CASH)
+            EmpireNumberFormat.money(challenge.target) else challenge.target.toLong().toString()
+        val label = when (challenge.id.substringAfter(":rotation-").substringBefore("-")) {
+            "0" -> campaignText("Touches", "Taps")
+            "1" -> campaignText("Niveaux achetés", "Levels purchased")
+            "2" -> campaignText("Capital de la partie", "Run capital")
+            "3" -> "Ascensions"
+            "4" -> campaignText("Orbes collectés", "Orbs claimed")
+            else -> campaignText("Coffres ouverts", "Chests opened")
+        }
+        return "$label · $target"
+    }
     val res = when (challenge.id.substringAfterLast(':')) {
         "tap" -> R.string.goal_challenge_tap_desc
         "scale" -> R.string.goal_challenge_scale_desc

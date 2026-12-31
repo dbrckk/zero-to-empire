@@ -66,6 +66,7 @@ object Progression {
         if (totalPoints <= state.prestigePoints) return null
         return GameState(
             prestigePoints = totalPoints,
+            campaign = state.campaign,
             gems = state.gems.coerceAtLeast(0),
             upgradeRanks = state.upgradeRanks,
             boostEndsAtMillis = state.boostEndsAtMillis.coerceAtLeast(0L),

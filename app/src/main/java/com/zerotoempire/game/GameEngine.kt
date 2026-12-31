@@ -29,7 +29,8 @@ data class GameState(
      * empire era, endgame atmosphere and transcendence bonus persistent.
      * Defaults to the current run lifetime so pure state constructions behave as before.
      */
-    val allTimeCash: Double = lifetimeCash
+    val allTimeCash: Double = lifetimeCash,
+    val campaign: Campaign = Campaign()
 ) {
     /** Era/title/transcendence reference: never decreases when a new run starts. */
     val eraLifetimeCash: Double get() = EconomyMath.finite(maxOf(lifetimeCash, allTimeCash))
@@ -46,11 +47,14 @@ data class GameState(
 
     fun businessIncome(b: Business): Double {
         val manager = Managers.catalog.firstOrNull { it.businessId == b.id && it.businessId in hiredManagerIds }
-        return EconomyMath.finite(b.rawIncomePerSecond * (manager?.incomeMultiplier ?: 1.0))
+        val factor = if (manager == null) 1.0 else manager.incomeMultiplier *
+            (if (campaign.specialty == Specialty.INDUSTRIALIST) 1.15 else 1.0) *
+            (if (campaign.completed(5)) 1.10 else 1.0)
+        return EconomyMath.finite(b.rawIncomePerSecond * factor)
     }
 
     val permanentIncomeMultiplier: Double
-        get() = EconomyMath.finite(prestigeMultiplier * legacyMasteryMultiplier * portfolioDepthMultiplier * transcendenceMultiplier * globalUpgradeMultiplier)
+        get() = EconomyMath.finite(legacyPower * (if (campaign.completed(0)) 1.05 else 1.0) * portfolioDepthMultiplier * transcendenceMultiplier * globalUpgradeMultiplier)
 
     private val globalIncomeMultiplier: Double
         get() = EconomyMath.finite(permanentIncomeMultiplier * boostMultiplier * eventMultiplier)
@@ -67,8 +71,15 @@ data class GameState(
     val automatedIncomePerSecond: Double
         get() = EconomyMath.finite(automatedBaseIncomePerSecond * boostMultiplier * eventMultiplier)
 
-    val tapValue: Double
-        get() = EconomyMath.finite((1.0 + incomePerSecond * .05) * prestigeMultiplier * legacyMasteryMultiplier * transcendenceMultiplier * (1.0 + tapUpgradeRank * .25))
+    val legacyPower: Double get() {
+        val raw = prestigeMultiplier * legacyMasteryMultiplier
+        return if (raw <= 2) raw else 2 + kotlin.math.ln(raw / 2)
+    }
+    val tapValue: Double get() {
+        val share = if (campaign.specialty == Specialty.ENTREPRENEUR) .30 else .05
+        return EconomyMath.finite((legacyPower * transcendenceMultiplier + incomePerSecond * share) *
+            (1 + tapUpgradeRank * .25) * if (campaign.completed(2)) 1.10 else 1.0)
+    }
     val empireLevel: Int get() = EmpireEras.current(eraLifetimeCash).index
 }
 
@@ -87,4 +98,6 @@ fun defaultBusinesses() = listOf(
     Business(11, "Cosmic Foundry", "◇", 8.0e21, 8.5e19),
     Business(12, "Reality Engine", "✦", 3.0e25, 4.2e23),
     Business(13, "Transcendent Nexus", "✧", 1.2e29, 2.4e27)
-)
+).map { b ->
+    if (b.id < 2) b else b.copy(baseIncome = b.baseIncome * .58 * Math.pow(.76, (b.id - 3).coerceAtLeast(0).toDouble()))
+}

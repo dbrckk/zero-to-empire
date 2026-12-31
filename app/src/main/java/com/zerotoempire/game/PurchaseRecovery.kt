@@ -35,17 +35,3 @@ object PurchaseRecovery {
         authoritative: Boolean
     ): Boolean = product in restoredProducts || (!authoritative && currentOwned)
 }
-
-/**
- * List overload used by Billing restore. The Set member restores permanent entitlements,
- * Starter Pack, and one occurrence of each recovered consumable. We then credit only duplicate
- * consumable transactions that a Set cannot represent.
- */
-fun GameViewModel.applyEntitlements(
-    products: List<StoreProduct>,
-    authoritativePermanentEntitlements: Boolean = false
-) {
-    applyEntitlements(products.toSet(), authoritativePermanentEntitlements)
-    val extraGems = PurchaseRecovery.extraConsumableGems(products)
-    if (extraGems > 0) grantGems(extraGems)
-}

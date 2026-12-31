@@ -16,6 +16,7 @@ import com.android.billingclient.api.Purchase
 
 class PlayBillingGateway(
     private val context: Context,
+    private val persistCredit: (StoreProduct, String, (Boolean) -> Unit) -> Unit,
     private val diagnostics: BillingDiagnostics = if (BuildConfig.DEBUG) LocalBillingDiagnostics else NoOpBillingDiagnostics
 ) : PurchaseGateway {
     private data class DeferredPurchase(
@@ -207,55 +208,37 @@ class PlayBillingGateway(
                 StoreProductResolver.resolve(purchase.products)?.let { purchase to it }
             }
             val ambiguousPurchases = purchased.size - resolvedPurchases.size
-            val permanentOwned = resolvedPurchases.map { it.second }
-                .filterNot { it.consumable }
-                .distinct()
-            resolvedPurchases.filterNot { it.second.consumable }.forEach { (purchase, _) ->
-                acknowledge(purchase) { }
-            }
-            val recoverable = resolvedPurchases.filter { it.second.consumable }
-            if (recoverable.isEmpty()) {
-                val restoreResult = if (ambiguousPurchases == 0) {
-                    RestoreResult.Success(permanentOwned, pendingProducts)
-                } else {
-                    RestoreResult.Failed(
-                        "An ambiguous Google Play transaction was not restored. Contact support if it remains unresolved.",
-                        permanentOwned,
-                        pendingProducts
-                    )
-                }
-                finishRestore(runId, restoreResult)
-                return@queryPurchasesAsync
-            }
-
             val recovered = mutableListOf<StoreProduct>()
-            var failedConsumables = 0
-            var remaining = recoverable.size
-            recoverable.forEach { (purchase, product) ->
-                consumeRecovered(purchase) { success ->
-                    if (runId != restoreRunId) return@consumeRecovered
-                    if (success) recovered += product
-                    else failedConsumables++
+            var failures = ambiguousPurchases
+            var remaining = resolvedPurchases.size
+            fun finishIfReady() {
+                if (remaining != 0 || runId != restoreRunId) return
+                finishRestore(runId, if (failures == 0) RestoreResult.Success(recovered, pendingProducts)
+                    else RestoreResult.Failed("Some purchases could not be restored. Please retry.", recovered, pendingProducts))
+            }
+            finishIfReady()
+            resolvedPurchases.forEach { (purchase, product) ->
+                deliver(purchase, product) { success ->
+                    if (success) recovered += product else failures++
                     remaining--
-                    if (remaining == 0) {
-                        val products = permanentOwned + recovered
-                        val restoreResult = if (failedConsumables == 0 && ambiguousPurchases == 0) {
-                            RestoreResult.Success(products, pendingProducts)
-                        } else {
-                            val reason = if (ambiguousPurchases > 0) {
-                                "An ambiguous Google Play transaction was not restored. Contact support if it remains unresolved."
-                            } else {
-                                "Some purchases could not be restored. Check your connection and try again."
-                            }
-                            RestoreResult.Failed(
-                                reason,
-                                products,
-                                pendingProducts
-                            )
-                        }
-                        finishRestore(runId, restoreResult)
-                    }
+                    finishIfReady()
                 }
+            }
+        }
+    }
+
+    private val delivering = mutableMapOf<String, MutableList<(Boolean) -> Unit>>()
+
+    private fun deliver(purchase: Purchase, product: StoreProduct, callback: (Boolean) -> Unit) {
+        val token = purchase.purchaseToken
+        delivering[token]?.let { it.add(callback); return }
+        delivering[token] = mutableListOf(callback)
+        fun finish(ok: Boolean) { delivering.remove(token)?.forEach { it(ok) } }
+        persistCredit(product, token) { saved ->
+            when {
+                !saved -> finish(false)
+                product.consumable -> consumeRecovered(purchase, ::finish)
+                else -> acknowledge(purchase) { finish(it.responseCode == BillingClient.BillingResponseCode.OK) }
             }
         }
     }
@@ -306,34 +289,11 @@ class PlayBillingGateway(
             Purchase.PurchaseState.PURCHASED -> {
                 val deferred = deferredPurchases[purchase.purchaseToken]?.takeIf { it.product == product }
                 val activeCallback = if (expectedProduct != null) pendingResult else null
-                when {
-                    deferred != null && product.consumable -> consumeDeferred(purchase, product, deferred.callback)
-                    deferred != null -> acknowledge(purchase) { result ->
-                        val purchaseResult = if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                            PurchaseResult.Success(product, purchase.purchaseToken)
-                        } else {
-                            billingFailure(result, BillingOperation.ACKNOWLEDGE, "Google Play could not confirm the purchase", record = false)
-                        }
-                        completeDeferred(purchase.purchaseToken, deferred.callback, purchaseResult)
-                    }
-                    activeCallback != null && product.consumable -> consume(purchase, product, activeCallback)
-                    activeCallback != null -> acknowledge(purchase) { result ->
-                        val purchaseResult = if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                            PurchaseResult.Success(product, purchase.purchaseToken)
-                        } else {
-                            billingFailure(result, BillingOperation.ACKNOWLEDGE, "Google Play could not confirm the purchase", record = false)
-                        }
-                        completePending(activeCallback, purchaseResult)
-                    }
-                    product.consumable -> {
-                        // No live UI callback exists (for example after process recreation). Keep the
-                        // purchase unconsumed so Restore Purchases / next launch can recover it safely.
-                    }
-                    else -> {
-                        // Permanent purchases may complete after process recreation. Restore remains
-                        // the entitlement source; acknowledge promptly to prevent automatic refund.
-                        acknowledge(purchase) { }
-                    }
+                deliver(purchase, product) { success ->
+                    val result = if (success) PurchaseResult.Success(product, purchase.purchaseToken)
+                        else PurchaseResult.Failed("Purchase confirmation pending. Retry Restore Purchases.")
+                    if (deferred != null) completeDeferred(purchase.purchaseToken, deferred.callback, result)
+                    else if (activeCallback != null) completePending(activeCallback, result)
                 }
             }
             else -> {
@@ -377,30 +337,6 @@ class PlayBillingGateway(
         billingClient.acknowledgePurchase(params) { result ->
             if (result.responseCode != BillingClient.BillingResponseCode.OK) recordFailure(result, BillingOperation.ACKNOWLEDGE)
             onResult(result)
-        }
-    }
-
-    private fun consume(purchase: Purchase, product: StoreProduct, callback: (PurchaseResult) -> Unit) {
-        val params = ConsumeParams.newBuilder().setPurchaseToken(purchase.purchaseToken).build()
-        billingClient.consumeAsync(params) { result, _ ->
-            val purchaseResult = if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                PurchaseResult.Success(product, purchase.purchaseToken)
-            } else {
-                billingFailure(result, BillingOperation.CONSUME, "Google Play could not consume the purchase")
-            }
-            completePending(callback, purchaseResult)
-        }
-    }
-
-    private fun consumeDeferred(purchase: Purchase, product: StoreProduct, callback: (PurchaseResult) -> Unit) {
-        val params = ConsumeParams.newBuilder().setPurchaseToken(purchase.purchaseToken).build()
-        billingClient.consumeAsync(params) { result, _ ->
-            val purchaseResult = if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                PurchaseResult.Success(product, purchase.purchaseToken)
-            } else {
-                billingFailure(result, BillingOperation.CONSUME, "Google Play could not consume the purchase")
-            }
-            completeDeferred(purchase.purchaseToken, callback, purchaseResult)
         }
     }
 

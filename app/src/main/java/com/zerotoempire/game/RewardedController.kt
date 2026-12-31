@@ -33,6 +33,7 @@ fun RewardedController(
                 vm.onRewardedUnavailable(placement)
                 return@collect
             }
+            gateway.onShown = vm.videoClock::shown
             gateway.show(
                 activity = activity,
                 placement = placement,
@@ -41,10 +42,11 @@ fun RewardedController(
                         RewardPlacement.DOUBLE_OFFLINE_EARNINGS -> vm.rewardDoubleOffline()
                         RewardPlacement.PROFIT_BOOST -> vm.rewardProfitBoost()
                         RewardPlacement.DAILY_BONUS,
-                        RewardPlacement.EVENT_BONUS -> Unit
+                        RewardPlacement.EVENT_BONUS -> vm.creditCampaignVideo(placement)
                     }
                 },
                 onClosed = {
+                    vm.videoClock.closed()
                     // If no reward was earned, release any placement-specific request
                     // guard so the player can retry. Successful double-offline credit
                     // clears its reward before this callback, making this a harmless no-op.

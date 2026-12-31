@@ -144,6 +144,7 @@ android {
                 versionNameSuffix = "-original-art-review"
             }
             buildConfigField("String", "REWARDED_AD_UNIT_ID", "\"$sampleRewardedId\"")
+            buildConfigField("boolean", "AUTOMATIC_VIDEO_ADS", "true")
             buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"$sampleInterstitialId\"")
         }
         release {
@@ -157,6 +158,7 @@ android {
                 signingConfig = signingConfigs.getByName("releaseUpload")
             }
             buildConfigField("String", "REWARDED_AD_UNIT_ID", "\"${productionRewardedId.get()}\"")
+            buildConfigField("boolean", "AUTOMATIC_VIDEO_ADS", providers.gradleProperty("AUTOMATIC_VIDEO_ADS").orNull.toBoolean().toString())
             buildConfigField("String", "INTERSTITIAL_AD_UNIT_ID", "\"${productionInterstitialId.get()}\"")
         }
     }

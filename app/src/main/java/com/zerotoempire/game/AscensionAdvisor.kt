@@ -25,10 +25,10 @@ fun AscensionAdvisor(state: GameState, modifier: Modifier = Modifier) {
     if (gain <= 0) return
 
     val after = state.copy(prestigePoints = total)
-    val beforePower = state.prestigeMultiplier * state.legacyMasteryMultiplier
-    val afterPower = after.prestigeMultiplier * after.legacyMasteryMultiplier
+    val beforePower = state.legacyPower
+    val afterPower = after.legacyPower
     val improvement = ((afterPower / beforePower) - 1.0).coerceAtLeast(0.0)
-    val recommended = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
+    val recommended = LateGame.recommendedPrestige(state)
 
     EmpirePanel(
         modifier = modifier.fillMaxWidth(),

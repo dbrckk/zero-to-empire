@@ -153,32 +153,45 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
 @Composable internal fun PremiumAscensionCard(vm:GameViewModel,state:GameState){
     val targetPoints=Progression.prestigeReward(state.lifetimeCash)
     val gain=(targetPoints-state.prestigePoints).coerceAtLeast(0)
+    val transcend = state.prestigePoints == Int.MAX_VALUE && state.lifetimeCash >= state.campaign.nextCycle
+    val enabled = gain > 0 || transcend
+    var choice by remember(state.campaign.specialty) { mutableStateOf(state.campaign.specialty.takeUnless { it == Specialty.NONE } ?: Specialty.ENTREPRENEUR) }
     var confirmAscension by remember { mutableStateOf(false) }
     EmpirePanel(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         accent = EmpireColors.Gold,
-        strong = gain > 0,
+        strong = enabled,
     ) {
         Column(Modifier.padding(18.dp)) {
             Text(stringResource(R.string.ascension_label), color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
             Text(stringResource(R.string.ascension_tagline),color=EmpireColors.TextPrimary,fontSize=21.sp,fontWeight=FontWeight.Black)
-            Text(stringResource(R.string.ascension_power_line, String.format(java.util.Locale.US, "%.2f", state.prestigeMultiplier), gain),color=EmpireColors.TextSecondary,fontSize=11.sp)
+            Text(stringResource(R.string.ascension_power_line, String.format(java.util.Locale.US, "%.2f", state.legacyPower), gain),color=EmpireColors.TextSecondary,fontSize=11.sp)
             Spacer(Modifier.height(12.dp))
             EmpireGoldButton(
-                text = if (gain > 0) stringResource(R.string.ascension_confirm_cta, gain) else stringResource(R.string.ascension_build_more),
+                text = if (transcend) campaignText("Transcendance ✦ +1","Transcend ✦ +1") else if (gain > 0) stringResource(R.string.ascension_confirm_cta, gain) else stringResource(R.string.ascension_build_more),
                 onClick = { confirmAscension = true },
-                enabled = gain > 0,
+                enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
     }
-    if(confirmAscension&&gain>0){
+    if(confirmAscension&&enabled){
         AlertDialog(
             onDismissRequest={confirmAscension=false},
             title={Text(stringResource(R.string.ascension_confirm_title),fontWeight=FontWeight.Black)},
-            text={Text(stringResource(R.string.ascension_confirm_body, gain))},
-            confirmButton={TextButton(onClick={confirmAscension=false;vm.prestige()},modifier=Modifier.height(48.dp)){Text(stringResource(R.string.ascension_confirm_cta, gain),fontWeight=FontWeight.Black)}},
+            text={Column {
+                Text(if (transcend) campaignText(
+                    "Repartez avec 10. Les commerces et gérants sont réinitialisés. Vous gardez vos merveilles, bonus et progrès permanents.",
+                    "Restart with 10. Businesses and managers reset. Wonders, boosts and permanent progress carry over."
+                ) else stringResource(R.string.ascension_confirm_body, gain))
+                Specialty.entries.drop(1).forEach { path ->
+                    TextButton(onClick = { choice = path }) {
+                        Text((if (choice == path) "● " else "○ ") + specialtyLabel(path))
+                    }
+                }
+            }},
+            confirmButton={TextButton(onClick={confirmAscension=false;vm.prestige(choice)},modifier=Modifier.height(48.dp)){Text(if (transcend) "✦ +1" else stringResource(R.string.ascension_confirm_cta, gain),fontWeight=FontWeight.Black)}},
             dismissButton={TextButton(onClick={confirmAscension=false},modifier=Modifier.height(48.dp)){Text(stringResource(R.string.cancel),fontWeight=FontWeight.Black)}}
         )
     }
@@ -255,10 +268,10 @@ private fun PremiumManagersTab(vm: GameViewModel) {
             val hired = manager.businessId in state.hiredManagerIds
             val business = state.businesses.firstOrNull { it.id == manager.businessId }
             val autoOff = hired && !settings.autoInvestEnabled
-            val autoPaused = hired && business != null &&
+            val autoPaused = hired && !state.campaign.chests && business != null &&
                 business.level < Int.MAX_VALUE && business.level + 1 == business.nextMilestone
-            val canHire = !hired && state.cash >= manager.cost
-            val shortfall = (manager.cost - state.cash).coerceAtLeast(0.0)
+            val canHire = !hired && (business?.level ?: 0) > 0 && state.cash >= state.hireCost(manager)
+            val shortfall = (state.hireCost(manager) - state.cash).coerceAtLeast(0.0)
             val accent = when {
                 hired -> EmpireColors.Cyan
                 canHire -> EmpireColors.Gold
@@ -340,7 +353,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                     Spacer(Modifier.width(8.dp))
                     if (hired || canHire) {
                         EmpireGoldButton(
-                            text = if (hired) stringResource(R.string.hired) else stringResource(R.string.hire) + " • " + moneyV2(manager.cost),
+                            text = if (hired) stringResource(R.string.hired) else stringResource(R.string.hire) + " • " + moneyV2(state.hireCost(manager)),
                             onClick = { vm.hireManager(manager.businessId) },
                             enabled = canHire,
                             textSize = 8,
@@ -349,7 +362,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                         )
                     } else {
                         EmpireGoldButton(
-                            text = stringResource(R.string.manager_hire_locked, moneyV2(manager.cost)),
+                            text = stringResource(R.string.manager_hire_locked, moneyV2(state.hireCost(manager))),
                             onClick = { vm.hireManager(manager.businessId) },
                             enabled = false,
                             textSize = 8,

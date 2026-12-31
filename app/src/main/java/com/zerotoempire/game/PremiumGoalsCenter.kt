@@ -275,14 +275,14 @@ private fun DailyStreakStrip(meta: PlayerMeta, claimable: Boolean) {
     val today = LocalDate.now().toEpochDay()
     val claimedToday = meta.lastDailyClaimEpochDay == today
     val currentDay = if (claimedToday) {
-        ((meta.streakDays.coerceAtLeast(1) - 1) % 7) + 1
+        ((meta.streakDays.coerceAtLeast(1) - 1) % 30) + 1
     } else {
         val next = if (meta.lastDailyClaimEpochDay == today - 1) meta.streakDays + 1 else 1
-        ((next - 1) % 7) + 1
+        ((next - 1) % 30) + 1
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            LoginCalendar.sevenDay.forEach { reward ->
+            LoginCalendar.month.drop((currentDay - 4).coerceIn(0,23)).take(7).forEach { reward ->
                 val day = reward.day
                 val claimed = day < currentDay || (claimedToday && day == currentDay)
                 val active = claimable && day == currentDay

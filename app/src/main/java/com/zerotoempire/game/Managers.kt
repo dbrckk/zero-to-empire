@@ -11,7 +11,7 @@ data class Manager(
 
 object Managers {
     val catalog = listOf(
-        Manager(0, "Maya", "Street Hustler", 2_500.0, 1.15),
+        Manager(0, "Maya", "Street Hustler", 1_120.0, 1.15),
         Manager(1, "Noah", "Retail Operator", 35_000.0, 1.20),
         Manager(2, "Ava", "Production Chief", 500_000.0, 1.25),
         Manager(3, "Leo", "Factory Director", 8_000_000.0, 1.30),

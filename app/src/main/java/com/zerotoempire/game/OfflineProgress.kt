@@ -17,8 +17,7 @@ object OfflineProgress {
     ): OfflineReward {
         if (lastSeenMillis <= 0 || nowMillis <= lastSeenMillis) return OfflineReward(0,0,0.0)
         val elapsed = ((nowMillis-lastSeenMillis)/1000L).coerceAtLeast(0)
-        val extraHours = (state.upgradeRanks["offline"] ?: 0).coerceIn(0,8)
-        val capSeconds = (8L+extraHours)*3600L
+        val capSeconds = state.offlineHours * 3600L
         val paid = min(elapsed,capSeconds)
         if (paid <= 0 || state.automatedBaseIncomePerSecond <= 0.0) return OfflineReward(elapsed,paid,0.0)
 
@@ -40,7 +39,7 @@ object OfflineProgress {
             val seconds = (segmentEnd - cursor) / 1000.0
             val boost = if (cursor < state.boostEndsAtMillis) 2.0 else 1.0
             val event = LiveOps.currentEvent(date)?.incomeMultiplier ?: 1.0
-            val segmentCash = EconomyMath.finite(state.automatedBaseIncomePerSecond * boost * event * seconds * .75)
+            val segmentCash = EconomyMath.finite(state.automatedBaseIncomePerSecond * boost * event * seconds * state.offlineRate)
             cash = EconomyMath.safeAdd(cash, segmentCash)
             cursor = segmentEnd
         }

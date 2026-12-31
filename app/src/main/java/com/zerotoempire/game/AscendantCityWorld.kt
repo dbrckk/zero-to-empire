@@ -86,9 +86,15 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
     var showSettings by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val ascensionReady = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
+    val ascensionReady = LateGame.recommendedPrestige(state)
     val context = LocalContext.current
-    val cityClock = rememberCityWorldClock(MotionQuality.reducedMotion(context))
+    val frameDelay = when (state.campaign.quality) {
+        GraphicsQuality.AUTO -> if (Runtime.getRuntime().availableProcessors() <= 4) 50L else 24L
+        GraphicsQuality.LOW -> 50L
+        GraphicsQuality.STANDARD -> 32L
+        GraphicsQuality.HIGH -> 16L
+    }
+    val cityClock = rememberCityWorldClock(MotionQuality.reducedMotion(context), frameDelay = frameDelay)
     CompositionLocalProvider(LocalCityClock provides cityClock) {
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { AscendantCompactHud(state, onOpenSettings = { showSettings = true }) }
@@ -273,6 +279,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
         }
         item { PurchaseModeRailWorld(vm, buyMode) }
         item { EmpirePulseBar(state) }
+        item { CampaignPanel(vm, state) }
         item {
             EmpireSectionHeader(
                 title = stringResource(R.string.district_network),
@@ -393,6 +400,34 @@ internal fun AscendantCityStage(
     ) {
         EraVistaAAA(eraIndex, Modifier.fillMaxSize())
         EmpireSkyMotion(eraIndex, activeClock, Modifier.fillMaxSize())
+        if (state != null && reviewWorldFrame == null) {
+            val hour = java.time.LocalTime.now().hour
+            val steps = state.campaign.steps
+            Canvas(Modifier.fillMaxSize()) {
+                val night = hour < 6 || hour >= 20
+                if (night) drawRect(Color(0x44081133))
+                else if (hour < 8 || hour >= 18) drawRect(Color(0x22FF9148))
+                val phase = if (displayedReducedMotion) 0f else activeClock.smoothFrame.value * .06f
+                val radius = size.minDimension * .025f
+                // Each completed construction tier adds another light to the skyline.
+                repeat((steps + 4) / 5) { index ->
+                    val count = (steps - index * 5).coerceIn(0,5)
+                    val x = size.width * (.12f + index * .15f)
+                    val y = size.height * (.13f + .035f * (index % 2))
+                    val center = Offset(x,y)
+                    val color = if (count == 5) EmpireColors.Gold else Color(0xff84eaff)
+                    drawCircle(Brush.radialGradient(listOf(color.copy(.38f), Color.Transparent),
+                        center, radius * 2.5f), radius * 2.5f, center)
+                    drawCircle(color, radius * count / 10f, center)
+                    repeat(count) { point ->
+                        val angle = phase + point * 1.256637f
+                        val end = center + Offset(kotlin.math.cos(angle), kotlin.math.sin(angle)) * radius
+                        drawLine(color.copy(.7f), center, end, radius * .08f)
+                        drawCircle(color, radius * .17f, end)
+                    }
+                }
+            }
+        }
         TwilightWindowLights(
             eraIndex = eraIndex,
             clock = activeClock,

@@ -32,6 +32,7 @@ internal val LocalCityClock = compositionLocalOf<CityWorldClock?> { null }
 internal fun rememberCityWorldClock(
     reducedMotion: Boolean,
     fixedFrame: Int? = null,
+    frameDelay: Long = 16L,
 ): CityWorldClock {
     val world = remember { mutableIntStateOf(fixedFrame ?: 0) }
     val smooth = remember { mutableFloatStateOf(fixedFrame?.toFloat() ?: 0f) }
@@ -49,7 +50,7 @@ internal fun rememberCityWorldClock(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    LaunchedEffect(reducedMotion, fixedFrame, resumed) {
+    LaunchedEffect(reducedMotion, fixedFrame, resumed, frameDelay) {
         if (fixedFrame != null) {
             world.intValue = fixedFrame
             smooth.floatValue = fixedFrame.toFloat()
@@ -70,13 +71,13 @@ internal fun rememberCityWorldClock(
                 smooth.floatValue = ((elapsed / 100f) % 10_080f)
                 val stepped = ((elapsed / 100L) % 10_080L).toInt()
                 if (stepped != world.intValue) world.intValue = stepped
-                delay(16L)
+                delay(frameDelay)
             }
         } finally {
             elapsedBase.longValue = base + (android.os.SystemClock.uptimeMillis() - startedAt)
         }
     }
-    return remember(world, smooth) {
+    return remember(world, smooth, reducedMotion) {
         CityWorldClock(world, smooth, reducedMotion)
     }
 }

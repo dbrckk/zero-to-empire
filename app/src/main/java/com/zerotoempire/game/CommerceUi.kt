@@ -31,11 +31,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
 fun CommerceRoot(vm: GameViewModel = viewModel()) {
+    if (!vm.ready.collectAsStateWithLifecycle().value) return
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val lifecycleOwner = LocalLifecycleOwner.current
     val meta by vm.meta.collectAsStateWithLifecycle()
-    val billing = remember(context) { PlayBillingGateway(context.applicationContext) }
+    val billing = remember(context) { PlayBillingGateway(context.applicationContext, vm::persistPurchase) }
     val rewarded = remember(context) { AdMobRewardedGateway(context.applicationContext) }
     val consent = remember(activity) { activity?.let(::PrivacyConsentManager) }
     var showStore by remember { mutableStateOf(false) }
@@ -51,7 +52,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
     DisposableEffect(billing, activity) {
         billing.connect()
         if (activity != null && consent != null) consent.gather { canRequestAds, _ -> adsAllowed = canRequestAds; rewarded.setEnabled(canRequestAds); privacyOptionsRequired = consent.isPrivacyOptionsRequired(); if (canRequestAds) rewarded.preload() }
-        billing.restore { result -> val restored = result.products; if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }; if (purchaseInFlight == null) pendingPurchases = result.pendingProducts; vm.applyEntitlements(restored, authoritativePermanentEntitlements = result is RestoreResult.Success); billing.queryPrices { found -> if (found.isNotEmpty()) prices = found } }
+        billing.restore { result -> val restored = result.products; if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }; if (purchaseInFlight == null) pendingPurchases = result.pendingProducts; vm.applyEntitlements(restored.toSet(), authoritativePermanentEntitlements = result is RestoreResult.Success); billing.queryPrices { found -> if (found.isNotEmpty()) prices = found } }
         billing.queryPrices { found -> if (found.isNotEmpty()) prices = found }
         onDispose { rewarded.setEnabled(false); billing.disconnect() }
     }
@@ -66,7 +67,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                         val restored = result.products
                         if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }
                         if (purchaseInFlight == null) pendingPurchases = result.pendingProducts
-                        vm.applyEntitlements(restored, authoritativePermanentEntitlements = result is RestoreResult.Success)
+                        vm.applyEntitlements(restored.toSet(), authoritativePermanentEntitlements = result is RestoreResult.Success)
                     }
                 }
                 else -> Unit
@@ -149,7 +150,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
             val restored = result.products
             if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }
             if (purchaseInFlight == null) pendingPurchases = result.pendingProducts
-            vm.applyEntitlements(restored, authoritativePermanentEntitlements = result is RestoreResult.Success)
+            vm.applyEntitlements(restored.toSet(), authoritativePermanentEntitlements = result is RestoreResult.Success)
             status = when (result) {
                 is RestoreResult.Success -> when {
                     restored.isNotEmpty() -> context.getString(R.string.store_restore_success)
@@ -169,7 +170,6 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                         purchaseInFlight = null
                         pendingPurchases = pendingPurchases - result.product
                         if (!result.product.consumable) owned = owned + result.product
-                        vm.applyPurchase(result.product, result.transactionId)
                         status = context.getString(R.string.store_purchase_success)
                     }
                     PurchaseResult.Cancelled -> {

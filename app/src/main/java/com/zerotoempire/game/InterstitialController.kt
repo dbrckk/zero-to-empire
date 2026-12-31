@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.time.LocalDate
+
 
 @Composable
 fun InterstitialController(
@@ -15,43 +15,34 @@ fun InterstitialController(
     telemetry: GrowthTelemetry
 ) {
     val meta = vm.meta.collectAsStateWithLifecycle().value
-    val celebration = vm.celebration.collectAsStateWithLifecycle().value
     val gateway = remember(activity) { AdMobInterstitialGateway(activity.applicationContext) }
-    val frequency = remember(activity) { InterstitialFrequencyStore(activity.applicationContext) }
+    val frequency = vm.videoClock
 
     LaunchedEffect(adsAllowed, meta.adsRemoved) {
-        val enabled = adsAllowed && !meta.adsRemoved
+        val enabled = BuildConfig.AUTOMATIC_VIDEO_ADS && adsAllowed && !meta.adsRemoved
+        frequency.available = enabled
         gateway.setEnabled(enabled)
         if (enabled) gateway.preload()
     }
 
-    LaunchedEffect(celebration, adsAllowed, meta.adsRemoved, meta.onboardingCompleted) {
-        if (!adsAllowed || celebration == null || meta.adsRemoved) return@LaunchedEffect
-        val breakPoint = when (celebration.accent) {
-            "PRESTIGE" -> NaturalBreakPoint.PRESTIGE
-            "NEW ERA", "ERA" -> NaturalBreakPoint.ERA_UNLOCK
-            else -> return@LaunchedEffect
-        }
-        val now = System.currentTimeMillis()
-        val today = LocalDate.now().toEpochDay()
-        if (!InterstitialPolicy.canShow(
-                state = frequency.snapshot(),
-                nowMillis = now,
-                currentEpochDay = today,
-                breakPoint = breakPoint,
-                onboardingCompleted = meta.onboardingCompleted,
-                adsRemoved = meta.adsRemoved
-            )) return@LaunchedEffect
-        if (!gateway.isReady()) {
-            gateway.preload()
-            return@LaunchedEffect
-        }
-        gateway.show(
-            activity = activity,
-            onShown = {
-                frequency.recordShow(System.currentTimeMillis())
-                telemetry.track(GrowthEvent.InterstitialShown(breakPoint))
+    LaunchedEffect(activity, adsAllowed, vm) {
+        vm.naturalBreaks.collect { point ->
+            if (!BuildConfig.AUTOMATIC_VIDEO_ADS || !adsAllowed || !frequency.eligible(point, vm.meta.value)) return@collect
+            if (!gateway.isReady()) {
+                gateway.preload()
+                return@collect
             }
-        )
+            gateway.show(activity, onShown = {
+                frequency.shown()
+                telemetry.track(GrowthEvent.InterstitialShown(point))
+            }, onClosed = frequency::closed)
+        }
     }
+}
+
+internal fun MajorCelebration.breakPoint() = when (accent) {
+    "PRESTIGE" -> NaturalBreakPoint.PRESTIGE
+    "NEW ERA", "ERA" -> NaturalBreakPoint.ERA_UNLOCK
+    "MILESTONE" -> NaturalBreakPoint.MILESTONE
+    else -> null
 }

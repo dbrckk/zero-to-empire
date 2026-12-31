@@ -15,8 +15,8 @@ object LateGame {
 
     /** Additional production from reaching deep business tiers. */
     fun portfolioDepthMultiplier(businesses: List<Business>): Double {
-        val tierScore = businesses.sumOf { b ->
-            when {
+        val tierScore = businesses.fold(0) { score, b ->
+            score + when {
                 b.level >= 1000 -> 5
                 b.level >= 500 -> 4
                 b.level >= 250 -> 3
@@ -35,6 +35,12 @@ object LateGame {
         val gain = (total.toLong() - current.toLong()).coerceAtLeast(0L)
         if (gain == 0L) return 0.0
         return (gain.toDouble() / max(1, current).toDouble()).coerceAtMost(4.0)
+    }
+
+    fun recommendedPrestige(state: GameState): Boolean {
+        val next = Progression.prestigeReset(state) ?: return state.prestigePoints == Int.MAX_VALUE &&
+            state.lifetimeCash >= state.campaign.nextCycle
+        return state.prestigePoints == 0 || next.legacyPower >= state.legacyPower * 1.25
     }
 
     fun recommendedPrestige(currentPoints: Int, lifetimeCash: Double): Boolean =

@@ -7,7 +7,7 @@ import kotlin.math.sqrt
  * Long-horizon campaign progression built only from already-persisted player data.
  * It therefore works with every existing save without migrations.
  *
- * Dynasty is intentionally cosmetic/status progression for now: it gives the
+ * Dynasty unlocks optional automation: it gives the
  * player a months-long ladder without destabilising the tuned economy.
  */
 data class DynastyRank(
@@ -49,7 +49,7 @@ object DynastyProgression {
         val purchases = ln(1.0 + meta.totalPurchases.coerceAtLeast(0).toDouble()) * 18.0
         val taps = ln(1.0 + meta.totalTaps.coerceAtLeast(0).toDouble()) * 7.0
         val eras = meta.highestEraSeen.coerceAtLeast(0) * 72.0
-        val streak = sqrt(meta.streakDays.coerceAtLeast(0).toDouble()) * 9.0
+        val streak = sqrt(maxOf(meta.streakDays, state.campaign.bestStreak).toDouble()) * 9.0
         return (legacy + ascensions + purchases + taps + eras + streak).coerceAtLeast(0.0)
     }
 

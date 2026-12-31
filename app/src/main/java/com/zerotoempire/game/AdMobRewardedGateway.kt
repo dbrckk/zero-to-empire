@@ -73,6 +73,8 @@ class AdMobRewardedGateway(private val context: Context) : RewardedAdGateway {
 
     override fun isReady(): Boolean = enabled && rewardedAd != null
 
+    var onShown: () -> Unit = {}
+
     override fun show(
         activity: Activity,
         placement: RewardPlacement,
@@ -98,6 +100,7 @@ class AdMobRewardedGateway(private val context: Context) : RewardedAdGateway {
             onClosed()
         }
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdShowedFullScreenContent() = onShown()
             override fun onAdDismissedFullScreenContent() = closeOnce()
 
             override fun onAdFailedToShowFullScreenContent(adError: com.google.android.gms.ads.AdError) = closeOnce()
