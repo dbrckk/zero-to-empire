@@ -1399,13 +1399,19 @@ assert_ui_snapshot "offline-history-view" \
 assert_ui_not_contains "WATCH AD" "offline-history-no-rewarded-action"
 python3 - "$EVIDENCE/second-offline-receipt.xml" "$EVIDENCE/offline-history-view.xml" <<'PY_OFFLINE_HISTORY'
 import sys, xml.etree.ElementTree as ET
-def total(path):
+def line(path, prefix):
     return next(
-        (n.get("text") for n in ET.parse(path).iter("node") if n.get("text", "").startswith("Total offline credited:")),
-        None,
-    )
-original, reopened = map(total, sys.argv[1:])
-assert original and original == reopened
+        (text for n in ET.parse(path).iter("node")
+         if (text := n.get("text", "")).startswith(prefix)),
+        "",
+    ).removeprefix(prefix).strip()
+
+live, report = sys.argv[1:]
+original = line(live, "Total offline credited:")
+assert original and line(report, "Total offline credited:") == original
+later = line(live, "Also credited since this receipt opened:")
+assert later.startswith("+") and line(report, "Later returns:") == later
+assert line(report, "First return:").startswith("+")
 PY_OFFLINE_HISTORY
 adb shell input keyevent KEYCODE_BACK
 assert_ui_not_contains "LAST OFFLINE REPORT" "offline-history-closed"
@@ -2384,8 +2390,14 @@ dismiss_offline_dialog_if_present "weekly-limited-wallet-offline"
 click_node "GOALS" "weekly-limited-wallet-goals"
 for attempt in 1 2 3 4 5; do
   dump_ui "weekly-limited-wallet-find-$attempt"
-  grep -Fq 'WEEKLY COMMAND' "$EVIDENCE/weekly-limited-wallet-find-$attempt.xml" && break
-  (( attempt < 5 )) || fail "weekly-limited-wallet-missing-dock"
+  weekly_dock="$EVIDENCE/weekly-limited-wallet-find-$attempt.xml"
+  if grep -Fq 'WEEKLY COMMAND' "$weekly_dock" &&
+     grep -Fq '2 CLAIM' "$weekly_dock" &&
+     grep -Fq '1 reward waiting for wallet space' "$weekly_dock"; then
+    echo "FUNCTIONAL_WEEKLY_DOCK_WALLET_QUOTE_PASS=1"
+    break
+  fi
+  (( attempt < 5 )) || fail "weekly-limited-wallet-missing-dock-or-quote"
   adb shell input swipe 530 1550 530 1080 450
   sleep 1
 done
