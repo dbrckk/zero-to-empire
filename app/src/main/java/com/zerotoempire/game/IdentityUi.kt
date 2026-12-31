@@ -631,6 +631,28 @@ internal fun OfflineReportDialog(report: OfflineReport, onDismiss: () -> Unit) {
                 )
                 Text(stringResource(R.string.offline_paid_duration, formatOfflineDuration(report.paidSeconds)))
                 Text(stringResource(R.string.offline_report_read_only))
+                if (report.additionalReturns > 0) {
+                    HorizontalDivider()
+                    Text(stringResource(
+                        R.string.offline_report_initial_credit, EmpireNumberFormat.money(report.initialCash),
+                    ))
+                }
+                if (report.initialBoostCash > 0.0) {
+                    Text(stringResource(
+                        R.string.offline_report_initial_boost, EmpireNumberFormat.money(report.initialBoostCash),
+                    ))
+                }
+                if (report.additionalReturns > 0) {
+                    Text(stringResource(
+                        R.string.offline_report_later_credit, EmpireNumberFormat.money(report.additionalCash),
+                    ))
+                    Text(pluralStringResource(
+                        R.plurals.offline_additional_returns,
+                        report.additionalReturns,
+                        report.additionalReturns,
+                        formatOfflineDuration(report.additionalPaidSeconds),
+                    ))
+                }
                 if (report.initialBusinessRates.isNotEmpty()) Text(stringResource(R.string.offline_report_initial_rates))
                 report.initialBusinessRates.forEach { rate ->
                     Text(stringResource(

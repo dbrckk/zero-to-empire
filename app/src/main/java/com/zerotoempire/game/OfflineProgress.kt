@@ -90,6 +90,11 @@ internal data class OfflineReport(
     val totalCash: Double,
     val paidSeconds: Long,
     val initialBusinessRates: List<OfflineBusinessRate>,
+    val initialCash: Double,
+    val initialBoostCash: Double,
+    val additionalCash: Double,
+    val additionalPaidSeconds: Long,
+    val additionalReturns: Int,
 )
 
 /** Keep the ad quote tied to the first receipt, even across another background gap. */
@@ -104,7 +109,12 @@ internal data class OfflineReceipt(
     fun toReport(): OfflineReport = OfflineReport(
         EconomyMath.safeAdd(reward.cash, additionalCash),
         reward.paidSeconds + additionalPaidSeconds.coerceIn(0L, Long.MAX_VALUE - reward.paidSeconds),
-        reward.businessRates,
+        initialBusinessRates = reward.businessRates,
+        initialCash = reward.cash,
+        initialBoostCash = reward.temporaryBonusCash,
+        additionalCash = additionalCash,
+        additionalPaidSeconds = additionalPaidSeconds,
+        additionalReturns = additionalReturns,
     )
 
     fun withAdditionalReward(
