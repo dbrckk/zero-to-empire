@@ -1296,6 +1296,9 @@ adb shell input keyevent KEYCODE_HOME
 sleep 7
 adb shell am start -W -n "$ACT" > "$EVIDENCE/brief-offline-return.txt"
 sleep 2
+assert_ui_snapshot "brief-offline-strip" \
+  "Earned while away: +" "brief-offline-credit-visible" \
+  "GOALS" "brief-offline-navigation-visible"
 assert_ui_not_contains "WELCOME BACK" "brief-offline-no-dialog"
 adb logcat -d -s ZeroEmpireOffline:D > "$EVIDENCE/brief-offline-credit.txt"
 brief_after=$(grep -c 'BRIEF_OFFLINE_CREDIT_SAVED' "$EVIDENCE/brief-offline-credit.txt" || true)

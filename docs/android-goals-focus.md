@@ -14,3 +14,5 @@ Le bouton de collecte groupée d’Objectifs accepte également un lot partiel q
 L’orbe dorée demande une sauvegarde et une copie de secours dès la collecte. Le reçu affiche le gain effectivement ajouté, ou indique une réserve pleine. Le parcours Android vérifie le reçu et la confirmation de sauvegarde pour le même orbe.
 
 Les récompenses à ×2 prolongent le bonus en cours au lieu de le remplacer. L’échéance est calculée de la même façon pour le bonus quotidien, les paliers, l’orbe et la vidéo. Un bonus vidéo gagné déclenche une sauvegarde immédiate ; le scénario du premier palier vérifie que cinq minutes s’ajoutent à un bonus déjà actif, et que les cinq gemmes sont sauvegardées.
+
+Après une courte absence (3 à 29 secondes de revenu créditable), une ligne discrète confirme le gain déjà sauvegardé. Elle n’ouvre ni fenêtre ni vidéo, garde la navigation accessible et disparaît automatiquement. Les retours plus longs conservent leur reçu détaillé.

@@ -39,6 +39,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val meta: StateFlow<PlayerMeta> = _meta.asStateFlow()
     private val _offlineReceipt = MutableStateFlow<OfflineReceipt?>(null)
     internal val offlineReceipt: StateFlow<OfflineReceipt?> = _offlineReceipt.asStateFlow()
+    private val _briefOfflineCredit = MutableStateFlow<Double?>(null)
+    internal val briefOfflineCredit: StateFlow<Double?> = _briefOfflineCredit.asStateFlow()
+    private var briefReturnGeneration = 0L
+
+    private fun clearBriefOfflineCredit() {
+        briefReturnGeneration++
+        _briefOfflineCredit.value = null
+    }
+
     private val _celebration = MutableStateFlow<MajorCelebration?>(null)
     val celebration: StateFlow<MajorCelebration?> = _celebration.asStateFlow()
     private val _districtOpening = MutableStateFlow<DistrictOpeningReceipt?>(null)
@@ -330,6 +339,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onAppBackgrounded(nowMillis: Long = System.currentTimeMillis()) {
         if (!appForeground) return
+        clearBriefOfflineCredit()
         resetTickClock = true
         foreground.value = false
         syncGoldenOrbClock()
@@ -361,7 +371,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             // A second absence must not replace an open receipt or change an ad quote.
             // Show new income separately: it was already added, including short gaps.
             val openReceipt = _offlineReceipt.value
-            if (receipt.hasEarnings) {
+            if (receipt.hasEarnings && (openReceipt != null || receipt.eligible)) {
                 val newlyReadyDistrict = offlineConstructionOpportunity(before, updated)
                 val newlyReadyManager = offlineHiringOpportunity(before, updated)
                 _offlineReceipt.value = when {
@@ -380,10 +390,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             checkEraUnlock(updated)
             // Commit the credited balance and its checkpoint together, without waiting
             // for the periodic save or for the player to dismiss the reward dialog.
+            val generation = briefReturnGeneration
+            val showBriefCredit = openReceipt == null && !reward.eligible && receipt.paidSeconds >= 3L
+            val credited = (updated.cash - before.cash).coerceAtLeast(0.0)
             viewModelScope.launch {
                 val saved = persistProgressCheckpoint(nowMillis)
-                if (BuildConfig.DEBUG && saved && !reward.eligible && updated.cash > before.cash) {
+                if (BuildConfig.DEBUG && saved && !reward.eligible && credited > 0) {
                     Log.d("ZeroEmpireOffline", "BRIEF_OFFLINE_CREDIT_SAVED")
+                }
+                if (saved && showBriefCredit && credited > 0 && appForeground &&
+                    generation == briefReturnGeneration
+                ) {
+                    _briefOfflineCredit.value = credited
+                    delay(10_000L)
+                    if (generation == briefReturnGeneration) _briefOfflineCredit.value = null
                 }
             }
         }
@@ -1022,6 +1042,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (!loaded || Progression.prestigeReward(_state.value.lifetimeCash) <= _state.value.prestigePoints) return false
         ensureChallengeWeek()
         val reset = prepareAscensionReset(_state.value, _meta.value, LocalDate.now(), acceptedLoss) ?: return false
+        clearBriefOfflineCredit()
         clearDistrictOpening()
         rewardedGate.cancel()
         _offlineReceipt.value = null
@@ -1045,6 +1066,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     internal fun importSave(reviewed: SaveImportPreview) {
         if (!loaded || _saveImportStatus.value == SaveImportStatus.WRITING) return
         // Apply exactly the validated snapshot shown in the confirmation.
+        clearBriefOfflineCredit()
         val (importedState, importedMeta) = reviewed
         val sanitizedMeta = importedMeta.copy(
             gems = importedState.gems,

@@ -66,6 +66,9 @@ fun EmpireRoot(
             onUpgradeRequestHandled = { requestedUpgrade = null },
             dockContent = {
                 SaveRetryStrip(vm)
+                if (!cityCovered && celebration == null && offlineReceipt == null) {
+                    BriefOfflineCreditStrip(vm)
+                }
                 dockContent()
             },
             cityCovered = cityCovered || celebration?.let { it.copyId != "new_era" } == true || offlineReceipt != null,
@@ -173,6 +176,25 @@ fun EmpireRoot(
                 onRetryRewarded = onRetryRewarded,
             )
         }
+    }
+}
+
+@Composable
+private fun BriefOfflineCreditStrip(vm: GameViewModel) {
+    val credited by vm.briefOfflineCredit.collectAsStateWithLifecycle()
+    val amount = credited ?: return
+    EmpirePanel(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        accent = EmpireColors.Cyan,
+    ) {
+        Text(
+            text = stringResource(R.string.offline_brief_credit, moneyV2(amount)),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            color = EmpireColors.TextPrimary,
+            fontSize = 12.sp,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
