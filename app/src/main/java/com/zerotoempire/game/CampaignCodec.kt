@@ -13,7 +13,7 @@ internal object CampaignCodec {
         .put("hire",a.hire).put("reserve",a.reserve).put("strategy",a.strategy.name).put("excluded",a.excluded)
 
     fun encode(c: Campaign) = with(c) {
-        JSONObject().put("specialization", specialty.name).put("steps", steps).put("cycles", cycles)
+        JSONObject().put("journey",JourneyCodec.encode(journey)).put("specialization", specialty.name).put("steps", steps).put("cycles", cycles)
             .put("history", JSONArray(history)).put("day", day).put("taps", taps).put("levels", levels)
             .put("orbs", orbs).put("tier", tier).put("collected", collected).put("doubled", doubled)
             .put("sponsored", sponsored).put("credit", credit).put("config", encodeConfig(config()))
@@ -34,8 +34,9 @@ internal object CampaignCodec {
         val slots = (dynasty ?: j).optJSONArray("slots")
         val history = j.optJSONArray("history") ?: JSONArray()
         return Campaign(
+            journey = JourneyCodec.decode(j.optJSONObject("journey"),j.optInt("cycles"),j.optInt("steps")),
             specialty = Specialty.entries.find { it.name == j.optString("specialization") } ?: Specialty.NONE,
-            steps = j.optInt("steps").coerceIn(0,30), cycles = j.optInt("cycles").coerceIn(0,271),
+            steps = j.optInt("steps").coerceIn(0,30), cycles = j.optInt("cycles").coerceAtLeast(0),
             history = (0 until minOf(history.length(),5)).map { EconomyMath.finite(history.optDouble(it)) },
             day = j.optLong("day",-1), taps = j.optLong("taps").coerceAtLeast(0),
             levels = j.optLong("levels").coerceAtLeast(0), orbs = j.optInt("orbs").coerceIn(0,1000000),

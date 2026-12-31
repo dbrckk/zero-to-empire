@@ -50,11 +50,12 @@ data class GameState(
         val factor = if (manager == null) 1.0 else manager.incomeMultiplier *
             (if (campaign.specialty == Specialty.INDUSTRIALIST) 1.15 else 1.0) *
             (if (campaign.completed(5)) 1.10 else 1.0)
-        return EconomyMath.finite(b.rawIncomePerSecond * factor)
+        return EconomyMath.finite(b.rawIncomePerSecond * factor * (1.0 + .02 * campaign.journey.mastery.rank(b)))
     }
 
     val permanentIncomeMultiplier: Double
-        get() = EconomyMath.finite(legacyPower * (if (campaign.completed(0)) 1.05 else 1.0) * portfolioDepthMultiplier * transcendenceMultiplier * globalUpgradeMultiplier)
+        get() = EconomyMath.finite(legacyPower * (1 + .03 * campaign.journey.tree.ranks[0]) *
+            (if (campaign.journey.fleet.conquered >= 1) 1.05 else 1.0) * (if (campaign.completed(0)) 1.05 else 1.0) * portfolioDepthMultiplier * transcendenceMultiplier * globalUpgradeMultiplier)
 
     private val globalIncomeMultiplier: Double
         get() = EconomyMath.finite(permanentIncomeMultiplier * boostMultiplier * eventMultiplier)
@@ -75,10 +76,11 @@ data class GameState(
         val raw = prestigeMultiplier * legacyMasteryMultiplier
         return if (raw <= 2) raw else 2 + kotlin.math.ln(raw / 2)
     }
-    val tapValue: Double get() {
+    val tapValue: Double get() = tapAt(incomePerSecond)
+    fun tapAt(rate: Double): Double {
         val share = if (campaign.specialty == Specialty.ENTREPRENEUR) .30 else .05
-        return EconomyMath.finite((legacyPower * transcendenceMultiplier + incomePerSecond * share) *
-            (1 + tapUpgradeRank * .25) * if (campaign.completed(2)) 1.10 else 1.0)
+        return EconomyMath.finite((legacyPower * transcendenceMultiplier + rate * share) *
+            (1 + tapUpgradeRank * .25) * (1 + .05 * campaign.journey.tree.ranks[1]) * if (campaign.completed(2)) 1.10 else 1.0)
     }
     val empireLevel: Int get() = EmpireEras.current(eraLifetimeCash).index
 }

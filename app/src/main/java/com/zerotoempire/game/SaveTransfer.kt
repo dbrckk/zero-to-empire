@@ -9,7 +9,7 @@ import org.json.JSONObject
  * that protects against a corrupted preferences file.
  */
 object SaveTransfer {
-    const val VERSION = 4
+    const val VERSION = 5
     private const val MAX_RAW_LENGTH = 512_000
 
     fun encode(state: GameState, meta: PlayerMeta): String {
@@ -116,7 +116,7 @@ object SaveTransfer {
                 adsRemoved = m.optBoolean("adsRemoved", false),
                 starterPackOwned = m.optBoolean("starterPackOwned", false)
             )
-            state to meta
+            ProgressionEngine.migrate(state, root.getInt("version") < 5 && meta.onboardingCompleted) to meta
         }.getOrNull()
     }
 

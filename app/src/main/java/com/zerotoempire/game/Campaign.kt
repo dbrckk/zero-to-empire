@@ -16,6 +16,7 @@ data class Automation(
 enum class GraphicsQuality { AUTO, LOW, STANDARD, HIGH }
 
 data class Campaign(
+    val journey: Journey = Journey(),
     val specialty: Specialty = Specialty.NONE,
     val steps: Int = 0,
     val cycles: Int = 0,
@@ -49,7 +50,7 @@ data class Campaign(
         hire = config.hire, strategy = config.strategy, excluded = config.excluded)
     fun completed(index: Int) = steps >= (index + 1) * 5
     val boostMinute get() = if (completed(4)) 66000L else 60000L
-    val nextCycle get() = if (cycles < 271) 10.0.pow(30 + cycles) else Double.POSITIVE_INFINITY
+    val nextCycle get() = 10.0.pow(30 + minOf(6,cycles))
     fun missions(meta: PlayerMeta) = listOf(
         DailyMission("☝", meta.totalTaps - taps, 20 * tier, 4),
         DailyMission("↗", meta.totalPurchases - levels, 15 * tier, 6),
@@ -67,7 +68,7 @@ fun GameState.project(date: java.time.LocalDate = java.time.LocalDate.now()): Wo
     if (empireLevel < 10 || campaign.steps >= 30) return null
     val index = campaign.steps / 5
     val stage = campaign.steps % 5
-    val capital = 1.8e35 * 1.125.pow(campaign.steps)
+    val capital = 1.8e35 * 1.128.pow(campaign.steps)
     return WonderProgress(index, stage, capital * (1 - campaign.credit / 100.0) * (if (weekFocus(date) == 2) .9 else 1.0),
         capital / 172800, businesses[8 + index], 10 + stage * 5)
 }
@@ -79,13 +80,14 @@ fun GameState.ascend(choice: Specialty): GameState? {
     val reset = normal ?: copy(cash = 10.0, lifetimeCash = 10.0, businesses = defaultBusinesses(),
         hiredManagerIds = emptySet(), allTimeCash = eraLifetimeCash)
     return reset.copy(campaign = campaign.copy(specialty = choice,
-        cycles = campaign.cycles + if (normal == null) 1 else 0,
+        cycles = if (normal == null && campaign.cycles < Int.MAX_VALUE) campaign.cycles + 1 else campaign.cycles,
+        journey = campaign.journey.copy(mastery = campaign.journey.mastery.record(businesses),saveLevel = 0),
         history = (listOf(lifetimeCash) + campaign.history).take(5)))
 }
 
 fun weekFocus(date: java.time.LocalDate) = Math.floorMod(Math.floorDiv(date.toEpochDay() + 3, 7L), 3L).toInt()
 
 fun GameState.hireCost(manager: Manager, date: java.time.LocalDate = java.time.LocalDate.now()) =
-    manager.cost * (if (campaign.completed(1)) .9 else 1.0) * (if (weekFocus(date) == 1) .9 else 1.0)
-val GameState.offlineRate get() = if (campaign.specialty == Specialty.INVESTOR) .90 else .75
-val GameState.offlineHours get() = 8 + (upgradeRanks["offline"] ?: 0).coerceIn(0,8) + if (campaign.completed(3)) 2 else 0
+    manager.cost * (if (campaign.journey.fleet.conquered >= 2) .95 else 1.0) * (if (campaign.completed(1)) .9 else 1.0) * (if (weekFocus(date) == 1) .9 else 1.0)
+val GameState.offlineRate get() = .02 * campaign.journey.tree.ranks[2] + if (campaign.specialty == Specialty.INVESTOR) .90 else .75
+val GameState.offlineHours get() = (if (campaign.journey.fleet.conquered >= 3) 9 else 8) + (upgradeRanks["offline"] ?: 0).coerceIn(0,8) + if (campaign.completed(3)) 2 else 0

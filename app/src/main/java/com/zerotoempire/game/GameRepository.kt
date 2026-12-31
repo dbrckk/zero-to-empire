@@ -129,7 +129,8 @@ class GameRepository(private val context: Context) {
             adsRemoved = p[Keys.adsRemoved] ?: false,
             starterPackOwned = p[Keys.starterPack] ?: false
         )
-        return Save(state, meta, (p[Keys.lastSeen] ?: 0L).coerceAtLeast(0L), p[Keys.creditedPurchaseTokens] ?: emptySet())
+        val legacy = meta.onboardingCompleted && p[Keys.campaign]?.contains("\"journey\"") != true
+        return Save(ProgressionEngine.migrate(state, legacy), meta, (p[Keys.lastSeen] ?: 0L).coerceAtLeast(0L), p[Keys.creditedPurchaseTokens] ?: emptySet())
     }
 
     suspend fun save(s: GameState, m: PlayerMeta, creditedPurchaseTokens: Set<String>, now: Long = System.currentTimeMillis()) = writes.withLock {
