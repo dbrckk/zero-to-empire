@@ -1,24 +1,25 @@
 package com.zerotoempire.game
 
-/** Pure one-shot gate for a rewarded placement. */
-class RewardRequestGate {
-    private var pending = false
+/** A video callback belongs to one attempt, not to whichever request is pending later. */
+internal class RewardedRequest(val placement: RewardPlacement)
 
-    fun request(): Boolean {
-        if (pending) return false
-        pending = true
+internal class RewardRequestGate {
+    private var pending: RewardedRequest? = null
+
+    fun request(placement: RewardPlacement): RewardedRequest? {
+        if (pending != null) return null
+        return RewardedRequest(placement).also { pending = it }
+    }
+
+    fun isCurrent(request: RewardedRequest): Boolean = pending === request
+
+    fun consume(request: RewardedRequest): Boolean {
+        if (!isCurrent(request)) return false
+        pending = null
         return true
     }
 
-    fun consume(): Boolean {
-        if (!pending) return false
-        pending = false
-        return true
+    fun cancel(placement: RewardPlacement? = null) {
+        if (placement == null || pending?.placement == placement) pending = null
     }
-
-    fun release() {
-        pending = false
-    }
-
-    fun isPending(): Boolean = pending
 }

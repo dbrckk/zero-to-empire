@@ -14,8 +14,8 @@ object PurchaseRecovery {
 
     /** Saturating arithmetic keeps restore compensation representable even for pathological histories. */
     internal fun recoveredConsumableGemValue(extraSmall: Int, extraMedium: Int): Int {
-        val recovered = extraSmall.coerceAtLeast(0).toLong() * 120L +
-            extraMedium.coerceAtLeast(0).toLong() * 650L
+        val recovered = extraSmall.coerceAtLeast(0).toLong() * StoreProduct.GEM_PACK_SMALL.gemAmount +
+            extraMedium.coerceAtLeast(0).toLong() * StoreProduct.GEM_PACK_MEDIUM.gemAmount
         return recovered.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     }
 
@@ -34,18 +34,23 @@ object PurchaseRecovery {
         restoredProducts: Set<StoreProduct>,
         authoritative: Boolean
     ): Boolean = product in restoredProducts || (!authoritative && currentOwned)
-}
 
-/**
- * List overload used by Billing restore. The Set member restores permanent entitlements,
- * Starter Pack, and one occurrence of each recovered consumable. We then credit only duplicate
- * consumable transactions that a Set cannot represent.
- */
-fun GameViewModel.applyEntitlements(
-    products: List<StoreProduct>,
-    authoritativePermanentEntitlements: Boolean = false
-) {
-    applyEntitlements(products.toSet(), authoritativePermanentEntitlements)
-    val extraGems = PurchaseRecovery.extraConsumableGems(products)
-    if (extraGems > 0) grantGems(extraGems)
+    /**
+     * A restore may finish after a more recent PURCHASED callback, especially
+     * while its consumables settle. Merge only the permanent confirmations
+     * observed during that query; keep duplicate consumable deliveries intact.
+     */
+    internal fun withConcurrentConfirmations(
+        result: RestoreResult,
+        confirmedDuringRestore: Set<StoreProduct>,
+    ): RestoreResult {
+        val permanent = confirmedDuringRestore.filterNot { it.consumable }.toSet()
+        if (permanent.isEmpty()) return result
+        val products = result.products + permanent.filterNot { it in result.products }
+        val pending = result.pendingProducts - permanent
+        return when (result) {
+            is RestoreResult.Success -> result.copy(products = products, pendingProducts = pending)
+            is RestoreResult.Failed -> result.copy(products = products, pendingProducts = pending)
+        }
+    }
 }

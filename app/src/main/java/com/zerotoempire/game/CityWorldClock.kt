@@ -12,11 +12,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import kotlinx.coroutines.delay
 
 /** Horloge unique de la ville. `smoothFrame` ne doit être lu que dans un lambda de dessin/graphicsLayer. */
 @Stable
@@ -32,6 +32,7 @@ internal val LocalCityClock = compositionLocalOf<CityWorldClock?> { null }
 internal fun rememberCityWorldClock(
     reducedMotion: Boolean,
     fixedFrame: Int? = null,
+    stageVisible: Boolean = true,
 ): CityWorldClock {
     val world = remember { mutableIntStateOf(fixedFrame ?: 0) }
     val smooth = remember { mutableFloatStateOf(fixedFrame?.toFloat() ?: 0f) }
@@ -49,7 +50,7 @@ internal fun rememberCityWorldClock(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    LaunchedEffect(reducedMotion, fixedFrame, resumed) {
+    LaunchedEffect(reducedMotion, fixedFrame, resumed, stageVisible) {
         if (fixedFrame != null) {
             world.intValue = fixedFrame
             smooth.floatValue = fixedFrame.toFloat()
@@ -60,23 +61,32 @@ internal fun rememberCityWorldClock(
             smooth.floatValue = 0f
             return@LaunchedEffect
         }
-        if (!resumed) return@LaunchedEffect
+        if (!resumed || !stageVisible) return@LaunchedEffect
         val base = elapsedBase.longValue
-        val startedAt = android.os.SystemClock.uptimeMillis()
+        val startedAt = withFrameNanos { it }
+        var lastElapsed = base
+        var lastTick = -1L
         try {
             while (true) {
-                val elapsed = base + (android.os.SystemClock.uptimeMillis() - startedAt)
-                // 10_080 = PPCM des boucles 168/180 frames et des atlas 6/8/10 frames.
-                smooth.floatValue = ((elapsed / 100f) % 10_080f)
-                val stepped = ((elapsed / 100L) % 10_080L).toInt()
-                if (stepped != world.intValue) world.intValue = stepped
-                delay(16L)
+                val frameTime = withFrameNanos { it }
+                lastElapsed = base + (frameTime - startedAt).coerceAtLeast(0L)
+                // Clock to the real display. On fast panels don't invalidate
+                // these decorative layers more than 60 times a second.
+                val tick = lastElapsed / 16_666_666L
+                if (tick != lastTick) {
+                    lastTick = tick
+                    val loopNanos = lastElapsed % 1_008_000_000_000L
+                    smooth.floatValue = loopNanos / 100_000_000f
+                    val stepped = (loopNanos / 100_000_000L).toInt()
+                    if (stepped != world.intValue) world.intValue = stepped
+                }
             }
         } finally {
-            elapsedBase.longValue = base + (android.os.SystemClock.uptimeMillis() - startedAt)
+            // Modal/offscreen/background time never advances a decorative actor.
+            elapsedBase.longValue = lastElapsed
         }
     }
-    return remember(world, smooth) {
+    return remember(world, smooth, reducedMotion) {
         CityWorldClock(world, smooth, reducedMotion)
     }
 }

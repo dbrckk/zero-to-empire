@@ -8,5 +8,7 @@ class PurchaseCreditLedger(initial: Collection<String> = emptyList()) {
     fun claim(transactionId: String): Boolean =
         transactionId.isNotBlank() && credited.add(transactionId)
 
+    internal operator fun contains(transactionId: String): Boolean = transactionId in credited
+
     fun snapshot(): Set<String> = credited.toSet()
 }

@@ -2,6 +2,24 @@ name: Android Emulator Smoke
 
 on:
   workflow_dispatch:
+    inputs:
+      compare_noah:
+        description: "Compare saving alone with one approved optional investment toward Noah"
+        type: boolean
+        default: false
+      existing_apk_suite:
+        description: "Suite to replay when reusing an existing Android CI APK"
+        type: choice
+        options: [first-session, investment, districts-base, noah-choice, late-frontier, districts-tail, districts-expansion, districts, progression, journey, rewards]
+        default: first-session
+      first_session_apk_run:
+        description: "Completed Android CI run ID (required for a targeted replay)"
+        type: string
+        required: false
+      expected_apk_sha:
+        description: "APK commit SHA (defaults to this workflow revision)"
+        type: string
+        required: false
   push:
     branches: [main]
     paths:
@@ -46,11 +64,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  smoke:
+  smoke-build:
+    if: ${{ github.event_name != 'workflow_dispatch' || (inputs.first_session_apk_run == '' && (inputs.existing_apk_suite == '' || inputs.existing_apk_suite == 'first-session')) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -70,13 +91,82 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
+
+      - name: Bind the debug APK to the tested checkout
+        working-directory: app/build/outputs/apk/debug
+        run: |
+          set -euo pipefail
+          test -s app-debug.apk
+          sha256sum app-debug.apk > app-debug.apk.sha256
+          git rev-parse HEAD > smoke-source-sha.txt
+
+      - name: Share one verified build with all emulator journeys
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: android-smoke-shared-debug
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/app-debug.apk.sha256
+            app/build/outputs/apk/debug/smoke-source-sha.txt
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          overwrite: true
+
+  smoke-suite:
+    name: Android emulator · ${{ matrix.suite }}
+    needs: smoke-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 37
+    strategy:
+      # An infrastructure failure must not discard evidence from other suites.
+      fail-fast: false
+      matrix:
+        include:
+          - suite: journey
+            # Keep the existing consumer used for store screenshot provenance.
+            evidence: android-emulator-smoke-evidence
+          - suite: progression
+            evidence: android-emulator-smoke-evidence-progression
+          - suite: districts-base
+            evidence: android-emulator-smoke-evidence-districts-base
+          - suite: districts-expansion
+            evidence: android-emulator-smoke-evidence-districts-expansion
+          - suite: investment
+            evidence: android-emulator-smoke-evidence-investment
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download the debug APK from this workflow run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: android-smoke-shared-debug
+          path: app/build/outputs/apk/debug
+
+      - name: Verify the exact APK before installing it
+        working-directory: app/build/outputs/apk/debug
+        run: |
+          set -euo pipefail
+          test "$(cat smoke-source-sha.txt)" = "$(git rev-parse HEAD)"
+          sha256sum --strict -c app-debug.apk.sha256
+          mkdir -p /tmp/zte-functional
+          cp smoke-source-sha.txt app-debug.apk.sha256 /tmp/zte-functional/
+
       - name: Enable KVM
+        id: kvm
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Emulator install and launch smoke
+      - name: Run the isolated emulator journey
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 35
@@ -84,15 +174,148 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: bash tools/android/emulator_functional_smoke.sh
+          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash tools/android/emulator_functional_smoke.sh ${{ matrix.suite }}
+
+      - name: Capture host diagnostics after a failed smoke
+        if: failure()
+        run: |
+          mkdir -p /tmp/zte-functional
+          {
+            echo "=== ADB transports ==="
+            timeout 8s adb devices -l || true
+            echo "=== Host memory ==="
+            free -m || true
+            echo "=== Cgroup memory events ==="
+            if [[ -r /sys/fs/cgroup/memory.events ]]; then
+              cat /sys/fs/cgroup/memory.events
+            fi
+            echo "=== Resident memory (top processes, no arguments) ==="
+            ps -eo pid,comm,rss --sort=-rss | head -n 16 || true
+            echo "=== Kernel OOM / emulator events ==="
+            sudo -n dmesg --ctime 2>/dev/null |
+              grep -Ei 'out of memory|oom.kill|killed process.*(qemu|emulator|adb)|qemu.*segfault' |
+              tail -n 25 || true
+          } > /tmp/zte-functional/runner-diagnostics.txt 2>&1
+
+      - name: Distinguish emulator loss from a failed game check
+        if: failure()
+        env:
+          SMOKE_SUITE: ${{ matrix.suite }}
+        run: |
+          {
+            printf '### Android smoke: %s\n\n' "$SMOKE_SUITE"
+            if [[ -s "/tmp/zte-functional/$SMOKE_SUITE/transport-failure.txt" ]]; then
+              echo 'The emulator became unavailable. This suite is incomplete, not passed.'
+              echo 'For a targeted replay, reuse the Android CI APK for the same commit.'
+            else
+              echo 'No emulator transport loss was recorded. Inspect the failed step and evidence before retrying.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload smoke evidence
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: android-emulator-smoke-evidence
+          name: ${{ matrix.evidence }}
           path: |
+            /tmp/zte-functional/**
+          if-no-files-found: warn
+          retention-days: 14
+          overwrite: true
+
+  # Preserve the existing required-check name and report success only once
+  # all five real journeys and their exact source build succeeded.
+  smoke:
+    needs: [smoke-build, smoke-suite]
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || (inputs.first_session_apk_run == '' && (inputs.existing_apk_suite == '' || inputs.existing_apk_suite == 'first-session'))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Record combined smoke success
+        env:
+          BUILD_RESULT: ${{ needs.smoke-build.result }}
+          SUITE_RESULT: ${{ needs.smoke-suite.result }}
+        run: |
+          set -euo pipefail
+          if [[ "$BUILD_RESULT" != success || "$SUITE_RESULT" != success ]]; then
+            printf 'Android smoke incomplete: build=%s suites=%s\n' "$BUILD_RESULT" "$SUITE_RESULT" >&2
+            exit 1
+          fi
+          printf '%s\n' 'FUNCTIONAL_MAIN_JOURNEY_PASS=1' 'FUNCTIONAL_SMOKE_PASS=1'
+
+  first-session:
+    if: ${{ github.event_name == 'workflow_dispatch' && (inputs.first_session_apk_run != '' || (inputs.existing_apk_suite != '' && inputs.existing_apk_suite != 'first-session')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 37
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch and verify the existing debug APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_RUN: ${{ inputs.first_session_apk_run }}
+          EXPECTED_SHA: ${{ inputs.expected_apk_sha }}
+        run: |
+          set -euo pipefail
+          expected="${EXPECTED_SHA:-$GITHUB_SHA}"
+          if [[ ! "$APK_RUN" =~ ^[0-9]+$ || ! "$expected" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Provide an existing successful Android CI run ID and its full APK commit SHA."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/first-session-source" app/build/outputs/apk/debug
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APK_RUN" \
+            | jq -e --arg sha "$expected" --arg repository "$GITHUB_REPOSITORY" '
+                select(.name == "Android CI" and .path == ".github/workflows/android.yml" and
+                       .conclusion == "success" and .head_sha == $sha and .head_repository.full_name == $repository)
+                | {id, name, head_sha, html_url}
+              ' > "$RUNNER_TEMP/first-session-source/apk.json"
+          gh run download "$APK_RUN" --repo "$GITHUB_REPOSITORY" --name debug-apk \
+            --dir app/build/outputs/apk/debug
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          sha256sum app/build/outputs/apk/debug/app-debug.apk > "$RUNNER_TEMP/first-session-source/app-debug.apk.sha256"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/first-session-source/benchmark-revision.txt"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Replay the selected suite without rebuilding
+        env:
+          REPLAY_SUITE: ${{ inputs.existing_apk_suite }}
+          COMPARE_NOAH: ${{ inputs.compare_noah }}
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -camera-back none
+          # Each route clears only this disposable emulator's game data.
+          script: bash -c 'case "$REPLAY_SUITE" in investment|districts|districts-base|noah-choice|late-frontier|districts-tail|districts-expansion|progression|journey|rewards) exec bash tools/android/emulator_functional_smoke.sh "$REPLAY_SUITE" ;; first-session|"") ;; *) exit 2 ;; esac; status=0; if [[ "$COMPARE_NOAH" == "true" ]]; then export ZTE_NOAH_HORIZON_SECONDS=660; ZTE_MEASURE_NOAH=1 ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided-fast bash tools/android/emulator_functional_smoke.sh first-session || status=1; else ZTE_FIRST_SESSION_ROUTE=stand-only bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; fi; exit "$status"'
+
+      - name: Upload replay observations
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ (inputs.existing_apk_suite == '' || inputs.existing_apk_suite == 'first-session') && 'first-session-observations' || format('{0}-replay-observations', inputs.existing_apk_suite) }}
+          path: |
+            ${{ runner.temp }}/first-session-source/*
+            /tmp/zte-first-session.*/timing.csv
+            /tmp/zte-first-session.*/noah-timing.csv
+            /tmp/zte-first-session.*/noah-shortfall.csv
+            /tmp/zte-first-session.*/transport-failure.txt
+            /tmp/zte-first-session.*/emulator-date.txt
+            /tmp/zte-first-session.*/last-ui.xml
+            /tmp/zte-first-session.*/failure.png
             /tmp/zte-functional/**
           if-no-files-found: warn
           retention-days: 14

@@ -61,7 +61,7 @@ internal fun EmpireStageGrade(
         )
 
         val boost = prosperity.coerceIn(0f, 1f)
-        val moteCount = if (lowPower) 6 else (14 + (boost * 6f).toInt()).coerceAtMost(20)
+        val moteCount = if (lowPower) 4 else (6 + (boost * 8f).toInt()).coerceAtMost(14)
         repeat(moteCount) { i ->
             val phase = (t + i * .618f) % 1f
             val x = w * ((i * 41 % 97) / 100f) + sin((phase + i) * 2f * PI.toFloat()) * 10f

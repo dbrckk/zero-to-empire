@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -18,15 +19,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 
+internal fun legacyPower(state: GameState): Double =
+    state.prestigeMultiplier * state.legacyMasteryMultiplier
+
 @Composable
 fun AscensionAdvisor(state: GameState, modifier: Modifier = Modifier) {
-    val total = Progression.prestigeReward(state.lifetimeCash)
-    val gain = (total - state.prestigePoints).coerceAtLeast(0)
+    val points = Progression.prestigeReward(state.lifetimeCash)
+    val gain = points - state.prestigePoints
     if (gain <= 0) return
-
-    val after = state.copy(prestigePoints = total)
-    val beforePower = state.prestigeMultiplier * state.legacyMasteryMultiplier
-    val afterPower = after.prestigeMultiplier * after.legacyMasteryMultiplier
+    val beforePower = legacyPower(state)
+    val afterPower = remember(points, state.prestigeUpgradeRank) {
+        legacyPower(state.copy(prestigePoints = points))
+    }
     val improvement = ((afterPower / beforePower) - 1.0).coerceAtLeast(0.0)
     val recommended = LateGame.recommendedPrestige(state.prestigePoints, state.lifetimeCash)
 
@@ -57,7 +61,7 @@ fun AscensionAdvisor(state: GameState, modifier: Modifier = Modifier) {
             }
             Spacer(Modifier.width(10.dp))
             Text(
-                "×${String.format(Locale.US, "%.2f", beforePower)} → ×${String.format(Locale.US, "%.2f", afterPower)}",
+                stringResource(R.string.ascension_legacy_delta, beforePower, afterPower),
                 color = EmpireColors.Cyan,
                 fontWeight = FontWeight.Black,
                 fontSize = 10.sp

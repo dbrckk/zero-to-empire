@@ -3,18 +3,19 @@ package com.zerotoempire.game
 import android.app.Activity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
 
 /** Bridges provider-neutral gameplay reward requests to the AdMob gateway. */
 @Composable
 fun RewardedController(
     activity: Activity,
     adsAllowed: Boolean,
-    vm: GameViewModel
+    vm: GameViewModel,
+    gateway: AdMobRewardedGateway
 ) {
-    val gateway = remember(activity) { AdMobRewardedGateway(activity.applicationContext) }
+    DisposableEffect(gateway) { onDispose { gateway.setEnabled(false) } }
 
-    LaunchedEffect(adsAllowed) {
+    LaunchedEffect(gateway, adsAllowed) {
         // Remove Ads only removes non-rewarded advertising. Optional rewarded
         // videos remain available, matching the Store description.
         val enabled = adsAllowed
@@ -23,33 +24,18 @@ fun RewardedController(
     }
 
     LaunchedEffect(activity, gateway, vm, adsAllowed) {
-        vm.rewardedRequests.collect { placement ->
-            if (!adsAllowed) {
-                vm.onRewardedUnavailable(placement)
-                return@collect
-            }
-            if (!gateway.isReady()) {
-                gateway.preload()
-                vm.onRewardedUnavailable(placement)
+        vm.rewardedRequests.collect { request ->
+            if (!vm.isCurrentRewardRequest(request)) return@collect
+            if (!adsAllowed || !gateway.isReady()) {
+                if (adsAllowed) gateway.preload()
+                vm.onRewardedUnavailable(request)
                 return@collect
             }
             gateway.show(
                 activity = activity,
-                placement = placement,
-                onReward = {
-                    when (placement) {
-                        RewardPlacement.DOUBLE_OFFLINE_EARNINGS -> vm.rewardDoubleOffline()
-                        RewardPlacement.PROFIT_BOOST -> vm.rewardProfitBoost()
-                        RewardPlacement.DAILY_BONUS,
-                        RewardPlacement.EVENT_BONUS -> Unit
-                    }
-                },
-                onClosed = {
-                    // If no reward was earned, release any placement-specific request
-                    // guard so the player can retry. Successful double-offline credit
-                    // clears its reward before this callback, making this a harmless no-op.
-                    vm.onRewardedUnavailable(placement)
-                }
+                placement = request.placement,
+                onReward = { vm.onRewardedEarned(request) },
+                onClosed = { vm.onRewardedUnavailable(request) },
             )
         }
     }

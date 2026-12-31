@@ -4,10 +4,12 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -19,6 +21,15 @@ import java.io.FileOutputStream
 /** Localized content drawn into the outbound social share card. */
 internal data class ShareCardData(
     val kicker: String,
+    val originLabel: String,
+    val currentLabel: String,
+    val originEra: String,
+    val eraIndex: Int,
+    val districtsLabel: String,
+    val ownedDistricts: Int,
+    val skyline: List<Int>,
+    val featuredDistrict: String?,
+    val genreLabel: String,
     val headline: String,
     val body: String,
     val eraLabel: String,
@@ -41,7 +52,7 @@ internal object EmpireShareCard {
     private const val H = 1350
     private const val BRAND = "ZERO → EMPIRE"
 
-    private fun c(hex: Long): Int = (0xFF000000L or hex).toInt()
+    private fun c(hex: Long): Int = hex.toInt()
 
     private val gold = c(0xFFFFD36A)
     private val goldBright = c(0xFFFFE9A6)
@@ -51,30 +62,49 @@ internal object EmpireShareCard {
     private val navy = c(0xFF071326)
     private val navyMid = c(0xFF102941)
 
-    fun share(context: Context, data: ShareCardData, text: String, chooserTitle: String): Boolean {
+    fun prepareIntent(context: Context, data: ShareCardData, text: String): Intent? {
         return runCatching {
-            val bitmap = render(data)
             val dir = File(context.cacheDir, "share").apply { mkdirs() }
-            val file = File(dir, "zero_to_empire_share.png")
-            FileOutputStream(file).use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) }
-            bitmap.recycle()
-
-            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "image/png"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_TEXT, text)
-                clipData = ClipData.newUri(context.contentResolver, BRAND, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val expiry = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+            dir.listFiles()?.filter { it.name.startsWith("zero_to_empire_") && it.lastModified() < expiry }?.forEach { it.delete() }
+            val bitmap = render(context, data)
+            var pendingFile: File? = null
+            try {
+                // A .png in the share cache is always a completed image. The
+                // staging file is not sent to FileProvider or the chooser.
+                val staged = File.createTempFile("zero_to_empire_", ".pending", dir)
+                pendingFile = staged
+                FileOutputStream(staged).use { out ->
+                    check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out))
+                }
+                val file = File(dir, "${staged.nameWithoutExtension}.png")
+                check(!file.exists() && staged.renameTo(file)) { "Could not finalize share card" }
+                pendingFile = file
+                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "image/png"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    putExtra(Intent.EXTRA_TEXT, text)
+                    clipData = ClipData.newUri(context.contentResolver, BRAND, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+            } catch (error: Exception) {
+                pendingFile?.delete()
+                throw error
+            } finally {
+                bitmap.recycle()
             }
-            context.startActivity(Intent.createChooser(intent, chooserTitle))
-            true
-        }.getOrDefault(false)
+        }.getOrNull()
     }
 
-    private fun render(data: ShareCardData): Bitmap {
-        val bitmap = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
+    /** Identical composition at half resolution, with no file or share intent. */
+    fun renderPreview(context: Context, data: ShareCardData): Bitmap? =
+        runCatching { render(context, data, preview = true) }.getOrNull()
+
+    private fun render(context: Context, data: ShareCardData, preview: Boolean = false): Bitmap {
+        val renderScale = if (preview) .5f else 1f
+        val bitmap = Bitmap.createBitmap((W * renderScale).toInt(), (H * renderScale).toInt(), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap).apply { scale(renderScale, renderScale) }
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
         // Deep navy backdrop with warm / cool atmosphere glows.
@@ -123,7 +153,7 @@ internal object EmpireShareCard {
         base.textSize = 24f
         base.color = secondary
         base.textAlign = Paint.Align.RIGHT
-        canvas.drawText("IDLE CITY BUILDER", 1008f, 168f, base)
+        canvas.drawText(data.genreLabel, 1008f, 168f, base)
         base.textAlign = Paint.Align.LEFT
 
         paint.color = gold
@@ -132,31 +162,46 @@ internal object EmpireShareCard {
         paint.alpha = 255
 
         // Headline and supporting body, wrapped to the safe width.
-        var y = 292f
+        var y = 274f
         val headlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-            textSize = 70f
+            textSize = 60f
             color = userWhite
         }
-        val headlineLines = wrap(data.headline, headlinePaint, 936f, 3)
+        val headlineLines = wrap(data.headline, headlinePaint, 936f, 2)
         headlineLines.forEach { line ->
             canvas.drawText(line, 72f, y, headlinePaint)
-            y += 84f
+            y += 69f
         }
 
-        y += 14f
+        y += 7f
         val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-            textSize = 33f
+            textSize = 30f
             color = c(0xFFC7D5E6)
         }
-        wrap(data.body, bodyPaint, 900f, 3).forEach { line ->
+        wrap(data.body, bodyPaint, 936f, 2).forEach { line ->
             canvas.drawText(line, 72f, y, bodyPaint)
-            y += 45f
+            y += 37f
+        }
+
+        // Local illustrations, not simulated screenshots or future progress.
+        val hasProgress = data.eraIndex > 0 || data.ownedDistricts > 0
+        if (hasProgress) {
+            val origin = RectF(72f, 486f, 414f, 853f)
+            val current = RectF(438f, 486f, 1008f, 853f)
+            drawCityPanel(context, canvas, origin, 0, data.originLabel, data.originEra, null, emptyList())
+            drawCityPanel(
+                context, canvas, current, data.eraIndex, data.currentLabel,
+                data.featuredDistrict ?: data.eraValue, data.districtsLabel, data.skyline,
+            )
+            drawTransition(canvas, paint, (origin.right + current.left) / 2f, origin.centerY())
+        } else {
+            drawCityPanel(context, canvas, RectF(72f, 486f, 1008f, 853f), 0, data.originLabel, data.originEra, data.districtsLabel, emptyList())
         }
 
         // Divider then three compact stat cards.
-        val statsTop = 764f
+        val statsTop = 896f
         paint.color = c(0xFF35506B)
         paint.alpha = 180
         canvas.drawRect(72f, statsTop - 24f, 1008f, statsTop - 22.5f, paint)
@@ -164,7 +209,7 @@ internal object EmpireShareCard {
 
         val gap = 18f
         val cardW = (936f - gap * 2) / 3f
-        val cardH = 178f
+        val cardH = 145f
         val cards = listOf(
             Triple(data.eraLabel, data.eraValue, gold),
             Triple(data.dynastyLabel, data.dynastyValue, cyan),
@@ -199,11 +244,11 @@ internal object EmpireShareCard {
                 textSize = 36f
             }
             fitTextSize(value, valuePaint, 36f, 22f, cardW - 26f)
-            canvas.drawText(value, left + cardW / 2f, statsTop + 118f, valuePaint)
+            canvas.drawText(value, left + cardW / 2f, statsTop + 104f, valuePaint)
         }
 
         // Signature, footer tagline and store cue over the skyline.
-        val footerTop = 1022f
+        val footerTop = 1115f
         val signaturePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
             textSize = 24f
@@ -236,6 +281,133 @@ internal object EmpireShareCard {
         paint.alpha = 255
 
         return bitmap
+    }
+
+    private fun drawCityPanel(
+        context: Context,
+        canvas: Canvas,
+        rect: RectF,
+        eraIndex: Int,
+        label: String,
+        panelTitle: String,
+        districts: String?,
+        skyline: List<Int>,
+    ) {
+        val era = shareEraArt(eraIndex)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        canvas.save()
+        val clip = Path().apply { addRoundRect(rect, 24f, 24f, Path.Direction.CW) }
+        canvas.clipPath(clip)
+        paint.color = navy
+        canvas.drawRect(rect, paint)
+        drawAsset(context, canvas, era.far, rect, paint, cover = true)
+        val nearRect = RectF(rect.left, rect.top + 55f, rect.right, rect.bottom - 42f)
+        drawAsset(context, canvas, era.near, nearRect, paint, cover = true)
+        val middle = rect.centerX()
+        // The background sets the era’s mood, but only owned buildings are
+        // drawn as foreground landmarks. Era rank can precede construction.
+        val groundY = rect.bottom - 79f
+        paint.shader = RadialGradient(
+            middle, groundY, rect.width() * .47f,
+            intArrayOf(if (skyline.isEmpty()) c(0x36FFBB79) else c(0x756EEBFF), c(0x006EEBFF)),
+            null, Shader.TileMode.CLAMP,
+        )
+        canvas.drawOval(RectF(rect.left + 18f, groundY - 43f, rect.right - 18f, groundY + 27f), paint)
+        paint.shader = null
+        if (skyline.isEmpty()) {
+            paint.color = c(0x534C8296)
+            val lot = Path().apply {
+                moveTo(middle, groundY - 45f)
+                lineTo(middle + 106f, groundY - 12f)
+                lineTo(middle, groundY + 21f)
+                lineTo(middle - 106f, groundY - 12f)
+                close()
+            }
+            canvas.drawPath(lot, paint)
+            paint.color = c(0xB7FFC987)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 2f
+            canvas.drawPath(lot, paint)
+            paint.style = Paint.Style.FILL
+        } else {
+            // Keep the stand and shop distinct when they are the only two
+            // buildings. A three-building postcard uses both flanks.
+            val w = rect.width()
+            val featuredX = if (skyline.size == 2) rect.left + w * .63f else middle
+            skyline.dropLast(1).forEachIndexed { index, raster ->
+                val x = rect.left + w * (if (index == 0) .22f else .78f)
+                val half = w * if (skyline.size == 2) .16f else .146f
+                drawAsset(context, canvas, raster, RectF(x - half, groundY - 196f, x + half, groundY + 15f), paint)
+            }
+            val half = minOf(w * .25f, 151f)
+            drawAsset(context, canvas, skyline.last(),
+                RectF(featuredX - half, groundY - 238f, featuredX + half, groundY + 27f), paint)
+        }
+        paint.alpha = 255
+        paint.shader = LinearGradient(
+            0f, rect.top, 0f, rect.bottom,
+            intArrayOf(c(0xE5071326), c(0x00071326), c(0x00071326), c(0xFF071326)),
+            floatArrayOf(0f, .29f, .48f, .94f), Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(rect, paint)
+        paint.shader = null
+        paint.typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+        paint.color = cyan
+        paint.textSize = 21f
+        canvas.drawText(ellipsize(label, paint, rect.width() - 44f), rect.left + 22f, rect.top + 36f, paint)
+        paint.color = userWhite
+        paint.textSize = 35f
+        fitTextSize(panelTitle, paint, 35f, 23f, rect.width() - 44f)
+        canvas.drawText(ellipsize(panelTitle, paint, rect.width() - 44f), rect.left + 22f, rect.bottom - (if (districts == null) 29f else 53f), paint)
+        if (districts != null) {
+            paint.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            paint.color = goldBright
+            paint.textSize = 23f
+            canvas.drawText(ellipsize(districts, paint, rect.width() - 44f), rect.left + 22f, rect.bottom - 19f, paint)
+        }
+        canvas.restore()
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 2f
+        paint.color = c(0xA1FFD36A)
+        canvas.drawRoundRect(rect, 24f, 24f, paint)
+    }
+
+    private fun drawTransition(canvas: Canvas, paint: Paint, x: Float, y: Float) {
+        paint.color = navy
+        canvas.drawCircle(x, y, 22f, paint)
+        paint.color = goldBright
+        paint.strokeWidth = 3f
+        paint.strokeCap = Paint.Cap.ROUND
+        canvas.drawLine(x - 9f, y, x + 9f, y, paint)
+        canvas.drawLine(x + 2f, y - 7f, x + 9f, y, paint)
+        canvas.drawLine(x + 2f, y + 7f, x + 9f, y, paint)
+        paint.strokeCap = Paint.Cap.BUTT
+    }
+
+    private fun drawAsset(
+        context: Context,
+        canvas: Canvas,
+        resId: Int,
+        rect: RectF,
+        paint: Paint,
+        cover: Boolean = false,
+    ) {
+        val bitmap = BitmapFactory.decodeResource(context.resources, resId) ?: return
+        try {
+            val sx = rect.width() / bitmap.width
+            val sy = rect.height() / bitmap.height
+            val scale = if (cover) maxOf(sx, sy) else minOf(sx, sy)
+            val halfWidth = bitmap.width * scale / 2f
+            val halfHeight = bitmap.height * scale / 2f
+            val dst = RectF(rect.centerX() - halfWidth, rect.centerY() - halfHeight,
+                rect.centerX() + halfWidth, rect.centerY() + halfHeight)
+            canvas.save()
+            canvas.clipRect(rect)
+            canvas.drawBitmap(bitmap, null, dst, paint)
+            canvas.restore()
+        } finally {
+            bitmap.recycle()
+        }
     }
 
     private fun drawSkyline(canvas: Canvas, paint: Paint) {

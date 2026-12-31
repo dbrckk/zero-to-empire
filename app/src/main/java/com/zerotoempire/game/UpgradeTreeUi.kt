@@ -1,12 +1,12 @@
 package com.zerotoempire.game
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,17 +14,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -41,20 +47,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-@Composable
-fun PremiumUpgradeTree(
+internal fun LazyListScope.premiumUpgradeTree(
     vm: GameViewModel,
     state: GameState,
-    modifier: Modifier = Modifier,
-    onOpenStore: () -> Unit = {},
+    nodes: List<UpgradeProgressNode>,
+    onEarnGems: (String) -> Unit,
+    onOpenPrerequisite: (String) -> Unit,
 ) {
-    val nodes = UpgradeProgression.nodes(state)
-    val haptic = rememberHapticPlayer()
-    val overall = UpgradeProgression.overallProgress(state)
-    val mastered = UpgradeProgression.masteredCount(state)
-    val unlockedTier = UpgradeProgression.unlockedTier(state)
-
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(0.dp)) {
+    item(key = "upgrade-tree-header") {
+        val totalRanks = nodes.sumOf { it.maxRank }
+        val overall = if (totalRanks > 0) nodes.sumOf { it.rank }.toFloat() / totalRanks else 1f
+        val mastered = nodes.count { it.state == UpgradeNodeState.MASTERED }
+        val unlockedTier = nodes.lastOrNull { it.state != UpgradeNodeState.LOCKED }?.tier ?: 1
         EmpirePanel(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
@@ -112,20 +116,51 @@ fun PremiumUpgradeTree(
             }
         }
 
-        nodes.forEachIndexed { index, node ->
+    }
+    itemsIndexed(nodes, key = { _, node -> node.id }) { index, node ->
+        val haptic = rememberHapticPlayer()
+        val upgrade = Upgrades.catalog.first { it.id == node.id }
+        val forecast = remember(
+            node, state.businesses, state.hiredManagerIds, state.upgradeRanks, state.prestigePoints,
+            state.transcendenceMultiplier,
+        ) { UpgradeProgression.forecast(state, node) }
+        val description = if (node.id == "offline") {
+            val current = OfflineProgress.capHours(node.rank)
+            OfflineProgress.nextCapHours(node.rank)?.let { next ->
+                stringResource(R.string.upgrade_offline_cap_preview, current, next)
+            } ?: stringResource(R.string.offline_cap_maxed, current)
+        } else forecast?.let { preview ->
+            val label = when (preview.metric) {
+                UpgradeMetric.BASE_TAP -> R.string.upgrade_preview_tap
+                UpgradeMetric.BASE_INCOME -> R.string.upgrade_preview_income
+                UpgradeMetric.INCOME_FACTOR -> R.string.upgrade_preview_income_factor
+                UpgradeMetric.LEGACY -> R.string.upgrade_preview_legacy
+                UpgradeMetric.FIRST_LEGACY -> R.string.upgrade_preview_first_legacy
+            }
+            fun format(value: Double): String = when (preview.metric) {
+                UpgradeMetric.BASE_TAP, UpgradeMetric.BASE_INCOME -> EmpireNumberFormat.money(value)
+                else -> EmpireNumberFormat.decimal(value, 3)
+            }
+            stringResource(label, format(preview.before), format(preview.after))
+        } ?: upgradeDescription(upgrade)
+        val directRequirement = Upgrades.catalog.getOrNull(index - 1)
+        val reachable = UpgradeProgression.actionablePrerequisite(nodes, index)
+            ?.let { id -> Upgrades.catalog.firstOrNull { it.id == id } }
+        Column {
             if (index > 0) UpgradeConnector(active = node.state != UpgradeNodeState.LOCKED)
-            val upgrade = Upgrades.catalog.first { it.id == node.id }
             UpgradeTreeNode(
                 upgradeName = upgradeName(upgrade),
-                description = upgradeDescription(upgrade),
+                description = description,
                 gemCost = upgrade.gemCost,
                 node = node,
                 gems = state.gems,
                 onUpgrade = {
-                    haptic(HapticFeedbackType.LongPress)
-                    vm.buyUpgrade(node.id)
+                    if (vm.buyUpgradeQuote(node.id, node.rank, upgrade.gemCost)) haptic(HapticFeedbackType.LongPress)
                 },
-                onOpenStore = onOpenStore,
+                onEarnGems = { onEarnGems(node.id) },
+                requirementName = directRequirement?.let { upgradeName(it) },
+                routeName = reachable?.let { upgradeName(it) },
+                onOpenPrerequisite = { reachable?.let { onOpenPrerequisite(it.id) } },
             )
         }
     }
@@ -190,7 +225,10 @@ private fun UpgradeTreeNode(
     node: UpgradeProgressNode,
     gems: Int,
     onUpgrade: () -> Unit,
-    onOpenStore: () -> Unit,
+    onEarnGems: () -> Unit,
+    requirementName: String?,
+    routeName: String?,
+    onOpenPrerequisite: () -> Unit,
 ) {
     val mastered = node.state == UpgradeNodeState.MASTERED
     val locked = node.state == UpgradeNodeState.LOCKED
@@ -251,7 +289,7 @@ private fun UpgradeTreeNode(
                         color = if (locked) Color(0xFFF0F5FC) else EmpireColors.TextPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Black,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
@@ -272,13 +310,25 @@ private fun UpgradeTreeNode(
                     UpgradeLockGlyph(Modifier.size(12.dp), color = Color(0xFFE8F0FA))
                     Spacer(Modifier.width(5.dp))
                     Text(
-                        stringResource(R.string.upgrades_requires_tier, (node.tier - 1).coerceAtLeast(1)),
+                        if (requirementName != null) stringResource(R.string.upgrades_requires_named_rank, requirementName)
+                        else stringResource(R.string.upgrades_requires_tier, (node.tier - 1).coerceAtLeast(1)),
                         color = Color(0xFFE8F0FA),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
+                }
+                if (routeName != null) {
+                    TextButton(
+                        onClick = onOpenPrerequisite,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.upgrades_open_named_prerequisite, routeName),
+                            color = EmpireColors.Cyan,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
             }
 
@@ -323,23 +373,23 @@ private fun UpgradeTreeNode(
                 }
                 Spacer(Modifier.height(5.dp))
                 val needsGems = !mastered && shortfall > 0
-                EmpireGoldButton(
-                    text = when {
-                        mastered -> stringResource(R.string.upgrades_mastered)
-                        needsGems -> stringResource(R.string.upgrades_open_store)
-                        else -> stringResource(R.string.upgrades_invest, gemCost)
-                    },
-                    onClick = if (needsGems) onOpenStore else onUpgrade,
-                    enabled = canBuy || needsGems,
-                    modifier = Modifier.fillMaxWidth(),
-                    textSize = 10,
-                    minHeight = 38.dp,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
-                    textColor = null,
-                    leading = if (needsGems) {
-                        { MetaSprite(MetaSpriteKind.STORE, 14.dp) }
-                    } else null,
-                )
+                // A pointer held while the wallet or rank changes cannot switch
+                // from the free Objectives shortcut to a gem purchase.
+                key(node.rank, node.state, needsGems) {
+                    EmpireGoldButton(
+                        text = when {
+                            mastered -> stringResource(R.string.upgrades_mastered)
+                            needsGems -> pluralStringResource(R.plurals.upgrades_earn_shortfall, shortfall, shortfall)
+                            else -> stringResource(R.string.upgrades_invest, gemCost)
+                        },
+                        onClick = if (needsGems) onEarnGems else onUpgrade,
+                        enabled = canBuy || needsGems,
+                        modifier = Modifier.fillMaxWidth(),
+                        textSize = 10,
+                        minHeight = 48.dp,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                }
             }
         }
     }

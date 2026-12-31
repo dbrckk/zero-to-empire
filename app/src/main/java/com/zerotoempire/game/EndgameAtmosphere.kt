@@ -7,7 +7,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -27,20 +27,22 @@ fun EndgameAtmosphere(eraIndex: Int, modifier: Modifier = Modifier) {
     val reduced = MotionQuality.reducedMotion(context)
     val lowPower = MotionQuality.lowPowerMode(context)
 
-    val phase: Float
-    val fast: Float
+    val phase: State<Float>?
+    val fast: State<Float>?
     if (reduced) {
-        phase = .38f
-        fast = .22f
+        phase = null
+        fast = null
     } else {
         val transition = rememberInfiniteTransition(label = "endgameAtmosphere")
-        val phaseAnimated by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(if (lowPower) 34_000 else 24_000, easing = LinearEasing)), label = "phase")
-        val fastAnimated by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(if (lowPower) 14_000 else 8_500, easing = LinearEasing)), label = "fast")
-        phase = phaseAnimated
-        fast = fastAnimated
+        phase = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(if (lowPower) 34_000 else 24_000, easing = LinearEasing)), label = "phase")
+        fast = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(if (lowPower) 14_000 else 8_500, easing = LinearEasing)), label = "fast")
     }
+    val particleCount = MotionQuality.particleBudget(context, if (eraIndex == 7) 18 else 22)
 
     Canvas(modifier) {
+        // Read animation state during drawing, not during composition.
+        val phaseOffset = phase?.value ?: .38f
+        val fastOffset = fast?.value ?: .22f
         val w = size.width
         val h = size.height
         val center = Offset(w * .5f, h * .43f)
@@ -57,7 +59,7 @@ fun EndgameAtmosphere(eraIndex: Int, modifier: Modifier = Modifier) {
             else -> Color.White
         }
 
-        val driftX = w * (.18f + phase * .64f)
+        val driftX = w * (.18f + phaseOffset * .64f)
         drawCircle(Brush.radialGradient(listOf(primary.copy(alpha = .11f), Color.Transparent), Offset(driftX, h * .22f), w * .38f), w * .38f, Offset(driftX, h * .22f))
         drawCircle(Brush.radialGradient(listOf(secondary.copy(alpha = .07f), Color.Transparent), Offset(w - driftX * .45f, h * .72f), w * .31f), w * .31f, Offset(w - driftX * .45f, h * .72f))
 
@@ -67,16 +69,15 @@ fun EndgameAtmosphere(eraIndex: Int, modifier: Modifier = Modifier) {
                     val r = size.minDimension * (.13f + ring * .075f)
                     drawCircle(primary.copy(alpha = .08f + ring * .014f), r, center, style = Stroke(1.3f + ring * .25f))
                 }
-                val particleCount = MotionQuality.particleBudget(context, 18)
                 repeat(particleCount) { i ->
                     val count = particleCount.coerceAtLeast(1)
-                    val a = fast * PI.toFloat() * 2f + i * PI.toFloat() * 2f / count
+                    val a = fastOffset * PI.toFloat() * 2f + i * PI.toFloat() * 2f / count
                     val r = size.minDimension * (.18f + (i % 6) * .038f)
                     val p = Offset(center.x + cos(a) * r, center.y + sin(a) * r * .58f)
                     drawCircle(if (i % 3 == 0) secondary else primary, 1.4f + i % 3, p, alpha = .48f)
                 }
             }
-            8 -> repeat(MotionQuality.particleBudget(context, 22)) { i ->
+            8 -> repeat(particleCount) { i ->
                 val x1 = w * (((i * 37) % 101) / 100f); val y1 = h * (((i * 53) % 97) / 100f)
                 val x2 = w * ((((i + 5) * 61) % 101) / 100f); val y2 = h * ((((i + 3) * 43) % 97) / 100f)
                 drawLine(primary.copy(alpha = .075f), Offset(x1, y1), Offset(x2, y2), 1f)
@@ -84,13 +85,13 @@ fun EndgameAtmosphere(eraIndex: Int, modifier: Modifier = Modifier) {
             }
             9 -> {
                 repeat(if (lowPower) 2 else 4) { i ->
-                    val p = (phase + i * .25f) % 1f
+                    val p = (phaseOffset + i * .25f) % 1f
                     val r = size.minDimension * (.10f + p * .38f)
                     drawCircle(primary.copy(alpha = (1f - p) * .16f), r, center, style = Stroke(1.5f + (1f-p) * 2.5f))
                 }
                 repeat(if (lowPower) 3 else 6) { i ->
                     val y = h * (.20f + i * .11f)
-                    val offset = sin((fast + i * .13f) * PI.toFloat() * 2f) * w * .09f
+                    val offset = sin((fastOffset + i * .13f) * PI.toFloat() * 2f) * w * .09f
                     drawLine(secondary.copy(alpha = .09f), Offset(w*.18f + offset,y), Offset(w*.82f-offset,y), 1.2f)
                 }
             }
@@ -98,7 +99,7 @@ fun EndgameAtmosphere(eraIndex: Int, modifier: Modifier = Modifier) {
                 drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha=.22f), primary.copy(alpha=.08f), Color.Transparent), center, size.minDimension*.24f), size.minDimension*.24f, center)
                 repeat(if (lowPower) 3 else 5) { i ->
                     val pad = size.minDimension * (.08f + i * .035f)
-                    drawArc(if(i%2==0) primary.copy(alpha=.15f) else secondary.copy(alpha=.10f), -30f + phase*60f + i*22f, 110f + i*13f, false, Offset(center.x-pad, center.y-pad*.55f), Size(pad*2f,pad*1.1f), style = Stroke(1.1f+i*.25f))
+                    drawArc(if(i%2==0) primary.copy(alpha=.15f) else secondary.copy(alpha=.10f), -30f + phaseOffset*60f + i*22f, 110f + i*13f, false, Offset(center.x-pad, center.y-pad*.55f), Size(pad*2f,pad*1.1f), style = Stroke(1.1f+i*.25f))
                 }
             }
         }

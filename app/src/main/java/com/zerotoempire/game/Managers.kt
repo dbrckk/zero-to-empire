@@ -26,6 +26,10 @@ object Managers {
         Manager(12, "Axiom", "Reality Systems Architect", 2.0e27, 3.35),
         Manager(13, "Zenith", "Transcendence Director", 8.0e30, 4.00)
     )
+    private val byBusiness = catalog.associateBy(Manager::businessId)
+
+    internal fun multiplierFor(businessId: Int): Double =
+        byBusiness[businessId]?.incomeMultiplier ?: 1.0
 }
 
 data class Upgrade(

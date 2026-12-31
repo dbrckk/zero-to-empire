@@ -15,6 +15,10 @@ data class Business(
     val nextMilestone: Int? get() = GameEconomy.nextMilestoneLevel(level)
 }
 
+/** Shared rounding/cap for both the credited portfolio and its visible rate. */
+internal fun scaledPortfolioIncome(businessRate: Double, multiplier: Double): Double =
+    EconomyMath.finite(businessRate * EconomyMath.finite(multiplier))
+
 data class GameState(
     val cash: Double = 10.0,
     val lifetimeCash: Double = 10.0,
@@ -45,30 +49,48 @@ data class GameState(
     val eventMultiplier: Double get() = LiveOps.currentEvent(LocalDate.now())?.incomeMultiplier ?: 1.0
 
     fun businessIncome(b: Business): Double {
-        val manager = Managers.catalog.firstOrNull { it.businessId == b.id && it.businessId in hiredManagerIds }
-        return EconomyMath.finite(b.rawIncomePerSecond * (manager?.incomeMultiplier ?: 1.0))
+        val multiplier = if (b.id in hiredManagerIds) Managers.multiplierFor(b.id) else 1.0
+        return EconomyMath.finite(b.rawIncomePerSecond * multiplier)
     }
 
     val permanentIncomeMultiplier: Double
-        get() = EconomyMath.finite(prestigeMultiplier * legacyMasteryMultiplier * portfolioDepthMultiplier * transcendenceMultiplier * globalUpgradeMultiplier)
+        get() = permanentIncomeMultiplierAtDepth(portfolioDepthMultiplier)
 
-    private val globalIncomeMultiplier: Double
-        get() = EconomyMath.finite(permanentIncomeMultiplier * boostMultiplier * eventMultiplier)
+    internal fun permanentIncomeMultiplierAtDepth(portfolioDepth: Double): Double =
+        EconomyMath.finite(prestigeMultiplier * legacyMasteryMultiplier * portfolioDepth * transcendenceMultiplier * globalUpgradeMultiplier)
 
     /** All owned businesses generate while the player is active. */
     val incomePerSecond: Double
-        get() = EconomyMath.finite(businesses.sumOf(::businessIncome) * globalIncomeMultiplier)
+        get() = ongoingIncomePerSecond(businesses.sumOf(::businessIncome), portfolioDepthMultiplier)
+
+    // Accept only portfolio-derived inputs. Legacy, current boosts and the daily
+    // event still come from this snapshot, not from the previously cached rate.
+    internal fun ongoingIncomePerSecond(businessRate: Double, portfolioDepth: Double): Double {
+        val multiplier = permanentIncomeMultiplierAtDepth(portfolioDepth) * boostMultiplier * eventMultiplier
+        return scaledPortfolioIncome(businessRate, multiplier)
+    }
 
     /** Base automated income before temporary boost/event multipliers. */
     val automatedBaseIncomePerSecond: Double
-        get() = EconomyMath.finite(businesses.filter { it.id in hiredManagerIds }.sumOf(::businessIncome) * permanentIncomeMultiplier)
+        get() {
+            if (hiredManagerIds.isEmpty()) return 0.0
+            return EconomyMath.finite(
+                businesses.sumOf { business ->
+                    if (business.id in hiredManagerIds) {
+                        EconomyMath.finite(business.rawIncomePerSecond * Managers.multiplierFor(business.id))
+                    } else 0.0
+                } * permanentIncomeMultiplier
+            )
+        }
 
     /** Only manager-operated businesses continue generating while the app is away. */
     val automatedIncomePerSecond: Double
         get() = EconomyMath.finite(automatedBaseIncomePerSecond * boostMultiplier * eventMultiplier)
 
-    val tapValue: Double
-        get() = EconomyMath.finite((1.0 + incomePerSecond * .05) * prestigeMultiplier * legacyMasteryMultiplier * transcendenceMultiplier * (1.0 + tapUpgradeRank * .25))
+    val tapValue: Double get() = tapValueAtIncome(incomePerSecond)
+
+    internal fun tapValueAtIncome(income: Double): Double =
+        EconomyMath.finite((1.0 + income * .05) * prestigeMultiplier * legacyMasteryMultiplier * transcendenceMultiplier * (1.0 + tapUpgradeRank * .25))
     val empireLevel: Int get() = EmpireEras.current(eraLifetimeCash).index
 }
 

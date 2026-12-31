@@ -69,6 +69,13 @@ private val wave2SkylineNear = intArrayOf(
     R.drawable.zte_skyline_near_era10_final,
 )
 
+internal data class ShareEraArt(val far: Int, val near: Int, val landmark: Int)
+
+internal fun shareEraArt(eraIndex: Int): ShareEraArt {
+    val index = eraIndex.coerceIn(0, wave2Landmarks.lastIndex)
+    return ShareEraArt(wave2SkylineFar[index], wave2SkylineNear[index], wave2Landmarks[index])
+}
+
 @Composable
 internal fun Wave2StoreIcon(resId: Int, size: Dp, modifier: Modifier = Modifier) {
     val context = LocalContext.current

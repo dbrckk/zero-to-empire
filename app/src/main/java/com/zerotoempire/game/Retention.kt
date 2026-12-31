@@ -11,6 +11,22 @@ object LoginCalendar {
     fun rewardFor(streak: Int) = sevenDay[(streak.coerceAtLeast(1) - 1) % sevenDay.size]
 }
 
+internal data class DailyRewardOffer(
+    val reward: RewardDay,
+    val nextStreak: Int,
+    val missingGemSpace: Int,
+) {
+    val claimable: Boolean get() = missingGemSpace == 0
+}
+
+internal fun dailyRewardOffer(meta: PlayerMeta, gems: Int, today: Long): DailyRewardOffer? {
+    if (!meta.canClaimDailyOn(today)) return null
+    val streak = meta.nextDailyStreakOn(today)
+    val reward = LoginCalendar.rewardFor(streak)
+    val room = Int.MAX_VALUE - gems.coerceAtLeast(0)
+    return DailyRewardOffer(reward, streak, (reward.gems - room).coerceAtLeast(0))
+}
+
 data class ChestReward(val gems: Int, val boostMinutes: Int, val label: String)
 
 object RewardChest {

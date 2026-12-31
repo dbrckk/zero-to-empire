@@ -4,57 +4,81 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 @Composable
 fun SfxRuntime(vm: GameViewModel) {
-    val state = vm.state.collectAsStateWithLifecycle().value
+    val managerCountFlow = remember(vm) {
+        vm.state.map { it.hiredManagerIds.size }.distinctUntilChanged()
+    }
+    val managerCount = managerCountFlow.collectAsStateWithLifecycle(initialValue = 0).value
     val meta = vm.meta.collectAsStateWithLifecycle().value
-    val celebration = vm.celebration.collectAsStateWithLifecycle().value
+    val ready = vm.ready.collectAsStateWithLifecycle().value
+    val observed = ProgressSfxFrame(
+        taps = meta.totalTaps,
+        manualPurchases = vm.manualPurchaseCue.collectAsStateWithLifecycle().value,
+        managers = managerCount,
+        claims = meta.claimedMissionIds.size + meta.claimedAchievementIds.size + meta.claimedChallengeIds.size,
+        ascensions = meta.prestigeCount,
+        celebration = vm.celebration.collectAsStateWithLifecycle().value,
+    )
+    val tracker = remember(vm) { ProgressSfxTracker() }
 
-    val tracker = remember { SfxTracker() }
+    LaunchedEffect(ready, observed) {
+        if (!vm.ready.value) {
+            tracker.previous = null
+            return@LaunchedEffect
+        }
+        // Read a single authoritative snapshot. Independently collected flows may
+        // notify Compose on different frames for one ViewModel action.
+        val currentMeta = vm.meta.value
+        val frame = ProgressSfxFrame(
+            taps = currentMeta.totalTaps,
+            manualPurchases = vm.manualPurchaseCue.value,
+            managers = vm.state.value.hiredManagerIds.size,
+            claims = currentMeta.claimedMissionIds.size + currentMeta.claimedAchievementIds.size + currentMeta.claimedChallengeIds.size,
+            ascensions = currentMeta.prestigeCount,
+            celebration = vm.celebration.value,
+        )
+        val previous = tracker.previous
+        tracker.previous = frame
+        // Loaded saves establish the baseline, rather than replaying old purchases or hires.
+        if (previous == null) return@LaunchedEffect
 
-    LaunchedEffect(meta.totalTaps) {
-        if (tracker.initialized && meta.totalTaps > tracker.taps) GameSfxBus.play(PremiumSfxCue.TAP, .72f)
-        tracker.taps = meta.totalTaps
-    }
-    val manualPurchaseCue = vm.manualPurchaseCue.collectAsStateWithLifecycle().value
-    LaunchedEffect(manualPurchaseCue) {
-        if (tracker.initialized && manualPurchaseCue > tracker.purchaseCue) GameSfxBus.play(PremiumSfxCue.PURCHASE, .82f)
-        tracker.purchaseCue = manualPurchaseCue
-    }
-    LaunchedEffect(state.hiredManagerIds.size) {
-        if (tracker.initialized && state.hiredManagerIds.size > tracker.managers) GameSfxBus.play(PremiumSfxCue.HIRE, .95f)
-        tracker.managers = state.hiredManagerIds.size
-    }
-    LaunchedEffect(meta.streakDays, meta.claimedMissionIds.size, meta.claimedAchievementIds.size, meta.claimedChallengeIds.size) {
-        val rewardScore = meta.claimedMissionIds.size + meta.claimedAchievementIds.size + meta.claimedChallengeIds.size
-        if (tracker.initialized && rewardScore > tracker.rewardScore) GameSfxBus.play(PremiumSfxCue.REWARD, .90f)
-        tracker.rewardScore = rewardScore
-    }
-    LaunchedEffect(meta.prestigeCount) {
-        if (tracker.initialized && meta.prestigeCount > tracker.prestiges) GameSfxBus.play(PremiumSfxCue.PRESTIGE, 1f)
-        tracker.prestiges = meta.prestigeCount
-    }
-    LaunchedEffect(celebration?.title, celebration?.accent) {
-        if (celebration != null && celebration.title != tracker.celebrationTitle) {
-            when (celebration.accent) {
-                "MILESTONE" -> GameSfxBus.play(PremiumSfxCue.MILESTONE, 1f)
-                "NEW ERA", "ERA", "PRESTIGE" -> GameSfxBus.play(PremiumSfxCue.PRESTIGE, 1f)
-                else -> GameSfxBus.play(PremiumSfxCue.REWARD, .88f)
-            }
-            tracker.celebrationTitle = celebration.title
+        val newCelebration = frame.celebration?.takeIf { it != previous.celebration }
+        val cue = when {
+            newCelebration?.accent == "NEW ERA" || newCelebration?.accent == "ERA" || newCelebration?.accent == "PRESTIGE" ||
+                frame.ascensions > previous.ascensions -> PremiumSfxCue.PRESTIGE
+            newCelebration?.accent == "MILESTONE" -> PremiumSfxCue.MILESTONE
+            newCelebration?.copyId == "first_manager" ||
+                frame.managers > previous.managers -> PremiumSfxCue.HIRE
+            newCelebration != null || frame.claims > previous.claims -> PremiumSfxCue.REWARD
+            frame.manualPurchases > previous.manualPurchases -> PremiumSfxCue.PURCHASE
+            frame.taps > previous.taps -> PremiumSfxCue.TAP
+            else -> null
+        }
+        // One cue per observed progression change: a milestone purchase or a first hire
+        // should not stack the generic cue beneath its celebration.
+        if (cue == null) return@LaunchedEffect
+        when (cue) {
+            PremiumSfxCue.PRESTIGE, PremiumSfxCue.MILESTONE -> GameSfxBus.play(cue, 1f)
+            PremiumSfxCue.HIRE -> GameSfxBus.play(cue, .95f)
+            PremiumSfxCue.REWARD -> GameSfxBus.play(cue, .90f)
+            PremiumSfxCue.PURCHASE -> GameSfxBus.play(cue, .82f)
+            PremiumSfxCue.TAP -> GameSfxBus.play(cue, .72f)
+            else -> Unit
         }
     }
-
-    LaunchedEffect(Unit) { tracker.initialized = true }
 }
 
-private class SfxTracker {
-    var initialized = false
-    var taps = 0L
-    var purchaseCue = 0L
-    var managers = 0
-    var rewardScore = 0
-    var prestiges = 0
-    var celebrationTitle: String? = null
-}
+private data class ProgressSfxFrame(
+    val taps: Long,
+    val manualPurchases: Long,
+    val managers: Int,
+    val claims: Int,
+    val ascensions: Int,
+    val celebration: MajorCelebration?,
+)
+
+private class ProgressSfxTracker(var previous: ProgressSfxFrame? = null)

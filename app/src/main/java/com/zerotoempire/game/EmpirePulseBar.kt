@@ -22,6 +22,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.delay
 
 /**
@@ -30,15 +35,28 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun EmpirePulseBar(state: GameState, modifier: Modifier = Modifier) {
-    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(state.boostEndsAtMillis) {
-        while (true) {
-            nowMillis = System.currentTimeMillis()
-            delay(1_000L)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val boostEnd = state.boostEndsAtMillis
+    var nowMillis by remember(boostEnd) { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(lifecycle, boostEnd) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val now = System.currentTimeMillis()
+                nowMillis = now
+                val local = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
+                val nextDay = local.toLocalDate().plusDays(1).atStartOfDay(local.zone).toInstant().toEpochMilli()
+                val untilNextDay = (nextDay - now).coerceAtLeast(1L)
+                val untilExpiry = (boostEnd - now).coerceAtLeast(0L)
+                // No per-second wakeups when the countdown is hidden. The daily
+                // event still changes at local midnight, including DST boundaries.
+                val delayMillis = if (untilExpiry > 0) minOf(1_000L, untilExpiry, untilNextDay) else untilNextDay
+                delay(delayMillis)
+            }
         }
     }
-    val event = LiveOps.currentEvent()
-    val boostRemaining = (state.boostEndsAtMillis - nowMillis).coerceAtLeast(0L)
+    val day = Instant.ofEpochMilli(nowMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+    val event = LiveOps.currentEvent(day)
+    val boostRemaining = (boostEnd - nowMillis).coerceAtLeast(0L)
     if (event == null && boostRemaining <= 0L) return
 
     Row(
@@ -73,7 +91,7 @@ fun EmpirePulseBar(state: GameState, modifier: Modifier = Modifier) {
             ) {
                 Column(Modifier.padding(horizontal = 11.dp, vertical = 8.dp)) {
                     Text(stringResource(R.string.pulse_boost), color = EmpireColors.Cyan, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = .8.sp)
-                    Text(formatBoostRemaining(boostRemaining), color = EmpireColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                    Text(boostRemainingLabel, color = EmpireColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Black)
                 }
             }
         }
@@ -81,7 +99,8 @@ fun EmpirePulseBar(state: GameState, modifier: Modifier = Modifier) {
 }
 
 private fun formatBoostRemaining(millis: Long): String {
-    val totalSeconds = (millis / 1000L).coerceAtLeast(0L)
+    val nonNegativeMillis = millis.coerceAtLeast(0L)
+    val totalSeconds = nonNegativeMillis / 1_000L + if (nonNegativeMillis % 1_000L > 0L) 1L else 0L
     val hours = totalSeconds / 3600L
     val minutes = (totalSeconds % 3600L) / 60L
     val seconds = totalSeconds % 60L

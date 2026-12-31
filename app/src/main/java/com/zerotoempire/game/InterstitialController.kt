@@ -6,6 +6,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 @Composable
 fun InterstitialController(
@@ -16,17 +18,26 @@ fun InterstitialController(
 ) {
     val meta = vm.meta.collectAsStateWithLifecycle().value
     val celebration = vm.celebration.collectAsStateWithLifecycle().value
+    val hasProductiveManager = remember(vm) {
+        vm.state.map { state ->
+            state.businesses.any { it.level > 0 && it.id in state.hiredManagerIds }
+        }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = false).value
+    // Hiding the help is not proof the first empire can run on its own.
+    // On ascension the roster resets, but the completed run still qualifies.
+    val readyForInterstitials = meta.prestigeCount > 0 || hasProductiveManager
     val gateway = remember(activity) { AdMobInterstitialGateway(activity.applicationContext) }
     val frequency = remember(activity) { InterstitialFrequencyStore(activity.applicationContext) }
 
-    LaunchedEffect(adsAllowed, meta.adsRemoved) {
-        val enabled = adsAllowed && !meta.adsRemoved
+    LaunchedEffect(adsAllowed, meta.adsRemoved, readyForInterstitials) {
+        val enabled = adsAllowed && !meta.adsRemoved && readyForInterstitials
         gateway.setEnabled(enabled)
         if (enabled) gateway.preload()
     }
 
-    LaunchedEffect(celebration, adsAllowed, meta.adsRemoved, meta.onboardingCompleted) {
-        if (!adsAllowed || celebration == null || meta.adsRemoved) return@LaunchedEffect
+    // A later consent response, manager hire, or ad load must never replay an old break.
+    LaunchedEffect(celebration) {
+        if (!adsAllowed || celebration == null || meta.adsRemoved || !readyForInterstitials) return@LaunchedEffect
         val breakPoint = when (celebration.accent) {
             "PRESTIGE" -> NaturalBreakPoint.PRESTIGE
             "NEW ERA", "ERA" -> NaturalBreakPoint.ERA_UNLOCK
@@ -39,7 +50,7 @@ fun InterstitialController(
                 nowMillis = now,
                 currentEpochDay = today,
                 breakPoint = breakPoint,
-                onboardingCompleted = meta.onboardingCompleted,
+                onboardingCompleted = readyForInterstitials,
                 adsRemoved = meta.adsRemoved
             )) return@LaunchedEffect
         if (!gateway.isReady()) {

@@ -1,17 +1,29 @@
 package com.zerotoempire.game
 
 import android.content.Context
+import android.util.AtomicFile
+import android.util.Log
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
+import java.io.FileNotFoundException
 import java.io.File
+
+private val recoveryRequiredKey = booleanPreferencesKey("recovery_required")
 
 private val Context.gameDataStore by preferencesDataStore(
     name = "zero_empire_save_v2",
-    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+    // Remember corruption across retries and restarts. Empty preferences alone
+    // are otherwise indistinguishable from a genuine first installation.
+    corruptionHandler = ReplaceFileCorruptionHandler { preferencesOf(recoveryRequiredKey to true) }
 )
 
 class GameRepository(private val context: Context) {
@@ -25,6 +37,7 @@ class GameRepository(private val context: Context) {
         val purchases = longPreferencesKey("purchases")
         val prestigeCount = intPreferencesKey("prestige_count")
         val streak = intPreferencesKey("streak")
+        val bestDailyStreak = intPreferencesKey("daily_streak_best")
         val lastDaily = longPreferencesKey("last_daily")
         val lastSeen = longPreferencesKey("last_seen")
         val boostEnd = longPreferencesKey("boost_end")
@@ -32,6 +45,8 @@ class GameRepository(private val context: Context) {
         val achievements = stringSetPreferencesKey("claimed_achievements")
         val challenges = stringSetPreferencesKey("claimed_challenges")
         val challengeWeek = stringPreferencesKey("challenge_week")
+        val pastChallengeRewards = stringSetPreferencesKey("unclaimed_past_challenges")
+        val trackedUpgrade = stringPreferencesKey("tracked_upgrade")
         val challengeTapBase = longPreferencesKey("challenge_tap_base")
         val challengePurchaseBase = longPreferencesKey("challenge_purchase_base")
         val challengePrestigeBase = intPreferencesKey("challenge_prestige_base")
@@ -47,21 +62,44 @@ class GameRepository(private val context: Context) {
 
     data class Save(val state: GameState, val meta: PlayerMeta, val lastSeenMillis: Long, val creditedPurchaseTokens: Set<String>)
 
-    private val backupFile: File
-        get() = File(context.filesDir, "zero_empire_backup.json")
+    private val saveLock = Mutex()
+    private val backupFile = AtomicFile(File(context.filesDir, "zero_empire_backup.json"))
+
+    // The local checkpoint includes bookkeeping deliberately excluded from clipboard exports.
+    private fun readBackup(raw: String): Save? {
+        val root = runCatching { JSONObject(raw) }.getOrNull() ?: return null
+        if (!root.has("privateBackupVersion")) {
+            val (state, meta) = SaveTransfer.decode(raw) ?: return null
+            return Save(state, meta, 0L, emptySet())
+        }
+        if (root.optInt("privateBackupVersion") != 1) return null
+        val (state, meta) = SaveTransfer.decode(root.optString("progress")) ?: return null
+        val tokens = root.optJSONArray("creditedPurchases") ?: return null
+        val ledger = buildSet {
+            for (i in 0 until tokens.length()) {
+                tokens.optString(i).takeIf { it.isNotBlank() }?.let { add(it) }
+            }
+        }
+        return Save(state, meta, root.optLong("lastSeenMillis", 0L).coerceAtLeast(0L), ledger)
+    }
 
     suspend fun load(): Save {
         val p = context.gameDataStore.data.first()
-        // A corrupted DataStore file is replaced by empty preferences. If that happens,
-        // recover the last known-good JSON backup instead of silently wiping the empire.
-        if (p.asMap().isEmpty()) {
-            val restored = withContext(Dispatchers.IO) {
-                runCatching { backupFile.takeIf { it.isFile }?.readText() }.getOrNull()
-            }?.let { SaveTransfer.decode(it) }
-            if (restored != null) {
-                val (state, meta) = restored
-                save(state, meta, now = System.currentTimeMillis())
-                return Save(state, meta, 0L, emptySet())
+        val recoveryRequired = p[recoveryRequiredKey] == true
+        if (recoveryRequired || p.asMap().isEmpty()) {
+            val rawBackup = withContext(Dispatchers.IO) {
+                try {
+                    backupFile.readFully().toString(Charsets.UTF_8)
+                } catch (missing: FileNotFoundException) {
+                    // A missing file is normal only for a fresh installation.
+                    if (recoveryRequired || backupFile.baseFile.exists()) throw missing
+                    null
+                }
+            }
+            if (rawBackup != null) {
+                val restored = readBackup(rawBackup) ?: throw IOException("Local checkpoint unreadable")
+                save(restored.state, restored.meta, restored.creditedPurchaseTokens, restored.lastSeenMillis)
+                return restored
             }
         }
         val businesses = defaultBusinesses().map { business ->
@@ -82,9 +120,7 @@ class GameRepository(private val context: Context) {
         val taps = (p[Keys.taps] ?: 0L).coerceAtLeast(0L)
         val purchases = (p[Keys.purchases] ?: 0L).coerceAtLeast(0L)
         val prestigeCount = (p[Keys.prestigeCount] ?: 0).coerceAtLeast(0)
-        val currentWeek = ChallengeRotation.weeklyKey()
         val storedWeek = p[Keys.challengeWeek] ?: ""
-        val sameWeek = storedWeek == currentWeek
 
         val state = GameState(
             cash = cash,
@@ -103,15 +139,18 @@ class GameRepository(private val context: Context) {
             totalPurchases = purchases,
             prestigeCount = prestigeCount,
             streakDays = (p[Keys.streak] ?: 0).coerceAtLeast(0),
+            bestDailyStreakDays = (p[Keys.bestDailyStreak] ?: 0).coerceAtLeast(0),
             lastDailyClaimEpochDay = p[Keys.lastDaily] ?: -1L,
             boostEndsAtMillis = state.boostEndsAtMillis,
             claimedMissionIds = p[Keys.missions] ?: emptySet(),
             claimedAchievementIds = p[Keys.achievements] ?: emptySet(),
             claimedChallengeIds = p[Keys.challenges] ?: emptySet(),
-            challengeWeekKey = currentWeek,
-            challengeWeekTapBase = if (sameWeek) (p[Keys.challengeTapBase] ?: taps).coerceIn(0L, taps) else taps,
-            challengeWeekPurchaseBase = if (sameWeek) (p[Keys.challengePurchaseBase] ?: purchases).coerceIn(0L, purchases) else purchases,
-            challengeWeekPrestigeBase = if (sameWeek) (p[Keys.challengePrestigeBase] ?: prestigeCount).coerceIn(0, prestigeCount) else prestigeCount,
+            unclaimedPastChallengeIds = p[Keys.pastChallengeRewards] ?: emptySet(),
+            trackedUpgradeId = UpgradeProgression.trackableId(state, p[Keys.trackedUpgrade]),
+            challengeWeekKey = storedWeek,
+            challengeWeekTapBase = (p[Keys.challengeTapBase] ?: taps).coerceIn(0L, taps),
+            challengeWeekPurchaseBase = (p[Keys.challengePurchaseBase] ?: purchases).coerceIn(0L, purchases),
+            challengeWeekPrestigeBase = (p[Keys.challengePrestigeBase] ?: prestigeCount).coerceIn(0, prestigeCount),
             onboardingCompleted = p[Keys.onboarding] ?: false,
             highestEraSeen = (p[Keys.highestEra] ?: 0).coerceIn(0, EmpireEras.catalog.lastIndex),
             adsRemoved = p[Keys.adsRemoved] ?: false,
@@ -120,8 +159,15 @@ class GameRepository(private val context: Context) {
         return Save(state, meta, (p[Keys.lastSeen] ?: 0L).coerceAtLeast(0L), p[Keys.creditedPurchaseTokens] ?: emptySet())
     }
 
-    suspend fun save(s: GameState, m: PlayerMeta, creditedPurchaseTokens: Set<String> = emptySet(), now: Long = System.currentTimeMillis()) {
+    suspend fun save(
+        s: GameState,
+        m: PlayerMeta,
+        creditedPurchaseTokens: Set<String>,
+        now: Long = System.currentTimeMillis(),
+        requireBackup: Boolean = false
+    ) = saveLock.withLock {
         context.gameDataStore.edit { p ->
+            p.remove(recoveryRequiredKey)
             p[Keys.cash] = EconomyMath.finite(s.cash)
             p[Keys.lifetime] = EconomyMath.finite(s.lifetimeCash)
             p[Keys.allTimeCash] = EconomyMath.finite(maxOf(s.allTimeCash, s.lifetimeCash, s.cash))
@@ -131,6 +177,7 @@ class GameRepository(private val context: Context) {
             p[Keys.purchases] = m.totalPurchases.coerceAtLeast(0L)
             p[Keys.prestigeCount] = m.prestigeCount.coerceAtLeast(0)
             p[Keys.streak] = m.streakDays.coerceAtLeast(0)
+            p[Keys.bestDailyStreak] = m.dailyStreakRecord
             p[Keys.lastDaily] = m.lastDailyClaimEpochDay
             p[Keys.lastSeen] = now.coerceAtLeast(0L)
             p[Keys.boostEnd] = s.boostEndsAtMillis.coerceAtLeast(0L)
@@ -138,6 +185,10 @@ class GameRepository(private val context: Context) {
             p[Keys.achievements] = m.claimedAchievementIds
             p[Keys.challenges] = m.claimedChallengeIds
             p[Keys.challengeWeek] = m.challengeWeekKey
+            p[Keys.pastChallengeRewards] = m.unclaimedPastChallengeIds
+            val trackedUpgrade = UpgradeProgression.trackableId(s, m.trackedUpgradeId)
+            if (trackedUpgrade == null) p.remove(Keys.trackedUpgrade)
+            else p[Keys.trackedUpgrade] = trackedUpgrade
             p[Keys.challengeTapBase] = m.challengeWeekTapBase.coerceAtLeast(0L)
             p[Keys.challengePurchaseBase] = m.challengeWeekPurchaseBase.coerceAtLeast(0L)
             p[Keys.challengePrestigeBase] = m.challengeWeekPrestigeBase.coerceAtLeast(0)
@@ -150,22 +201,30 @@ class GameRepository(private val context: Context) {
             Managers.catalog.forEach { p[Keys.manager(it.businessId)] = it.businessId in s.hiredManagerIds }
             Upgrades.catalog.forEach { upgrade -> p[Keys.upgrade(upgrade.id)] = (s.upgradeRanks[upgrade.id] ?: 0).coerceIn(0, upgrade.maxRank) }
         }
-        val backup = SaveTransfer.encode(s, m)
         withContext(Dispatchers.IO) {
-            runCatching {
-                val tmp = File(context.filesDir, "zero_empire_backup.json.tmp")
-                tmp.writeText(backup)
-                if (!tmp.renameTo(backupFile)) {
-                    backupFile.writeText(backup)
-                    tmp.delete()
+            val checkpoint = JSONObject()
+                .put("privateBackupVersion", 1)
+                .put("progress", SaveTransfer.encode(s, m))
+                .put("lastSeenMillis", now.coerceAtLeast(0L))
+                .put("creditedPurchases", JSONArray(creditedPurchaseTokens.toList()))
+            val bytes = checkpoint.toString().toByteArray(Charsets.UTF_8)
+            try {
+                val stream = backupFile.startWrite()
+                try {
+                    stream.write(bytes)
+                    backupFile.finishWrite(stream)
+                } catch (error: IOException) {
+                    backupFile.failWrite(stream)
+                    throw error
                 }
+                if (requireBackup && !backupFile.readFully().contentEquals(bytes)) {
+                    throw IOException("Local backup confirmation failed")
+                }
+            } catch (error: IOException) {
+                if (requireBackup) throw error
+                // DataStore has already committed the full snapshot. Keep the older backup intact.
+                Log.w("ZeroEmpireSave", "Local backup write failed")
             }
         }
-    }
-
-    /** Clears the stored save and its JSON backup (used by the explicit reset-save action). */
-    suspend fun clear() {
-        context.gameDataStore.edit { it.clear() }
-        withContext(Dispatchers.IO) { runCatching { backupFile.delete() } }
     }
 }

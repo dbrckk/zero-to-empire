@@ -17,10 +17,12 @@ enum class PremiumSfxCue { TAP, PURCHASE, REWARD, MILESTONE, PRESTIGE, UI, HIRE 
  * Original resource-free sound design. Short WAVs are synthesized once into cache and loaded through
  * SoundPool for low-latency playback. No third-party audio files or copyrighted samples are used.
  */
+private const val SFX_STREAM_LIMIT = 6
+
 class PremiumSfxEngine(context: Context) {
     private val appContext = context.applicationContext
     private val pool = SoundPool.Builder()
-        .setMaxStreams(6)
+        .setMaxStreams(SFX_STREAM_LIMIT)
         .setAudioAttributes(
             AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_GAME)
@@ -29,7 +31,10 @@ class PremiumSfxEngine(context: Context) {
         ).build()
     private val sounds = mutableMapOf<PremiumSfxCue, Int>()
     private val loaded = mutableSetOf<Int>()
-    @Volatile private var tapVariant = 0
+    private data class Stream(val id: Int, val gain: Float)
+    private val streams = ArrayDeque<Stream>(SFX_STREAM_LIMIT)
+    private var previewId = 0
+    private var tapVariant = 0
 
     init {
         pool.setOnLoadCompleteListener { _, sampleId, status -> if (status == 0) synchronized(loaded) { loaded += sampleId } }
@@ -39,10 +44,12 @@ class PremiumSfxEngine(context: Context) {
         }
     }
 
-    fun play(cue: PremiumSfxCue, volume: Float = 1f) {
-        val id = sounds[cue] ?: return
-        if (synchronized(loaded) { id !in loaded }) return
-        val v = volume.coerceIn(0f, 1f)
+    internal fun play(cue: PremiumSfxCue, gain: Float, master: Float, preview: Boolean = false): Boolean {
+        if (preview) stopPreview()
+        val id = sounds[cue] ?: return false
+        if (synchronized(loaded) { id !in loaded }) return false
+        val v = (gain * master).coerceIn(0f, 1f)
+        if (v <= 0f) return false
         val rate = when (cue) {
             PremiumSfxCue.TAP -> {
                 tapVariant = (tapVariant + 1) % 3
@@ -55,7 +62,42 @@ class PremiumSfxEngine(context: Context) {
             PremiumSfxCue.UI -> 1.025f
             else -> 1f
         }
-        pool.play(id, v, v, 1, 0, rate)
+        // Evict the oldest tracked stream explicitly before reusing its slot.
+        // Completed stream IDs are safe to stop; no hidden stream can outlive mute.
+        if (streams.size == SFX_STREAM_LIMIT) {
+            val oldest = streams.removeFirst()
+            pool.stop(oldest.id)
+            if (oldest.id == previewId) previewId = 0
+        }
+        val stream = pool.play(id, v, v, 1, 0, rate)
+        if (stream == 0) return false
+        streams.addLast(Stream(stream, gain))
+        if (preview) previewId = stream
+        return true
+    }
+
+    internal fun setMasterVolume(volume: Float) {
+        if (volume <= 0f) {
+            stopAll()
+        } else {
+            streams.forEach { stream ->
+                val gain = (stream.gain * volume).coerceIn(0f, 1f)
+                pool.setVolume(stream.id, gain, gain)
+            }
+        }
+    }
+
+    internal fun stopPreview() {
+        if (previewId == 0) return
+        pool.stop(previewId)
+        streams.removeAll { it.id == previewId }
+        previewId = 0
+    }
+
+    internal fun stopAll() {
+        streams.forEach { pool.stop(it.id) }
+        streams.clear()
+        previewId = 0
     }
 
     fun release() = pool.release()
@@ -151,34 +193,59 @@ class PremiumSfxEngine(context: Context) {
 }
 
 object GameSfxBus {
-    @Volatile private var engine: PremiumSfxEngine? = null
-    @Volatile private var enabled = true
-    @Volatile private var masterVolume = 1f
+    private var engine: PremiumSfxEngine? = null
+    private var enabled = true
+    private var foreground = false
+    private var masterVolume = 1f
 
     @Synchronized
     fun attach(engine: PremiumSfxEngine) {
         this.engine?.release()
         this.engine = engine
+        foreground = false
     }
 
+    @Synchronized
     fun play(cue: PremiumSfxCue, volume: Float = 1f) {
-        if (!enabled) return
-        engine?.play(cue, (volume * masterVolume).coerceIn(0f, 1f)) ?: Unit
+        if (!enabled || !foreground) return
+        engine?.play(cue, volume.coerceIn(0f, 1f), masterVolume)
     }
 
-    fun setEnabled(value: Boolean) { enabled = value }
-    fun setVolume(value: Float) { masterVolume = value.coerceIn(0f, 1f) }
+    @Synchronized
+    fun preview(): Boolean =
+        enabled && foreground &&
+            engine?.play(PremiumSfxCue.HIRE, .95f, masterVolume, preview = true) == true
+
+    @Synchronized
+    fun stopPreview() { engine?.stopPreview() }
+
+    @Synchronized
+    fun setForeground(expected: PremiumSfxEngine, value: Boolean) {
+        if (engine !== expected) return
+        foreground = value
+        if (!value) expected.stopAll()
+    }
+
+    @Synchronized
+    fun setEnabled(value: Boolean) {
+        if (enabled == value) return
+        enabled = value
+        if (!value) engine?.stopAll()
+    }
+
+    @Synchronized
+    fun setVolume(value: Float) {
+        val volume = value.coerceIn(0f, 1f)
+        if (masterVolume == volume) return
+        masterVolume = volume
+        engine?.setMasterVolume(volume)
+    }
 
     @Synchronized
     fun detach(expected: PremiumSfxEngine) {
         if (engine !== expected) return
-        engine?.release()
+        expected.release()
         engine = null
-    }
-
-    @Synchronized
-    fun detach() {
-        engine?.release()
-        engine = null
+        foreground = false
     }
 }

@@ -13,26 +13,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.temporal.TemporalAdjusters
 
 /** Goals command module: permanent Dynasty campaign rank + rotating weekly challenges. */
 @Composable
-fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
+fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier, today: LocalDate = LocalDate.now()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
-    val currentWeek = ChallengeRotation.weeklyKey()
+    val currentWeek = ChallengeRotation.weeklyKey(today)
     LaunchedEffect(currentWeek, meta.challengeWeekKey) {
         if (meta.challengeWeekKey != currentWeek) vm.ensureChallengeWeek()
     }
-    val challenges = remember(state, meta, currentWeek) { ChallengeRotation.current(state, meta) }
+    val challenges = remember(state, meta, currentWeek) { ChallengeRotation.current(state, meta, today) }
     val completed = challenges.count { it.completed }
     val unclaimed = challenges.count { it.completed && !it.claimed }
+    val nextChallenge = if (unclaimed == 0) ChallengeOrdering.nextInProgress(challenges) else null
     var open by remember { mutableStateOf(false) }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -48,13 +53,31 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
                 Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-            MetaSprite(MetaSpriteKind.MISSION, 25.dp, active = unclaimed > 0)
-            Spacer(Modifier.width(8.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.weekly_command), fontSize = 11.sp, fontWeight = FontWeight.Black)
-                Text(stringResource(R.string.weekly_complete_count, completed, challenges.size), color = EmpireColors.TextSecondary, fontSize = 10.sp)
-            }
-            Text((if (unclaimed > 0) stringResource(R.string.weekly_claim_count, unclaimed) else stringResource(R.string.open)) + "  ›", color = if (unclaimed > 0) EmpireColors.Gold else EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                MetaSprite(MetaSpriteKind.MISSION, 25.dp, active = unclaimed > 0)
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.weekly_command), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                    Text(
+                        stringResource(R.string.weekly_complete_count, completed, challenges.size),
+                        color = EmpireColors.TextSecondary, fontSize = 10.sp,
+                    )
+                    if (nextChallenge != null) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            stringResource(R.string.weekly_next_progress, challengeTitle(nextChallenge), nextChallenge.progressLabel()),
+                            color = EmpireColors.TextSecondary, fontSize = 10.sp,
+                        )
+                    } else if (completed == challenges.size && unclaimed == 0 && challenges.isNotEmpty()) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(stringResource(R.string.weekly_all_claimed), color = EmpireColors.Success, fontSize = 10.sp)
+                    }
+                }
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    (if (unclaimed > 0) stringResource(R.string.weekly_claim_count, unclaimed) else stringResource(R.string.open)) + "  ›",
+                    color = if (unclaimed > 0) EmpireColors.Gold else EmpireColors.Cyan,
+                    fontSize = 11.sp, fontWeight = FontWeight.Black,
+                )
             }
         }
     }
@@ -62,8 +85,10 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
     if (open) {
         ChallengeDialog(
             challenges = challenges,
+            gems = state.gems,
+            today = today,
             onClaim = { vm.claimChallenge(it) },
-            onClaimAll = { vm.claimAllChallenges() },
+            onClaimAll = vm::claimAllChallenges,
             onDismiss = { open = false }
         )
     }
@@ -72,13 +97,19 @@ fun ChallengeDock(vm: GameViewModel, modifier: Modifier = Modifier) {
 @Composable
 private fun ChallengeDialog(
     challenges: List<TimedChallenge>,
+    gems: Int,
+    today: LocalDate,
     onClaim: (String) -> Boolean,
-    onClaimAll: () -> Int,
+    onClaimAll: (List<Pair<String, Int>>) -> Int,
     onDismiss: () -> Unit
 ) {
     val haptic = rememberHapticPlayer()
     val orderedChallenges = remember(challenges) { ChallengeOrdering.forCommandCenter(challenges) }
-    val claimable = orderedChallenges.count { it.completed && !it.claimed }
+    val ready = orderedChallenges.filter { it.completed && !it.claimed }
+    val claimable = ready.size
+    val readyTotal = goalRewardTotal(ready.map { it.rewardGems })
+    val fitsBundle = goalRewardFitsWallet(gems, readyTotal)
+    val compact = compactGoalLayout()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -87,7 +118,14 @@ private fun ChallengeDialog(
         title = {
             Column {
                 Text(stringResource(R.string.weekly_command), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
-                Text(ChallengeRotation.weeklyKey(LocalDate.now()), color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                val locale = LocalConfiguration.current.locales[0]
+                val dateFormat = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
+                val nextMonday = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY))
+                Text(
+                    stringResource(R.string.weekly_resets_on, dateFormat.format(nextMonday)),
+                    color = EmpireColors.TextSecondary,
+                    fontSize = 11.sp,
+                )
             }
         },
         text = {
@@ -95,13 +133,32 @@ private fun ChallengeDialog(
                 modifier = Modifier.heightIn(max = 440.dp),
                 verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                if (claimable > 1) {
+                if (claimable > 0 && !fitsBundle) {
+                    item(key = "weekly-wallet-capacity") {
+                        Text(
+                            stringResource(R.string.goals_wallet_capacity),
+                            color = EmpireColors.TextSecondary,
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
+                if (claimable > 1 && fitsBundle) {
                     item {
                         EmpireGoldButton(
-                            text = stringResource(R.string.goals_claim_all_count, claimable),
-                            onClick = { if (onClaimAll() > 0) haptic(HapticFeedbackType.LongPress) },
+                            text = stringResource(
+                                R.string.goals_claim_all_count, claimable,
+                                readyTotal,
+                            ),
+                            onClick = {
+                                if (onClaimAll(ready.map { it.id to it.rewardGems }) > 0) {
+                                    haptic(HapticFeedbackType.LongPress)
+                                    // A dialog window would otherwise cover the root's receipt.
+                                    onDismiss()
+                                }
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             textSize = 11,
+                            maxTextLines = 2,
                         )
                     }
                 }
@@ -127,30 +184,51 @@ private fun ChallengeDialog(
                             Spacer(Modifier.height(8.dp))
                             EmpireProgressBar(
                                 progress = challenge.fraction,
+                                accessibilityLabel = challengeTitle(challenge),
                                 modifier = Modifier.fillMaxWidth(),
                                 color = if (challenge.completed) EmpireColors.Success else EmpireColors.Cyan,
                                 trackColor = EmpireColors.TrackEmpty,
                                 height = 4.dp
                             )
                             Spacer(Modifier.height(6.dp))
-                            val progressText = when (challenge.metric) {
-                                ChallengeMetric.LIFETIME_CASH -> "${EmpireNumberFormat.money(challenge.progress)} / ${EmpireNumberFormat.money(challenge.target)}"
-                                else -> "${challenge.progress.toLong()} / ${challenge.target.toLong()}"
+                            val status: @Composable (Modifier) -> Unit = { layout ->
+                                if (challenge.completed && !challenge.claimed &&
+                                    !goalRewardFitsWallet(gems, challenge.rewardGems.toLong())
+                                ) {
+                                    Text(
+                                        stringResource(R.string.goals_wallet_short),
+                                        modifier = layout,
+                                        color = EmpireColors.TextSecondary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                } else if (challenge.completed && !challenge.claimed) {
+                                    EmpireGoldButton(
+                                        text = stringResource(R.string.goals_claim),
+                                        onClick = { if (onClaim(challenge.id)) haptic(HapticFeedbackType.LongPress) },
+                                        modifier = layout.heightIn(min = 48.dp),
+                                        textSize = 10,
+                                        maxTextLines = 2,
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                    )
+                                } else {
+                                    Text(
+                                        stringResource(if (challenge.claimed) R.string.goals_done else R.string.in_progress),
+                                        color = if (challenge.claimed) EmpireColors.Success else EmpireColors.TextSecondary,
+                                        fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = layout,
+                                    )
+                                }
                             }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(progressText, color = EmpireColors.TextSecondary, fontSize = 10.sp, modifier = Modifier.weight(1f))
-                                Spacer(Modifier.width(8.dp))
-                                EmpireGoldButton(
-                                    text = when {
-                                        challenge.claimed -> stringResource(R.string.goals_done)
-                                        challenge.completed -> stringResource(R.string.goals_claim)
-                                        else -> stringResource(R.string.in_progress)
-                                    },
-                                    onClick = { if (onClaim(challenge.id)) haptic(HapticFeedbackType.LongPress) },
-                                    enabled = challenge.completed && !challenge.claimed,
-                                    textSize = 10,
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                )
+                            if (compact) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(challenge.progressLabel(), color = EmpireColors.TextSecondary, fontSize = 11.sp)
+                                    status(Modifier.fillMaxWidth())
+                                }
+                            } else {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(challenge.progressLabel(), color = EmpireColors.TextSecondary, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                                    status(Modifier)
+                                }
                             }
                         }
                     }
@@ -164,4 +242,9 @@ private fun ChallengeDialog(
             ) { Text(stringResource(R.string.close)) }
         }
     )
+}
+
+private fun TimedChallenge.progressLabel(): String = when (metric) {
+    ChallengeMetric.LIFETIME_CASH -> "${EmpireNumberFormat.money(displayProgress)} / ${EmpireNumberFormat.money(target)}"
+    else -> "${displayProgress.toLong()} / ${target.toLong()}"
 }

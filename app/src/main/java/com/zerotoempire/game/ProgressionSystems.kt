@@ -36,6 +36,8 @@ data class PlayerMeta(
     val claimedMissionIds: Set<String> = emptySet(),
     val claimedAchievementIds: Set<String> = emptySet(),
     val claimedChallengeIds: Set<String> = emptySet(),
+    val unclaimedPastChallengeIds: Set<String> = emptySet(),
+    val trackedUpgradeId: String? = null,
     val challengeWeekKey: String = "",
     val challengeWeekTapBase: Long = 0L,
     val challengeWeekPurchaseBase: Long = 0L,
@@ -43,7 +45,26 @@ data class PlayerMeta(
     val onboardingCompleted: Boolean = false,
     val highestEraSeen: Int = 0,
     val adsRemoved: Boolean = false,
-    val starterPackOwned: Boolean = false
+    val starterPackOwned: Boolean = false,
+    val bestDailyStreakDays: Int = 0,
+)
+
+internal val PlayerMeta.dailyStreakRecord: Int
+    get() = maxOf(
+        0, streakDays, bestDailyStreakDays,
+        when {
+            "streak_90" in claimedAchievementIds -> 90
+            "streak_30" in claimedAchievementIds -> 30
+            "streak_14" in claimedAchievementIds -> 14
+            else -> 0
+        },
+    )
+
+/** A missed day restarts the daily calendar, not the player's earned milestones. */
+internal fun PlayerMeta.recordDailyClaim(today: Long, nextStreak: Int): PlayerMeta = copy(
+    streakDays = nextStreak,
+    lastDailyClaimEpochDay = today,
+    bestDailyStreakDays = maxOf(dailyStreakRecord, nextStreak),
 )
 
 object Progression {
@@ -53,6 +74,15 @@ object Progression {
         val reward = floor((lifetimeCash.coerceAtMost(EconomyMath.MAX_VALUE) / 1_000_000.0).pow(0.42))
         if (!reward.isFinite() || reward >= Int.MAX_VALUE.toDouble()) return Int.MAX_VALUE
         return reward.toInt().coerceAtLeast(0)
+    }
+
+    /** UI target for earning a legacy point this run; actual eligibility uses prestigeReward. */
+    fun nextLegacyCashTarget(currentPoints: Int): Double? {
+        if (currentPoints >= Int.MAX_VALUE) return null
+        val nextPoint = currentPoints.coerceAtLeast(0) + 1
+        val target = 1_000_000.0 * nextPoint.toDouble().pow(1.0 / 0.42)
+        // The inverse power may be one or more ULPs below the forward threshold.
+        return if (prestigeReward(target) >= nextPoint) target else target * (1.0 + 1e-12)
     }
 
     /**
@@ -115,6 +145,7 @@ object Progression {
         val ids = meta.claimedAchievementIds
         val totalLevels = state.businesses.sumOf { it.level.toLong() }
         val dynasty = DynastyProgression.status(state, meta).rank.level
+        val streakRecord = meta.dailyStreakRecord
         fun a(id: String, title: String, description: String, unlocked: Boolean, reward: Int) =
             Achievement(id, title, description, unlocked, id in ids, reward)
 
@@ -134,14 +165,14 @@ object Progression {
             a("managers_5", "Executive Board", "Hire 5 managers in one run", state.hiredManagerIds.size >= 5, 20),
             a("levels_1000", "Vertical Integration", "Own 1,000 total asset levels in one run", totalLevels >= 1_000L, 25),
             a("prestige_10", "Iterative Empire", "Complete 10 ascensions", meta.prestigeCount >= 10, 30),
-            a("streak_14", "Two Week Operator", "Maintain a 14 day login streak", meta.streakDays >= 14, 20),
+            a("streak_14", "Two Week Operator", "Maintain a 14 day login streak", streakRecord >= 14, 20),
             a("era_planetary", "Off-World Balance Sheet", "Reach the Planetary era", meta.highestEraSeen >= 4 || state.empireLevel >= 4, 25),
 
             // Long campaign
             a("tap_50000", "Human Metronome", "Tap the Power Core 50,000 times", meta.totalTaps >= 50_000L, 35),
             a("buy_10000", "Empire Logistics", "Purchase 10,000 asset levels across your career", meta.totalPurchases >= 10_000L, 40),
             a("prestige_50", "Legacy Engine", "Complete 50 ascensions", meta.prestigeCount >= 50, 50),
-            a("streak_30", "Monthly Discipline", "Maintain a 30 day login streak", meta.streakDays >= 30, 40),
+            a("streak_30", "Monthly Discipline", "Maintain a 30 day login streak", streakRecord >= 30, 40),
             a("era_galactic", "Galactic Balance Sheet", "Reach the Galactic era", meta.highestEraSeen >= 6 || state.empireLevel >= 6, 45),
             a("all_managers", "Board of Fourteen", "Hire every manager in one run", state.hiredManagerIds.size >= Managers.catalog.size, 60),
 
@@ -155,8 +186,155 @@ object Progression {
 
             // Endgame
             a("prestige_250", "Century of Rebirths", "Complete 250 ascensions", meta.prestigeCount >= 250, 125),
-            a("streak_90", "Quarter-Year Empire", "Maintain a 90 day login streak", meta.streakDays >= 90, 100),
+            a("streak_90", "Quarter-Year Empire", "Maintain a 90 day login streak", streakRecord >= 90, 100),
             a("beyond_everything", "Beyond Everything", "Reach the Transcendent era and the current frontier of Zero → Empire", state.lifetimeCash >= 1e30 || meta.highestEraSeen >= EmpireEras.catalog.lastIndex, 150)
         )
     }
+}
+
+/** Completed rewards are kept claimable unless their full payout fits. */
+internal fun goalRewardFitsWallet(gems: Int, reward: Long): Boolean =
+    reward in 1L..(Int.MAX_VALUE.toLong() - gems.coerceAtLeast(0))
+
+internal fun goalRewardTotal(rewards: Iterable<Int>): Long =
+    rewards.sumOf { it.coerceAtLeast(0).toLong() }
+
+/** Match only displayed payouts. New rewards can wait for the next collection. */
+internal fun quotedRewardsAreReady(
+    shown: List<Pair<String, Int>>,
+    current: List<Pair<String, Int>>,
+): Boolean {
+    val amounts = current.toMap()
+    return shown.distinctBy { it.first }.size == shown.size &&
+        shown.all { (id, amount) -> amount > 0 && amounts[id] == amount }
+}
+
+/** Shared campaign focus: payable reward, active task, then a wallet-blocked reward. */
+internal fun nextCampaignMission(missions: List<Mission>, gems: Int): Mission? =
+    missions.firstOrNull { !it.claimed && it.completed && goalRewardFitsWallet(gems, it.rewardGems.toLong()) }
+        ?: missions.firstOrNull { !it.claimed && !it.completed }
+        ?: missions.firstOrNull { !it.claimed }
+
+/** A single receipt across categories; IDs are only unique within their own catalog. */
+internal data class ReadyGoalBundle(
+    val missions: List<Mission>,
+    val achievements: List<Achievement>,
+    val weekly: List<TimedChallenge>,
+) {
+    val count: Int get() = missions.size + achievements.size + weekly.size
+    val hasMultipleCategories: Boolean
+        get() = listOf(missions.isNotEmpty(), achievements.isNotEmpty(), weekly.isNotEmpty()).count { it } > 1
+    val gemTotal: Int
+        get() = missions.sumOf { it.rewardGems } + achievements.sumOf { it.rewardGems } + weekly.sumOf { it.rewardGems }
+
+    fun fitsWallet(wallet: Int): Boolean = goalRewardFitsWallet(wallet, gemTotal.toLong())
+
+    fun canCollect(wallet: Int): Boolean = hasMultipleCategories && fitsWallet(wallet)
+
+    fun stillAvailableIn(current: ReadyGoalBundle): Boolean =
+        quotedRewardsAreReady(missions.map { it.id to it.rewardGems }, current.missions.map { it.id to it.rewardGems }) &&
+            quotedRewardsAreReady(
+                achievements.map { it.id to it.rewardGems }, current.achievements.map { it.id to it.rewardGems },
+            ) &&
+            quotedRewardsAreReady(weekly.map { it.id to it.rewardGems }, current.weekly.map { it.id to it.rewardGems })
+
+    fun updateClaims(meta: PlayerMeta): PlayerMeta = meta.copy(
+        claimedMissionIds = meta.claimedMissionIds + missions.map { it.id },
+        claimedAchievementIds = meta.claimedAchievementIds + achievements.map { it.id },
+        claimedChallengeIds = meta.claimedChallengeIds + weekly.map { it.id },
+    )
+}
+
+internal fun readyGoalBundle(
+    missions: List<Mission>,
+    achievements: List<Achievement>,
+    challenges: List<TimedChallenge>,
+): ReadyGoalBundle = ReadyGoalBundle(
+    missions.filter { it.completed && !it.claimed },
+    achievements.filter { it.unlocked && !it.claimed },
+    challenges.filter { it.completed && !it.claimed },
+)
+
+/** Explicit wallet credit from the upgrade tracker, never an upgrade purchase. */
+internal data class UpgradeFundingQuote(
+    val campaign: ReadyGoalBundle,
+    val pastWeekly: List<Pair<String, Int>>,
+) {
+    val count: Int get() = campaign.count + pastWeekly.size
+    val gems: Int get() = (campaign.gemTotal + goalRewardTotal(pastWeekly.map { it.second })).toInt()
+
+    fun markClaimed(meta: PlayerMeta): PlayerMeta {
+        val updated = campaign.updateClaims(meta)
+        val pastIds = pastWeekly.mapTo(mutableSetOf()) { it.first }
+        return updated.copy(
+            claimedChallengeIds = updated.claimedChallengeIds + pastIds,
+            unclaimedPastChallengeIds = updated.unclaimedPastChallengeIds - pastIds,
+        )
+    }
+
+    /** Compare claims, not live progress that may rise while this card is on screen. */
+    fun matches(other: UpgradeFundingQuote): Boolean =
+        gems == other.gems &&
+            campaign.missions.map { it.id to it.rewardGems } == other.campaign.missions.map { it.id to it.rewardGems } &&
+            campaign.achievements.map { it.id to it.rewardGems } == other.campaign.achievements.map { it.id to it.rewardGems } &&
+            campaign.weekly.map { it.id to it.rewardGems } == other.campaign.weekly.map { it.id to it.rewardGems } &&
+            pastWeekly == other.pastWeekly
+}
+
+internal fun upgradeFundingQuote(
+    bundle: ReadyGoalBundle,
+    pastWeekly: List<Pair<String, Int>>,
+    gems: Int,
+): UpgradeFundingQuote {
+    val campaign = if (bundle.fitsWallet(gems)) bundle else ReadyGoalBundle(emptyList(), emptyList(), emptyList())
+    val campaignIds = campaign.weekly.mapTo(mutableSetOf()) { it.id }
+    val carried = ChallengeRotation.pastRewardQuote(
+        pastWeekly.filterNot { it.first in campaignIds },
+        gems.coerceAtLeast(0) + campaign.gemTotal,
+    )
+    return UpgradeFundingQuote(campaign, carried)
+}
+
+/** Preview only rewards whose eligibility actually disappears with this exact reset. */
+internal fun ascensionRewardsAtRisk(
+    state: GameState,
+    meta: PlayerMeta,
+    reset: GameState,
+    date: java.time.LocalDate,
+): ReadyGoalBundle {
+    val afterMeta = meta.copy(prestigeCount = meta.prestigeCount.coerceAtMost(Int.MAX_VALUE - 1) + 1)
+    val missionsKept = Progression.missions(reset, afterMeta).filter { it.completed }.mapTo(mutableSetOf()) { it.id }
+    val achievementsKept = Progression.achievements(reset, afterMeta).filter { it.unlocked }.mapTo(mutableSetOf()) { it.id }
+    val weeklyKept = ChallengeRotation.current(reset, afterMeta, date).filter { it.completed }.mapTo(mutableSetOf()) { it.id }
+    return readyGoalBundle(
+        Progression.missions(state, meta).filterNot { it.id in missionsKept },
+        Progression.achievements(state, meta).filterNot { it.id in achievementsKept },
+        ChallengeRotation.current(state, meta, date).filterNot { it.id in weeklyKept },
+    )
+}
+
+/** Only IDs and payouts are consented to; live progress is not part of the decision. */
+internal data class AscensionRewardLoss(
+    val missions: Set<Pair<String, Int>>,
+    val achievements: Set<Pair<String, Int>>,
+    val weekly: Set<Pair<String, Int>>,
+)
+
+internal fun ReadyGoalBundle.ascensionRewardLoss(): AscensionRewardLoss? =
+    if (count == 0) null else AscensionRewardLoss(
+        missions.mapTo(mutableSetOf()) { it.id to it.rewardGems },
+        achievements.mapTo(mutableSetOf()) { it.id to it.rewardGems },
+        weekly.mapTo(mutableSetOf()) { it.id to it.rewardGems },
+    )
+
+/** Recheck the exact reward loss against live state before resetting anything. */
+internal fun prepareAscensionReset(
+    state: GameState,
+    meta: PlayerMeta,
+    date: java.time.LocalDate,
+    acceptedLoss: AscensionRewardLoss?,
+): GameState? {
+    val reset = Progression.prestigeReset(state) ?: return null
+    val currentLoss = ascensionRewardsAtRisk(state, meta, reset, date).ascensionRewardLoss()
+    return reset.takeIf { currentLoss == null || currentLoss == acceptedLoss }
 }

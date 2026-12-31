@@ -116,6 +116,7 @@ internal fun eraSubtitle(era: EmpireEra): String {
 
 @Composable
 internal fun celebrationTitle(item: MajorCelebration): String {
+    if (item.copyId == "goal_batch") return stringResource(R.string.celebration_goal_batch_title)
     if (item.copyId == "new_era" && item.eraIndex != null) {
         EmpireEras.catalog.getOrNull(item.eraIndex)?.let { return eraName(it) }
     }
@@ -124,8 +125,10 @@ internal fun celebrationTitle(item: MajorCelebration): String {
         "mass_expansion" -> R.string.celebration_mass_expansion_title
         "challenge_complete" -> R.string.celebration_challenge_title
         "purchase_recovered" -> R.string.celebration_purchase_recovered_title
+        "first_manager" -> R.string.first_steps_manager_title
         "purchase_complete" -> R.string.celebration_purchase_complete_title
         "offline_double" -> R.string.celebration_offline_double_title
+        "offline_bonus_capped" -> R.string.celebration_offline_bonus_capped_title
         "overdrive" -> R.string.celebration_overdrive_title
         "ascension_complete" -> R.string.celebration_ascension_title
         "save_restored" -> R.string.celebration_save_title
@@ -170,6 +173,11 @@ internal fun celebrationSubtitle(item: MajorCelebration): String {
             R.string.celebration_challenge_subtitle,
             item.copyParams.getOrElse(0) { "" }
         )
+        "goal_batch" -> stringResource(
+            R.string.celebration_goal_batch_subtitle,
+            item.copyParams.getOrElse(0) { "0" },
+            item.copyParams.getOrElse(1) { "0" }
+        )
         "purchase_recovered" -> if (item.copyParams.getOrNull(1) == "1") {
             stringResource(R.string.celebration_purchase_recovered_starter)
         } else {
@@ -178,7 +186,12 @@ internal fun celebrationSubtitle(item: MajorCelebration): String {
                 item.copyParams.getOrElse(0) { "" }
             )
         }
+        "first_manager" -> stringResource(R.string.first_steps_manager_body, item.copyParams.firstOrNull().orEmpty())
         "purchase_complete" -> stringResource(R.string.celebration_purchase_complete_subtitle)
+        "offline_bonus_capped" -> stringResource(
+            R.string.celebration_offline_bonus_capped_subtitle,
+            item.copyParams.firstOrNull().orEmpty(),
+        )
         "offline_double" -> stringResource(
             R.string.celebration_offline_double_subtitle,
             item.copyParams.getOrElse(0) { "" }

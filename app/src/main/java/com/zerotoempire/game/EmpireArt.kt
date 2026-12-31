@@ -4,12 +4,18 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -19,6 +25,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -40,17 +49,14 @@ fun BusinessArtIcon(id: Int, level: Int = 0, iconSize: Dp = 54.dp, modifier: Mod
     val context = LocalContext.current
     val reducedMotion = MotionQuality.reducedMotion(context)
     val lowPower = MotionQuality.lowPowerMode(context)
-    val pulse: Float = if (reducedMotion || lowPower) {
-        1f
-    } else {
+    val pulseState = if (reducedMotion) null else {
         val transition = rememberInfiniteTransition(label = "businessArt$id")
-        val animated by transition.animateFloat(
+        transition.animateFloat(
             initialValue = .82f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(tween(1800 + id * 90), RepeatMode.Reverse),
             label = "pulse"
         )
-        animated
     }
 
     Box(
@@ -60,6 +66,7 @@ fun BusinessArtIcon(id: Int, level: Int = 0, iconSize: Dp = 54.dp, modifier: Mod
         )
     ) {
         Canvas(Modifier.fillMaxSize()) {
+            val pulse = pulseState?.value ?: 1f
             val s = size.minDimension
             val glow = when (id) {
                 0, 1 -> EmpireArtPalette.Gold
@@ -148,36 +155,66 @@ fun BusinessArtIcon(id: Int, level: Int = 0, iconSize: Dp = 54.dp, modifier: Mod
 }
 
 @Composable
-fun EmpireAmbientBackdrop(eraIndex: Int, modifier: Modifier = Modifier) {
+internal fun EmpireAmbientBackdrop(eraIndex: Int, modifier: Modifier = Modifier, covered: Boolean = false) {
     val context = LocalContext.current
     val reducedMotion = MotionQuality.reducedMotion(context)
-    val lowPower = MotionQuality.lowPowerMode(context)
-    val phase: Float = if (reducedMotion || lowPower) {
-        .5f
-    } else {
-        val transition = rememberInfiniteTransition(label = "empireAmbient")
-        val animated by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(18_000, easing = LinearEasing)), label = "ambientPhase")
-        animated
+    val starCount = if (MotionQuality.lowPowerMode(context)) 18 else 34
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val phase = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(lifecycle, reducedMotion, covered) {
+        if (reducedMotion || covered) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var lastSample = withFrameNanos { it }
+            while (true) {
+                val now = withFrameNanos { it }
+                val elapsed = now - lastSample
+                if (elapsed < 33_333_333L) continue
+                lastSample = now
+                phase.floatValue = (phase.floatValue + elapsed / 36_000_000_000f) % 1f
+            }
+        }
     }
-    Canvas(modifier) {
-        val accent = when (eraIndex) {
-            0 -> EmpireArtPalette.Gold
-            1, 2 -> EmpireArtPalette.Cyan
-            3 -> EmpireArtPalette.Violet
-            4 -> EmpireArtPalette.Red
-            5 -> EmpireArtPalette.GoldHot
-            else -> EmpireArtPalette.Magenta
-        }
-        drawRect(Brush.verticalGradient(listOf(EmpireColors.Void, EmpireColors.DeepSpace, EmpireColors.Void)))
-        val starCount = if (lowPower) 18 else 34
-        repeat(starCount) { i ->
-            val x = size.width * (((i * 47) % 101) / 100f)
-            val y = size.height * (((i * 73) % 97) / 100f)
-            drawCircle(EmpireArtPalette.White.copy(alpha = .28f + .12f * (i % 5)), if (i % 7 == 0) 2.2f else 1.1f, Offset(x, y))
-        }
-        val cx = size.width * (.18f + phase * .64f)
-        drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = .16f), Color.Transparent), Offset(cx, size.height * .28f), size.width * .55f), size.width * .55f, Offset(cx, size.height * .28f))
-        drawCircle(Brush.radialGradient(listOf(EmpireArtPalette.Violet.copy(alpha = .10f), Color.Transparent), Offset(size.width * .82f, size.height * .68f), size.width * .48f), size.width * .48f, Offset(size.width * .82f, size.height * .68f))
+    val accent = when (eraIndex) {
+        0 -> EmpireArtPalette.Gold
+        1, 2 -> EmpireArtPalette.Cyan
+        3 -> EmpireArtPalette.Violet
+        4 -> EmpireArtPalette.Red
+        5 -> EmpireArtPalette.GoldHot
+        else -> EmpireArtPalette.Magenta
+    }
+    Box(modifier.clipToBounds()) {
+        Spacer(Modifier.matchParentSize().drawWithCache {
+            val sky = Brush.verticalGradient(listOf(EmpireColors.Void, EmpireColors.DeepSpace, EmpireColors.Void))
+            val stars = List(starCount) { i ->
+                Offset(size.width * (((i * 47) % 101) / 100f), size.height * (((i * 73) % 97) / 100f))
+            }
+            onDrawBehind {
+                drawRect(sky)
+                stars.forEachIndexed { i, point ->
+                    drawCircle(EmpireArtPalette.White.copy(alpha = .28f + .12f * (i % 5)), if (i % 7 == 0) 2.2f else 1.1f, point)
+                }
+            }
+        })
+        Spacer(Modifier.matchParentSize()
+            .graphicsLayer {
+                // Animation only moves this retained layer; it never recomposes
+                // the screen or constructs a fresh shader on every frame.
+                translationX = if (reducedMotion) 0f else {
+                    size.width * .32f * sin(phase.floatValue * (2f * Math.PI.toFloat()))
+                }
+            }
+            .drawWithCache {
+                val center = Offset(size.width * .5f, size.height * .28f)
+                val radius = size.width * .55f
+                val glow = Brush.radialGradient(listOf(accent.copy(alpha = .16f), Color.Transparent), center, radius)
+                onDrawBehind { drawCircle(glow, radius, center) }
+            })
+        Spacer(Modifier.matchParentSize().drawWithCache {
+            val center = Offset(size.width * .82f, size.height * .68f)
+            val radius = size.width * .48f
+            val glow = Brush.radialGradient(listOf(EmpireArtPalette.Violet.copy(alpha = .10f), Color.Transparent), center, radius)
+            onDrawBehind { drawCircle(glow, radius, center) }
+        })
     }
 }
 

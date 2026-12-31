@@ -34,11 +34,16 @@ interface PurchaseGateway {
     fun queryPrices(onResult: (Map<StoreProduct, String>) -> Unit) { onResult(emptyMap()) }
 }
 
-enum class StoreProduct(val productId: String, val consumable: Boolean) {
+enum class StoreProduct(val productId: String, val consumable: Boolean, val gemAmount: Int = 0) {
     REMOVE_ADS("remove_ads_lifetime", false),
-    STARTER_PACK("starter_pack", false),
-    GEM_PACK_SMALL("gems_small", true),
-    GEM_PACK_MEDIUM("gems_medium", true)
+    STARTER_PACK("starter_pack", false, 250),
+    GEM_PACK_SMALL("gems_small", true, 120),
+    GEM_PACK_MEDIUM("gems_medium", true, 650);
+
+    internal fun missingGemWalletSpace(balance: Int): Int =
+        (gemAmount - (Int.MAX_VALUE - balance.coerceAtLeast(0))).coerceAtLeast(0)
+
+    internal fun fitsGemWallet(balance: Int): Boolean = missingGemWalletSpace(balance) == 0
 }
 
 /** A one-time Google Play transaction is accepted only when it identifies one exact catalog SKU. */

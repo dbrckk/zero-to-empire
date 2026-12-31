@@ -28,11 +28,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -41,14 +43,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -57,6 +63,8 @@ import androidx.compose.ui.unit.sp
 internal object EmpireGradients {
     val Panel = Brush.verticalGradient(listOf(Color(0xFF162C48), Color(0xFF0A1627)))
     val PanelStrong = Brush.verticalGradient(listOf(Color(0xFF1D3857), Color(0xFF0B1829)))
+    val PanelTranslucent = Brush.verticalGradient(listOf(Color(0xCC162C48), Color(0xC20A1627)))
+    val PanelTranslucentStrong = Brush.verticalGradient(listOf(Color(0xE01D3857), Color(0xD40B1829)))
     val Gold = Brush.verticalGradient(listOf(Color(0xFFFFEDB5), Color(0xFFF5C255), Color(0xFFCB8A24)))
     val GoldDisabled = Brush.verticalGradient(listOf(Color(0xFF27384C), Color(0xFF162437)))
     val Dock = Brush.verticalGradient(listOf(Color(0xF2142942), Color(0xF20A1525)))
@@ -70,13 +78,19 @@ internal fun EmpireProgressBar(
     color: Color = EmpireColors.Cyan,
     trackColor: Color = EmpireColors.TrackEmpty,
     height: androidx.compose.ui.unit.Dp = 6.dp,
+    accessibilityLabel: String? = null,
+    animatedFill: State<Float>? = null,
 ) {
-    val clamped = progress.coerceIn(0f, 1f)
+    // Assistive technology reads the real goal, never intermediary animation frames.
+    val actual = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
     Canvas(
         modifier
             .fillMaxWidth()
             .height(height)
-            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(clamped, 0f..1f) }
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(actual, 0f..1f)
+                if (accessibilityLabel != null) contentDescription = accessibilityLabel
+            }
     ) {
         val radius = CornerRadius(size.height / 2f, size.height / 2f)
         drawRoundRect(color = trackColor, cornerRadius = radius)
@@ -85,8 +99,9 @@ internal fun EmpireProgressBar(
             cornerRadius = radius,
             style = Stroke(width = 1.dp.toPx().coerceAtLeast(1f)),
         )
-        val minFill = size.height.coerceAtLeast(size.width * .018f)
-        val width = if (clamped > 0f) (size.width * clamped).coerceAtLeast(minFill) else 0f
+        // Animation is read in draw, not composition. Do not inflate tiny balances.
+        val visual = animatedFill?.value?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: actual
+        val width = size.width * visual
         if (width > 0f) {
             drawRoundRect(
                 color = color,
@@ -98,13 +113,14 @@ internal fun EmpireProgressBar(
                 size = Size(width, size.height * .42f),
                 cornerRadius = CornerRadius(width.coerceAtMost(size.height) / 2f, size.height * .21f),
             )
-            val tipRadius = (size.height * .28f).coerceAtLeast(1.4f)
-            val tipX = (width - tipRadius).coerceAtLeast(tipRadius)
-            drawCircle(
-                color = Color.White.copy(alpha = .88f),
-                radius = tipRadius,
-                center = Offset(tipX, size.height * .5f),
-            )
+            val tipRadius = size.height * .28f
+            if (tipRadius >= 1f && width >= tipRadius * 3f) {
+                drawCircle(
+                    color = Color.White.copy(alpha = .88f),
+                    radius = tipRadius,
+                    center = Offset(width - tipRadius, size.height * .5f),
+                )
+            }
         }
     }
 }
@@ -122,51 +138,53 @@ internal fun EmpirePanel(
     val context = LocalContext.current
     val reduced = MotionQuality.reducedMotion(context)
     val shimmerProgress = if (shimmer && !reduced) {
-        val transition = rememberInfiniteTransition(label = "panel-shimmer")
-        val value by transition.animateFloat(
+        rememberInfiniteTransition(label = "panel-shimmer").animateFloat(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(tween(durationMillis = 2400, easing = LinearEasing)),
             label = "shimmer",
         )
-        value
-    } else {
-        0f
+    } else null
+    val panelBorder = remember(accent, translucent) {
+        Brush.verticalGradient(
+            listOf(
+                accent.copy(alpha = if (translucent) .34f else .46f),
+                Color.White.copy(alpha = if (translucent) .04f else .05f),
+            ),
+        )
     }
     Box(
         modifier = modifier
             .clip(shape)
             .background(
                 when {
-                    translucent && strong -> Brush.verticalGradient(listOf(Color(0xE01D3857), Color(0xD40B1829)))
-                    translucent -> Brush.verticalGradient(listOf(Color(0xCC162C48), Color(0xC20A1627)))
+                    translucent && strong -> EmpireGradients.PanelTranslucentStrong
+                    translucent -> EmpireGradients.PanelTranslucent
                     strong -> EmpireGradients.PanelStrong
                     else -> EmpireGradients.Panel
                 }
             )
-            .border(
-                1.dp,
-                Brush.verticalGradient(
-                    listOf(
-                        accent.copy(alpha = if (translucent) .34f else .46f),
-                        Color.White.copy(alpha = if (translucent) .04f else .05f),
-                    )
-                ),
-                shape,
-            ),
+            .border(1.dp, panelBorder, shape),
     ) {
-        if (shimmer && !reduced) {
-            Canvas(Modifier.matchParentSize()) {
+        if (shimmerProgress != null) {
+            Spacer(Modifier.matchParentSize().drawWithCache {
                 val band = size.width * .28f
-                val cx = -band + (size.width + band * 2f) * shimmerProgress
-                drawRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(Color.Transparent, Color(0x33FFE4A4), Color.Transparent),
-                        start = Offset(cx - band, 0f),
-                        end = Offset(cx + band, size.height * .65f),
-                    ),
+                val width = size.width
+                val extent = size
+                val brush = Brush.linearGradient(
+                    colors = listOf(Color.Transparent, Color(0x33FFE4A4), Color.Transparent),
+                    start = Offset(-band, 0f),
+                    end = Offset(band, size.height * .65f),
                 )
-            }
+                onDrawBehind {
+                    // Keeping the animation read in draw avoids recomposing the
+                    // quote and controls on every highlight frame.
+                    val x = -band + (width + band * 2f) * shimmerProgress.value
+                    translate(left = x) {
+                        drawRect(brush, topLeft = Offset(-x, 0f), size = extent)
+                    }
+                }
+            })
         }
         content()
     }
@@ -183,13 +201,17 @@ internal fun EmpireGoldButton(
     leading: (@Composable () -> Unit)? = null,
     minHeight: Dp = 48.dp,
     textColor: Color? = null,
+    maxTextLines: Int? = null,
 ) {
+    val compact = LocalDensity.current.fontScale >= 1.2f || LocalConfiguration.current.screenWidthDp < 360
+    val resolvedTextLines = maxTextLines ?: if (compact) 2 else 1
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed && enabled) .96f else 1f, label = "goldButtonPress")
+    val scale = if (MotionQuality.reducedMotion(LocalContext.current)) null
+        else animateFloatAsState(if (pressed && enabled) .96f else 1f, label = "goldButtonPress")
     Box(
         modifier = modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .graphicsLayer { scaleX = scale?.value ?: 1f; scaleY = scale?.value ?: 1f }
             .clip(RoundedCornerShape(15.dp))
             .background(if (enabled) EmpireGradients.Gold else EmpireGradients.GoldDisabled)
             .border(
@@ -219,7 +241,8 @@ internal fun EmpireGoldButton(
                     color = textColor ?: if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .82f),
                     fontWeight = FontWeight.Black,
                     fontSize = textSize.sp,
-                    maxLines = 1,
+                    maxLines = resolvedTextLines,
+                    textAlign = TextAlign.Center,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -229,7 +252,8 @@ internal fun EmpireGoldButton(
                 color = textColor ?: if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .82f),
                 fontWeight = FontWeight.Black,
                 fontSize = textSize.sp,
-                maxLines = 1,
+                maxLines = resolvedTextLines,
+                textAlign = TextAlign.Center,
                 overflow = TextOverflow.Ellipsis,
             )
         }

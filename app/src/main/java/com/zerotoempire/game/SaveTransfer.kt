@@ -3,14 +3,20 @@ package com.zerotoempire.game
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal data class SaveImportPreview(
+    val state: GameState,
+    val meta: PlayerMeta,
+    val documentName: String? = null,
+)
+
 /**
  * Versioned, sanitized text export/import for the local save.
- * Used by the manual export/import settings action and by the local backup copy
- * that protects against a corrupted preferences file.
+ * The portable progress payload excludes transaction identifiers and the offline
+ * checkpoint; the repository stores those only in its private backup envelope.
  */
 object SaveTransfer {
     const val VERSION = 1
-    private const val MAX_RAW_LENGTH = 512_000
+    internal const val MAX_RAW_LENGTH = 512_000
 
     fun encode(state: GameState, meta: PlayerMeta): String {
         val root = JSONObject()
@@ -37,11 +43,14 @@ object SaveTransfer {
         m.put("totalPurchases", meta.totalPurchases.coerceAtLeast(0L))
         m.put("prestigeCount", meta.prestigeCount.coerceAtLeast(0))
         m.put("streakDays", meta.streakDays.coerceAtLeast(0))
+        m.put("bestDailyStreakDays", meta.dailyStreakRecord)
         m.put("lastDailyClaimEpochDay", meta.lastDailyClaimEpochDay)
         m.put("claimedMissionIds", JSONArray(meta.claimedMissionIds.toList()))
         m.put("claimedAchievementIds", JSONArray(meta.claimedAchievementIds.toList()))
         m.put("claimedChallengeIds", JSONArray(meta.claimedChallengeIds.toList()))
         m.put("challengeWeekKey", meta.challengeWeekKey)
+        UpgradeProgression.trackableId(state, meta.trackedUpgradeId)?.let { m.put("trackedUpgradeId", it) }
+        m.put("unclaimedPastChallengeIds", JSONArray(meta.unclaimedPastChallengeIds.toList()))
         m.put("challengeWeekTapBase", meta.challengeWeekTapBase.coerceAtLeast(0L))
         m.put("challengeWeekPurchaseBase", meta.challengeWeekPurchaseBase.coerceAtLeast(0L))
         m.put("challengeWeekPrestigeBase", meta.challengeWeekPrestigeBase.coerceAtLeast(0))
@@ -54,12 +63,27 @@ object SaveTransfer {
     }
 
     /** Returns a sanitized state/meta pair, or null when the payload is not a valid version 1 export. */
-    fun decode(raw: String): Pair<GameState, PlayerMeta>? {
+    fun decode(raw: String): Pair<GameState, PlayerMeta>? = decodeSnapshot(raw, portable = false)
+
+    /** Clipboard and document imports must look like an export; private recovery stays tolerant. */
+    internal fun inspectPortable(raw: String): SaveImportPreview? =
+        decodeSnapshot(raw, portable = true)?.let { (state, meta) -> SaveImportPreview(state, meta) }
+
+    private fun decodeSnapshot(raw: String, portable: Boolean): Pair<GameState, PlayerMeta>? {
+        if (portable && raw.length > MAX_RAW_LENGTH) return null
         val text = raw.trim()
         if (text.isEmpty() || text.length > MAX_RAW_LENGTH) return null
         return runCatching {
             val root = JSONObject(text)
             if (root.optInt("version", -1) != VERSION) return null
+            if (portable) {
+                val levels = root.optJSONArray("businessLevels") ?: return null
+                if (levels.length() !in 1..64) return null
+                if ((0 until levels.length()).any { levels.optInt(it, -1) < 0 }) return null
+                val cash = root.optDouble("cash", Double.NaN)
+                val lifetime = root.optDouble("lifetimeCash", Double.NaN)
+                if (!cash.isFinite() || cash < 0.0 || !lifetime.isFinite() || lifetime < 0.0) return null
+            }
             val cash = sanitize(root.optDouble("cash", 10.0)).coerceAtLeast(0.0)
             val lifetime = sanitize(root.optDouble("lifetimeCash", 10.0)).coerceAtLeast(10.0)
             val allTime = maxOf(sanitize(root.optDouble("allTimeCash", 0.0)), lifetime, cash)
@@ -100,12 +124,16 @@ object SaveTransfer {
                 totalPurchases = purchases,
                 prestigeCount = prestigeCount,
                 streakDays = m.optInt("streakDays", 0).coerceAtLeast(0),
+                bestDailyStreakDays = m.optInt("bestDailyStreakDays", 0).coerceAtLeast(0),
                 lastDailyClaimEpochDay = m.optLong("lastDailyClaimEpochDay", -1L),
                 boostEndsAtMillis = state.boostEndsAtMillis,
                 claimedMissionIds = stringSet(m, "claimedMissionIds"),
                 claimedAchievementIds = stringSet(m, "claimedAchievementIds"),
                 claimedChallengeIds = stringSet(m, "claimedChallengeIds"),
                 challengeWeekKey = m.optString("challengeWeekKey", ""),
+                trackedUpgradeId = UpgradeProgression.trackableId(state, m.optString("trackedUpgradeId", "")),
+                unclaimedPastChallengeIds = stringSet(m, "unclaimedPastChallengeIds")
+                    .filterTo(mutableSetOf()) { ChallengeRotation.pastRewardGems(it) != null },
                 challengeWeekTapBase = m.optLong("challengeWeekTapBase", 0L).coerceIn(0L, taps),
                 challengeWeekPurchaseBase = m.optLong("challengeWeekPurchaseBase", 0L).coerceIn(0L, purchases),
                 challengeWeekPrestigeBase = m.optInt("challengeWeekPrestigeBase", 0).coerceIn(0, prestigeCount),
