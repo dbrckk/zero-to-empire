@@ -2351,7 +2351,7 @@ for attempt in {1..12}; do
   if grep -Fq 'To earn offline from this district' "$district_open_ui" &&
      grep -Fq 'Opening + hiring:' "$district_open_ui" &&
      grep -Eq 'Opening alone pays back in .+ at base earnings, game open\.' "$district_open_ui" &&
-     grep -Eq 'more for opening and hiring together\.' "$district_open_ui" &&
+     grep -Eq 'If you build now: [0-9][0-9.,]*[KMBT]? left in cash and [0-9][0-9.,]*[KMBT]? more to hire Nova\.' "$district_open_ui" &&
      grep -Eq 'This district earns [1-9][0-9.]*[KMB]?/min offline' "$district_open_ui" &&
      grep -Fq 'OPEN BUSINESS · 500K' "$district_open_ui"; then break; fi
   (( attempt < 12 )) || fail "district-opening-forecast-or-quote-missing"
