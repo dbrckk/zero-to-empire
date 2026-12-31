@@ -168,6 +168,7 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                     "Banque · revenus +5%|Centre de commande · recrutement −10%|Réacteur stellaire · touches +10%|Portail dimensionnel · hors ligne +2 h|Forge cosmique · durées +10%|Cœur de l’univers · gérants +10%",
                     "Bank · income +5%|Command center · hiring −10%|Stellar reactor · taps +10%|Dimensional portal · offline +2 h|Cosmic forge · durations +10%|Heart of the universe · managed +10%"
                 ).split('|')
+                Panorama(c,wonders)
                 wonders.forEachIndexed { i, name ->
                     val done = (c.steps - 5 * i).coerceIn(0,5)
                     Text("$name\n" + "◆".repeat(done) + "◇".repeat(5 - done))

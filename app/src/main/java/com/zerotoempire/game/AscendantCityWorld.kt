@@ -89,12 +89,15 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
     val ascensionReady = LateGame.recommendedPrestige(state)
     val context = LocalContext.current
     val frameDelay = when (state.campaign.quality) {
-        GraphicsQuality.AUTO -> if (Runtime.getRuntime().availableProcessors() <= 4) 50L else 24L
+        GraphicsQuality.AUTO -> if (Runtime.getRuntime().availableProcessors() <= 4) 33L else 16L
         GraphicsQuality.LOW -> 50L
         GraphicsQuality.STANDARD -> 32L
         GraphicsQuality.HIGH -> 16L
     }
-    val cityClock = rememberCityWorldClock(MotionQuality.reducedMotion(context), frameDelay = frameDelay)
+    val panel by vm.dynastyPage.collectAsStateWithLifecycle()
+    val away by vm.offlineReward.collectAsStateWithLifecycle()
+    val cityClock = rememberCityWorldClock(MotionQuality.reducedMotion(context) || panel >= 0 || away != null,
+        frameDelay = frameDelay, adaptive = state.campaign.quality == GraphicsQuality.AUTO)
     CompositionLocalProvider(LocalCityClock provides cityClock) {
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { AscendantCompactHud(state, onOpenSettings = { showSettings = true }) }
@@ -361,7 +364,6 @@ internal fun AscendantCityStage(
         EmpireSkyMotion(eraIndex, activeClock, Modifier.fillMaxSize())
         if (state != null && reviewWorldFrame == null) {
             val hour = java.time.LocalTime.now().hour
-            val steps = state.campaign.steps
             Canvas(Modifier.fillMaxSize()) {
                 val night = hour < 6 || hour >= 20
                 if (night) drawRect(Color(0x44081133))
@@ -370,25 +372,6 @@ internal fun AscendantCityStage(
                     1 -> drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0x66FFAC46))))
                     2 -> drawRect(Brush.verticalGradient(listOf(Color(0x770A124A), Color(0x55F57589))))
                     3 -> drawRect(Brush.linearGradient(listOf(Color(0x66752EFF), Color.Transparent, Color(0x6648E5E9))))
-                }
-                val phase = if (displayedReducedMotion) 0f else activeClock.smoothFrame.value * .06f
-                val radius = size.minDimension * .025f
-                // Each completed construction tier adds another light to the skyline.
-                repeat((steps + 4) / 5) { index ->
-                    val count = (steps - index * 5).coerceIn(0,5)
-                    val x = size.width * (.12f + index * .15f)
-                    val y = size.height * (.13f + .035f * (index % 2))
-                    val center = Offset(x,y)
-                    val color = if (count == 5) EmpireColors.Gold else Color(0xff84eaff)
-                    drawCircle(Brush.radialGradient(listOf(color.copy(.38f), Color.Transparent),
-                        center, radius * 2.5f), radius * 2.5f, center)
-                    drawCircle(color, radius * count / 10f, center)
-                    repeat(count) { point ->
-                        val angle = phase + point * 1.256637f
-                        val end = center + Offset(kotlin.math.cos(angle), kotlin.math.sin(angle)) * radius
-                        drawLine(color.copy(.7f), center, end, radius * .08f)
-                        drawCircle(color, radius * .17f, end)
-                    }
                 }
             }
         }
@@ -409,6 +392,12 @@ internal fun AscendantCityStage(
             clock = activeClock,
             modifier = Modifier.fillMaxSize(),
         )
+        if (state != null && reviewWorldFrame == null) {
+            CityPulse(eraIndex,prosperity,activeClock)
+            val campaign = state.campaign
+            if (campaign.steps > 0) MonumentStrip(campaign.steps,campaign.journey.fleet.stages,
+                Modifier.fillMaxWidth().padding(top = 39.dp).height(62.dp),activeClock)
+        }
         CityGroundLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize(), visibleLotCount = heroLotCount)
         StreetLampGlow(eraIndex, activeClock, Modifier.fillMaxSize())
@@ -548,6 +537,9 @@ private fun AscendantHeroLot(
                         )
                     }
                 }
+                val mastery = state.campaign.journey.mastery.rank(business)
+                if (mastery > 0) Text("★$mastery",Modifier.align(Alignment.TopStart)
+                    .background(EmpireColors.Void.copy(.85f)),color = EmpireColors.GoldBright,fontSize = 10.sp)
                 if (!active && quote.count > 0) {
                     Box(
                         Modifier
@@ -806,6 +798,9 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
             Row(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
                     WorldBusinessVisual(business.id, business.level, 68.dp)
+                    val mastery = state.campaign.journey.mastery.rank(business)
+                    if (mastery > 0) Text("★$mastery",Modifier.align(Alignment.TopStart)
+                        .background(EmpireColors.Void.copy(.85f)),color = EmpireColors.GoldBright,fontSize = 12.sp)
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {

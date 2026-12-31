@@ -1,5 +1,6 @@
 package com.zerotoempire.game
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -158,7 +159,7 @@ private fun CelebrationOverlay(item: MajorCelebration, manual: Boolean, onDismis
     if (!visible) return
     val title = celebrationTitle(item)
     val subtitle = celebrationSubtitle(item)
-    Box(Modifier.fillMaxSize().background(EmpireColors.Void.copy(alpha = .72f)), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(EmpireColors.Void.copy(alpha = .72f)).clickable { if (!manual) onDismiss() }, contentAlignment = Alignment.Center) {
         EmpirePanel(
             shape = RoundedCornerShape(28.dp),
             accent = EmpireColors.Gold,
@@ -177,7 +178,7 @@ private fun CelebrationOverlay(item: MajorCelebration, manual: Boolean, onDismis
                 Text(title, color = EmpireColors.TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
                 Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
-                if (manual) EmpireGoldButton(campaignText("Continuer", "Continue"), onDismiss)
+                EmpireGoldButton(campaignText("Continuer", "Continue"), onDismiss)
             }
         }
     }

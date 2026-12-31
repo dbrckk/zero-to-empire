@@ -33,6 +33,7 @@ internal fun JourneyBar(vm: GameViewModel) {
     Row(Modifier.fillMaxWidth().background(EmpireColors.DeepSpace).statusBarsPadding().padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
+            Text(campaignText("CAPITAL","CAPITAL"),color = EmpireColors.TextSecondary,fontSize = 9.sp)
             Text(EmpireNumberFormat.money(s.cash),color = EmpireColors.GoldBright,fontWeight = FontWeight.Black,fontSize = 16.sp)
             Text("+" + EmpireNumberFormat.compact(s.incomePerSecond) + "/s",color = EmpireColors.Cyan,fontSize = 12.sp)
         }

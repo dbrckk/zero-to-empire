@@ -33,6 +33,7 @@ internal fun rememberCityWorldClock(
     reducedMotion: Boolean,
     fixedFrame: Int? = null,
     frameDelay: Long = 16L,
+    adaptive: Boolean = false,
 ): CityWorldClock {
     val world = remember { mutableIntStateOf(fixedFrame ?: 0) }
     val smooth = remember { mutableFloatStateOf(fixedFrame?.toFloat() ?: 0f) }
@@ -50,7 +51,7 @@ internal fun rememberCityWorldClock(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    LaunchedEffect(reducedMotion, fixedFrame, resumed, frameDelay) {
+    LaunchedEffect(reducedMotion, fixedFrame, resumed, frameDelay, adaptive) {
         if (fixedFrame != null) {
             world.intValue = fixedFrame
             smooth.floatValue = fixedFrame.toFloat()
@@ -64,6 +65,9 @@ internal fun rememberCityWorldClock(
         if (!resumed) return@LaunchedEffect
         val base = elapsedBase.longValue
         val startedAt = android.os.SystemClock.uptimeMillis()
+        var interval = frameDelay
+        var late = 0
+        var sampled = 0
         try {
             while (true) {
                 val elapsed = base + (android.os.SystemClock.uptimeMillis() - startedAt)
@@ -71,7 +75,17 @@ internal fun rememberCityWorldClock(
                 smooth.floatValue = ((elapsed / 100f) % 10_080f)
                 val stepped = ((elapsed / 100L) % 10_080L).toInt()
                 if (stepped != world.intValue) world.intValue = stepped
-                delay(frameDelay)
+                delay(interval)
+                if (adaptive) {
+                    val delta = base + android.os.SystemClock.uptimeMillis() - startedAt - elapsed
+                    if (delta > interval + 10) late++
+                    if (++sampled == 120) {
+                        if (late >= 18) interval = minOf(50L,interval + 17L)
+                        else if (late < 4) interval = maxOf(frameDelay,interval - 17L)
+                        sampled = 0
+                        late = 0
+                    }
+                }
             }
         } finally {
             elapsedBase.longValue = base + (android.os.SystemClock.uptimeMillis() - startedAt)
