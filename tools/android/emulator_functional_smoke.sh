@@ -2864,11 +2864,11 @@ done
 # above the dock. A clipped label can exist in XML even when its button
 # midpoint is outside the scroll viewport; never retry the toggle blindly.
 tap_noah_savings_control() {
-  local label="$1" key="$2" attempt snapshot coords x y
-  for attempt in {1..5}; do
+  local label="$1" key="$2" match_mode="${3:---owned-label}" attempt snapshot coords x y
+  for attempt in {1..7}; do
     dump_ui "$key-$attempt"
     snapshot="$EVIDENCE/$key-$attempt.xml"
-    if coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "$label" --owned-label 2>/dev/null); then
+    if coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "$label" "$match_mode" 2>/dev/null); then
       read -r x y <<<"$coords"
       if (( y >= 300 && y <= 1680 )); then
         echo "CLICK_RESOLVED_NODE=$label at=$x,$y"
@@ -2880,7 +2880,12 @@ tap_noah_savings_control() {
         continue
       fi
     fi
-    adb shell input swipe 560 1500 560 1230 430
+    if [[ "$match_mode" == --visible-button-prefix ]] &&
+       ! grep -Fq "Budget de recrutement de Noah" "$snapshot"; then
+      adb shell input swipe 560 1540 560 630 440
+    else
+      adb shell input swipe 560 1500 560 1150 430
+    fi
   done
   fail "$key-not-safely-visible"
 }
@@ -3025,6 +3030,43 @@ assert math.isclose(p["lifetimeCash"]-p["cash"], cost, rel_tol=0, abs_tol=.01)
   sleep 1
 done
 echo "FUNCTIONAL_NOAH_INTERMEDIATE_EXACT_DEBIT_PASS=1"
+
+# The focused profile must offer the same savings choice without hiring
+# Noah, and reveal a real estimate while the running income continues.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez noahProfileSaving true > "$EVIDENCE/noah-profile-saving-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/noah-profile-saving-start.txt" || fail "noah-profile-saving-start"
+assert_auto_invest_setting true
+tap_noah_savings_control "Voir Noah · recrutement à" "noah-profile-open" --visible-button-prefix
+assert_ui_contains "Retour au quartier" "noah-profile-opened"
+assert_ui_snapshot "noah-profile-savings-choice" \
+  "Retour au quartier" "noah-profile-focused" \
+  "Mets-les en pause sans couper les revenus." "noah-profile-real-competition"
+assert_ui_not_contains "Embauche possible dans environ" "noah-profile-no-eta-while-competing"
+tap_noah_savings_control "Économiser pour Noah" "noah-profile-pause"
+assert_auto_invest_setting false
+assert_ui_snapshot "noah-profile-after-pause" \
+  "Retour au quartier" "noah-profile-still-focused" \
+  "Embauche possible dans environ" "noah-profile-eta-after-pause"
+adb shell input keyevent KEYCODE_HOME
+for attempt in {1..5}; do
+  if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["cash"] > 600 and p["cash"] < 35_000
+assert p["hiredManagerIds"] == [0] and p["businessLevels"][1:3] == [1, 0]
+assert p["meta"]["totalPurchases"] == p["businessLevels"][0] + 1
+# If Maya upgraded her stand on a slow device before we paused her,
+# that is the only allowed debit; the profile itself never spends.
+spent=math.fsum(10.0 * 1.15**n for n in range(45, p["businessLevels"][0]))
+assert math.isclose(p["lifetimeCash"] - p["cash"], spent, rel_tol=0, abs_tol=.01)
+' 2>/dev/null; then break; fi
+  (( attempt < 5 )) || fail "noah-profile-pause-not-free-or-income-stopped"
+  sleep 1
+done
+echo "FUNCTIONAL_FOCUSED_MANAGER_SAVING_ETA_PASS=1"
 
 if [[ "$MODE" == noah-choice ]]; then
   check_no_fatal

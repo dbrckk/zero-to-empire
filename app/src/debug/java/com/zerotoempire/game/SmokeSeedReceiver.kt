@@ -25,6 +25,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         val fundedAtlas = intent.getBooleanExtra("fundedAtlasCityHire", false)
         val marsBudget = intent.getBooleanExtra("marsConstructionBudget", false)
         val marsBudgetCompetes = marsBudget && intent.getBooleanExtra("competingReinvestment", false)
+        val noahProfileSaving = intent.getBooleanExtra("noahProfileSaving", false)
         val noahIntermediatePack = intent.getBooleanExtra("noahIntermediatePack", false)
         val offlineRepeatFrontier = intent.getBooleanExtra("offlineRepeatFrontier", false)
         val offlineBudgetDrops = intent.getBooleanExtra("offlineBudgetDrops", false)
@@ -33,11 +34,11 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         val offlineFundsNoah = intent.getBooleanExtra("offlineFundsNoah", false)
         val careerIncomeMission = fundedAva && intent.getBooleanExtra("careerIncomeMission", false)
         val finishPurchaseMission = fundedAva && intent.getBooleanExtra("finishPurchaseMission", false)
-        if (overnightWorkshop || fundedWorkshop || fundedAva || fundedLeo || fundedNova || fundedAtlas || offlineFundsNoah || offlineFundsMars || offlineAfterAscension || offlineRepeatFrontier || offlineBudgetDrops || noahIntermediatePack || marsBudget) {
+        if (overnightWorkshop || fundedWorkshop || fundedAva || fundedLeo || fundedNova || fundedAtlas || offlineFundsNoah || offlineFundsMars || offlineAfterAscension || offlineRepeatFrontier || offlineBudgetDrops || noahIntermediatePack || marsBudget || noahProfileSaving) {
             // Keep fixtures free of automatic upgrades unless they explicitly exercise them.
             // Production settings and the real reinvestment path are untouched.
             GameSettings.init(context.applicationContext)
-            GameSettings.setAutoInvestEnabled(offlineBudgetDrops || marsBudget)
+            GameSettings.setAutoInvestEnabled(offlineBudgetDrops || marsBudget || noahProfileSaving)
         }
 
         runBlocking(Dispatchers.IO) {
@@ -76,6 +77,28 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                     s = state,
                     m = PlayerMeta(totalPurchases = standLevel + 9L, onboardingCompleted = true,
                         highestEraSeen = EmpireEras.current(state.eraLifetimeCash).index),
+                    creditedPurchaseTokens = save.creditedPurchaseTokens,
+                    requireBackup = true,
+                )
+                return@runBlocking
+            }
+            if (noahProfileSaving) {
+                val businesses = defaultBusinesses().map { business ->
+                    when (business.id) {
+                        0 -> business.copy(level = 45)
+                        1 -> business.copy(level = 1)
+                        else -> business
+                    }
+                }
+                val capital = 600.0
+                val hired = setOf(0)
+                val plan = ManagerReinvestmentPlan.create(businesses, hired)
+                check(plan.competesWith(Managers.catalog.first { it.businessId == 1 }.cost))
+                check(!plan.canStart(capital))
+                repository.save(
+                    s = GameState(cash = capital, lifetimeCash = capital, businesses = businesses,
+                        hiredManagerIds = hired),
+                    m = PlayerMeta(totalPurchases = 46L, onboardingCompleted = true),
                     creditedPurchaseTokens = save.creditedPurchaseTokens,
                     requireBackup = true,
                 )
