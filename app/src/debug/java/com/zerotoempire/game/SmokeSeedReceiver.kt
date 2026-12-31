@@ -23,6 +23,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         val fundedLeo = intent.getBooleanExtra("fundedLeoCityHire", false)
         val fundedNova = intent.getBooleanExtra("fundedNovaCityHire", false)
         val fundedAtlas = intent.getBooleanExtra("fundedAtlasCityHire", false)
+        val noahIntermediatePack = intent.getBooleanExtra("noahIntermediatePack", false)
         val offlineRepeatFrontier = intent.getBooleanExtra("offlineRepeatFrontier", false)
         val offlineBudgetDrops = intent.getBooleanExtra("offlineBudgetDrops", false)
         val offlineAfterAscension = intent.getBooleanExtra("offlineAfterAscension", false)
@@ -30,7 +31,7 @@ class SmokeSeedReceiver : BroadcastReceiver() {
         val offlineFundsNoah = intent.getBooleanExtra("offlineFundsNoah", false)
         val careerIncomeMission = fundedAva && intent.getBooleanExtra("careerIncomeMission", false)
         val finishPurchaseMission = fundedAva && intent.getBooleanExtra("finishPurchaseMission", false)
-        if (overnightWorkshop || fundedWorkshop || fundedAva || fundedLeo || fundedNova || fundedAtlas || offlineFundsNoah || offlineFundsMars || offlineAfterAscension || offlineRepeatFrontier || offlineBudgetDrops) {
+        if (overnightWorkshop || fundedWorkshop || fundedAva || fundedLeo || fundedNova || fundedAtlas || offlineFundsNoah || offlineFundsMars || offlineAfterAscension || offlineRepeatFrontier || offlineBudgetDrops || noahIntermediatePack) {
             // Keep fixtures free of automatic upgrades unless they explicitly exercise them.
             // Production settings and the real reinvestment path are untouched.
             GameSettings.init(context.applicationContext)
@@ -49,6 +50,31 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                         lastDailyClaimEpochDay = java.time.LocalDate.now().minusDays(2).toEpochDay(),
                         onboardingCompleted = true,
                     ),
+                    creditedPurchaseTokens = save.creditedPurchaseTokens,
+                    requireBackup = true,
+                )
+                return@runBlocking
+            }
+            if (noahIntermediatePack) {
+                val businesses = defaultBusinesses().map { business ->
+                    when (business.id) {
+                        0 -> business.copy(level = 23)
+                        1 -> business.copy(level = 10)
+                        else -> business
+                    }
+                }
+                val capital = 4_250.0
+                val state = GameState(cash = capital, lifetimeCash = capital, businesses = businesses,
+                    hiredManagerIds = setOf(0))
+                val rate = baseInvestmentInGameRate(state)
+                val options = noahInvestmentOptions(state, rate)
+                val cost = Managers.catalog.first { it.businessId == 1 }.cost
+                val quote = checkNotNull(chooseNoahInvestment(options, capital, cost, rate))
+                check(quote.option.business.id == 1 && quote.option.count in 2..14)
+                check(nearNoahMilestone(options, capital, cost, rate, quote) == null)
+                repository.save(
+                    s = state,
+                    m = PlayerMeta(totalPurchases = 33L, onboardingCompleted = true),
                     creditedPurchaseTokens = save.creditedPurchaseTokens,
                     requireBackup = true,
                 )

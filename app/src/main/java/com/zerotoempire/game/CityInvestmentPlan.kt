@@ -314,6 +314,27 @@ internal fun chooseNoahInvestment(
     return best
 }
 
+/**
+ * A cash tick may make a larger pack rank first between drawing and tapping.
+ * Honor the exact displayed pack if it still saves meaningful time, never
+ * substitute the newer pack or ignore a clearly better milestone wait.
+ */
+internal fun stillActionableNoahInvestment(
+    shown: FirstManagerInvestment,
+    options: List<FirstManagerInvestment>,
+    cash: Double,
+    hireCost: Double,
+    baseIncome: Double,
+): FirstManagerInvestment? {
+    val current = options.firstOrNull {
+        it.business.id == shown.business.id && it.business.level == shown.business.level &&
+            it.count == shown.count && it.cost == shown.cost
+    } ?: return null
+    if (noahInvestmentTimeSaved(current, cash, hireCost, baseIncome) == null) return null
+    val immediate = chooseNoahInvestment(options, cash, hireCost, baseIncome)
+    return current.takeIf { nearNoahMilestone(options, cash, hireCost, baseIncome, immediate) == null }
+}
+
 internal data class NoahMilestoneWait(
     val option: FirstManagerInvestment,
     val secondsToBudget: Double,

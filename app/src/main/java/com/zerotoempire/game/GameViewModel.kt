@@ -768,13 +768,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val noah = Managers.catalog.first { it.businessId == 1 }
         if (state.cash >= noah.cost) return false
         val rate = baseInvestmentInGameRate(state)
-        val options = noahInvestmentOptions(state, rate)
-        val immediate = chooseNoahInvestment(options, state.cash, noah.cost, rate)
-        val current = immediate?.option?.takeIf {
-            it.business.id == shown.business.id && it.business.level == shown.business.level &&
-                it.count == shown.count && it.cost == shown.cost
-        } ?: return false
-        if (nearNoahMilestone(options, state.cash, noah.cost, rate, immediate) != null) return false
+        val current = stillActionableNoahInvestment(
+            shown, noahInvestmentOptions(state, rate), state.cash, noah.cost, rate,
+        ) ?: return false
         return buyInvestmentQuote(current.business.id, current.business.level, current.count, current.cost)
     }
 

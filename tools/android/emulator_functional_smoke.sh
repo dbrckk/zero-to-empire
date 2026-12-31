@@ -2964,6 +2964,58 @@ echo "FUNCTIONAL_FIRST_EXPANSION_MAX_AND_NOAH_PASS=1"
 
 # Separate priced purchase from the no-debit consultation above.
 assert_ui_not_contains "Recruter Noah ·" "noah-city-cannot-hire-under-budget"
+# Verify an intermediate offer through the actual city button and checkpoint.
+# A novel shortcut is not valid if tapping it buys a different pack.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez noahIntermediatePack true > "$EVIDENCE/noah-pack-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/noah-pack-start.txt" || fail "noah-pack-start"
+assert_noah_auto_invest false
+pack_label="Améliorer Épicerie de quartier au niveau"
+pack_target=""
+for attempt in {1..5}; do
+  dump_ui_with_launcher_recovery "noah-pack-panel-$attempt"
+  snapshot="$EVIDENCE/noah-pack-panel-$attempt.xml"
+  if point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "$pack_label" --visible-button-prefix 2>/dev/null); then
+    read -r x y <<<"$point"
+    if (( y >= 300 && y <= 1680 )); then
+      pack_target=$(python3 - "$snapshot" "$pack_label" <<'PY_PACK'
+import re, sys, xml.etree.ElementTree as ET
+for node in ET.parse(sys.argv[1]).iter("node"):
+    label = node.get("text", "")
+    if label.startswith(sys.argv[2]):
+        match = re.search(r"au niveau (\d+) · ", label)
+        if match and 12 <= int(match[1]) < 25:
+            print(match[1])
+            break
+else:
+    raise SystemExit(2)
+PY_PACK
+      ) || fail "noah-pack-not-intermediate"
+      adb shell input tap "$x" "$y"
+      break
+    fi
+  fi
+  adb shell input swipe 560 1540 560 1100 420
+done
+[[ -n "$pack_target" ]] || fail "noah-pack-button-not-visible"
+adb shell input keyevent KEYCODE_HOME
+for attempt in {1..5}; do
+  if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+target=int(sys.argv[1])
+cost=math.fsum(120.0 * 1.15**n for n in range(10, target))
+assert p["businessLevels"][:3] == [23,target,0] and p["hiredManagerIds"] == [0]
+assert p["meta"]["totalPurchases"] == 23+target
+assert math.isclose(p["lifetimeCash"]-p["cash"], cost, rel_tol=0, abs_tol=.01)
+' "$pack_target" 2>/dev/null; then break; fi
+  (( attempt < 5 )) || fail "noah-pack-exact-debit-not-saved"
+  sleep 1
+done
+echo "FUNCTIONAL_NOAH_INTERMEDIATE_EXACT_DEBIT_PASS=1"
+
 if [[ "$MODE" == noah-choice ]]; then
   check_no_fatal
   echo "FUNCTIONAL_NOAH_CHOICE_REPLAY_PASS=1"
