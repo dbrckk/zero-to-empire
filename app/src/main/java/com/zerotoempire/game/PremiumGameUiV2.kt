@@ -891,30 +891,23 @@ private fun PremiumManagersTab(
                             ManagerMilestoneAction(vm, state, business, manager, estimate)
                         }
                         if (openedFromDistrict && !hired && businessOpen && shortfall > 0.0) {
-                            val competing = settings.autoInvestEnabled && reinvestmentPlan.competesWith(manager.cost)
-                            if (competing) {
+                            ManagerFundingGuidance(
+                                manager = manager,
+                                missing = shortfall,
+                                baseRate = hiringBaseRate,
+                                autoCanCompete = settings.autoInvestEnabled && reinvestmentPlan.competesWith(manager.cost),
+                            )
+                        }
+                        if (openedFromDistrict && !hired && businessOpen) {
+                            val inGameGain = remember(manager, state.businesses, state.hiredManagerIds, hiringBaseRate) {
+                                managerInGameBaseGain(state, manager, hiringBaseRate)
+                            }
+                            if (inGameGain > 0.0) {
                                 Text(
-                                    stringResource(R.string.manager_focused_saving_competition),
-                                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
-                                    modifier = Modifier.padding(top = 6.dp),
+                                    stringResource(R.string.city_opened_manager_live_gain, moneyV2(inGameGain)),
+                                    color = EmpireColors.Cyan, fontSize = 11.sp,
+                                    modifier = Modifier.padding(top = 3.dp),
                                 )
-                                TextButton(
-                                    onClick = { GameSettings.setAutoInvestEnabled(false) },
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                ) {
-                                    Text(
-                                        stringResource(R.string.city_district_save_for_manager, manager.name),
-                                        color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
-                                    )
-                                }
-                            } else if (hiringBaseRate > 0.0) {
-                                investmentSentenceDuration(shortfall / hiringBaseRate)?.let { eta ->
-                                    Text(
-                                        stringResource(R.string.manager_focused_hire_eta, eta),
-                                        color = EmpireColors.TextSecondary, fontSize = 11.sp,
-                                        modifier = Modifier.padding(top = 6.dp),
-                                    )
-                                }
                             }
                         }
                         if (!hired && businessOpen && estimate > 0.0) {

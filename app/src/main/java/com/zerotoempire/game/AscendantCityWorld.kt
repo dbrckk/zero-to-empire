@@ -900,6 +900,8 @@ internal fun AscendantCityEmpireWorld(
             eraCapital = state.eraLifetimeCash,
             permanentRate = scaledPortfolioIncome(businessRate, readout.permanent),
             state = state,
+            reinvestmentPlan = reinvestmentPlan,
+            autoInvestEnabled = settings.autoInvestEnabled,
             onBuild = { businessId, price ->
                 vm.buyDistrictOpeningQuote(businessId, price).also { bought ->
                     if (bought && businessId == openingHiringGoalId) onHiringGoalHandoff(businessId)
@@ -965,6 +967,42 @@ private fun AscensionRestartCard(vm: GameViewModel, quote: AscensionStandQuote, 
     }
 }
 
+/** Show a base-income estimate only when automatic spending cannot delay this hire. */
+@Composable
+internal fun ManagerFundingGuidance(
+    manager: Manager,
+    missing: Double,
+    baseRate: Double,
+    autoCanCompete: Boolean,
+    estimateString: Int = R.string.manager_focused_hire_eta,
+) {
+    if (missing <= 0.0) return
+    if (autoCanCompete) {
+        Text(
+            stringResource(R.string.manager_focused_saving_competition),
+            color = EmpireColors.TextSecondary, fontSize = 11.sp,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        TextButton(
+            onClick = { GameSettings.setAutoInvestEnabled(false) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) {
+            Text(
+                stringResource(R.string.city_district_save_for_manager, manager.name),
+                color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+            )
+        }
+    } else if (baseRate > 0.0) {
+        investmentSentenceDuration(missing / baseRate)?.let { eta ->
+            Text(
+                stringResource(estimateString, eta),
+                color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+    }
+}
+
 /** Opening the preview costs nothing; only its separately priced build action can buy. */
 @Composable
 private fun DistrictDetails(
@@ -973,6 +1011,8 @@ private fun DistrictDetails(
     eraCapital: Double,
     permanentRate: Double,
     state: GameState,
+    reinvestmentPlan: ManagerReinvestmentPlan,
+    autoInvestEnabled: Boolean,
     onBuild: (Int, Double) -> Boolean,
     onViewManager: () -> Unit,
     dismiss: () -> Unit,
@@ -1059,14 +1099,13 @@ private fun DistrictDetails(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp,
                             )
-                            if (missing > 0.0 && permanentRate > 0.0) {
-                                investmentSentenceDuration(missing / permanentRate)?.let { time ->
-                                    Text(
-                                        stringResource(R.string.city_opened_manager_eta, time),
-                                        color = EmpireColors.TextSecondary, fontSize = 11.sp,
-                                    )
-                                }
-                            }
+                            ManagerFundingGuidance(
+                                manager = manager,
+                                missing = missing,
+                                baseRate = permanentRate,
+                                autoCanCompete = autoInvestEnabled && reinvestmentPlan.competesWith(manager.cost),
+                                estimateString = R.string.city_opened_manager_eta,
+                            )
                         }
                     }
                     DistrictMilestoneOutlook(district, state)
