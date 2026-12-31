@@ -15,3 +15,5 @@ Le composant Android au premier plan peut être `ChooserActivityLauncher` même 
 La carte ouverte depuis la ville permet de choisir le quartier mis à l’honneur dès que deux quartiers illustrés sont construits. Le quartier choisi apparaît au premier plan, entouré d’au plus deux autres quartiers déjà bâtis. L’aperçu, le PNG et le texte du partage utilisent la même sélection et les mêmes niveaux, figés à l’ouverture. Aucun fichier n’est créé en changeant de quartier. Les partages rapides restent sur le quartier le plus avancé.
 
 Au prochain contrôle Android groupé, ouvrir la carte avec plusieurs quartiers, changer le quartier à l’honneur, vérifier que les deux descriptions diffèrent et que le cache reste inchangé. Vérifier également l’accès aux boutons sur petit écran avec le texte à 120 %, puis exporter sans envoyer pour comparer le PNG à l’aperçu.
+
+Le bâtiment vedette se distingue par un halo doré et une ombre au sol ; les autres bâtiments gardent leur silhouette en arrière-plan. Les illustrations sont décodées à une taille adaptée au cadre, sans appliquer la densité de l’écran au PNG. Les dimensions restent 540 × 675 pour l’aperçu et 1080 × 1350 pour l’export.

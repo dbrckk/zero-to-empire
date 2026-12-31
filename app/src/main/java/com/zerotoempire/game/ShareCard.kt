@@ -14,6 +14,8 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.text.TextPaint
+import android.text.TextUtils
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.FileOutputStream
@@ -61,6 +63,8 @@ internal object EmpireShareCard {
     private val secondary = c(0xFFA9BAD0)
     private val navy = c(0xFF071326)
     private val navyMid = c(0xFF102941)
+
+    private enum class ArtFit { CONTAIN, COVER }
 
     fun prepareIntent(context: Context, data: ShareCardData, text: String): Intent? {
         return runCatching {
@@ -190,14 +194,14 @@ internal object EmpireShareCard {
         if (hasProgress) {
             val origin = RectF(72f, 486f, 414f, 853f)
             val current = RectF(438f, 486f, 1008f, 853f)
-            drawCityPanel(context, canvas, origin, 0, data.originLabel, data.originEra, null, emptyList())
+            drawCityPanel(context, canvas, origin, 0, data.originLabel, data.originEra, null, emptyList(), renderScale)
             drawCityPanel(
                 context, canvas, current, data.eraIndex, data.currentLabel,
-                data.featuredDistrict ?: data.eraValue, data.districtsLabel, data.skyline,
+                data.featuredDistrict ?: data.eraValue, data.districtsLabel, data.skyline, renderScale,
             )
             drawTransition(canvas, paint, (origin.right + current.left) / 2f, origin.centerY())
         } else {
-            drawCityPanel(context, canvas, RectF(72f, 486f, 1008f, 853f), 0, data.originLabel, data.originEra, data.districtsLabel, emptyList())
+            drawCityPanel(context, canvas, RectF(72f, 486f, 1008f, 853f), 0, data.originLabel, data.originEra, data.districtsLabel, emptyList(), renderScale)
         }
 
         // Divider then three compact stat cards.
@@ -235,7 +239,7 @@ internal object EmpireShareCard {
                 color = secondary
                 textAlign = Paint.Align.CENTER
             }
-            canvas.drawText(label.uppercase(), left + cardW / 2f, statsTop + 48f, labelPaint)
+            canvas.drawText(ellipsize(label.uppercase(), labelPaint, cardW - 26f), left + cardW / 2f, statsTop + 48f, labelPaint)
 
             val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
@@ -244,7 +248,7 @@ internal object EmpireShareCard {
                 textSize = 36f
             }
             fitTextSize(value, valuePaint, 36f, 22f, cardW - 26f)
-            canvas.drawText(value, left + cardW / 2f, statsTop + 104f, valuePaint)
+            canvas.drawText(ellipsize(value, valuePaint, cardW - 26f), left + cardW / 2f, statsTop + 104f, valuePaint)
         }
 
         // Signature, footer tagline and store cue over the skyline.
@@ -292,6 +296,7 @@ internal object EmpireShareCard {
         panelTitle: String,
         districts: String?,
         skyline: List<Int>,
+        renderScale: Float,
     ) {
         val era = shareEraArt(eraIndex)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -300,9 +305,9 @@ internal object EmpireShareCard {
         canvas.clipPath(clip)
         paint.color = navy
         canvas.drawRect(rect, paint)
-        drawAsset(context, canvas, era.far, rect, paint, cover = true)
+        drawAsset(context, canvas, era.far, rect, paint, renderScale, ArtFit.COVER)
         val nearRect = RectF(rect.left, rect.top + 55f, rect.right, rect.bottom - 42f)
-        drawAsset(context, canvas, era.near, nearRect, paint, cover = true)
+        drawAsset(context, canvas, era.near, nearRect, paint, renderScale, ArtFit.COVER)
         val middle = rect.centerX()
         // The background sets the era’s mood, but only owned buildings are
         // drawn as foreground landmarks. Era rank can precede construction.
@@ -337,11 +342,28 @@ internal object EmpireShareCard {
             skyline.dropLast(1).forEachIndexed { index, raster ->
                 val x = rect.left + w * (if (index == 0) .22f else .78f)
                 val half = w * if (skyline.size == 2) .16f else .146f
-                drawAsset(context, canvas, raster, RectF(x - half, groundY - 196f, x + half, groundY + 15f), paint)
+                paint.alpha = 196
+                drawAsset(context, canvas, raster, RectF(x - half, groundY - 196f, x + half, groundY + 15f), paint, renderScale)
+                paint.alpha = 255
             }
             val half = minOf(w * .25f, 151f)
+            // The halo and ground pool follow the chosen building, not the
+            // geographic centre. The lead district retains full opacity.
+            val haloRadius = (half * 1.08f).coerceAtLeast(1f)
+            paint.shader = RadialGradient(
+                featuredX, groundY - 111f, haloRadius,
+                intArrayOf(c(0x62FFD078), c(0x29FFD078), c(0x00FFD078)),
+                floatArrayOf(0f, .62f, 1f), Shader.TileMode.CLAMP,
+            )
+            canvas.drawCircle(featuredX, groundY - 111f, haloRadius, paint)
+            paint.shader = RadialGradient(
+                featuredX, groundY + 5f, haloRadius,
+                c(0xC0000917), c(0x00000917), Shader.TileMode.CLAMP,
+            )
+            canvas.drawOval(RectF(featuredX - half, groundY - 13f, featuredX + half, groundY + 23f), paint)
+            paint.shader = null
             drawAsset(context, canvas, skyline.last(),
-                RectF(featuredX - half, groundY - 238f, featuredX + half, groundY + 27f), paint)
+                RectF(featuredX - half, groundY - 238f, featuredX + half, groundY + 27f), paint, renderScale)
         }
         paint.alpha = 255
         paint.shader = LinearGradient(
@@ -390,13 +412,31 @@ internal object EmpireShareCard {
         resId: Int,
         rect: RectF,
         paint: Paint,
-        cover: Boolean = false,
+        renderScale: Float,
+        fit: ArtFit = ArtFit.CONTAIN,
     ) {
-        val bitmap = BitmapFactory.decodeResource(context.resources, resId) ?: return
+        // Canvas coordinates are independent of device density. Decode only
+        // enough pixels for this rectangle at the chosen preview/export size.
+        val resources = context.resources
+        val options = BitmapFactory.Options().apply {
+            inScaled = false
+            inJustDecodeBounds = true
+        }
+        BitmapFactory.decodeResource(resources, resId, options)
+        if (options.outWidth <= 0 || options.outHeight <= 0) return
+        val sx = rect.width() * renderScale / options.outWidth
+        val sy = rect.height() * renderScale / options.outHeight
+        val requiredScale = if (fit == ArtFit.COVER) maxOf(sx, sy) else minOf(sx, sy)
+        var sample = 1
+        val maxSample = minOf(options.outWidth, options.outHeight)
+        while (sample <= maxSample / 2 && requiredScale * (sample * 2) <= 1f) sample *= 2
+        options.inJustDecodeBounds = false
+        options.inSampleSize = sample
+        val bitmap = BitmapFactory.decodeResource(resources, resId, options) ?: return
         try {
             val sx = rect.width() / bitmap.width
             val sy = rect.height() / bitmap.height
-            val scale = if (cover) maxOf(sx, sy) else minOf(sx, sy)
+            val scale = if (fit == ArtFit.COVER) maxOf(sx, sy) else minOf(sx, sy)
             val halfWidth = bitmap.width * scale / 2f
             val halfHeight = bitmap.height * scale / 2f
             val dst = RectF(rect.centerX() - halfWidth, rect.centerY() - halfHeight,
@@ -463,12 +503,15 @@ internal object EmpireShareCard {
             if (paint.measureText(candidate) <= maxWidth || current.isEmpty()) {
                 current = candidate
             } else {
-                lines += current
+                if (lines.size == maxLines - 1) {
+                    lines += ellipsize(candidate, paint, maxWidth)
+                    return lines
+                }
+                lines += ellipsize(current, paint, maxWidth)
                 current = word
-                if (lines.size == maxLines) break
             }
         }
-        if (lines.size < maxLines && current.isNotEmpty()) lines += current
+        if (lines.size < maxLines && current.isNotEmpty()) lines += ellipsize(current, paint, maxWidth)
         return lines
     }
 
@@ -476,15 +519,13 @@ internal object EmpireShareCard {
         var size = start
         paint.textSize = size
         while (size > minimum && paint.measureText(text) > maxWidth) {
-            size -= 1.5f
+            size = (size - 1.5f).coerceAtLeast(minimum)
             paint.textSize = size
         }
     }
 
     private fun ellipsize(text: String, paint: Paint, maxWidth: Float): String {
         if (paint.measureText(text) <= maxWidth) return text
-        var end = text.length
-        while (end > 1 && paint.measureText(text.substring(0, end) + "…") > maxWidth) end--
-        return text.substring(0, end).trimEnd() + "…"
+        return TextUtils.ellipsize(text, TextPaint(paint), maxWidth, TextUtils.TruncateAt.END).toString()
     }
 }
