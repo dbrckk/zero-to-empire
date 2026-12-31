@@ -174,7 +174,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: bash tools/android/emulator_functional_smoke.sh ${{ matrix.suite }}
 
       - name: Capture host diagnostics after a failed smoke
@@ -283,7 +283,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim -camera-back none
           # Each route clears only this disposable emulator's game data.
           script: bash -c 'case "$REPLAY_SUITE" in investment|districts|districts-base|noah-choice|late-frontier|districts-tail|districts-expansion|progression|journey|rewards) exec bash tools/android/emulator_functional_smoke.sh "$REPLAY_SUITE" ;; first-session|"") ;; *) exit 2 ;; esac; status=0; if [[ "$COMPARE_NOAH" == "true" ]]; then export ZTE_NOAH_HORIZON_SECONDS=660; ZTE_MEASURE_NOAH=1 ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided-fast bash tools/android/emulator_functional_smoke.sh first-session || status=1; else ZTE_FIRST_SESSION_ROUTE=stand-only bash tools/android/emulator_functional_smoke.sh first-session || status=1; ZTE_FIRST_SESSION_ROUTE=guided bash tools/android/emulator_functional_smoke.sh first-session || status=1; fi; exit "$status"'
 
