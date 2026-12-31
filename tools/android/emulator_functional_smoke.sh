@@ -3039,6 +3039,18 @@ adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
 adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/noah-profile-saving-start.txt" || fail "noah-profile-saving-start"
 assert_auto_invest_setting true
+# Reuse the same save: inspect the built shop, pause from its map preview,
+# then resume explicitly there before checking the separate profile route.
+tap_noah_savings_control "Inspecter le commerce : Épicerie de quartier" "noah-map-open"
+assert_ui_contains "Retour à la ville" "noah-map-dialog-open"
+tap_noah_savings_control "Économiser pour Noah" "noah-map-pause"
+assert_auto_invest_setting false
+tap_noah_savings_control "Reprendre les achats automatiques" "noah-map-resume"
+assert_auto_invest_setting true
+assert_ui_contains "Retour à la ville" "noah-map-resume-keeps-dialog"
+click_resolved_node "Retour à la ville" "noah-map-close"
+echo "FUNCTIONAL_CITY_MAP_REINVESTMENT_ROUNDTRIP_PASS=1"
+
 tap_noah_savings_control "Voir Noah · recrutement à" "noah-profile-open" --visible-button-prefix
 assert_ui_contains "Retour au quartier" "noah-profile-opened"
 assert_ui_snapshot "noah-profile-savings-choice" \
