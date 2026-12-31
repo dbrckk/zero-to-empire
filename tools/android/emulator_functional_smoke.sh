@@ -2369,8 +2369,8 @@ echo "FUNCTIONAL_WEEKLY_ASCENSION_FIXTURE_PASS=1 completed=1/4 focus=tap progres
 click_resolved_node "WEEKLY COMMAND" "weekly-open-command" --owned-label
 click_resolved_node "Go to the Power Core" "weekly-route-to-core" --owned-label
 assert_ui_snapshot "weekly-core-destination" \
-  "Power Core" "weekly-core-visible" \
-  "CAPITAL" "weekly-city-visible"
+  "Power Core: collect" "weekly-core-visible" \
+  "Inspect plot: Street Stand" "weekly-city-visible"
 assert_ui_not_contains "Go to the Power Core" "weekly-dialog-closed-on-navigation"
 echo "FUNCTIONAL_WEEKLY_ACTION_ROUTE_PASS=1"
 
