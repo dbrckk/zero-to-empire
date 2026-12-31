@@ -606,6 +606,20 @@ assert_ui_contains "GOLDEN " "golden-orb-reward"
 adb exec-out screencap -p > "$EVIDENCE/golden-orb-reward.png"
 test -s "$EVIDENCE/golden-orb-reward.png" || fail "golden-orb-screenshot-empty"
 
+# Reach the campaign panel from the live empire and verify its daily objectives.
+for attempt in $(seq 1 8); do
+  dump_ui "campaign-search-$attempt"
+  if grep -qi 'Dynasty' "$EVIDENCE/campaign-search-$attempt.xml"; then break; fi
+  adb shell input swipe 540 1500 540 970 350
+  sleep 1
+done
+click_node "Dynasty" "campaign-open"
+sleep 1
+assert_ui_contains "Today" "campaign-daily"
+adb exec-out screencap -p > "$EVIDENCE/campaign.png"
+click_node "Close" "campaign-close"
+echo "FUNCTIONAL_CAMPAIGN_PASS=1"
+
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"

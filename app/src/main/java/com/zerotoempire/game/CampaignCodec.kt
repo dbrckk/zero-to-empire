@@ -19,7 +19,7 @@ internal object CampaignCodec {
             .put("sponsored", sponsored).put("credit", credit).put("config", encodeConfig(config()))
             .put("savingFor",savingFor).put("savingManager",savingManager)
             .put("slots",JSONArray(slots.map { it?.let(::encodeConfig) ?: JSONObject.NULL }))
-            .put("quality", quality.name).put("weekRank", weekRank)
+            .put("style",style).put("quality", quality.name).put("weekRank", weekRank)
             .put("weeklyOrbs", weeklyOrbs).put("weeklyChests", weeklyChests).put("bestStreak", bestStreak)
     }
 
@@ -27,7 +27,9 @@ internal object CampaignCodec {
 
     fun decode(j: JSONObject): Campaign {
         val meta = j.optJSONObject("meta")
-        val dynasty = runCatching { JSONObject(meta?.optString("dynasty") ?: "{}") }.getOrNull()
+        val dynasty = meta?.optString("dynasty")?.takeIf { it.isNotBlank() }?.let { raw ->
+            runCatching { JSONObject(raw) }.getOrNull()
+        }
         val config = automation((dynasty ?: j).optJSONObject("config") ?: j)
         val slots = (dynasty ?: j).optJSONArray("slots")
         val history = j.optJSONArray("history") ?: JSONArray()
@@ -43,6 +45,7 @@ internal object CampaignCodec {
             reserve = config.reserve, hire = config.hire, strategy = config.strategy, excluded = config.excluded,
             slots = List(3) { slots?.optJSONObject(it)?.let(::automation) },
             savingFor = j.optInt("savingFor",-1).coerceIn(-1,13), savingManager = j.optBoolean("savingManager"),
+            style = (dynasty ?: j).optInt("style").coerceIn(0,3),
             quality = GraphicsQuality.entries.find { it.name == j.optString("quality") } ?: GraphicsQuality.AUTO,
             weekRank = (dynasty ?: j).optInt("weekRank").coerceIn(0,60),
             weeklyOrbs = j.optInt("weeklyOrbs").coerceIn(0,1000000),

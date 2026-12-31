@@ -407,6 +407,11 @@ internal fun AscendantCityStage(
                 val night = hour < 6 || hour >= 20
                 if (night) drawRect(Color(0x44081133))
                 else if (hour < 8 || hour >= 18) drawRect(Color(0x22FF9148))
+                when (state.campaign.style) {
+                    1 -> drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0x66FFAC46))))
+                    2 -> drawRect(Brush.verticalGradient(listOf(Color(0x770A124A), Color(0x55F57589))))
+                    3 -> drawRect(Brush.linearGradient(listOf(Color(0x66752EFF), Color.Transparent, Color(0x6648E5E9))))
+                }
                 val phase = if (displayedReducedMotion) 0f else activeClock.smoothFrame.value * .06f
                 val radius = size.minDimension * .025f
                 // Each completed construction tier adds another light to the skyline.

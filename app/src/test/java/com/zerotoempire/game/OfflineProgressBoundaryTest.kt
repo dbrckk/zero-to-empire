@@ -40,7 +40,7 @@ class OfflineProgressBoundaryTest {
         val state = base.copy(boostEndsAtMillis = start + 60_000L)
         val reward = OfflineProgress.calculate(state, start, start + 120_000L, utc)
 
-        val expected = base.automatedBaseIncomePerSecond * .75 * (60.0 * 2.0 + 60.0)
+        val expected = base.automatedBaseIncomePerSecond * 1.10 * .75 * (60.0 * 2.0 + 60.0) // Growth week
         assertEquals(expected, reward.cash, expected * 1e-9 + 1e-9)
     }
 

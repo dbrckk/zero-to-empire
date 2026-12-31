@@ -25,7 +25,7 @@ class OfflineTemporalTest {
         val state = managedState(boostEnd)
 
         val reward = OfflineProgress.calculate(state, start, end, zone)
-        val expected = state.automatedBaseIncomePerSecond * ((1_800.0 * 2.0) + 1_800.0) * .75
+        val expected = state.automatedBaseIncomePerSecond * 1.10 * ((1_800.0 * 2.0) + 1_800.0) * .75 // Growth week
 
         assertEquals(expected, reward.cash, expected * 1e-9)
     }

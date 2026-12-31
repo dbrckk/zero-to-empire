@@ -37,6 +37,7 @@ data class Campaign(
     val slots: List<Automation?> = List(3) { null },
     val savingFor: Int = -1,
     val savingManager: Boolean = false,
+    val style: Int = 0,
     val quality: GraphicsQuality = GraphicsQuality.AUTO,
     val weekRank: Int = 0,
     val weeklyOrbs: Int = 0,

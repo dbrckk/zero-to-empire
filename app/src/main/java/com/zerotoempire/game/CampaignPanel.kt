@@ -78,6 +78,8 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                     }
                 }
                 HorizontalDivider()
+                Text(campaignText("4 défis hebdomadaires · +50 ◆ et 15 min ×2",
+                    "4 weekly challenges · +50 ◆ and 15 min ×2"))
                 Text(campaignText("Gérants", "Managers"), fontWeight = FontWeight.Bold)
                 TextButton(onClick = { GameSettings.setAutoInvestEnabled(!settings.autoInvestEnabled) }) {
                     Text(campaignText("Investissement auto", "Auto-invest") + if (settings.autoInvestEnabled) " ✓" else " ○")
@@ -160,6 +162,10 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                 Text("✦ ${c.cycles} · " + campaignText("Record", "Record") + " ${money(s.eraLifetimeCash)}")
                 if (s.prestigePoints == Int.MAX_VALUE && c.cycles < 271) Text("→ ${money(c.nextCycle)}")
                 if (c.history.isNotEmpty()) Text("↻ " + c.history.joinToString(" · ") { money(it) })
+                val styles = campaignText("Classique|Aurore|Crépuscule|Nébuleuse","Classic|Dawn|Twilight|Nebula").split('|')
+                TextButton(enabled = rank >= 40, onClick = {
+                    vm.updateCampaign(c.copy(style = (c.style + 1) % (rank / 10 - 2)))
+                }) { Text("40 / 50 / 60 · " + styles[c.style]) }
                 TextButton(onClick = { vm.updateCampaign(c.copy(quality = GraphicsQuality.entries[(c.quality.ordinal + 1) % 4])) }) {
                     Text(campaignText("Graphismes", "Graphics") + " · ${c.quality}")
                 }

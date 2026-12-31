@@ -228,7 +228,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _offlineReward.value = null
     }
     fun requestDoubleOfflineAd() {
-        if (_offlineReward.value?.eligible != true || !offlineRewardAdGate.request()) return
+        if (_rewardedRequests.subscriptionCount.value == 0 || _offlineReward.value?.eligible != true || !offlineRewardAdGate.request()) return
         if (!_rewardedRequests.tryEmit(RewardPlacement.DOUBLE_OFFLINE_EARNINGS)) offlineRewardAdGate.release()
     }
     fun onRewardedUnavailable(placement: RewardPlacement) {
@@ -239,7 +239,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
     fun requestProfitBoostAd() {
-        if (!profitBoostAdGate.request()) return
+        if (_rewardedRequests.subscriptionCount.value == 0 || !profitBoostAdGate.request()) return
         if (!_rewardedRequests.tryEmit(RewardPlacement.PROFIT_BOOST)) profitBoostAdGate.release()
     }
     fun canClaimDaily(): Boolean = _meta.value.lastDailyClaimEpochDay != LocalDate.now().toEpochDay()
@@ -309,9 +309,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         return ids.count { claimChallenge(it) }
     }
 
-    fun claimChallenge(id: String): Boolean { val c=challenges().firstOrNull{it.id==id}?:return false; if(!c.completed||c.claimed)return false; val bonus = challenges().all { it.claimed || it.id == id }
+    fun claimChallenge(id: String): Boolean {
+        val week = challenges()
+        val challenge = week.firstOrNull { it.id == id } ?: return false
+        if (!challenge.completed || challenge.claimed) return false
+        val bonus = week.all { it.claimed || it.id == id }
+        val gems = challenge.rewardGems + if (bonus) 50 else 0
         if (bonus) activateProfitBoost(15)
-        val g=safeGemAdd(_state.value.gems,c.rewardGems + if (bonus) 50 else 0);_state.value=_state.value.copy(gems=g); _meta.value=_meta.value.copy(gems=g,claimedChallengeIds=_meta.value.claimedChallengeIds+id); _celebration.value=MajorCelebration("CHALLENGE COMPLETE","+${c.rewardGems} gems earned","★","WEEKLY", copyId = "challenge_complete", copyParams = listOf(c.rewardGems.toString())); scheduleSave(); return true }
+        grantGems(gems)
+        _meta.value = _meta.value.copy(claimedChallengeIds = _meta.value.claimedChallengeIds + id)
+        _celebration.value = MajorCelebration("CHALLENGE COMPLETE", "+$gems gems earned", "★", "WEEKLY",
+            copyId = "challenge_complete", copyParams = listOf(gems.toString()))
+        scheduleSave()
+        return true
+    }
 
     fun applyEntitlements(
         products: Set<StoreProduct>,
@@ -585,8 +596,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             highestEraSeen = maxOf(importedMeta.highestEraSeen, EmpireEras.current(importedState.eraLifetimeCash).index),
             onboardingCompleted = true
         )
+        pendingVideo = null
         _state.value = importedState
         _meta.value = sanitizedMeta
+        ensureChallengeWeek()
         _offlineReward.value = null
         _buyMode.value = BuyMode.X1
         _celebration.value = MajorCelebration("SAVE RESTORED", "Your empire has been imported.", "◆", "SAVE", copyId = "save_restored")
@@ -601,8 +614,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             saveJob = null
             saveDirty = false
 
+            pendingVideo = null
             _state.value = GameState()
             _meta.value = PlayerMeta(adsRemoved = _meta.value.adsRemoved, starterPackOwned = _meta.value.starterPackOwned)
+            ensureChallengeWeek()
             _offlineReward.value = null
             _celebration.value = null
             _buyMode.value = BuyMode.X1

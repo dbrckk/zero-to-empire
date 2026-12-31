@@ -1,6 +1,7 @@
 package com.zerotoempire.game
 
 import android.app.Activity
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -12,6 +13,7 @@ fun RewardedController(
     adsAllowed: Boolean,
     vm: GameViewModel
 ) {
+    val unavailable = campaignText("Vidéo indisponible pour le moment", "Video currently unavailable")
     val gateway = remember(activity) { AdMobRewardedGateway(activity.applicationContext) }
 
     LaunchedEffect(adsAllowed) {
@@ -24,12 +26,9 @@ fun RewardedController(
 
     LaunchedEffect(activity, gateway, vm, adsAllowed) {
         vm.rewardedRequests.collect { placement ->
-            if (!adsAllowed) {
-                vm.onRewardedUnavailable(placement)
-                return@collect
-            }
-            if (!gateway.isReady()) {
-                gateway.preload()
+            if (!adsAllowed || !gateway.isReady()) {
+                if (adsAllowed) gateway.preload()
+                Toast.makeText(activity, unavailable, Toast.LENGTH_SHORT).show()
                 vm.onRewardedUnavailable(placement)
                 return@collect
             }
