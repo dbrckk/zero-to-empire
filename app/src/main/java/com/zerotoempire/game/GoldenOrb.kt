@@ -172,9 +172,17 @@ internal fun GoldenOrbOverlay(
 
         if (reward != null) {
             val rewardText = when (reward.kind) {
-                GoldenOrbKind.CASH_SURGE -> stringResource(R.string.golden_orb_cash, moneyV2(reward.amount))
+                GoldenOrbKind.CASH_SURGE -> if (reward.amount > 0) {
+                    stringResource(R.string.golden_orb_cash, moneyV2(reward.amount))
+                } else {
+                    stringResource(R.string.golden_orb_cash_full)
+                }
                 GoldenOrbKind.PROFIT_BOOST -> stringResource(R.string.golden_orb_boost, reward.minutes)
-                GoldenOrbKind.GEM_DROP -> stringResource(R.string.golden_orb_gems, reward.gems)
+                GoldenOrbKind.GEM_DROP -> if (reward.gems > 0) {
+                    stringResource(R.string.golden_orb_gems, reward.gems)
+                } else {
+                    stringResource(R.string.golden_orb_gems_full)
+                }
             }
             val orbY = goldenOrbVerticalFraction(reward.spot)
             val receiptOffset = (maxHeight * orbY - 20.dp)

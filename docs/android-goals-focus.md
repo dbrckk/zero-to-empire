@@ -10,3 +10,5 @@ Quand toutes les récompenses hebdomadaires ne tiennent pas dans le portefeuille
 Avant une ascension, le jeu permet de récupérer les récompenses menacées qui tiennent dans le portefeuille et annonce le montant restant. Le bouton crédite seulement les récompenses affichées au moment du geste. L’ascension reste une action séparée ; elle exige toujours la confirmation du montant effectivement perdu.
 
 Le bouton de collecte groupée d’Objectifs accepte également un lot partiel quand plusieurs catégories ont des récompenses mais que le portefeuille est presque plein. Les gemmes restantes sont annoncées et demeurent disponibles. Le financement d’une amélioration suivie utilise la même sélection de récompenses entières : la collecte crédite le portefeuille, sans acheter de rang.
+
+L’orbe dorée demande une sauvegarde et une copie de secours dès la collecte. Le reçu affiche le gain effectivement ajouté, ou indique une réserve pleine. Le parcours Android vérifie le reçu et la confirmation de sauvegarde pour le même orbe.

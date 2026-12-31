@@ -290,11 +290,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val reward = when (orb.kind) {
             GoldenOrbKind.CASH_SURGE -> {
                 val bonus = EconomyMath.finite(maxOf(10.0, ongoingIncome(s) * 45.0))
+                val creditedBalance = EconomyMath.safeAdd(s.cash, bonus)
                 _state.value = s.copy(
-                    cash = EconomyMath.safeAdd(s.cash, bonus),
+                    cash = creditedBalance,
                     lifetimeCash = EconomyMath.safeAdd(s.lifetimeCash, bonus),
                 )
-                GoldenOrbReward(GoldenOrbKind.CASH_SURGE, amount = bonus)
+                GoldenOrbReward(GoldenOrbKind.CASH_SURGE, amount = (creditedBalance - s.cash).coerceAtLeast(0.0))
             }
             GoldenOrbKind.PROFIT_BOOST -> {
                 activateProfitBoost(5)
@@ -302,15 +303,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             GoldenOrbKind.GEM_DROP -> {
                 val gems = 3 + EmpireEras.current(s.eraLifetimeCash).index / 2
-                _state.value = s.copy(gems = safeGemAdd(s.gems, gems))
+                val creditedBalance = safeGemAdd(s.gems, gems)
+                _state.value = s.copy(gems = creditedBalance)
                 syncMetaCurrency()
-                GoldenOrbReward(GoldenOrbKind.GEM_DROP, gems = gems)
+                GoldenOrbReward(GoldenOrbKind.GEM_DROP, gems = creditedBalance - s.gems)
             }
         }
         val receipt = reward.copy(spot = orb.spot)
         _goldenOrbReward.value = receipt
         if (BuildConfig.DEBUG) Log.d("ZeroEmpireOrb", "CLAIM_CREDITED id=$orbId kind=${orb.kind} remainingMs=$remaining")
-        scheduleSave()
+        // A successful tap is a deliberate payout, not a routine tick. Save both
+        // copies now, using the same write-only retry as purchases and other rewards.
+        viewModelScope.launch {
+            val saved = persistProgressCheckpoint()
+            if (BuildConfig.DEBUG && saved) {
+                Log.d("ZeroEmpireOrb", "CLAIM_CHECKPOINT_SAVED id=$orbId kind=${orb.kind}")
+            }
+        }
         orbRewardJob?.cancel()
         orbRewardJob = viewModelScope.launch {
             delay(12_000L)

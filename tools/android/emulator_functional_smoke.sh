@@ -1577,6 +1577,8 @@ for attempt in $(seq 1 40); do
     coords=$(golden_orb_target "$EVIDENCE/golden-orb-resumed.xml") || fail "golden-orb-did-not-resume"
     [[ "$coords" == "$orb_before" ]] || fail "golden-orb-resumed-at-different-spot"
     read -r orb_x orb_y <<<"$coords"
+    # Timestamp before the tap so a previous claim cannot satisfy this check.
+    orb_log_since=$(adb shell 'date "+%m-%d %H:%M:%S.000"' | tr -d '\r')
     adb shell input tap "$orb_x" "$orb_y"
     orb_seen=1
     echo "GOLDEN_ORB_VISIBLE attempt=$attempt"
@@ -1609,6 +1611,27 @@ then
 else
   adb exec-out screencap -p > "$EVIDENCE/golden-orb-reward.png"
   test -s "$EVIDENCE/golden-orb-reward.png" || fail "golden-orb-screenshot-empty"
+fi
+
+# Require the checkpoint for this actual tap, after capturing its short-lived receipt.
+if (( ! orb_receipt_missing )); then
+  for attempt in 1 2 3; do
+    adb logcat -d -T "$orb_log_since" -s ZeroEmpireOrb:D > "$EVIDENCE/golden-orb-checkpoint.txt"
+    if python3 - "$EVIDENCE/golden-orb-checkpoint.txt" <<'PY_ORB_CHECKPOINT'
+import re, sys
+from pathlib import Path
+log = Path(sys.argv[1]).read_text()
+credited = re.findall(r"CLAIM_CREDITED id=(\d+) kind=(\w+)", log)
+saved = re.findall(r"CLAIM_CHECKPOINT_SAVED id=(\d+) kind=(\w+)", log)
+raise SystemExit(0 if len(credited) == 1 and saved == credited else 1)
+PY_ORB_CHECKPOINT
+    then
+      echo "FUNCTIONAL_GOLDEN_ORB_CHECKPOINT_PASS=1"
+      break
+    fi
+    (( attempt < 3 )) || fail "golden-orb-checkpoint-not-confirmed"
+    sleep 1
+  done
 fi
 
 # Require both amounts in the same readable viewport. The management goal
