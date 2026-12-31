@@ -2734,18 +2734,19 @@ click_node "LANGUAGE" "districts-open-language"
 click_node "FRANÇAIS" "districts-choose-french"
 click_node "FERMER" "districts-close-settings"
 
-# The two scopes share setup, not emulator state. The latter starts at its
-# own paid-construction fixture below, so a stopped emulator cannot erase it.
-if [[ "$MODE" != districts-expansion && "$MODE" != late-frontier ]]; then
-assert_noah_auto_invest() {
+assert_auto_invest_setting() {
   local expected="$1" attempt
   for attempt in {1..5}; do
     if adb exec-out run-as "$PKG" cat shared_prefs/zero_empire_settings.xml |
        grep -Fq "name=\"auto_invest_enabled\" value=\"$expected\""; then return; fi
     sleep 1
   done
-  fail "noah-auto-invest-not-$expected"
+  fail "auto-invest-not-$expected"
 }
+
+# The two scopes share setup, not emulator state. The latter starts at its
+# own paid-construction fixture below, so a stopped emulator cannot erase it.
+if [[ "$MODE" != districts-expansion && "$MODE" != late-frontier ]]; then
 if [[ "$MODE" != districts-tail ]]; then
 if [[ "$MODE" != noah-choice ]]; then
 # Seed an exact priced level-10 guide independently of the save suite.
@@ -2885,7 +2886,7 @@ tap_noah_savings_control() {
 }
 
 tap_noah_savings_control "Économiser pour Noah" "noah-save-click"
-assert_noah_auto_invest false
+assert_auto_invest_setting false
 for attempt in {1..5}; do
   dump_ui "noah-saving-estimate-$attempt"
   snapshot="$EVIDENCE/noah-saving-estimate-$attempt.xml"
@@ -2919,7 +2920,7 @@ if [[ "$MODE" == noah-choice ]]; then echo "FUNCTIONAL_NOAH_OUTLOOK_DETAILS_PASS
 # Move back to the savings control before exercising resume.
 adb shell input swipe 560 1090 560 1310 420
 tap_noah_savings_control "Relancer les achats automatiques" "noah-resume-click"
-assert_noah_auto_invest true
+assert_auto_invest_setting true
 echo "FUNCTIONAL_FIRST_EXPANSION_SAVING_PASS=1"
 echo "FUNCTIONAL_NOAH_NAMED_PROGRESS_PASS=1"
 for attempt in {1..5}; do
@@ -2971,7 +2972,7 @@ adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
   -a "$PKG.DEBUG_SMOKE_SEED" --ez noahIntermediatePack true > "$EVIDENCE/noah-pack-seed.txt"
 adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/noah-pack-start.txt" || fail "noah-pack-start"
-assert_noah_auto_invest false
+assert_auto_invest_setting false
 pack_label="Améliorer Épicerie de quartier au niveau"
 pack_target=""
 for attempt in {1..7}; do
@@ -3105,7 +3106,7 @@ adb shell am force-stop "$PKG"
 adb shell am start -W -n "$ACT" > "$EVIDENCE/workshop-build-start.txt" || fail "workshop-build-start"
 dismiss_offline_dialog_if_present "workshop-build-offline" "BON RETOUR" "RETOURNER À MON EMPIRE"
 # Establish that this fixture is isolated before observing the map action.
-assert_noah_auto_invest false
+assert_auto_invest_setting false
 # Inspect the map tile even though its whole construction cost is available.
 # Opening a plot's details must never invoke the bulk or one-level buy path.
 for attempt in {1..5}; do
@@ -3418,6 +3419,56 @@ tap_industrial_goal() {
   done
   fail "$key-not-visible"
 }
+# Same Mars goal, same old shop reserve, different real automatic spending.
+# Check the construction guidance before later district routes can fail.
+if [[ "$MODE" == districts-expansion || "$MODE" == districts || "$MODE" == late-frontier ]]; then
+  for competing in false true; do
+    adb shell am force-stop "$PKG"
+    adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+      -a "$PKG.DEBUG_SMOKE_SEED" --ez marsConstructionBudget true \
+      --ez competingReinvestment "$competing" > "$EVIDENCE/mars-budget-seed-$competing.txt"
+    adb shell am force-stop "$PKG"
+    adb shell am start -W -n "$ACT" > "$EVIDENCE/mars-budget-start-$competing.txt" || fail "mars-budget-start"
+    assert_auto_invest_setting true
+    if [[ "$competing" == true ]]; then
+      expected="Les achats automatiques peuvent utiliser ce capital"
+    else
+      expected="Les achats automatiques actuels ne freinent pas"
+    fi
+    for attempt in {1..7}; do
+      dump_ui_with_launcher_recovery "mars-budget-$competing-$attempt"
+      snapshot="$EVIDENCE/mars-budget-$competing-$attempt.xml"
+      if grep -Fq "$expected" "$snapshot" &&
+         grep -Fq "Capital encore nécessaire" "$snapshot" &&
+         { [[ "$competing" == true ]] || grep -Fq "aux revenus de base, jeu ouvert" "$snapshot"; }; then
+        break
+      fi
+      (( attempt < 7 )) || fail "mars-budget-note-$competing"
+      if grep -Fq "Prochain quartier : Empire martien" "$snapshot"; then
+        adb shell input swipe 560 1540 560 1110 420
+      else
+        adb shell input swipe 560 1540 560 720 440
+      fi
+    done
+    if [[ "$competing" == true ]]; then
+      ! grep -Fq "aux revenus de base, jeu ouvert" "$snapshot" || fail "mars-budget-eta-despite-spending"
+      tap_industrial_goal "Économiser pour le prochain quartier" "mars-budget-pause"
+      assert_auto_invest_setting false
+      assert_ui_contains "aux revenus de base, jeu ouvert" "mars-budget-eta-after-pause"
+    else
+      grep -Fq "aux revenus de base, jeu ouvert" "$snapshot" || fail "mars-budget-eta-missing-without-spending"
+      ! grep -Fq "Économiser pour le prochain quartier" "$snapshot" || fail "mars-budget-unnecessary-pause"
+      assert_auto_invest_setting true
+    fi
+    adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][7] == 0 and set(p["hiredManagerIds"]) == {0, 6}
+' || fail "mars-budget-guidance-built-or-hired"
+  done
+  echo "FUNCTIONAL_CITY_CONSTRUCTION_BUDGET_PRESSURE_PASS=1"
+fi
+
 if [[ "$MODE" == late-frontier ]]; then
   adb shell am force-stop "$PKG"
   adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
