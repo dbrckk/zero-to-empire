@@ -852,9 +852,7 @@ internal fun AscendantCityEmpireWorld(
                 }
             }
         }
-        val cityHasPostcard = state.businesses.any { it.id == 0 && it.level >= 10 } ||
-            state.businesses.count { it.level > 0 } >= 2
-        if (cityHasPostcard) {
+        if (cityPostcardUnlocked(state.businesses)) {
             item(key = "city-progress-postcard") {
                 val meta by vm.meta.collectAsStateWithLifecycle()
                 CityProgressPostcard(state, meta) { cityPostcardPreview = it }
@@ -892,12 +890,13 @@ internal fun AscendantCityEmpireWorld(
             )
         }
     }
-    if (!cityCovered && !showSettings && inspectedLot == null && inspectedEraIndex == null) {
+    if (!cityCovered && !showSettings && inspectedEraIndex == null) {
         cityPostcardPreview?.let { payload ->
             EmpirePostcardPreview(payload) { cityPostcardPreview = null }
         }
     }
     if (!cityCovered && !showSettings && inspectedLot != null) {
+        val meta by vm.meta.collectAsStateWithLifecycle()
         DistrictDetails(
             district = inspectedLot,
             runCapital = state.lifetimeCash,
@@ -915,6 +914,9 @@ internal fun AscendantCityEmpireWorld(
                     inspectedLot.id, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset, true,
                 )
             },
+            meta = meta,
+            postcardShowing = cityPostcardPreview != null,
+            onShowPostcard = { cityPostcardPreview = it },
             dismiss = { inspectedLotId = null },
         )
     }
@@ -1037,6 +1039,9 @@ private fun DistrictDetails(
     activeReinvestment: ManagerReinvestmentPlan?,
     onBuild: (Int, Double) -> Boolean,
     onViewManager: () -> Unit,
+    meta: PlayerMeta,
+    postcardShowing: Boolean,
+    onShowPostcard: (EmpireSharePayload) -> Unit,
     dismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1058,12 +1063,15 @@ private fun DistrictDetails(
     val manager = remember(district.id) { Managers.catalog.firstOrNull { it.businessId == district.id } }
     val managed = district.id in state.hiredManagerIds
     val progress = cityExpansionProgress(threshold, runCapital, eraCapital, permanentRate)
+    val detailsScroll = rememberScrollState()
+    // Keep the receipt and scroll position when the postcard temporarily replaces this dialog.
+    if (postcardShowing) return
     AlertDialog(
         onDismissRequest = dismiss,
         title = { Text(businessName(district), color = EmpireColors.GoldBright) },
         text = {
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                Modifier.fillMaxWidth().verticalScroll(detailsScroll),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (district.level > 0) {
@@ -1096,6 +1104,20 @@ private fun DistrictDetails(
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         color = EmpireColors.Success, fontWeight = FontWeight.Bold,
                     )
+                    if (completedPrice != null && cityPostcardUnlocked(state.businesses)) {
+                        val postcard = rememberEmpireSharePayload(
+                            state, meta, personalize = true, featuredBusinessId = district.id,
+                        )
+                        TextButton(
+                            onClick = { onShowPostcard(postcard) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) {
+                            Text(
+                                stringResource(R.string.share_city_postcard_preview_action),
+                                color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
                     if (manager != null) {
                         val multiplier = state.permanentIncomeMultiplier
                         val offlineMinute = remember(district, manager, multiplier) {

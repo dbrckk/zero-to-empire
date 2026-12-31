@@ -60,17 +60,21 @@ internal data class EmpireSharePayload(
     val alternateCards: List<ShareCardData> = emptyList(),
 )
 
+internal fun cityPostcardUnlocked(businesses: List<Business>): Boolean =
+    businesses.any { it.id == 0 && it.level >= 10 } || businesses.count { it.level > 0 } >= 2
+
 @Composable
 internal fun rememberEmpireSharePayload(
     state: GameState,
     meta: PlayerMeta,
     personalize: Boolean = false,
+    featuredBusinessId: Int? = null,
 ): EmpireSharePayload {
     val landmarks = remember(state.businesses) {
         state.businesses.filter { it.level > 0 && canonicalBusinessRasterRes(it.id, it.level) != null }
             .sortedByDescending { it.id }
     }
-    val featured = landmarks.firstOrNull()
+    val featured = landmarks.firstOrNull { it.id == featuredBusinessId } ?: landmarks.firstOrNull()
     val stand = state.businesses.firstOrNull { it.id == 0 }
     val firstEvolution = (stand?.level ?: 0) >= 10
     val ownedDistricts = state.businesses.count { it.level > 0 }
@@ -133,7 +137,8 @@ internal fun rememberEmpireSharePayload(
     }
     val alternateCards = if (personalize) {
         val cards = mutableListOf<ShareCardData>()
-        for (district in landmarks.drop(1)) {
+        for (district in landmarks) {
+            if (district.id == featured?.id) continue
             cards += card.copy(
                 skyline = earnedShareSkyline(landmarks, district),
                 featuredDistrict = businessName(district),
