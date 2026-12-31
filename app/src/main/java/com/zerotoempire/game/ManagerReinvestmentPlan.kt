@@ -19,6 +19,15 @@ internal class ManagerReinvestmentPlan private constructor(
         return budget >= cheapestCost && budget - cheapestCost >= cheapestCost
     }
 
+    /** Can an automatic upgrade compete with saving towards this exact target? */
+    fun competesWith(target: Double): Boolean {
+        if (candidates.isEmpty() || !target.isFinite() || target <= 0.0) return false
+        if (target <= reserve) return false
+        // Every purchase leaves at least its own price of extra capital. Use
+        // a strict comparison so the floating-point equality stays conservative.
+        return target - reserve >= cheapestCost
+    }
+
     /** Advisory only: actual affordability is decided exactly by [canStart]. */
     fun missingForFirstUpgrade(cash: Double): Double? {
         if (candidates.isEmpty() || canStart(cash)) return null

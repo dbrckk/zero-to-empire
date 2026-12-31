@@ -447,8 +447,9 @@ internal fun AscendantCityEmpireWorld(
                     wallet = state.cash,
                     permanentRate = scaledPortfolioIncome(businessRate, readout.permanent),
                     autoReinvests = settings.autoInvestEnabled,
-                    reservedForWorkshop = reinvestmentPlan.reservedFor?.id == workshop.id &&
-                        reinvestmentPlan.reserve >= BulkPurchase.cost(workshop, 1),
+                    budgetProtected = reinvestmentPlan.reserve >= BulkPurchase.cost(workshop, 1),
+                    autoCanCompete = settings.autoInvestEnabled &&
+                        reinvestmentPlan.competesWith(BulkPurchase.cost(workshop, 1)),
                     onInspect = { inspectedLotId = workshop.id },
                 )
             }
@@ -480,8 +481,9 @@ internal fun AscendantCityEmpireWorld(
                     state = state,
                     permanentRate = scaledPortfolioIncome(businessRate, readout.permanent),
                     autoReinvests = settings.autoInvestEnabled,
-                    budgetProtected = reinvestmentPlan.reservedFor?.id == nextLot.id &&
-                        reinvestmentPlan.reserve >= BulkPurchase.cost(nextLot, 1),
+                    budgetProtected = reinvestmentPlan.reserve >= BulkPurchase.cost(nextLot, 1),
+                    autoCanCompete = settings.autoInvestEnabled &&
+                        reinvestmentPlan.competesWith(BulkPurchase.cost(nextLot, 1)),
                     onInspect = { inspectedLotId = nextLot.id },
                 )
             }
@@ -1796,7 +1798,8 @@ private fun FirstManagedExpansionCard(
     wallet: Double,
     permanentRate: Double,
     autoReinvests: Boolean,
-    reservedForWorkshop: Boolean,
+    budgetProtected: Boolean,
+    autoCanCompete: Boolean,
     onInspect: () -> Unit,
 ) {
     val rate = remember(shop, noah, permanentMultiplier) {
@@ -1862,7 +1865,7 @@ private fun FirstManagedExpansionCard(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                 )
-                if (autoReinvests && reservedForWorkshop) {
+                if (autoReinvests && budgetProtected) {
                     Text(
                         stringResource(R.string.city_workshop_budget_protected),
                         color = EmpireColors.TextSecondary, fontSize = 11.sp,
@@ -1870,7 +1873,7 @@ private fun FirstManagedExpansionCard(
                 }
                 // Income may reach the price while the player is aiming at
                 // another button below this card. Keep the two rows in place.
-                val eta = if (!canBuild && (!autoReinvests || reservedForWorkshop) && permanentRate > 0.0) {
+                val eta = if (!canBuild && !autoCanCompete && permanentRate > 0.0) {
                     investmentSentenceDuration(missing / permanentRate)
                 } else null
                 Text(
@@ -1887,6 +1890,21 @@ private fun FirstManagedExpansionCard(
                     stringResource(R.string.first_expansion_inspect_next, businessName(workshop)),
                     color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
                 )
+            }
+            if (unlocked && autoCanCompete) {
+                Text(
+                    stringResource(R.string.city_district_auto_spending),
+                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                )
+                TextButton(
+                    onClick = { GameSettings.setAutoInvestEnabled(false) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.city_save_for_next_district),
+                        color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                    )
+                }
             }
         }
     }
@@ -2042,6 +2060,7 @@ private fun ManagedIndustrialExpansionCard(
     permanentRate: Double,
     autoReinvests: Boolean,
     budgetProtected: Boolean,
+    autoCanCompete: Boolean,
     onInspect: () -> Unit,
 ) {
     val later = nextLot.id > 5
@@ -2057,7 +2076,7 @@ private fun ManagedIndustrialExpansionCard(
     )
     val missing = (price - state.cash).coerceAtLeast(0.0)
     val waitingForCash = unlock == null && missing > 0.0
-    val eta = if (waitingForCash && (!autoReinvests || budgetProtected) && permanentRate > 0.0) {
+    val eta = if (waitingForCash && !autoCanCompete && permanentRate > 0.0) {
         investmentSentenceDuration(missing / permanentRate)
     } else null
     EmpirePanel(
@@ -2113,6 +2132,7 @@ private fun ManagedIndustrialExpansionCard(
                 val detail = when {
                     !autoReinvests -> R.string.first_expansion_noah_paused
                     towardMegacity && budgetProtected -> R.string.city_megacity_budget_reserved
+                    !autoCanCompete && !budgetProtected -> R.string.city_district_budget_not_competed
                     towardMegacity -> R.string.city_megacity_auto_spending
                     later && budgetProtected -> R.string.city_district_budget_reserved
                     later -> R.string.city_district_auto_spending
@@ -2126,7 +2146,7 @@ private fun ManagedIndustrialExpansionCard(
                     color = EmpireColors.TextPrimary, minLines = 2, fontSize = 11.sp,
                 )
             }
-            if (!autoReinvests || (unlock == null && !budgetProtected)) {
+            if (!autoReinvests || (unlock == null && autoCanCompete)) {
                 TextButton(
                     onClick = { GameSettings.setAutoInvestEnabled(!autoReinvests) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
