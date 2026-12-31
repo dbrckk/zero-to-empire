@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.runtime.mutableIntStateOf
@@ -1859,22 +1860,26 @@ private fun FirstExpansionHiringCard(
                         stringResource(R.string.first_expansion_noah_time_saved, time),
                         color = EmpireColors.TextSecondary, fontSize = 11.sp,
                     )
-                    // Put the priced choice above its detailed breakdown.
-                    TextButton(
-                        onClick = {
-                            if (!onBuyFasterQuote(option)) {
-                                Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    ) {
-                        Text(
-                            stringResource(
-                                R.string.first_expansion_noah_optional_upgrade,
-                                businessName(option.business), option.business.level + option.count, moneyV2(option.cost),
-                            ),
-                            color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
-                        )
+                    // Replacing a displayed offer must cancel any gesture begun on
+                    // the previous one, rather than retargeting its purchase.
+                    key(option.business.id, option.business.level, option.count, option.cost) {
+                        // Put the priced choice above its detailed breakdown.
+                        TextButton(
+                            onClick = {
+                                if (!onBuyFasterQuote(option)) {
+                                    Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) {
+                            Text(
+                                stringResource(
+                                    R.string.first_expansion_noah_optional_upgrade,
+                                    businessName(option.business), option.business.level + option.count, moneyV2(option.cost),
+                                ),
+                                color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                            )
+                        }
                     }
                     val hireEta = firstManagerWaitAfterInvestment(option, cash, missing, baseRate)
                     val afterText = hireEta?.let { investmentSentenceDuration(it) }

@@ -3021,7 +3021,8 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 0.0, rel_tol=0, abs_tol=.01)
       break
     elif (( y < 300 )); then
       previous_point=""
-      adb shell input swipe 560 960 560 1230 420
+      lane=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" --scroll-lane 960 1230) || fail "noah-pack-no-safe-scroll-start"
+      adb shell input swipe "$lane" 960 "$lane" 1230 420
       continue
     fi
   fi
@@ -3029,9 +3030,11 @@ assert math.isclose(p["lifetimeCash"] - p["cash"], 0.0, rel_tol=0, abs_tol=.01)
   # The city map can occupy more than one viewport. Move to the goal
   # briskly, then take smaller steps once its recruitment region appears.
   if grep -Fq "Budget de recrutement de Noah" "$snapshot"; then
-    adb shell input swipe 560 1530 560 1060 420
+    lane=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" --scroll-lane 1530 1060) || fail "noah-pack-no-safe-scroll-start"
+    adb shell input swipe "$lane" 1530 "$lane" 1060 420
   else
-    adb shell input swipe 560 1540 560 630 440
+    lane=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" --scroll-lane 1540 630) || fail "noah-pack-no-safe-scroll-start"
+    adb shell input swipe "$lane" 1540 "$lane" 630 440
   fi
 done
 [[ -n "$pack_target" ]] || fail "noah-pack-button-not-stable"
@@ -3053,6 +3056,11 @@ assert purchases == 23+target
 assert math.isclose(debit, cost, rel_tol=0, abs_tol=.01)
 ' "$pack_target" >>"$EVIDENCE/noah-pack-checkpoint.txt" 2>&1; then break; fi
   if (( attempt == 5 )); then
+    if app_pid=$(adb shell pidof -s "$PKG" | tr -d '\r') && [[ "$app_pid" =~ ^[0-9]+$ ]]; then
+      adb logcat -d --pid="$app_pid" -s ZeroEmpireBuy:D '*:S' |
+        tail -n 12 > "$EVIDENCE/noah-pack-input-trace.txt" || true
+      cat "$EVIDENCE/noah-pack-input-trace.txt"
+    fi
     tail -n 8 "$EVIDENCE/noah-pack-checkpoint.txt"
     fail "noah-pack-exact-debit-not-saved"
   fi

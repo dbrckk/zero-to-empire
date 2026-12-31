@@ -763,6 +763,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     /** No stale advice may consume the money now available to hire Noah. */
     internal fun buyNoahFastTrackQuote(shown: FirstManagerInvestment): Boolean {
+        if (BuildConfig.DEBUG) {
+            Log.d("ZeroEmpireBuy", "NOAH_BUTTON id=${shown.business.id} from=${shown.business.level} count=${shown.count}")
+        }
         if (!loaded || GameSettings.state.value.autoInvestEnabled) return false
         val state = _state.value
         val noah = Managers.catalog.first { it.businessId == 1 }
@@ -807,6 +810,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = s.copy(cash = (s.cash - actualCost).coerceAtLeast(0.0), businesses = s.businesses.map { if (it.id == id) updatedBusiness else it })
         _meta.value = _meta.value.copy(totalPurchases = safeLongAdd(_meta.value.totalPurchases, actualCount.toLong()))
         _manualPurchaseCue.value = _manualPurchaseCue.value + 1
+        if (BuildConfig.DEBUG) {
+            Log.d("ZeroEmpireBuy", "MANUAL_COMMIT id=$id from=${b.level} to=$newLevel")
+        }
         val crossed = BulkPurchase.crossedMilestones(b.level, newLevel)
         if (crossed.isNotEmpty()) {
             val top = crossed.last()
