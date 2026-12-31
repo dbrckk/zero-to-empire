@@ -1,5 +1,6 @@
 package com.zerotoempire.game
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -119,8 +120,11 @@ private fun ChallengeDialog(
     val orderedChallenges = remember(challenges) { ChallengeOrdering.forCommandCenter(challenges) }
     val ready = orderedChallenges.filter { it.completed && !it.claimed }
     val claimable = ready.size
-    val readyTotal = goalRewardTotal(ready.map { it.rewardGems })
-    val fitsBundle = goalRewardFitsWallet(gems, readyTotal)
+    val affordable = remember(orderedChallenges, gems) {
+        affordableGoalRewardQuote(ready.map { it.id to it.rewardGems }, gems)
+    }
+    val affordableTotal = goalRewardTotal(affordable.map { it.second })
+    val fitsBundle = claimable == affordable.size
     val compact = compactGoalLayout()
 
     AlertDialog(
@@ -148,30 +152,32 @@ private fun ChallengeDialog(
                 if (claimable > 0 && !fitsBundle) {
                     item(key = "weekly-wallet-capacity") {
                         Text(
-                            stringResource(R.string.goals_wallet_capacity),
+                            stringResource(R.string.weekly_wallet_keeps_unpaid),
                             color = EmpireColors.TextSecondary,
                             fontSize = 12.sp,
                         )
                     }
                 }
-                if (claimable > 1 && fitsBundle) {
-                    item {
-                        EmpireGoldButton(
-                            text = stringResource(
-                                R.string.goals_claim_all_count, claimable,
-                                readyTotal,
-                            ),
-                            onClick = {
-                                if (onClaimAll(ready.map { it.id to it.rewardGems }) > 0) {
-                                    haptic(HapticFeedbackType.LongPress)
-                                    // A dialog window would otherwise cover the root's receipt.
-                                    onDismiss()
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            textSize = 11,
-                            maxTextLines = 2,
-                        )
+                if (affordable.size > 1) {
+                    item(key = "weekly-claim-quote") {
+                        // A changed visible quote gets a new gesture target.
+                        key(affordable) {
+                            EmpireGoldButton(
+                                text = stringResource(
+                                    if (fitsBundle) R.string.goals_claim_all_count else R.string.weekly_claim_fit_count,
+                                    affordable.size, affordableTotal,
+                                ),
+                                onClick = {
+                                    if (onClaimAll(affordable) > 0) {
+                                        haptic(HapticFeedbackType.LongPress)
+                                        onDismiss()
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                textSize = 11,
+                                maxTextLines = 2,
+                            )
+                        }
                     }
                 }
                 items(orderedChallenges, key = { it.id }) { challenge ->
@@ -204,11 +210,10 @@ private fun ChallengeDialog(
                             )
                             Spacer(Modifier.height(6.dp))
                             val status: @Composable (Modifier) -> Unit = { layout ->
-                                if (challenge.completed && !challenge.claimed &&
-                                    !goalRewardFitsWallet(gems, challenge.rewardGems.toLong())
-                                ) {
+                                val missingSpace = (challenge.rewardGems - (Int.MAX_VALUE - gems.coerceAtLeast(0))).coerceAtLeast(0)
+                                if (challenge.completed && !challenge.claimed && missingSpace > 0) {
                                     Text(
-                                        stringResource(R.string.goals_wallet_short),
+                                        pluralStringResource(R.plurals.goals_daily_wallet_exact, missingSpace, missingSpace),
                                         modifier = layout,
                                         color = EmpireColors.TextSecondary,
                                         fontSize = 11.sp,
@@ -217,7 +222,12 @@ private fun ChallengeDialog(
                                 } else if (challenge.completed && !challenge.claimed) {
                                     EmpireGoldButton(
                                         text = stringResource(R.string.goals_claim),
-                                        onClick = { if (onClaim(challenge.id)) haptic(HapticFeedbackType.LongPress) },
+                                        onClick = {
+                                            if (onClaim(challenge.id)) {
+                                                haptic(HapticFeedbackType.LongPress)
+                                                onDismiss()
+                                            }
+                                        },
                                         modifier = layout.heightIn(min = 48.dp),
                                         textSize = 10,
                                         maxTextLines = 2,

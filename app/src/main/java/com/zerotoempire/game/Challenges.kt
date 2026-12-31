@@ -88,14 +88,17 @@ object ChallengeRotation {
             if (gems == null || id in meta.claimedChallengeIds) null else id to gems
         }
 
-    /** If the wallet is almost full, leave the unpaid rewards available for later. */
-    internal fun pastRewardQuote(rewards: List<Pair<String, Int>>, wallet: Int): List<Pair<String, Int>> {
-        var space = Int.MAX_VALUE - wallet.coerceAtLeast(0)
-        return rewards.sortedBy { it.second }.filter { (_, gems) ->
-            if (gems <= 0 || gems > space) false else {
-                space -= gems
-                true
-            }
+    internal fun pastRewardQuote(rewards: List<Pair<String, Int>>, wallet: Int): List<Pair<String, Int>> =
+        affordableGoalRewardQuote(rewards, wallet)
+}
+
+/** Collect the largest number of whole rewards; equal amounts keep their display order. */
+internal fun affordableGoalRewardQuote(rewards: List<Pair<String, Int>>, wallet: Int): List<Pair<String, Int>> {
+    var space = Int.MAX_VALUE - wallet.coerceAtLeast(0)
+    return rewards.sortedBy { it.second }.filter { (_, gems) ->
+        if (gems <= 0 || gems > space) false else {
+            space -= gems
+            true
         }
     }
 }

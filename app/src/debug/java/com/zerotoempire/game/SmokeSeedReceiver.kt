@@ -290,6 +290,23 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                 )
                 return@runBlocking
             }
+            if (intent.getBooleanExtra("weeklyLimitedWallet", false)) {
+                repository.save(
+                    s = GameState(
+                        cash = 100.0,
+                        lifetimeCash = ChallengeRotation.WEEKLY_WEALTH_TARGET,
+                        gems = Int.MAX_VALUE - 55,
+                    ),
+                    m = PlayerMeta(
+                        totalTaps = 500,
+                        totalPurchases = 150,
+                        challengeWeekKey = ChallengeRotation.weeklyKey(),
+                        onboardingCompleted = true,
+                    ),
+                    creditedPurchaseTokens = save.creditedPurchaseTokens,
+                )
+                return@runBlocking
+            }
             if (intent.getBooleanExtra("weeklyCarryover", false)) {
                 val previous = ChallengeRotation.weeklyKey(java.time.LocalDate.now().minusWeeks(1))
                 repository.save(

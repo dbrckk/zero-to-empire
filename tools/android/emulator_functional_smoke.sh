@@ -2322,6 +2322,37 @@ assert_ui_snapshot "weekly-core-destination" \
 assert_ui_not_contains "Go to the Power Core" "weekly-dialog-closed-on-navigation"
 echo "FUNCTIONAL_WEEKLY_ACTION_ROUTE_PASS=1"
 
+# Claim two whole weekly rewards while the third cannot fit, then restart.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez weeklyLimitedWallet true > "$EVIDENCE/weekly-limited-wallet-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/weekly-limited-wallet-launch.txt" || fail "weekly-limited-wallet-launch"
+dismiss_offline_dialog_if_present "weekly-limited-wallet-offline"
+click_node "GOALS" "weekly-limited-wallet-goals"
+for attempt in 1 2 3 4 5; do
+  dump_ui "weekly-limited-wallet-find-$attempt"
+  grep -Fq 'WEEKLY COMMAND' "$EVIDENCE/weekly-limited-wallet-find-$attempt.xml" && break
+  (( attempt < 5 )) || fail "weekly-limited-wallet-missing-dock"
+  adb shell input swipe 530 1550 530 1080 450
+  sleep 1
+done
+click_resolved_node "WEEKLY COMMAND" "weekly-limited-wallet-open" --owned-label
+click_resolved_node "COLLECT 2 REWARDS · +50 GEMS" "weekly-limited-wallet-collect" --owned-label
+assert_ui_contains "REWARDS CLAIMED. Goals: 2 · Gems: +50" "weekly-limited-wallet-exact-receipt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/weekly-limited-wallet-restart.txt" || fail "weekly-limited-wallet-restart"
+dismiss_offline_dialog_if_present "weekly-limited-wallet-restart-offline"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+p = json.loads(json.load(sys.stdin)["progress"])
+m = p["meta"]
+assert p["gems"] == 2**31 - 1 - 5
+assert set(m["claimedChallengeIds"]) == {m["challengeWeekKey"] + ":" + key for key in ("tap", "scale")}
+assert p["lifetimeCash"] >= 10_000_000
+' || fail "weekly-limited-wallet-durable-rewards"
+echo "FUNCTIONAL_WEEKLY_PARTIAL_WALLET_CLAIM_PASS=1"
+
 # Verify the multiplier preview and the actual purchase on the same quoted level.
 adb shell am force-stop "$PKG"
 adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
