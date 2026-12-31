@@ -198,6 +198,21 @@ jobs:
               tail -n 25 || true
           } > /tmp/zte-functional/runner-diagnostics.txt 2>&1
 
+      - name: Distinguish emulator loss from a failed game check
+        if: failure()
+        env:
+          SMOKE_SUITE: ${{ matrix.suite }}
+        run: |
+          {
+            printf '### Android smoke: %s\n\n' "$SMOKE_SUITE"
+            if [[ -s "/tmp/zte-functional/$SMOKE_SUITE/transport-failure.txt" ]]; then
+              echo 'The emulator became unavailable. This suite is incomplete, not passed.'
+              echo 'For a targeted replay, reuse the Android CI APK for the same commit.'
+            else
+              echo 'No emulator transport loss was recorded. Inspect the failed step and evidence before retrying.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload smoke evidence
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
