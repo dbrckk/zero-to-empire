@@ -3148,6 +3148,17 @@ assert_ui_snapshot "noah-workshop-preview" \
 if python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/noah-workshop-preview.xml" "Construire le niveau 1 ·" --visible-button-prefix >/dev/null 2>&1; then
   fail "under-budget-workshop-build-enabled"
 fi
+# Forecast text is in the scrollable body, not the pinned build controls.
+assert_workshop_funding_stage() {
+  local stage="$1" needle="$2" attempt
+  for attempt in {1..4}; do
+    dump_ui "$stage-$attempt"
+    if grep -Fq "$needle" "$EVIDENCE/$stage-$attempt.xml"; then return; fi
+    adb shell input swipe 540 1370 540 940 390
+  done
+  fail "$stage-not-visible"
+}
+assert_workshop_funding_stage "noah-workshop-underfunded-stage" "pour construire. Le recrutement de Ava coûte"
 click_resolved_node "Retour à la ville" "noah-workshop-back"
 adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
 import json, math, sys
@@ -3188,6 +3199,8 @@ print(f"WORKSHOP_MAP_INSPECTION_STATE=levels:{levels};purchases:{purchases}")
 assert levels == [9, 1, 0] and purchases == 10
 ' || fail "workshop-map-inspection-spent"
 echo "FUNCTIONAL_CITY_MAP_EMPTY_LOT_INSPECTS_PASS=1"
+assert_workshop_funding_stage "workshop-construction-only-funded-stage" "Si tu construis maintenant :"
+echo "FUNCTIONAL_WORKSHOP_SPLIT_FUNDING_READOUT_PASS=1"
 dump_ui "workshop-build-exact-quote"
 build_label=$(python3 - "$EVIDENCE/workshop-build-exact-quote.xml" <<'PY_QUOTE'
 import re, sys, xml.etree.ElementTree as ET
