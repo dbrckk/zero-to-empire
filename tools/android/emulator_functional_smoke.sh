@@ -2974,7 +2974,7 @@ adb shell am start -W -n "$ACT" > "$EVIDENCE/noah-pack-start.txt" || fail "noah-
 assert_noah_auto_invest false
 pack_label="Améliorer Épicerie de quartier au niveau"
 pack_target=""
-for attempt in {1..5}; do
+for attempt in {1..7}; do
   dump_ui_with_launcher_recovery "noah-pack-panel-$attempt"
   snapshot="$EVIDENCE/noah-pack-panel-$attempt.xml"
   if point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "$pack_label" --visible-button-prefix 2>/dev/null); then
@@ -2995,9 +2995,18 @@ PY_PACK
       ) || fail "noah-pack-not-intermediate"
       adb shell input tap "$x" "$y"
       break
+    elif (( y < 300 )); then
+      adb shell input swipe 560 960 560 1230 420
+      continue
     fi
   fi
-  adb shell input swipe 560 1540 560 1100 420
+  # The city map can occupy more than one viewport. Move to the goal
+  # briskly, then take smaller steps once its recruitment region appears.
+  if grep -Fq "Budget de recrutement de Noah" "$snapshot"; then
+    adb shell input swipe 560 1530 560 1060 420
+  else
+    adb shell input swipe 560 1540 560 630 440
+  fi
 done
 [[ -n "$pack_target" ]] || fail "noah-pack-button-not-visible"
 adb shell input keyevent KEYCODE_HOME

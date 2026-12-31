@@ -1746,6 +1746,23 @@ private fun FirstExpansionHiringCard(
                         stringResource(R.string.first_expansion_noah_time_saved, time),
                         color = EmpireColors.TextSecondary, fontSize = 11.sp,
                     )
+                    // Put the priced choice above its detailed breakdown.
+                    TextButton(
+                        onClick = {
+                            if (!onBuyFasterQuote(option)) {
+                                Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            stringResource(
+                                R.string.first_expansion_noah_optional_upgrade,
+                                businessName(option.business), option.business.level + option.count, moneyV2(option.cost),
+                            ),
+                            color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                        )
+                    }
                     val hireEta = firstManagerWaitAfterInvestment(option, cash, missing, baseRate)
                     val afterText = hireEta?.let { investmentSentenceDuration(it) }
                     val inGame = stringResource(R.string.investment_base_gain, moneyV2(option.baseGain))
@@ -1762,22 +1779,6 @@ private fun FirstExpansionHiringCard(
                         Text(
                             stringResource(R.string.first_expansion_noah_after_purchase_eta, afterText),
                             color = EmpireColors.TextSecondary, fontSize = 11.sp,
-                        )
-                    }
-                    TextButton(
-                        onClick = {
-                            if (!onBuyFasterQuote(option)) {
-                                Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    ) {
-                        Text(
-                            stringResource(
-                                R.string.first_expansion_noah_optional_upgrade,
-                                businessName(option.business), option.business.level + option.count, moneyV2(option.cost),
-                            ),
-                            color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
                         )
                     }
                 }
