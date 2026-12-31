@@ -42,7 +42,12 @@ internal fun ChallengeDock(
     }
     val challenges = remember(state, meta, currentWeek) { ChallengeRotation.current(state, meta, today) }
     val completed = challenges.count { it.completed }
-    val unclaimed = challenges.count { it.completed && !it.claimed }
+    val ready = remember(challenges) { challenges.filter { it.completed && !it.claimed } }
+    val unclaimed = ready.size
+    val collectable = remember(ready, state.gems) {
+        affordableGoalRewardQuote(ready.map { it.id to it.rewardGems }, state.gems).size
+    }
+    val waitingForRoom = unclaimed - collectable
     val nextChallenge = if (unclaimed == 0) ChallengeOrdering.nextInProgress(challenges) else null
     var open by remember { mutableStateOf(false) }
 
@@ -52,14 +57,14 @@ internal fun ChallengeDock(
                 .fillMaxWidth()
                 .clickable(role = Role.Button) { open = true },
             shape = RoundedCornerShape(18.dp),
-            accent = if (unclaimed > 0) EmpireColors.Gold else EmpireColors.Cyan,
-            strong = unclaimed > 0,
+            accent = if (collectable > 0) EmpireColors.Gold else EmpireColors.Cyan,
+            strong = collectable > 0,
         ) {
             Row(
                 Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MetaSprite(MetaSpriteKind.MISSION, 25.dp, active = unclaimed > 0)
+                MetaSprite(MetaSpriteKind.MISSION, 25.dp, active = collectable > 0)
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.weekly_command), fontSize = 11.sp, fontWeight = FontWeight.Black)
@@ -73,6 +78,12 @@ internal fun ChallengeDock(
                             stringResource(R.string.weekly_next_progress, challengeTitle(nextChallenge), nextChallenge.progressLabel()),
                             color = EmpireColors.TextSecondary, fontSize = 10.sp,
                         )
+                    } else if (waitingForRoom > 0) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            pluralStringResource(R.plurals.weekly_waiting_for_wallet, waitingForRoom, waitingForRoom),
+                            color = EmpireColors.TextSecondary, fontSize = 10.sp,
+                        )
                     } else if (completed == challenges.size && unclaimed == 0 && challenges.isNotEmpty()) {
                         Spacer(Modifier.height(4.dp))
                         Text(stringResource(R.string.weekly_all_claimed), color = EmpireColors.Success, fontSize = 10.sp)
@@ -80,8 +91,8 @@ internal fun ChallengeDock(
                 }
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    (if (unclaimed > 0) stringResource(R.string.weekly_claim_count, unclaimed) else stringResource(R.string.open)) + "  ›",
-                    color = if (unclaimed > 0) EmpireColors.Gold else EmpireColors.Cyan,
+                    (if (collectable > 0) stringResource(R.string.weekly_claim_count, collectable) else stringResource(R.string.open)) + "  ›",
+                    color = if (collectable > 0) EmpireColors.Gold else EmpireColors.Cyan,
                     fontSize = 11.sp, fontWeight = FontWeight.Black,
                 )
             }
