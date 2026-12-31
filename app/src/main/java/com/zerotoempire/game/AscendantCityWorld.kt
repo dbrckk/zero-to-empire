@@ -169,6 +169,7 @@ internal fun AscendantCityEmpireWorld(
     val reinvestmentPlan = remember(state.businesses, state.hiredManagerIds) {
         ManagerReinvestmentPlan.create(state.businesses, state.hiredManagerIds)
     }
+    val activeReinvestment = reinvestmentPlan.takeIf { settings.autoInvestEnabled }
     val shopReserveProtected = firstShopOpeningPlan != null && reinvestmentPlan.reservedFor?.id == 1
     val manualReinvestmentGate = if (
         settings.autoInvestEnabled && firstExpansionShop == null && reinvestmentPlan.candidates.isEmpty()
@@ -726,6 +727,7 @@ internal fun AscendantCityEmpireWorld(
                                 showWalletShortfall = true,
                                 modifier = Modifier.padding(horizontal = 14.dp).padding(bottom = 10.dp),
                                 showOpeningReturn = false,
+                                activeReinvestment = activeReinvestment,
                             )
                             DistrictGrowthPreview(
                                 business, nextLevel,
@@ -820,6 +822,7 @@ internal fun AscendantCityEmpireWorld(
             item(key = newestDistrict.id) {
                 AscendantWorldLot(
                     vm, newestDistrict, state, readout, buyMode, newestDistrict.id, featured = true,
+                    activeReinvestment = activeReinvestment,
                     openingReceipt = openingReceipt?.takeIf { it.businessId == newestDistrict.id },
                 )
             }
@@ -900,8 +903,7 @@ internal fun AscendantCityEmpireWorld(
             eraCapital = state.eraLifetimeCash,
             permanentRate = scaledPortfolioIncome(businessRate, readout.permanent),
             state = state,
-            reinvestmentPlan = reinvestmentPlan,
-            autoInvestEnabled = settings.autoInvestEnabled,
+            activeReinvestment = activeReinvestment,
             onBuild = { businessId, price ->
                 vm.buyDistrictOpeningQuote(businessId, price).also { bought ->
                     if (bought && businessId == openingHiringGoalId) onHiringGoalHandoff(businessId)
@@ -1011,8 +1013,7 @@ private fun DistrictDetails(
     eraCapital: Double,
     permanentRate: Double,
     state: GameState,
-    reinvestmentPlan: ManagerReinvestmentPlan,
-    autoInvestEnabled: Boolean,
+    activeReinvestment: ManagerReinvestmentPlan?,
     onBuild: (Int, Double) -> Boolean,
     onViewManager: () -> Unit,
     dismiss: () -> Unit,
@@ -1103,7 +1104,7 @@ private fun DistrictDetails(
                                 manager = manager,
                                 missing = missing,
                                 baseRate = permanentRate,
-                                autoCanCompete = autoInvestEnabled && reinvestmentPlan.competesWith(manager.cost),
+                                autoCanCompete = activeReinvestment?.competesWith(manager.cost) == true,
                                 estimateString = R.string.city_opened_manager_eta,
                             )
                         }
@@ -1149,7 +1150,7 @@ private fun DistrictDetails(
                         state = state,
                         price = price,
                         showWalletShortfall = unlocked,
-                        activeReinvestment = reinvestmentPlan.takeIf { autoInvestEnabled },
+                        activeReinvestment = activeReinvestment,
                     )
                 }
             }
@@ -3059,6 +3060,7 @@ private fun AscendantWorldLot(
     mode: BuyMode,
     row: Int,
     featured: Boolean = false,
+    activeReinvestment: ManagerReinvestmentPlan? = null,
     openingReceipt: DistrictOpeningReceipt? = null,
 ) {
     val context = LocalContext.current
@@ -3161,15 +3163,6 @@ private fun AscendantWorldLot(
                 if (opening && quote.valid) {
                     DistrictGrowthPreview(business, 1, Modifier.padding(horizontal = 12.dp).padding(bottom = 7.dp))
                 }
-                if (opening && quote.valid) {
-                    DistrictOpeningForecast(
-                        district = business,
-                        state = state,
-                        price = quote.totalCost,
-                        showWalletShortfall = true,
-                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 9.dp),
-                    )
-                }
                 if (featured && buyLabel != null) {
                     Button(
                         onClick = buy,
@@ -3183,6 +3176,16 @@ private fun AscendantWorldLot(
                     ) {
                         Text(buyLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
+                }
+                if (opening && quote.valid) {
+                    DistrictOpeningForecast(
+                        district = business,
+                        state = state,
+                        price = quote.totalCost,
+                        showWalletShortfall = true,
+                        activeReinvestment = activeReinvestment,
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 9.dp),
+                    )
                 }
             }
             PurchaseDeltaBurst(
