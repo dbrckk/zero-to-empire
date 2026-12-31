@@ -3499,7 +3499,7 @@ if [[ "$MODE" == districts-base ]]; then exit 0; fi
 fi
 
 tap_industrial_goal() {
-  local label="$1" key="$2" attempt snapshot coords x y
+  local label="$1" key="$2" attempt snapshot coords x y start_y end_y duration
   for attempt in {1..10}; do
     dump_ui "$key-$attempt"
     snapshot="$EVIDENCE/$key-$attempt.xml"
@@ -3509,16 +3509,21 @@ tap_industrial_goal() {
         adb shell input tap "$x" "$y"
         return
       fi
-      if (( y < 300 && attempt < 10 )); then
-        adb shell input swipe 560 1010 560 1260 420
-        continue
-      fi
+
     fi
-    if grep -Fq 'Prochain quartier :' "$snapshot" || grep -Fq 'Budget de recrutement' "$snapshot"; then
-      adb shell input swipe 64 1540 64 1180 450
+    if [[ -n ${coords:-} ]] && (( y < 300 )); then
+      start_y=1010 end_y=1260 duration=420
+    elif grep -Fq 'Prochain quartier :' "$snapshot" || grep -Fq 'Budget de recrutement' "$snapshot"; then
+      start_y=1540 end_y=1180 duration=450
     else
-      adb shell input swipe 64 1540 64 980 440
+      start_y=1540 end_y=980 duration=440
     fi
+    # The former fixed start (64,1540) overlapped a paid Stand button
+    # in the Factory fixture. Do not start a navigation gesture on a button.
+    x=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" --scroll-lane "$start_y" "$end_y") ||
+      fail "$key-no-safe-scroll-start"
+    echo "SCROLL_RESOLVED=$key at=$x,$start_y to=$end_y"
+    adb shell input swipe "$x" "$start_y" "$x" "$end_y" "$duration"
   done
   fail "$key-not-visible"
 }
@@ -3628,6 +3633,14 @@ tap_industrial_goal "Voir le prochain quartier" "leo-open-factory-preview"
 assert_ui_snapshot "leo-factory-preview" \
   "Usine" "leo-factory-name" \
   "Consulter cet aperçu ne coûte rien" "leo-factory-no-spend"
+assert_auto_invest_setting false
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][:5] == [9, 1, 1, 0, 0]
+assert p["meta"]["totalPurchases"] == 11 and sorted(p["hiredManagerIds"]) == [0, 1, 2]
+assert math.isclose(p["lifetimeCash"] - p["cash"], 0.0, rel_tol=0, abs_tol=.01)
+' || fail "leo-factory-navigation-spent-before-construction"
 click_resolved_node "Construire le niveau 1 ·" "leo-factory-build" --visible-button-prefix
 assert_ui_contains "Construction payée" "leo-factory-opening-receipt"
 click_resolved_node "Retour à la ville" "leo-factory-back" --owned-label

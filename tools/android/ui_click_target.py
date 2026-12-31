@@ -131,7 +131,38 @@ def find_owned_label_target(
     return _center(_bounds(owners.pop()))
 
 
+def find_scroll_start(path: pathlib.Path | str, start_y: int, end_y: int) -> int:
+    """Choose a lane whose initial down event is clear of clickable controls."""
+    nodes = list(ET.parse(path).getroot().iter("node"))
+    scroll = [
+        rect for node in nodes
+        if node.get("scrollable") == "true" and (rect := _bounds(node))
+        and rect[1] < min(start_y, end_y) < max(start_y, end_y) < rect[3]
+    ]
+    clickables = [
+        rect for node in nodes
+        if node.get("clickable") == "true" and node.get("enabled") == "true"
+        and (rect := _bounds(node))
+    ]
+    for left, _, right, _ in sorted(scroll, key=_area, reverse=True):
+        for x in (left + 24, right - 24, (left + right) // 2, left + 12, right - 12):
+            if not left < x < right:
+                continue
+            if all(not _contains((a - 8, b - 8, c + 8, d + 8), (x, start_y))
+                   for a, b, c, d in clickables):
+                return x
+    raise ValueError(f"no non-clickable scroll start at y={start_y}")
+
+
 def main(argv: list[str]) -> int:
+    if len(argv) == 5 and argv[2] == "--scroll-lane":
+        try:
+            print(find_scroll_start(argv[1], int(argv[3]), int(argv[4])))
+        except (OSError, ET.ParseError, ValueError) as exc:
+            print(f"SCROLL_TARGET_ERROR={exc}", file=sys.stderr)
+            return 2
+        return 0
+
     mode = argv[3] if len(argv) == 4 else ""
     if len(argv) not in (3, 4) or (len(argv) == 4 and mode not in ("--owned-label", "--visible-button-prefix")):
         print(f"usage: {argv[0]} <ui.xml> <label> [--owned-label|--visible-button-prefix]", file=sys.stderr)
