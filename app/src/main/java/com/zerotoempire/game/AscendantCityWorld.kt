@@ -1149,6 +1149,7 @@ private fun DistrictDetails(
                         state = state,
                         price = price,
                         showWalletShortfall = unlocked,
+                        activeReinvestment = reinvestmentPlan.takeIf { autoInvestEnabled },
                     )
                 }
             }
@@ -1259,6 +1260,7 @@ private fun DistrictOpeningForecast(
     showWalletShortfall: Boolean,
     modifier: Modifier = Modifier,
     showOpeningReturn: Boolean = true,
+    activeReinvestment: ManagerReinvestmentPlan? = null,
 ) {
     if (district.level != 0 || !price.isFinite() || price <= 0.0) return
     val manager = remember(district.id, state.hiredManagerIds) {
@@ -1282,6 +1284,13 @@ private fun DistrictOpeningForecast(
             )
         }
         Triple(forecast, managed, before to after)
+    }
+    val afterOpeningCanCompete = remember(district, manager, activeReinvestment) {
+        if (manager == null || activeReinvestment == null) false
+        else ManagerReinvestmentPlan.create(
+            activeReinvestment.businesses.map { if (it.id == district.id) it.copy(level = 1) else it },
+            activeReinvestment.hiredIds,
+        ).competesWith(manager.cost)
     }
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -1327,12 +1336,30 @@ private fun DistrictOpeningForecast(
                         stringResource(R.string.city_opening_automation_remaining, moneyV2(missing)),
                         color = EmpireColors.TextSecondary, fontSize = 11.sp,
                     )
-                    val wait = districtAutomationWait(state.cash, price, manager.cost, rates.first, rates.second)
-                    wait?.let { investmentSentenceDuration(it) }?.let { time ->
+                    val beforeOpeningCanCompete =
+                        state.cash < price && activeReinvestment?.competesWith(price) == true
+                    if (beforeOpeningCanCompete || afterOpeningCanCompete) {
                         Text(
-                            stringResource(R.string.city_opening_automation_eta, time),
-                            color = EmpireColors.Cyan, fontSize = 11.sp,
+                            stringResource(R.string.city_opening_automation_budget_pressure),
+                            color = EmpireColors.TextSecondary, fontSize = 11.sp,
                         )
+                        TextButton(
+                            onClick = { GameSettings.setAutoInvestEnabled(false) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) {
+                            Text(
+                                stringResource(R.string.investment_pause_reinvestment),
+                                color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    } else {
+                        val wait = districtAutomationWait(state.cash, price, manager.cost, rates.first, rates.second)
+                        wait?.let { investmentSentenceDuration(it) }?.let { time ->
+                            Text(
+                                stringResource(R.string.city_opening_automation_eta, time),
+                                color = EmpireColors.Cyan, fontSize = 11.sp,
+                            )
+                        }
                     }
                 } else if (showWalletShortfall) {
                     Text(
