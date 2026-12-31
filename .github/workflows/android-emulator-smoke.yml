@@ -13,7 +13,7 @@ on:
         options: [first-session, investment, districts-base, noah-choice, late-frontier, districts-tail, districts-expansion, districts, progression, journey, rewards]
         default: first-session
       first_session_apk_run:
-        description: "Completed Android CI or emulator smoke run ID (required for replay)"
+        description: "Android CI or emulator smoke run with a successful build (required for replay)"
         type: string
         required: false
       expected_apk_sha:
@@ -59,8 +59,8 @@ permissions:
   contents: read
 
 concurrency:
-  # Isolate each branch/PR: unrelated runs must never cancel one another.
-  group: android-emulator-smoke-${{ github.ref }}
+  # Replays share a group only for the same branch, APK run and suite.
+  group: android-emulator-smoke-${{ github.ref }}${{ (github.event_name == 'workflow_dispatch' && inputs.first_session_apk_run != '' && format('-replay-{0}-{1}', inputs.first_session_apk_run, inputs.existing_apk_suite || 'first-session')) || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -271,8 +271,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/first-session-source" app/build/outputs/apk/debug
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APK_RUN" \
             | jq -e --arg sha "$expected" --arg repository "$GITHUB_REPOSITORY" '
-                select(.status == "completed" and .head_sha == $sha and .head_repository.full_name == $repository)
-                | select((.name == "Android CI" and .path == ".github/workflows/android.yml" and .conclusion == "success")
+                select(.head_sha == $sha and .head_repository.full_name == $repository)
+                | select((.name == "Android CI" and .path == ".github/workflows/android.yml" and .status == "completed" and .conclusion == "success")
                       or (.name == "Android Emulator Smoke" and .path == ".github/workflows/android-emulator-smoke.yml"))
                 | {id, name, head_sha, html_url}
               ' > "$RUNNER_TEMP/first-session-source/apk.json"
