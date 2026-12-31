@@ -423,7 +423,7 @@ internal fun AscendantCityEmpireWorld(
                     manager = firstShopManager,
                     state = state,
                     autoReinvests = settings.autoInvestEnabled,
-                    autoHasCandidates = reinvestmentPlan.candidates.isNotEmpty(),
+                    autoCanCompete = settings.autoInvestEnabled && reinvestmentPlan.competesWith(firstShopManager.cost),
                     onHire = { vm.hireOpenedManagerQuote(firstShopManager.businessId, firstShopManager.cost) },
                     onBuyFasterQuote = vm::buyNoahFastTrackQuote,
                     onViewManager = {
@@ -462,7 +462,7 @@ internal fun AscendantCityEmpireWorld(
                     state = state,
                     permanentMultiplier = readout.permanent,
                     autoReinvests = settings.autoInvestEnabled,
-                    autoHasCandidates = reinvestmentPlan.candidates.isNotEmpty(),
+                    autoCanCompete = settings.autoInvestEnabled && reinvestmentPlan.competesWith(manager.cost),
                     onHire = { vm.hireOpenedManagerQuote(manager.businessId, manager.cost) },
                     onViewManager = {
                         onOpenDistrictManager(
@@ -1605,7 +1605,7 @@ private fun FirstExpansionHiringCard(
     manager: Manager,
     state: GameState,
     autoReinvests: Boolean,
-    autoHasCandidates: Boolean,
+    autoCanCompete: Boolean,
     onHire: () -> Boolean,
     onBuyFasterQuote: (FirstManagerInvestment) -> Boolean,
     onViewManager: () -> Unit,
@@ -1619,11 +1619,10 @@ private fun FirstExpansionHiringCard(
     }
     val missing = (manager.cost - cash).coerceAtLeast(0.0)
     val canHire = missing == 0.0
-    val autoCanSpend = autoReinvests && autoHasCandidates
     val baseRate = remember(state.businesses, state.hiredManagerIds, permanentMultiplier) {
         baseInvestmentInGameRate(state)
     }
-    val savingEta = if (!canHire && !autoCanSpend && baseRate > 0.0) {
+    val savingEta = if (!canHire && !autoCanCompete && baseRate > 0.0) {
         investmentSentenceDuration(missing / baseRate)
     } else null
     val (faster, nearMilestone) = if (!canHire && !autoReinvests) {
@@ -1708,7 +1707,7 @@ private fun FirstExpansionHiringCard(
                     color = accent, fontWeight = FontWeight.Bold,
                 )
             }
-            if (autoCanSpend && !canHire) {
+            if (autoCanCompete && !canHire) {
                 Text(
                     stringResource(R.string.first_expansion_noah_reinvestment),
                     color = EmpireColors.TextSecondary, fontSize = 11.sp,
@@ -1919,7 +1918,7 @@ private fun IndustrialHiringGoalCard(
     state: GameState,
     permanentMultiplier: Double,
     autoReinvests: Boolean,
-    autoHasCandidates: Boolean,
+    autoCanCompete: Boolean,
     onHire: () -> Boolean,
     onViewManager: () -> Unit,
 ) {
@@ -1937,8 +1936,7 @@ private fun IndustrialHiringGoalCard(
     val baseRate = remember(state.businesses, state.hiredManagerIds, permanentMultiplier) {
         baseInvestmentInGameRate(state)
     }
-    val autoCanSpend = autoReinvests && autoHasCandidates
-    val eta = if (!autoCanSpend && missing > 0.0 && baseRate > 0.0) {
+    val eta = if (!autoCanCompete && missing > 0.0 && baseRate > 0.0) {
         investmentSentenceDuration(missing / baseRate)
     } else null
     val accent = if (missing == 0.0) EmpireColors.GoldBright else EmpireColors.Cyan
@@ -2013,22 +2011,20 @@ private fun IndustrialHiringGoalCard(
                     color = accent, fontWeight = FontWeight.Bold,
                 )
             }
-            if (!autoReinvests || autoHasCandidates) {
-                if (!autoReinvests || autoCanSpend) {
-                    Text(
-                        if (autoReinvests) stringResource(
-                            when {
-                                tech -> R.string.city_tech_hiring_saving_competition
-                                factory -> R.string.city_factory_hiring_saving_competition
-                                workshop -> R.string.city_workshop_saving_competition
-                                else -> R.string.city_district_hiring_saving_competition
-                            },
-                        )
-                        else stringResource(R.string.first_expansion_noah_paused),
-                        color = EmpireColors.TextSecondary, fontSize = 11.sp,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            if (!autoReinvests || autoCanCompete) {
+                Text(
+                    if (autoReinvests) stringResource(
+                        when {
+                            tech -> R.string.city_tech_hiring_saving_competition
+                            factory -> R.string.city_factory_hiring_saving_competition
+                            workshop -> R.string.city_workshop_saving_competition
+                            else -> R.string.city_district_hiring_saving_competition
+                        },
                     )
-                }
+                    else stringResource(R.string.first_expansion_noah_paused),
+                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
                 TextButton(
                     onClick = { GameSettings.setAutoInvestEnabled(!autoReinvests) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -2548,7 +2544,7 @@ private fun investmentPaybackDuration(seconds: Double): String? =
 
 /** Compact units for sentences that already say the amount is approximate. */
 @Composable
-private fun investmentSentenceDuration(seconds: Double): String? = when {
+internal fun investmentSentenceDuration(seconds: Double): String? = when {
     !seconds.isFinite() || seconds <= 0.0 || seconds > 7 * 86400.0 -> null
     seconds < 60.0 -> stringResource(R.string.investment_payback_seconds, kotlin.math.ceil(seconds).toInt())
     seconds <= 3600.0 -> stringResource(R.string.investment_duration_minutes, kotlin.math.ceil(seconds / 60.0).toInt())

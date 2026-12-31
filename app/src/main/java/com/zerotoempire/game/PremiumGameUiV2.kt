@@ -574,6 +574,9 @@ private fun PremiumManagersTab(
     val oneMinuteOffline = remember(state.businesses, state.hiredManagerIds, permanent) {
         OfflineProgress.cashAtRate(state.automatedBaseIncomePerSecond, 60.0)
     }
+    val hiringBaseRate = remember(state.businesses, state.hiredManagerIds, permanent) {
+        baseInvestmentInGameRate(state)
+    }
     val nextUnlock = remember(state.businesses, visibilityBracket) {
         ContentUnlocks.nextHiddenBusiness(state)
     }
@@ -886,6 +889,33 @@ private fun PremiumManagersTab(
                         }
                         if (settings.autoInvestEnabled && autoPaused && business != null && businessOpen) {
                             ManagerMilestoneAction(vm, state, business, manager, estimate)
+                        }
+                        if (openedFromDistrict && !hired && businessOpen && shortfall > 0.0) {
+                            val competing = settings.autoInvestEnabled && reinvestmentPlan.competesWith(manager.cost)
+                            if (competing) {
+                                Text(
+                                    stringResource(R.string.manager_focused_saving_competition),
+                                    color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                                    modifier = Modifier.padding(top = 6.dp),
+                                )
+                                TextButton(
+                                    onClick = { GameSettings.setAutoInvestEnabled(false) },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                ) {
+                                    Text(
+                                        stringResource(R.string.city_district_save_for_manager, manager.name),
+                                        color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            } else if (hiringBaseRate > 0.0) {
+                                investmentSentenceDuration(shortfall / hiringBaseRate)?.let { eta ->
+                                    Text(
+                                        stringResource(R.string.manager_focused_hire_eta, eta),
+                                        color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                                        modifier = Modifier.padding(top = 6.dp),
+                                    )
+                                }
+                            }
                         }
                         if (!hired && businessOpen && estimate > 0.0) {
                             val minutesToRecover = manager.cost / estimate
