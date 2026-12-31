@@ -977,6 +977,7 @@ internal fun ManagerFundingGuidance(
     baseRate: Double,
     autoCanCompete: Boolean,
     estimateString: Int = R.string.manager_focused_hire_eta,
+    onPauseReinvestment: () -> Unit = { GameSettings.setAutoInvestEnabled(false) },
 ) {
     if (missing <= 0.0) return
     if (autoCanCompete) {
@@ -986,7 +987,7 @@ internal fun ManagerFundingGuidance(
             modifier = Modifier.padding(top = 6.dp),
         )
         TextButton(
-            onClick = { GameSettings.setAutoInvestEnabled(false) },
+            onClick = onPauseReinvestment,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) {
             Text(
@@ -1023,6 +1024,13 @@ private fun DistrictDetails(
     // The price belongs only to a successful action within this open panel.
     // Reopening the district to inspect it never replays the receipt.
     var completedPrice by remember(district.id) { mutableStateOf<Double?>(null) }
+    var pausedHere by remember(district.id) { mutableStateOf(false) }
+    val pauseReinvestment: () -> Unit = {
+        if (GameSettings.state.value.autoInvestEnabled) {
+            GameSettings.setAutoInvestEnabled(false)
+            pausedHere = true
+        }
+    }
     val price = BulkPurchase.cost(district, 1)
     val canShowBuild = district.level == 0 && price.isFinite() && price > 0.0
     val threshold = ContentUnlocks.thresholdForBusiness(district.id)
@@ -1106,6 +1114,7 @@ private fun DistrictDetails(
                                 baseRate = permanentRate,
                                 autoCanCompete = activeReinvestment?.competesWith(manager.cost) == true,
                                 estimateString = R.string.city_opened_manager_eta,
+                                onPauseReinvestment = pauseReinvestment,
                             )
                         }
                     }
@@ -1151,7 +1160,28 @@ private fun DistrictDetails(
                         price = price,
                         showWalletShortfall = unlocked,
                         activeReinvestment = activeReinvestment,
+                        onPauseReinvestment = pauseReinvestment,
                     )
+                }
+                // Keep the reversal available even when funds arrive or the lot opens.
+                // Closing this preview never changes the player's choice.
+                if (pausedHere && activeReinvestment == null) {
+                    Text(
+                        stringResource(R.string.managers_auto_paused_saving),
+                        color = EmpireColors.TextSecondary, fontSize = 11.sp,
+                    )
+                    TextButton(
+                        onClick = {
+                            pausedHere = false
+                            GameSettings.setAutoInvestEnabled(true)
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.investment_resume_reinvestment),
+                            color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
             }
         },
@@ -1262,6 +1292,7 @@ private fun DistrictOpeningForecast(
     modifier: Modifier = Modifier,
     showOpeningReturn: Boolean = true,
     activeReinvestment: ManagerReinvestmentPlan? = null,
+    onPauseReinvestment: () -> Unit = { GameSettings.setAutoInvestEnabled(false) },
 ) {
     if (district.level != 0 || !price.isFinite() || price <= 0.0) return
     val manager = remember(district.id, state.hiredManagerIds) {
@@ -1345,7 +1376,7 @@ private fun DistrictOpeningForecast(
                             color = EmpireColors.TextSecondary, fontSize = 11.sp,
                         )
                         TextButton(
-                            onClick = { GameSettings.setAutoInvestEnabled(false) },
+                            onClick = onPauseReinvestment,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         ) {
                             Text(
