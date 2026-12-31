@@ -3062,6 +3062,13 @@ assert_auto_invest_setting false
 assert_ui_snapshot "noah-profile-after-pause" \
   "Retour au quartier" "noah-profile-still-focused" \
   "Embauche possible dans environ" "noah-profile-eta-after-pause"
+# The roster's global switch has a different label. This exercises the
+# explicit inverse action on Noah's card and then restores savings mode.
+tap_noah_savings_control "Reprendre les achats automatiques" "noah-profile-resume"
+assert_auto_invest_setting true
+tap_noah_savings_control "Économiser pour Noah" "noah-profile-pause-again"
+assert_auto_invest_setting false
+echo "FUNCTIONAL_FOCUSED_MANAGER_REINVESTMENT_ROUNDTRIP_PASS=1"
 adb shell input keyevent KEYCODE_HOME
 for attempt in {1..5}; do
   if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
