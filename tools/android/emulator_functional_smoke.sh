@@ -3022,11 +3022,19 @@ import json, math, sys
 p=json.loads(json.load(sys.stdin)["progress"])
 target=int(sys.argv[1])
 cost=math.fsum(120.0 * 1.15**n for n in range(10, target))
-assert p["businessLevels"][:3] == [23,target,0] and p["hiredManagerIds"] == [0]
-assert p["meta"]["totalPurchases"] == 23+target
-assert math.isclose(p["lifetimeCash"]-p["cash"], cost, rel_tol=0, abs_tol=.01)
-' "$pack_target" 2>/dev/null; then break; fi
-  (( attempt < 5 )) || fail "noah-pack-exact-debit-not-saved"
+levels=p["businessLevels"][:3]
+managers=p["hiredManagerIds"]
+purchases=p["meta"]["totalPurchases"]
+debit=p["lifetimeCash"]-p["cash"]
+print(f"NOAH_CHECKPOINT target={target} levels={levels} managers={managers} purchases={purchases} debit={debit:.2f} expected={cost:.2f}")
+assert levels == [23,target,0] and managers == [0]
+assert purchases == 23+target
+assert math.isclose(debit, cost, rel_tol=0, abs_tol=.01)
+' "$pack_target" >>"$EVIDENCE/noah-pack-checkpoint.txt" 2>&1; then break; fi
+  if (( attempt == 5 )); then
+    tail -n 8 "$EVIDENCE/noah-pack-checkpoint.txt"
+    fail "noah-pack-exact-debit-not-saved"
+  fi
   sleep 1
 done
 echo "FUNCTIONAL_NOAH_INTERMEDIATE_EXACT_DEBIT_PASS=1"
@@ -3610,13 +3618,27 @@ for attempt in {1..5}; do
   (( attempt < 5 )) || fail "factory-opening-did-not-focus-leo"
   sleep 1
 done
-adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+# Appearance of Leo's card does not prove the asynchronous write finished.
+# Re-read the same purchase; do not tap again or relax the expected debit.
+for attempt in {1..5}; do
+  if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
 import json, math, sys
 p=json.loads(json.load(sys.stdin)["progress"])
-assert p["businessLevels"][:5] == [9, 1, 1, 1, 0]
-assert p["meta"]["totalPurchases"] == 12 and set(p["hiredManagerIds"]) == {0, 1, 2}
-assert math.isclose(p["lifetimeCash"] - p["cash"], 25000.0, rel_tol=0, abs_tol=.01)
-' || fail "leo-factory-opening-not-exact"
+levels=p["businessLevels"][:5]
+managers=sorted(p["hiredManagerIds"])
+purchases=p["meta"]["totalPurchases"]
+debit=p["lifetimeCash"]-p["cash"]
+print(f"FACTORY_CHECKPOINT levels={levels} managers={managers} purchases={purchases} debit={debit:.2f} expected=25000.00")
+assert levels == [9, 1, 1, 1, 0]
+assert purchases == 12 and managers == [0, 1, 2]
+assert math.isclose(debit, 25000.0, rel_tol=0, abs_tol=.01)
+' >>"$EVIDENCE/leo-factory-checkpoint.txt" 2>&1; then break; fi
+  if (( attempt == 5 )); then
+    tail -n 8 "$EVIDENCE/leo-factory-checkpoint.txt"
+    fail "leo-factory-opening-not-exact"
+  fi
+  sleep 1
+done
 echo "FUNCTIONAL_FACTORY_OPENING_LEO_HANDOFF_PASS=1"
 tap_industrial_goal "Recruter Leo ·" "leo-hire-from-city"
 assert_ui_contains "hors ligne avec Leo" "leo-production-confirmed"
