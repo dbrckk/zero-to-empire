@@ -85,6 +85,13 @@ internal fun offlineHiringOpportunity(before: GameState, after: GameState): Int?
     return Managers.catalog.firstOrNull { becameReady(it.businessId) }?.businessId
 }
 
+/** Display-only: no ad quote, purchase routes, or credit methods. */
+internal data class OfflineReport(
+    val totalCash: Double,
+    val paidSeconds: Long,
+    val initialBusinessRates: List<OfflineBusinessRate>,
+)
+
 /** Keep the ad quote tied to the first receipt, even across another background gap. */
 internal data class OfflineReceipt(
     val reward: OfflineReward,
@@ -94,6 +101,12 @@ internal data class OfflineReceipt(
     val readyDistrictId: Int? = null,
     val readyManagerId: Int? = null,
 ) {
+    fun toReport(): OfflineReport = OfflineReport(
+        EconomyMath.safeAdd(reward.cash, additionalCash),
+        reward.paidSeconds + additionalPaidSeconds.coerceIn(0L, Long.MAX_VALUE - reward.paidSeconds),
+        reward.businessRates,
+    )
+
     fun withAdditionalReward(
         credited: OfflineReward,
         newlyReadyDistrictId: Int? = null,

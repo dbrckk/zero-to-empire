@@ -18,3 +18,5 @@ Les récompenses à ×2 prolongent le bonus en cours au lieu de le remplacer. L�
 Après une courte absence (3 à 29 secondes de revenu créditable), une ligne discrète confirme le gain déjà sauvegardé. Elle n’ouvre ni fenêtre ni vidéo, garde la navigation accessible et disparaît automatiquement. Les retours plus longs conservent leur reçu détaillé.
 
 Le calcul d’un retour à chaud utilise l’état de l’empire au départ, pas l’état modifié par un retour de vidéo ou du magasin entre-temps. Un bonus déjà actif compte jusqu’à son échéance ; un bonus reçu pendant l’absence ne double pas rétroactivement les gains. Le même état de départ sert au détail par commerce. La reprise d’un chargement à froid interrompu conserve le point de départ de la sauvegarde.
+
+Objectifs permet de rouvrir le dernier bilan détaillé hors ligne de la session. Le total inclut les versements ultérieurs déjà ajoutés au même reçu ; les taux restent ceux du premier retour. Ce bilan n’a ni bouton de collecte ni offre vidéo et disparaît si une autre sauvegarde est importée. Les courtes absences ne remplacent pas le dernier bilan détaillé.

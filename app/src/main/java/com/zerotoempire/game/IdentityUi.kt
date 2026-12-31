@@ -614,6 +614,40 @@ private fun OfflineMissionHandoff(mission: Mission, rewardFits: Boolean, onOpenG
     }
 }
 
+/** A recent, read-only record from the current save session. */
+@Composable
+internal fun OfflineReportDialog(report: OfflineReport, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.offline_report_title)) },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    stringResource(R.string.offline_total_credited, EmpireNumberFormat.money(report.totalCash)),
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(stringResource(R.string.offline_paid_duration, formatOfflineDuration(report.paidSeconds)))
+                Text(stringResource(R.string.offline_report_read_only))
+                if (report.initialBusinessRates.isNotEmpty()) Text(stringResource(R.string.offline_report_initial_rates))
+                report.initialBusinessRates.forEach { rate ->
+                    Text(stringResource(
+                        R.string.offline_breakdown_business_rate,
+                        businessName(rate.business), EmpireNumberFormat.money(rate.cashPerMinute),
+                    ))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.close))
+            }
+        },
+    )
+}
+
 private fun formatOfflineDuration(seconds: Long): String {
     val safe = seconds.coerceAtLeast(0L)
     val hours = safe / 3600L

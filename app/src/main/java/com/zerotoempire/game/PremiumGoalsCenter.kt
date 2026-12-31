@@ -28,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -195,6 +196,16 @@ internal fun PremiumGoalsCenter(
     val state by vm.state.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
     val haptic = rememberHapticPlayer()
+    val offlineReport by vm.lastOfflineReport.collectAsStateWithLifecycle()
+    val openOfflineReceipt by vm.offlineReceipt.collectAsStateWithLifecycle()
+    var reviewedOfflineReport by remember { mutableStateOf<OfflineReport?>(null) }
+    if (openOfflineReceipt == null && offlineReport != null) {
+        reviewedOfflineReport?.let { report -> OfflineReportDialog(report) { reviewedOfflineReport = null } }
+    }
+    LaunchedEffect(openOfflineReceipt, offlineReport) {
+        // A fresh live receipt or save replacement takes precedence over history.
+        if (openOfflineReceipt != null || offlineReport == null) reviewedOfflineReport = null
+    }
     val campaignDay = campaignDate.toEpochDay()
     val activeStreak = meta.activeStreakOn(campaignDay)
     val dailyOffer = dailyRewardOffer(meta, state.gems, campaignDay)
@@ -626,6 +637,17 @@ internal fun PremiumGoalsCenter(
                     }
                     Spacer(Modifier.height(8.dp))
                     DailyStreakStrip(meta = meta, offer = offer, today = campaignDay)
+                }
+            }
+        }
+
+        offlineReport?.let { report ->
+            item(key = "last-offline-report") {
+                TextButton(
+                    onClick = { reviewedOfflineReport = report },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.offline_report_open), color = EmpireColors.Cyan)
                 }
             }
         }

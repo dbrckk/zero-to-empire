@@ -39,6 +39,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val meta: StateFlow<PlayerMeta> = _meta.asStateFlow()
     private val _offlineReceipt = MutableStateFlow<OfflineReceipt?>(null)
     internal val offlineReceipt: StateFlow<OfflineReceipt?> = _offlineReceipt.asStateFlow()
+    private val _lastOfflineReport = MutableStateFlow<OfflineReport?>(null)
+    internal val lastOfflineReport: StateFlow<OfflineReport?> = _lastOfflineReport.asStateFlow()
+
+    private fun showOfflineReceipt(receipt: OfflineReceipt) {
+        _lastOfflineReport.value = receipt.toReport()
+        _offlineReceipt.value = receipt
+    }
+
     private val _briefOfflineCredit = MutableStateFlow<Double?>(null)
     internal val briefOfflineCredit: StateFlow<Double?> = _briefOfflineCredit.asStateFlow()
     private var briefReturnGeneration = 0L
@@ -131,11 +139,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     lifetimeCash = EconomyMath.safeAdd(restored.lifetimeCash, startupReward.cash)
                 )
                 if (receipt.eligible) {
-                    _offlineReceipt.value = OfflineReceipt(
+                    showOfflineReceipt(OfflineReceipt(
                         receipt,
                         readyDistrictId = offlineConstructionOpportunity(beforeOffline, restored),
                         readyManagerId = offlineHiringOpportunity(beforeOffline, restored),
-                    )
+                    ))
                 }
             }
             _state.value = restored
@@ -374,18 +382,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (receipt.hasEarnings && (openReceipt != null || receipt.eligible)) {
                 val newlyReadyDistrict = offlineConstructionOpportunity(before, updated)
                 val newlyReadyManager = offlineHiringOpportunity(before, updated)
-                _offlineReceipt.value = when {
-                    openReceipt != null -> openReceipt.withAdditionalReward(
+                val nextReceipt = if (openReceipt != null) {
+                    openReceipt.withAdditionalReward(
                         receipt, newlyReadyDistrict, newlyReadyManager,
                         frontier = if (newlyReadyDistrict != null || newlyReadyManager != null) {
                             firstIndustrialFrontier(updated)
                         } else null,
                     )
-                    receipt.eligible -> OfflineReceipt(
-                        receipt, readyDistrictId = newlyReadyDistrict, readyManagerId = newlyReadyManager,
-                    )
-                    else -> null
+                } else {
+                    OfflineReceipt(receipt, readyDistrictId = newlyReadyDistrict, readyManagerId = newlyReadyManager)
                 }
+                showOfflineReceipt(nextReceipt)
             }
             checkEraUnlock(updated)
             // Commit the credited balance and its checkpoint together, without waiting
@@ -1066,6 +1073,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     internal fun importSave(reviewed: SaveImportPreview) {
         if (!loaded || _saveImportStatus.value == SaveImportStatus.WRITING) return
         // Apply exactly the validated snapshot shown in the confirmation.
+        _lastOfflineReport.value = null
         clearBriefOfflineCredit()
         val (importedState, importedMeta) = reviewed
         val sanitizedMeta = importedMeta.copy(

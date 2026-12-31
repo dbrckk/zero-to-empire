@@ -1384,6 +1384,32 @@ assert_ui_snapshot "offline-manager-still-hired" \
   "Base while away:" "offline-manager-rate-after-shortcut"
 echo "FUNCTIONAL_OFFLINE_RECEIPT_PASS=1"
 echo "FUNCTIONAL_OFFLINE_MANAGERS_SHORTCUT_PASS=1"
+click_node "GOALS" "offline-history-goals"
+for attempt in 1 2 3 4 5; do
+  dump_ui "offline-history-find-$attempt"
+  grep -Fq 'View last offline report' "$EVIDENCE/offline-history-find-$attempt.xml" && break
+  (( attempt < 5 )) || fail "offline-history-not-found"
+  adb shell input swipe 530 1550 530 1080 450
+  sleep 1
+done
+click_resolved_node "View last offline report" "offline-history-open" --owned-label
+assert_ui_snapshot "offline-history-view" \
+  "LAST OFFLINE REPORT" "offline-history-title" \
+  "Viewing this report does not collect it again" "offline-history-read-only"
+assert_ui_not_contains "WATCH AD" "offline-history-no-rewarded-action"
+python3 - "$EVIDENCE/second-offline-receipt.xml" "$EVIDENCE/offline-history-view.xml" <<'PY_OFFLINE_HISTORY'
+import sys, xml.etree.ElementTree as ET
+def total(path):
+    return next(
+        (n.get("text") for n in ET.parse(path).iter("node") if n.get("text", "").startswith("Total offline credited:")),
+        None,
+    )
+original, reopened = map(total, sys.argv[1:])
+assert original and original == reopened
+PY_OFFLINE_HISTORY
+adb shell input keyevent KEYCODE_BACK
+assert_ui_not_contains "LAST OFFLINE REPORT" "offline-history-closed"
+echo "FUNCTIONAL_OFFLINE_HISTORY_READ_ONLY_PASS=1"
 click_node "EMPIRE" "offline-return-empire"
 
 # Prove the actual card is reachable by scrolling after returning from the
