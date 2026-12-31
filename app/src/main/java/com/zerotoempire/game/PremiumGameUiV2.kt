@@ -708,6 +708,7 @@ private fun PremiumManagersTab(
         }
         items(visible, key = { it.businessId }) { manager ->
             val openedFromDistrict = manager.businessId == requestedManagerId
+            var pausedFromProfile by remember(manager.businessId, openedFromDistrict) { mutableStateOf(false) }
             if (openedFromDistrict) {
                 TextButton(
                     onClick = onBackToDistrict,
@@ -896,7 +897,19 @@ private fun PremiumManagersTab(
                                 missing = shortfall,
                                 baseRate = hiringBaseRate,
                                 autoCanCompete = settings.autoInvestEnabled && reinvestmentPlan.competesWith(manager.cost),
+                                onPauseReinvestment = {
+                                    if (GameSettings.state.value.autoInvestEnabled) {
+                                        GameSettings.setAutoInvestEnabled(false)
+                                        pausedFromProfile = true
+                                    }
+                                },
                             )
+                        }
+                        if (openedFromDistrict && pausedFromProfile && !settings.autoInvestEnabled) {
+                            FundingReinvestmentResume {
+                                pausedFromProfile = false
+                                GameSettings.setAutoInvestEnabled(true)
+                            }
                         }
                         if (openedFromDistrict && !hired && businessOpen) {
                             val inGameGain = remember(manager, state.businesses, state.hiredManagerIds, hiringBaseRate) {

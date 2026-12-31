@@ -1006,6 +1006,25 @@ internal fun ManagerFundingGuidance(
     }
 }
 
+/** Static status only: changing funding estimates must not flood accessibility announcements. */
+@Composable
+internal fun FundingReinvestmentResume(onResume: () -> Unit) {
+    Text(
+        stringResource(R.string.managers_auto_paused_saving),
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        color = EmpireColors.TextSecondary, fontSize = 11.sp,
+    )
+    TextButton(
+        onClick = onResume,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+    ) {
+        Text(
+            stringResource(R.string.investment_resume_reinvestment),
+            color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
 /** Opening the preview costs nothing; only its separately priced build action can buy. */
 @Composable
 private fun DistrictDetails(
@@ -1166,21 +1185,9 @@ private fun DistrictDetails(
                 // Keep the reversal available even when funds arrive or the lot opens.
                 // Closing this preview never changes the player's choice.
                 if (pausedHere && activeReinvestment == null) {
-                    Text(
-                        stringResource(R.string.managers_auto_paused_saving),
-                        color = EmpireColors.TextSecondary, fontSize = 11.sp,
-                    )
-                    TextButton(
-                        onClick = {
-                            pausedHere = false
-                            GameSettings.setAutoInvestEnabled(true)
-                        },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.investment_resume_reinvestment),
-                            color = EmpireColors.Cyan, fontWeight = FontWeight.Bold,
-                        )
+                    FundingReinvestmentResume {
+                        pausedHere = false
+                        GameSettings.setAutoInvestEnabled(true)
                     }
                 }
             }
