@@ -2353,6 +2353,41 @@ assert p["lifetimeCash"] >= 10_000_000
 ' || fail "weekly-limited-wallet-durable-rewards"
 echo "FUNCTIONAL_WEEKLY_PARTIAL_WALLET_CLAIM_PASS=1"
 
+# Reuse the constrained wallet from a clean fixture, through the main Goals button.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --ez weeklyLimitedWallet true > "$EVIDENCE/campaign-limited-wallet-seed.txt"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/campaign-limited-wallet-launch.txt" || fail "campaign-limited-wallet-launch"
+dismiss_offline_dialog_if_present "campaign-limited-wallet-offline"
+click_node "GOALS" "campaign-limited-wallet-goals"
+assert_ui_contains "gems will remain unclaimed." "campaign-limited-wallet-remainder"
+campaign_quote=$(python3 - "$EVIDENCE/campaign-limited-wallet-remainder.xml" <<'PY_CAMPAIGN_QUOTE'
+import re, sys, xml.etree.ElementTree as ET
+for node in ET.parse(sys.argv[1]).iter("node"):
+    label = node.get("text", "") + " " + node.get("content-desc", "")
+    match = re.search(r"COLLECT AVAILABLE \((\d+)\) · \+(\d+) GEMS", label)
+    if match:
+        print(match[1], match[2])
+        break
+else:
+    raise SystemExit("partial campaign quote not visible")
+PY_CAMPAIGN_QUOTE
+) || fail "campaign-limited-wallet-quote"
+read -r campaign_count campaign_gems <<< "$campaign_quote"
+(( campaign_count > 1 && campaign_gems > 0 && campaign_gems <= 55 )) || fail "campaign-limited-wallet-invalid-quote"
+click_resolved_node "COLLECT AVAILABLE ($campaign_count) · +$campaign_gems GEMS" "campaign-limited-wallet-collect" --owned-label
+assert_ui_contains "REWARDS CLAIMED. Goals: $campaign_count · Gems: +$campaign_gems" "campaign-limited-wallet-exact-receipt"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+p = json.loads(json.load(sys.stdin)["progress"])
+m = p["meta"]
+count = sum(len(m.get(k, [])) for k in ("claimedMissionIds", "claimedAchievementIds", "claimedChallengeIds"))
+assert count == int(sys.argv[1]) and p["gems"] == 2**31 - 1 - 55 + int(sys.argv[2])
+assert m["challengeWeekKey"] + ":wealth" not in m.get("claimedChallengeIds", [])
+' "$campaign_count" "$campaign_gems" || fail "campaign-limited-wallet-durable-rewards"
+echo "FUNCTIONAL_GOALS_PARTIAL_WALLET_CLAIM_PASS=1"
+
 # Verify the multiplier preview and the actual purchase on the same quoted level.
 adb shell am force-stop "$PKG"
 adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \

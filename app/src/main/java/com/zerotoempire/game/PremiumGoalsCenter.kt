@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -202,6 +203,8 @@ internal fun PremiumGoalsCenter(
     val missions = Progression.missions(state, meta)
     val achievements = Progression.achievements(state, meta)
     val bundle = readyGoalBundle(missions, achievements, ChallengeRotation.current(state, meta, campaignDate))
+    val collectible = bundle.fittingWallet(state.gems)
+    val partialCampaign = collectible.count < bundle.count
     var showCompletedMissions by rememberSaveable { mutableStateOf(false) }
     val readyMissions = missions.filter { it.completed && !it.claimed }
     // A linked return stays on its exact task, even if new rewards came in.
@@ -394,22 +397,31 @@ internal fun PremiumGoalsCenter(
             }
         }
 
-        if (bundle.canCollect(state.gems)) {
+        if (bundle.hasMultipleCategories && collectible.count > 0) {
             item(key = "claim-ready-campaign") {
-                EmpireGoldButton(
-                    text = stringResource(R.string.goals_collect_categories, bundle.count, bundle.gemTotal),
-                    onClick = { if (vm.claimAllGoals(bundle) > 0) haptic(HapticFeedbackType.LongPress) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    textSize = 11,
-                    maxTextLines = 2,
-                )
+                key(collectible.ascensionRewardLoss()) {
+                    EmpireGoldButton(
+                        text = stringResource(
+                            if (partialCampaign) R.string.goals_collect_fitting else R.string.goals_collect_categories,
+                            collectible.count, collectible.gemTotal,
+                        ),
+                        onClick = { if (vm.claimAllGoals(collectible) > 0) haptic(HapticFeedbackType.LongPress) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        textSize = 11,
+                        maxTextLines = 2,
+                    )
+                }
             }
         }
 
-        if (bundle.count > 0 && !bundle.fitsWallet(state.gems)) {
+        if (partialCampaign) {
             item(key = "reward-wallet-capacity") {
                 Text(
-                    stringResource(R.string.goals_wallet_capacity),
+                    if (bundle.hasMultipleCategories && collectible.count > 0) {
+                        stringResource(R.string.goals_collect_fitting_pending, bundle.gemTotal - collectible.gemTotal)
+                    } else {
+                        stringResource(R.string.goals_wallet_capacity)
+                    },
                     color = EmpireColors.TextSecondary,
                     modifier = Modifier.padding(vertical = 4.dp),
                     fontSize = 12.sp,

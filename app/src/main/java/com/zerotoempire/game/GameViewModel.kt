@@ -550,7 +550,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         )
         // A newly completed goal is not part of this tap. If any displayed
         // reward is gone, leave the rest untouched and let the UI refresh.
-        if (!shown.canCollect(state.gems) || !shown.stillAvailableIn(bundle)) return 0
+        if (!bundle.hasMultipleCategories || !shown.fitsWallet(state.gems) || !shown.stillAvailableIn(bundle)) return 0
         applyGoalCredit(state, shown.updateClaims(meta), shown.count, shown.gemTotal)
         return shown.count
     }

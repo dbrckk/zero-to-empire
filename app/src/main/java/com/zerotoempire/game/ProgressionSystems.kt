@@ -302,7 +302,7 @@ internal fun upgradeFundingQuote(
     pastWeekly: List<Pair<String, Int>>,
     gems: Int,
 ): UpgradeFundingQuote {
-    val campaign = if (bundle.fitsWallet(gems)) bundle else ReadyGoalBundle(emptyList(), emptyList(), emptyList())
+    val campaign = bundle.fittingWallet(gems)
     val campaignIds = campaign.weekly.mapTo(mutableSetOf()) { it.id }
     val carried = ChallengeRotation.pastRewardQuote(
         pastWeekly.filterNot { it.first in campaignIds },
