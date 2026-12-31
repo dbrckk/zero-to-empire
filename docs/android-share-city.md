@@ -11,3 +11,7 @@ La génération et l’écriture du PNG se font hors du fil de l’interface. Le
 La vérification ne confond pas l’existence du PNG et l’ouverture du partage : elle attend l’activité système au premier plan avant de prendre sa capture. La carte ne promet pas que le jeu est déjà publié sur Google Play.
 
 Le composant Android au premier plan peut être `ChooserActivityLauncher` même quand le composant de base est `ChooserActivity`. Le contrôle le reconnaît explicitement ; une image en cache ou une activité du jeu seule ne suffit pas.
+
+La carte ouverte depuis la ville permet de choisir le quartier mis à l’honneur dès que deux quartiers illustrés sont construits. Le quartier choisi apparaît au premier plan, entouré d’au plus deux autres quartiers déjà bâtis. L’aperçu, le PNG et le texte du partage utilisent la même sélection et les mêmes niveaux, figés à l’ouverture. Aucun fichier n’est créé en changeant de quartier. Les partages rapides restent sur le quartier le plus avancé.
+
+Au prochain contrôle Android groupé, ouvrir la carte avec plusieurs quartiers, changer le quartier à l’honneur, vérifier que les deux descriptions diffèrent et que le cache reste inchangé. Vérifier également l’accès aux boutons sur petit écran avec le texte à 120 %, puis exporter sans envoyer pour comparer le PNG à l’aperçu.

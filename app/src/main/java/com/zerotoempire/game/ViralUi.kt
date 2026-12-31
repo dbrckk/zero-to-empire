@@ -57,15 +57,20 @@ internal data class EmpireSharePayload(
     val text: String,
     val chooserTitle: String,
     val hasMilestone: Boolean,
+    val alternateCards: List<ShareCardData> = emptyList(),
 )
 
 @Composable
-internal fun rememberEmpireSharePayload(state: GameState, meta: PlayerMeta): EmpireSharePayload {
-    val skyline = remember(state.businesses) { earnedShareSkyline(state.businesses) }
-    val featured = remember(state.businesses) {
+internal fun rememberEmpireSharePayload(
+    state: GameState,
+    meta: PlayerMeta,
+    personalize: Boolean = false,
+): EmpireSharePayload {
+    val landmarks = remember(state.businesses) {
         state.businesses.filter { it.level > 0 && canonicalBusinessRasterRes(it.id, it.level) != null }
-            .maxByOrNull { it.id }
+            .sortedByDescending { it.id }
     }
+    val featured = landmarks.firstOrNull()
     val stand = state.businesses.firstOrNull { it.id == 0 }
     val firstEvolution = (stand?.level ?: 0) >= 10
     val ownedDistricts = state.businesses.count { it.level > 0 }
@@ -100,7 +105,7 @@ internal fun rememberEmpireSharePayload(state: GameState, meta: PlayerMeta): Emp
         eraIndex = era.index,
         districtsLabel = stringResource(R.string.share_city_districts, ownedDistricts, state.businesses.size),
         ownedDistricts = ownedDistricts,
-        skyline = skyline,
+        skyline = featured?.let { earnedShareSkyline(landmarks, it) }.orEmpty(),
         featuredDistrict = featured?.let { businessName(it) },
         genreLabel = stringResource(R.string.share_city_genre),
         headline = headline,
@@ -126,16 +131,27 @@ internal fun rememberEmpireSharePayload(state: GameState, meta: PlayerMeta): Emp
         append(invitation)
         append("\nZERO → EMPIRE")
     }
-    return EmpireSharePayload(card, shareText, chooserTitle, milestone != null || firstEvolution || hasSecondDistrict)
+    val alternateCards = if (personalize) {
+        val cards = mutableListOf<ShareCardData>()
+        for (district in landmarks.drop(1)) {
+            cards += card.copy(
+                skyline = earnedShareSkyline(landmarks, district),
+                featuredDistrict = businessName(district),
+            )
+        }
+        cards.toList()
+    } else {
+        emptyList()
+    }
+    return EmpireSharePayload(
+        card, shareText, chooserTitle, milestone != null || firstEvolution || hasSecondDistrict,
+        alternateCards,
+    )
 }
 
-internal fun earnedShareSkyline(businesses: List<Business>): List<Int> {
-    val owned = businesses.filter { it.level > 0 }
-    val featured = owned.maxByOrNull { it.id } ?: return emptyList()
-    val landmarks = owned.asSequence().filter { it.id != featured.id }
-        .sortedByDescending { it.id }.take(2).toList().asReversed()
-    return (landmarks + featured).mapNotNull { canonicalBusinessRasterRes(it.id, it.level) }
-}
+private fun earnedShareSkyline(landmarks: List<Business>, featured: Business): List<Int> =
+    (landmarks.filter { it.id != featured.id }.take(2).asReversed() + featured)
+        .mapNotNull { canonicalBusinessRasterRes(it.id, it.level) }
 
 @Composable
 internal fun CityProgressPostcard(
@@ -143,7 +159,7 @@ internal fun CityProgressPostcard(
     meta: PlayerMeta,
     onPreview: (EmpireSharePayload) -> Unit,
 ) {
-    val payload = rememberEmpireSharePayload(state, meta)
+    val payload = rememberEmpireSharePayload(state, meta, personalize = true)
     val skyline = payload.card.skyline
     EmpirePanel(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
@@ -191,12 +207,23 @@ internal fun CityProgressPostcard(
 @Composable
 internal fun EmpirePostcardPreview(payload: EmpireSharePayload, dismiss: () -> Unit) {
     val context = LocalContext.current.applicationContext
-    var image by remember(payload) { mutableStateOf<ImageBitmap?>(null) }
-    var finished by remember(payload) { mutableStateOf(false) }
-    val action = rememberEmpireShareAction(payload)
-    LaunchedEffect(context, payload) {
+    val cards = remember(payload) { listOf(payload.card) + payload.alternateCards }
+    var selectedIndex by remember(payload) { mutableStateOf(0) }
+    val selectedCard = cards[selectedIndex]
+    val shareCaption = if (selectedCard.featuredDistrict != null) {
+        payload.text + "\n" + stringResource(R.string.share_city_postcard_landmark_caption, selectedCard.featuredDistrict)
+    } else {
+        payload.text
+    }
+    val selectedPayload = remember(payload, selectedCard, shareCaption) {
+        payload.copy(card = selectedCard, text = shareCaption, alternateCards = emptyList())
+    }
+    var image by remember(selectedCard) { mutableStateOf<ImageBitmap?>(null) }
+    var finished by remember(selectedCard) { mutableStateOf(false) }
+    val action = rememberEmpireShareAction(selectedPayload)
+    LaunchedEffect(context, selectedCard) {
         image = withContext(Dispatchers.IO) {
-            EmpireShareCard.renderPreview(context, payload.card)?.asImageBitmap()
+            EmpireShareCard.renderPreview(context, selectedCard)?.asImageBitmap()
         }
         finished = true
     }
@@ -225,42 +252,74 @@ internal fun EmpirePostcardPreview(payload: EmpireSharePayload, dismiss: () -> U
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                     )
-                    val preview = image
-                    if (preview != null) {
-                        // Reserve space for both actions before sizing the artwork.
-                        // On short screens we shrink the image, never crop it or hide Close.
-                        BoxWithConstraints(
-                            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                    // Reserve space for the controls before sizing the artwork.
+                    // Keep the frame in place even while another district renders.
+                    BoxWithConstraints(
+                        modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val aspect = 4f / 5f
+                        val artworkWidth = minOf(maxWidth, maxHeight * aspect)
+                        Box(
+                            modifier = Modifier.width(artworkWidth).aspectRatio(aspect),
                             contentAlignment = Alignment.Center,
                         ) {
-                            val aspect = preview.width.toFloat() / preview.height
-                            val artworkWidth = minOf(maxWidth, maxHeight * aspect)
-                            Image(
-                                bitmap = preview,
-                                contentDescription = payload.card.featuredDistrict?.let { district ->
-                                    stringResource(
-                                        R.string.share_city_postcard_featured_description,
-                                        payload.card.headline, payload.card.eraValue, payload.card.districtsLabel, district,
-                                    )
-                                } ?: stringResource(
-                                    R.string.share_city_postcard_image_description,
-                                    payload.card.headline, payload.card.eraValue, payload.card.districtsLabel,
-                                ),
-                                modifier = Modifier.width(artworkWidth).aspectRatio(aspect).semantics {
-                                    liveRegion = LiveRegionMode.Polite
-                                },
-                            )
+                            val preview = image
+                            if (preview != null) {
+                                Image(
+                                    bitmap = preview,
+                                    contentDescription = selectedCard.featuredDistrict?.let { district ->
+                                        stringResource(
+                                            R.string.share_city_postcard_featured_description,
+                                            selectedCard.headline, selectedCard.eraValue, selectedCard.districtsLabel, district,
+                                        )
+                                    } ?: stringResource(
+                                        R.string.share_city_postcard_image_description,
+                                        selectedCard.headline, selectedCard.eraValue, selectedCard.districtsLabel,
+                                    ),
+                                    modifier = Modifier.fillMaxWidth().aspectRatio(aspect),
+                                )
+                            } else if (!finished) {
+                                Text(
+                                    stringResource(R.string.share_card_preparing),
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                    color = EmpireColors.TextSecondary,
+                                )
+                            }
                         }
-                    } else {
+                    }
+                    if (finished && image == null) {
                         Text(
-                            stringResource(if (finished) R.string.share_city_postcard_preview_unavailable else R.string.share_card_preparing),
+                            stringResource(R.string.share_city_postcard_preview_unavailable),
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                             color = EmpireColors.TextSecondary,
                         )
                     }
+                    if (cards.size > 1) {
+                        Text(
+                            stringResource(
+                                R.string.share_city_postcard_landmark,
+                                selectedCard.featuredDistrict.orEmpty(), selectedIndex + 1, cards.size,
+                            ),
+                            modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                            color = EmpireColors.TextSecondary,
+                            fontSize = 13.sp,
+                        )
+                        TextButton(
+                            onClick = {
+                                if (finished && !action.preparing && cards[selectedIndex] == selectedCard) {
+                                    selectedIndex = (selectedIndex + 1) % cards.size
+                                }
+                            },
+                            enabled = finished && !action.preparing,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(R.string.share_city_postcard_next_landmark), color = EmpireColors.Cyan)
+                        }
+                    }
                     EmpireGoldButton(
                         text = stringResource(if (action.preparing) R.string.share_card_preparing else R.string.share_city_postcard_action),
-                        onClick = action.perform,
+                        onClick = { if (cards[selectedIndex] == selectedCard) action.perform() },
                         enabled = finished && !action.preparing,
                         modifier = Modifier.fillMaxWidth(),
                         maxTextLines = 2,

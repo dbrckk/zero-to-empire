@@ -1645,6 +1645,38 @@ for attempt in {1..5}; do
 done
 timeout -k 3s 15s adb exec-out screencap -p > "$EVIDENCE/city-postcard-preview.png" || fail "city-postcard-preview-capture"
 test -s "$EVIDENCE/city-postcard-preview.png" || fail "city-postcard-preview-empty"
+# With multiple built districts, switching must redraw the card, not just
+# change its caption. It remains a local preview until an explicit share.
+postcard_featured() {
+  python3 - "$1" <<'PY_POSTCARD_FEATURED'
+import sys
+import xml.etree.ElementTree as ET
+
+for node in ET.parse(sys.argv[1]).iter("node"):
+    description = node.get("content-desc", "")
+    if "Featured district: " in description:
+        print(description.rsplit("Featured district: ", 1)[1])
+        break
+else:
+    raise SystemExit(1)
+PY_POSTCARD_FEATURED
+}
+if grep -Eq 'Districts built: ([2-9]|[1-9][0-9]+)/' "$snapshot"; then
+  initial_landmark=$(postcard_featured "$snapshot") || fail "city-postcard-first-landmark-missing"
+  click_resolved_node "Change featured district" "city-postcard-next-tap" --owned-label
+  for attempt in {1..5}; do
+    dump_ui "city-postcard-alternate-$attempt"
+    alternate_snapshot="$EVIDENCE/city-postcard-alternate-$attempt.xml"
+    if alternate_landmark=$(postcard_featured "$alternate_snapshot") &&
+       [[ "$alternate_landmark" != "$initial_landmark" ]] &&
+       python3 "$SCRIPT_DIR/ui_click_target.py" "$alternate_snapshot" "Share my before & after" --owned-label >/dev/null 2>&1; then
+      break
+    fi
+    (( attempt < 5 )) || fail "city-postcard-alternate-not-visible"
+    sleep 1
+  done
+  echo "FUNCTIONAL_CITY_POSTCARD_LANDMARK_SWITCH_PASS=1"
+fi
 click_resolved_node "Close preview" "city-postcard-preview-close" --owned-label
 assert_ui_not_contains "Close preview" "city-postcard-preview-dismissed"
 [[ "$POSTCARD_CACHE_BEFORE" == "$(share_cache_contents)" ]] || fail "city-postcard-preview-wrote-a-share-file"

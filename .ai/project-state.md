@@ -524,6 +524,11 @@ Status: active — Android pipelines functional; original character art still re
 - Run the manual `compare_noah` Android Emulator Smoke input with a successful Android CI artifact for this branch. The two paths use the same APK and fresh saves. The second may accept exactly one explicitly priced offer and validates its debit and persisted level. A timeout is a censored observation, not a hire time. Authored milestone boosts may apply; do not infer a real-phone result.
 - Prior Android gate (738ed020): the shop forecast and exact Noah debit passed, and the district emulator lost transport during the workshop/Ava handoff. No merge, signing, or production publication.
 
+## Personalize the city postcard
+
+- On the city postcard, choose among actually built districts. The selected building appears as the focal landmark at its real level, with the same frozen artwork and name in preview and export. No economy, save, or asset change.
+- Next grouped Android checkpoint: exercise the landmark switch and no-cache preview, compare export to preview, and check the short-screen layout at 120% text. No build was started for the staging branch.
+
 <!-- AUTO:START -->
 ## Grouped city candidate: rendering and Ascension (2026-12-29)
 
