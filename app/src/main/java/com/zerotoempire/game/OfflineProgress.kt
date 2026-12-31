@@ -6,6 +6,15 @@ import kotlin.math.min
 
 private const val OFFLINE_RECEIPT_MIN_SECONDS = 30L
 
+/**
+ * A warm return uses the economy that was in force when the player left.
+ * A late ad or store callback may change the live state, but it does not
+ * rewrite the payout or business breakdown for the completed absence.
+ */
+internal class OfflineDeparture(private val atMillis: Long, private val state: GameState) {
+    fun rewardAt(nowMillis: Long): OfflineReward = OfflineProgress.calculate(state, atMillis, nowMillis)
+}
+
 data class OfflineBusinessRate(val business: Business, val cashPerMinute: Double)
 
 data class OfflineReward(

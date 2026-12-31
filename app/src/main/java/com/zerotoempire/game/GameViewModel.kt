@@ -88,7 +88,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val foreground = MutableStateFlow(true)
     private val appForeground: Boolean get() = foreground.value
     @Volatile private var resetTickClock = true
-    private var backgroundedAtMillis: Long = 0L
+    private var offlineDeparture: OfflineDeparture? = null
     private val rewardedGate = RewardRequestGate()
     private var purchaseCreditLedger = PurchaseCreditLedger()
 
@@ -120,7 +120,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 // A slow load can finish after Android has sent STOP. Defer the full
                 // interval to START, anchored to the saved timestamp, instead of
                 // paying any part of it twice or applying the offline cap twice.
-                backgroundedAtMillis = save.lastSeenMillis
+                offlineDeparture = OfflineDeparture(save.lastSeenMillis, restored)
                 null
             }
             if (startupReward != null && startupReward.hasEarnings) {
@@ -343,23 +343,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         resetTickClock = true
         foreground.value = false
         syncGoldenOrbClock()
-        backgroundedAtMillis = nowMillis
+        offlineDeparture = if (loaded) OfflineDeparture(nowMillis, _state.value) else null
         if (loaded) viewModelScope.launch { persistNow(nowMillis) }
     }
 
     fun onAppForegrounded(nowMillis: Long = System.currentTimeMillis()) {
         if (appForeground) return
-        val startedAt = backgroundedAtMillis
-        backgroundedAtMillis = 0L
+        val departure = offlineDeparture
+        offlineDeparture = null
         resetTickClock = true
         foreground.value = true
-        if (!loaded || startedAt <= 0L || nowMillis <= startedAt) {
+        if (!loaded || departure == null) {
             syncGoldenOrbClock()
             return
         }
 
         ensureChallengeWeek()
-        val reward = OfflineProgress.calculate(_state.value, startedAt, nowMillis)
+        val reward = departure.rewardAt(nowMillis)
         if (reward.hasEarnings) {
             val before = _state.value
             val receipt = reward.limitedToWallet(before.cash)

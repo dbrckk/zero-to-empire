@@ -16,3 +16,5 @@ L’orbe dorée demande une sauvegarde et une copie de secours dès la collecte.
 Les récompenses à ×2 prolongent le bonus en cours au lieu de le remplacer. L’échéance est calculée de la même façon pour le bonus quotidien, les paliers, l’orbe et la vidéo. Un bonus vidéo gagné déclenche une sauvegarde immédiate ; le scénario du premier palier vérifie que cinq minutes s’ajoutent à un bonus déjà actif, et que les cinq gemmes sont sauvegardées.
 
 Après une courte absence (3 à 29 secondes de revenu créditable), une ligne discrète confirme le gain déjà sauvegardé. Elle n’ouvre ni fenêtre ni vidéo, garde la navigation accessible et disparaît automatiquement. Les retours plus longs conservent leur reçu détaillé.
+
+Le calcul d’un retour à chaud utilise l’état de l’empire au départ, pas l’état modifié par un retour de vidéo ou du magasin entre-temps. Un bonus déjà actif compte jusqu’à son échéance ; un bonus reçu pendant l’absence ne double pas rétroactivement les gains. Le même état de départ sert au détail par commerce. La reprise d’un chargement à froid interrompu conserve le point de départ de la sauvegarde.
