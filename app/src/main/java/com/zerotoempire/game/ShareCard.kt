@@ -1,6 +1,7 @@
 package com.zerotoempire.game
 
 import android.content.ClipData
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -14,6 +15,9 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.text.TextPaint
 import android.text.TextUtils
 import androidx.core.content.FileProvider
@@ -99,6 +103,37 @@ internal object EmpireShareCard {
                 bitmap.recycle()
             }
         }.getOrNull()
+    }
+
+    /** Writes only to a new item owned by the game. A failed write is never published. */
+    fun saveToGallery(context: Context, data: ShareCardData): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+        val resolver = context.contentResolver
+        return runCatching {
+            val bitmap = render(context, data)
+            try {
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, "zero_to_empire_${System.currentTimeMillis()}.png")
+                    put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Zero to Empire")
+                    put(MediaStore.Images.Media.IS_PENDING, 1)
+                }
+                val uri = checkNotNull(resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values))
+                var visible = false
+                try {
+                    checkNotNull(resolver.openOutputStream(uri, "w")).use { out ->
+                        check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out))
+                    }
+                    val ready = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
+                    visible = resolver.update(uri, ready, null, null) == 1
+                    visible
+                } finally {
+                    if (!visible) runCatching { resolver.delete(uri, null, null) }
+                }
+            } finally {
+                bitmap.recycle()
+            }
+        }.getOrDefault(false)
     }
 
     /** Identical composition at half resolution, with no file or share intent. */

@@ -1,6 +1,7 @@
 package com.zerotoempire.game
 
 import android.content.Intent
+import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -226,6 +227,10 @@ internal fun EmpirePostcardPreview(payload: EmpireSharePayload, dismiss: () -> U
     var image by remember(selectedCard) { mutableStateOf<ImageBitmap?>(null) }
     var finished by remember(selectedCard) { mutableStateOf(false) }
     val action = rememberEmpireShareAction(selectedPayload)
+    val scope = rememberCoroutineScope()
+    val galleryAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+    var savingToGallery by remember(payload) { mutableStateOf(false) }
+    var galleryStatus by remember(selectedCard) { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(context, selectedCard) {
         image = withContext(Dispatchers.IO) {
             EmpireShareCard.renderPreview(context, selectedCard)?.asImageBitmap()
@@ -233,8 +238,12 @@ internal fun EmpirePostcardPreview(payload: EmpireSharePayload, dismiss: () -> U
         finished = true
     }
     Dialog(
-        onDismissRequest = dismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        onDismissRequest = { if (!savingToGallery) dismiss() },
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = !savingToGallery,
+            dismissOnClickOutside = !savingToGallery,
+        ),
     ) {
         Box(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
@@ -312,11 +321,11 @@ internal fun EmpirePostcardPreview(payload: EmpireSharePayload, dismiss: () -> U
                         )
                         TextButton(
                             onClick = {
-                                if (finished && !action.preparing && cards[selectedIndex] == selectedCard) {
+                                if (finished && !action.preparing && !savingToGallery && cards[selectedIndex] == selectedCard) {
                                     selectedIndex = (selectedIndex + 1) % cards.size
                                 }
                             },
-                            enabled = finished && !action.preparing,
+                            enabled = finished && !action.preparing && !savingToGallery,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         ) {
                             Text(stringResource(R.string.share_city_postcard_next_landmark), color = EmpireColors.Cyan)
@@ -324,13 +333,64 @@ internal fun EmpirePostcardPreview(payload: EmpireSharePayload, dismiss: () -> U
                     }
                     EmpireGoldButton(
                         text = stringResource(if (action.preparing) R.string.share_card_preparing else R.string.share_city_postcard_action),
-                        onClick = { if (cards[selectedIndex] == selectedCard) action.perform() },
-                        enabled = finished && !action.preparing,
+                        onClick = {
+                            if (!savingToGallery && cards[selectedIndex] == selectedCard) action.perform()
+                        },
+                        enabled = finished && !action.preparing && !savingToGallery,
                         modifier = Modifier.fillMaxWidth(),
                         maxTextLines = 2,
                     )
-                    TextButton(onClick = dismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.share_city_postcard_preview_close), color = EmpireColors.Cyan)
+                    if (galleryAvailable) {
+                        galleryStatus?.let { saved ->
+                            Text(
+                                stringResource(
+                                    if (saved) R.string.share_city_postcard_gallery_saved
+                                    else R.string.share_city_postcard_gallery_failed,
+                                ),
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                color = if (saved) EmpireColors.Success else EmpireColors.TextSecondary,
+                                fontSize = 12.sp,
+                            )
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        if (galleryAvailable) {
+                            TextButton(
+                                onClick = {
+                                    if (finished && !action.preparing && !savingToGallery &&
+                                        cards[selectedIndex] == selectedCard
+                                    ) {
+                                        galleryStatus = null
+                                        savingToGallery = true
+                                        scope.launch {
+                                            try {
+                                                galleryStatus = withContext(Dispatchers.IO) {
+                                                    EmpireShareCard.saveToGallery(context, selectedCard)
+                                                }
+                                            } finally {
+                                                savingToGallery = false
+                                            }
+                                        }
+                                    }
+                                },
+                                enabled = finished && !action.preparing && !savingToGallery,
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            ) {
+                                Text(
+                                    stringResource(
+                                        if (savingToGallery) R.string.share_card_preparing
+                                        else R.string.share_city_postcard_gallery_action,
+                                    ),
+                                )
+                            }
+                        }
+                        TextButton(
+                            onClick = dismiss,
+                            enabled = !savingToGallery,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(R.string.share_city_postcard_preview_close), color = EmpireColors.Cyan)
+                        }
                     }
                 }
             }
