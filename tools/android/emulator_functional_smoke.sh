@@ -187,7 +187,9 @@ for n in root.iter('node'):
         m=re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]',b)
         if m:
             x1,y1,x2,y2=map(int,m.groups())
-            area=max(1,(x2-x1)*(y2-y1))
+            if x2 <= x1 or y2 <= y1 or n.get("enabled") != "true":
+                continue
+            area=(x2-x1)*(y2-y1)
             matches.append((area,(x1+x2)//2,(y1+y2)//2,text,b))
 if not matches:
     print(f'NODE_NOT_FOUND={needle}',file=sys.stderr);sys.exit(2)
@@ -2253,7 +2255,7 @@ for attempt in 1 2 3 4 5; do
 done
 click_node "Milestone bonus ×2" "investment-milestone-read-forecast"
 assert_ui_contains "LV 9 → 10" "investment-milestone-no-preview-charge"
-click_node "Buy 1 level for" "investment-milestone-buy"
+click_resolved_node "Buy 1 level for" "investment-milestone-buy" --visible-button-prefix
 sleep 3
 for attempt in 1 2 3 4; do
   dump_ui "investment-milestone-owned-$attempt"
@@ -2980,12 +2982,19 @@ adb shell am start -W -n "$ACT" > "$EVIDENCE/noah-pack-start.txt" || fail "noah-
 assert_auto_invest_setting false
 pack_label="Améliorer Épicerie de quartier au niveau"
 pack_target=""
-for attempt in {1..7}; do
+previous_point=""
+for attempt in {1..10}; do
   dump_ui_with_launcher_recovery "noah-pack-panel-$attempt"
   snapshot="$EVIDENCE/noah-pack-panel-$attempt.xml"
   if point=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "$pack_label" --visible-button-prefix 2>/dev/null); then
     read -r x y <<<"$point"
     if (( y >= 300 && y <= 1680 )); then
+      # Re-read without scrolling so an in-flight swipe cannot redirect this tap.
+      if [[ "$point" != "$previous_point" ]]; then
+        previous_point="$point"
+        sleep 0.3
+        continue
+      fi
       pack_target=$(python3 - "$snapshot" "$pack_label" <<'PY_PACK'
 import re, sys, xml.etree.ElementTree as ET
 for node in ET.parse(sys.argv[1]).iter("node"):
@@ -2999,13 +3008,24 @@ else:
     raise SystemExit(2)
 PY_PACK
       ) || fail "noah-pack-not-intermediate"
+      assert_auto_invest_setting false
+      adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, math, sys
+p=json.loads(json.load(sys.stdin)["progress"])
+assert p["businessLevels"][:3] == [23, 10, 0]
+assert p["hiredManagerIds"] == [0] and p["meta"]["totalPurchases"] == 33
+assert math.isclose(p["lifetimeCash"] - p["cash"], 0.0, rel_tol=0, abs_tol=.01)
+' || fail "noah-pack-already-spent-before-input"
+      echo "NOAH_PACK_TAP target=$pack_target at=$x,$y snapshot=noah-pack-panel-$attempt.xml"
       adb shell input tap "$x" "$y"
       break
     elif (( y < 300 )); then
+      previous_point=""
       adb shell input swipe 560 960 560 1230 420
       continue
     fi
   fi
+  previous_point=""
   # The city map can occupy more than one viewport. Move to the goal
   # briskly, then take smaller steps once its recruitment region appears.
   if grep -Fq "Budget de recrutement de Noah" "$snapshot"; then
@@ -3014,7 +3034,8 @@ PY_PACK
     adb shell input swipe 560 1540 560 630 440
   fi
 done
-[[ -n "$pack_target" ]] || fail "noah-pack-button-not-visible"
+[[ -n "$pack_target" ]] || fail "noah-pack-button-not-stable"
+assert_auto_invest_setting false
 adb shell input keyevent KEYCODE_HOME
 for attempt in {1..5}; do
   if adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
