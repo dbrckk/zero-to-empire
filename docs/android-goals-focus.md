@@ -6,3 +6,5 @@ Les défis hebdomadaires en cours mènent à l’action pertinente : Noyau pour 
 
 
 Quand toutes les récompenses hebdomadaires ne tiennent pas dans le portefeuille, le bouton indique uniquement le nombre et le total effectivement récupérables. Le jeu prend les plus petites récompenses en premier, sans les fractionner. Les autres restent à réclamer, avec le nombre exact de places à libérer. Après une collecte individuelle ou groupée, le panneau se ferme pour laisser le reçu visible et accessible. Le scénario Android prévoit 55 places libres, vérifie le crédit exact de 50 gemmes pour deux défis, puis la sauvegarde après redémarrage ; le troisième défi reste non réclamé.
+
+Avant une ascension, le jeu permet de récupérer les récompenses menacées qui tiennent dans le portefeuille et annonce le montant restant. Le bouton crédite seulement les récompenses affichées au moment du geste. L’ascension reste une action séparée ; elle exige toujours la confirmation du montant effectivement perdu.

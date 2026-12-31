@@ -238,6 +238,22 @@ internal data class ReadyGoalBundle(
             ) &&
             quotedRewardsAreReady(weekly.map { it.id to it.rewardGems }, current.weekly.map { it.id to it.rewardGems })
 
+    /** Preserve category identity when selecting whole rewards that fit. */
+    fun fittingWallet(wallet: Int): ReadyGoalBundle {
+        if (count == 0 || fitsWallet(wallet)) return this
+        val payable = affordableGoalRewardQuote(
+            missions.map { "mission:${it.id}" to it.rewardGems } +
+                achievements.map { "achievement:${it.id}" to it.rewardGems } +
+                weekly.map { "weekly:${it.id}" to it.rewardGems },
+            wallet,
+        ).mapTo(mutableSetOf()) { it.first }
+        return ReadyGoalBundle(
+            missions.filter { "mission:${it.id}" in payable },
+            achievements.filter { "achievement:${it.id}" in payable },
+            weekly.filter { "weekly:${it.id}" in payable },
+        )
+    }
+
     fun updateClaims(meta: PlayerMeta): PlayerMeta = meta.copy(
         claimedMissionIds = meta.claimedMissionIds + missions.map { it.id },
         claimedAchievementIds = meta.claimedAchievementIds + achievements.map { it.id },

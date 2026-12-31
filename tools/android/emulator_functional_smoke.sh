@@ -2551,8 +2551,28 @@ if python3 "$SCRIPT_DIR/ui_click_target.py" "$risk_ui" "ASCEND +" --visible-butt
   fail "ascension-risk-confirm-enabled-without-acknowledgment"
 fi
 echo "FUNCTIONAL_ASCENSION_UNCLAIMED_CONFIRM_BLOCKED_PASS=1"
+rescue_quote=$(python3 - "$risk_ui" <<'PY_ASCENSION_QUOTE'
+import re, sys, xml.etree.ElementTree as ET
+for node in ET.parse(sys.argv[1]).iter("node"):
+    label = node.get("text", "") + " " + node.get("content-desc", "")
+    match = re.search(r"COLLECT \+(\d+) GEMS BEFORE ASCENDING", label)
+    if match:
+        print(match[1])
+        break
+else:
+    raise SystemExit("ascension rescue quote not visible")
+PY_ASCENSION_QUOTE
+) || fail "ascension-rescue-quote-not-readable"
 click_resolved_node "GEMS BEFORE ASCENDING" "ascension-collect-at-risk"
 assert_ui_contains "Ascension is still pending" "ascension-rewards-credited-before-reset"
+adb exec-out run-as "$PKG" cat files/zero_empire_backup.json | python3 -c '
+import json, sys
+previous = json.loads(json.load(open(sys.argv[1]))["progress"])
+current = json.loads(json.load(sys.stdin)["progress"])
+assert current["gems"] - previous["gems"] == int(sys.argv[2])
+assert current["meta"].get("prestigeCount", 0) == previous["meta"].get("prestigeCount", 0)
+assert current["businessLevels"] == previous["businessLevels"]
+' "$EVIDENCE/ascension-before.json" "$rescue_quote" || fail "ascension-rescue-must-credit-only-the-quote"
 # Read both forecast lines on one real preview before changing the save.
 seek_ascension_restart_forecast() {
   local preview_attempt snapshot

@@ -66,6 +66,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -379,6 +380,7 @@ internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState, onAscende
         val day by rememberCampaignDate()
         val atRisk = ascensionRewardsAtRisk(state, meta, nextRun, day)
         val lossQuote = atRisk.ascensionRewardLoss()
+        val collectible = atRisk.fittingWallet(state.gems)
         var acceptLoss by remember(lossQuote) { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { confirmAscension = false },
@@ -406,19 +408,28 @@ internal fun PremiumAscensionCard(vm: GameViewModel, state: GameState, onAscende
                             stringResource(R.string.ascension_rewards_at_risk),
                             color = EmpireColors.GoldBright, fontWeight = FontWeight.Bold,
                         )
-                        if (atRisk.fitsWallet(state.gems)) {
-                            EmpireGoldButton(
-                                text = stringResource(R.string.ascension_collect_rewards, atRisk.gemTotal),
-                                onClick = {
-                                    val credited = vm.collectRewardsAtRiskBeforeAscension()
-                                    if (credited > 0) collectedBeforeReset += credited
-                                },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                maxTextLines = 2,
-                                textSize = 11,
+                        if (collectible.count < atRisk.count) {
+                            Text(
+                                if (collectible.count == 0) stringResource(R.string.ascension_rewards_wallet_limit)
+                                else stringResource(
+                                    R.string.ascension_rewards_partial,
+                                    atRisk.gemTotal - collectible.gemTotal,
+                                )
                             )
-                        } else {
-                            Text(stringResource(R.string.ascension_rewards_wallet_limit))
+                        }
+                        if (collectible.count > 0) {
+                            key(collectible.ascensionRewardLoss()) {
+                                EmpireGoldButton(
+                                    text = stringResource(R.string.ascension_collect_rewards, collectible.gemTotal),
+                                    onClick = {
+                                        val credited = vm.collectRewardsAtRiskBeforeAscension(collectible)
+                                        if (credited > 0) collectedBeforeReset += credited
+                                    },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                    maxTextLines = 2,
+                                    textSize = 11,
+                                )
+                            }
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
