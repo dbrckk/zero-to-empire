@@ -1146,7 +1146,8 @@ assert_ui_snapshot "corner-shop-preview" \
 click_resolved_node "Build level 1 · 120" "before-corner-shop-buy" --owned-label
 assert_ui_snapshot "corner-shop-built" \
   "Current level: 1" "corner-shop-built-level-one" \
-  "Construction paid: 120" "corner-shop-paid-exact"
+  "Construction paid: 120" "corner-shop-paid-exact" \
+  "In-game base +" "corner-shop-actual-base-gain"
 # Inspect the actual new building without leaving or replaying the receipt.
 corner_shop_share_cache() {
   adb shell "run-as '$PKG' sh -c 'test ! -d cache/share || ls -1 cache/share'" | tr -d '\r' | sort
@@ -1163,7 +1164,8 @@ done
 click_resolved_node "Close preview" "corner-shop-close-postcard" --owned-label
 assert_ui_snapshot "corner-shop-receipt-restored" \
   "Current level: 1" "corner-shop-postcard-level-unchanged" \
-  "Construction paid: 120" "corner-shop-postcard-restored-receipt"
+  "Construction paid: 120" "corner-shop-postcard-restored-receipt" \
+  "In-game base +" "corner-shop-postcard-restored-gain"
 [[ "$CORNER_SHOP_SHARE_CACHE_BEFORE" == "$(corner_shop_share_cache)" ]] || fail "corner-shop-postcard-wrote-a-share-file"
 echo "FUNCTIONAL_CITY_POSTCARD_FROM_RECEIPT_PASS=1"
 click_resolved_node "Back to the city" "corner-shop-close" --owned-label

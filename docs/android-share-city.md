@@ -19,3 +19,5 @@ Au prochain contrôle Android groupé, ouvrir la carte avec plusieurs quartiers,
 Le bâtiment vedette se distingue par un halo doré et une ombre au sol ; les autres bâtiments gardent leur silhouette en arrière-plan. Les illustrations sont décodées à une taille adaptée au cadre, sans appliquer la densité de l’écran au PNG. Les dimensions restent 540 × 675 pour l’aperçu et 1080 × 1350 pour l’export.
 
 Le reçu d’une nouvelle construction propose la carte lorsque celle-ci est débloquée. Le quartier qui vient d’être bâti est mis à l’honneur, même s’il est moins avancé qu’un autre. Fermer l’aperçu ramène au même reçu et à la même position. Ce raccourci ne relance ni achat ni partage. Au prochain contrôle Android, ouvrir la carte depuis le reçu, vérifier le quartier sélectionné et revenir au montant réellement payé sans second débit ni PNG en cache.
+
+Le reçu fige le prix payé et les gains du portefeuille constatés à la construction, hors bonus temporaires. Le gain hors ligne n’apparaît que si le portefeuille produit réellement davantage hors ligne. Les taux courants et le recrutement restent des informations séparées.

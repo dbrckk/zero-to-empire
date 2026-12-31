@@ -23,6 +23,13 @@ internal enum class SaveImportStatus { IDLE, WRITING, SAVED, UNSAVED }
 
 internal data class DistrictOpeningReceipt(val businessId: Int, val baseIncomePerSecond: Double)
 
+/** A snapshot of the purchase, not the live rate shown elsewhere on the district card. */
+internal data class DistrictConstructionResult(
+    val paid: Double,
+    val addedInGamePerSecond: Double,
+    val addedOfflinePerSecond: Double,
+)
+
 class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = GameRepository(application.applicationContext)
 
@@ -792,12 +799,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** A map preview may open an unlocked, empty lot at its exact shown price once. */
-    internal fun buyDistrictOpeningQuote(id: Int, shownCost: Double): Boolean {
-        val current = _state.value
-        val lot = current.businesses.firstOrNull { it.id == id } ?: return false
-        if (lot.level != 0 || !ContentUnlocks.isBusinessVisible(id, current.eraLifetimeCash)) return false
-        if (BulkPurchase.cost(lot, 1) != shownCost) return false
-        return buyInvestmentQuote(id, expectedLevel = 0, shownCount = 1, shownCost = shownCost)
+    internal fun buyDistrictOpeningQuote(id: Int, shownCost: Double): DistrictConstructionResult? {
+        val before = _state.value
+        val lot = before.businesses.firstOrNull { it.id == id } ?: return null
+        if (lot.level != 0 || !ContentUnlocks.isBusinessVisible(id, before.eraLifetimeCash)) return null
+        if (BulkPurchase.cost(lot, 1) != shownCost) return null
+        if (!buyInvestmentQuote(id, expectedLevel = 0, shownCount = 1, shownCost = shownCost)) return null
+        val after = _state.value
+        return DistrictConstructionResult(
+            paid = shownCost,
+            addedInGamePerSecond = EconomyMath.finite(baseInvestmentInGameRate(after) - baseInvestmentInGameRate(before)),
+            addedOfflinePerSecond = EconomyMath.finite(
+                after.automatedBaseIncomePerSecond - before.automatedBaseIncomePerSecond,
+            ),
+        )
     }
 
     private fun commitBusinessPurchase(s: GameState, b: Business, quote: BulkQuote): BulkQuote {

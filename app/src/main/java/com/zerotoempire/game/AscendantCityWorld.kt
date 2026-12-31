@@ -905,8 +905,8 @@ internal fun AscendantCityEmpireWorld(
             state = state,
             activeReinvestment = activeReinvestment,
             onBuild = { businessId, price ->
-                vm.buyDistrictOpeningQuote(businessId, price).also { bought ->
-                    if (bought && businessId == openingHiringGoalId) onHiringGoalHandoff(businessId)
+                vm.buyDistrictOpeningQuote(businessId, price).also { receipt ->
+                    if (receipt != null && businessId == openingHiringGoalId) onHiringGoalHandoff(businessId)
                 }
             },
             onViewManager = {
@@ -1037,7 +1037,7 @@ private fun DistrictDetails(
     permanentRate: Double,
     state: GameState,
     activeReinvestment: ManagerReinvestmentPlan?,
-    onBuild: (Int, Double) -> Boolean,
+    onBuild: (Int, Double) -> DistrictConstructionResult?,
     onViewManager: () -> Unit,
     meta: PlayerMeta,
     postcardShowing: Boolean,
@@ -1048,7 +1048,7 @@ private fun DistrictDetails(
     val haptic = rememberHapticPlayer()
     // The price belongs only to a successful action within this open panel.
     // Reopening the district to inspect it never replays the receipt.
-    var completedPrice by remember(district.id) { mutableStateOf<Double?>(null) }
+    var completedPurchase by remember(district.id) { mutableStateOf<DistrictConstructionResult?>(null) }
     var pausedHere by remember(district.id) { mutableStateOf(false) }
     val pauseReinvestment: () -> Unit = {
         if (GameSettings.state.value.autoInvestEnabled) {
@@ -1076,22 +1076,35 @@ private fun DistrictDetails(
             ) {
                 if (district.level > 0) {
                     DistrictPortraitScene(
-                        district, EmpireEras.current(eraCapital).index, managed, newlyBuilt = completedPrice != null,
+                        district, EmpireEras.current(eraCapital).index, managed, newlyBuilt = completedPurchase != null,
                     )
-                    completedPrice?.let { paid ->
-                        Row(
+                    completedPurchase?.let { receipt ->
+                        Column(
                             modifier = Modifier.fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(EmpireColors.Success.copy(alpha = .14f))
                                 .semantics { liveRegion = LiveRegionMode.Polite }
                                 .padding(horizontal = 10.dp, vertical = 7.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(
-                                stringResource(R.string.city_district_receipt_paid, moneyV2(paid)),
+                                stringResource(R.string.city_district_receipt_paid, moneyV2(receipt.paid)),
                                 color = EmpireColors.Success, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                             )
+                            if (receipt.addedInGamePerSecond > 0.0) {
+                                Text(
+                                    stringResource(R.string.investment_base_gain, moneyV2(receipt.addedInGamePerSecond)),
+                                    color = EmpireColors.TextPrimary, fontSize = 12.sp,
+                                )
+                            }
+                            if (receipt.addedOfflinePerSecond > 0.0) {
+                                Text(
+                                    stringResource(
+                                        R.string.city_opening_portfolio_offline_gain, moneyV2(receipt.addedOfflinePerSecond),
+                                    ),
+                                    color = EmpireColors.TextPrimary, fontSize = 12.sp,
+                                )
+                            }
                         }
                     }
                     Text(
@@ -1104,7 +1117,7 @@ private fun DistrictDetails(
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         color = EmpireColors.Success, fontWeight = FontWeight.Bold,
                     )
-                    if (completedPrice != null && cityPostcardUnlocked(state.businesses)) {
+                    if (completedPurchase != null && cityPostcardUnlocked(state.businesses)) {
                         val postcard = rememberEmpireSharePayload(
                             state, meta, personalize = true, featuredBusinessId = district.id,
                         )
@@ -1221,8 +1234,9 @@ private fun DistrictDetails(
                     EmpireGoldButton(
                         text = stringResource(R.string.city_district_build_price_action, moneyV2(price)),
                         onClick = {
-                            if (onBuild(district.id, price)) {
-                                completedPrice = price
+                            val receipt = onBuild(district.id, price)
+                            if (receipt != null) {
+                                completedPurchase = receipt
                                 haptic(HapticFeedbackType.TextHandleMove)
                             } else {
                                 Toast.makeText(context, R.string.investment_quote_changed, Toast.LENGTH_SHORT).show()
