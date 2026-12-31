@@ -23,3 +23,5 @@ Le reçu d’une nouvelle construction propose la carte lorsque celle-ci est dé
 Le reçu fige le prix payé et les gains du portefeuille constatés à la construction, hors bonus temporaires. Le gain hors ligne n’apparaît que si le portefeuille produit réellement davantage hors ligne. Les taux courants et le recrutement restent des informations séparées.
 
 Sur Android 10 et versions ultérieures, le bouton « Enregistrer l’image » crée le PNG 1080 × 1350 dans Images / Zero to Empire, sans sélecteur de partage ni permission de stockage. La galerie ne voit le fichier qu’après écriture complète. Sur les appareils plus anciens, le partage Android reste disponible. Au contrôle Android groupé, vérifier le PNG, son quartier vedette et l’absence de fichier lors d’un simple aperçu.
+
+Le choix du quartier se fait dans une liste des quartiers construits, avec le quartier actif signalé visuellement et aux lecteurs d’écran. Le parcours Android vérifie désormais la sélection par nom et la création d’un seul PNG complet de 1080 × 1350 dans la galerie de l’émulateur. Le contrôle visuel du quartier figurant sur le PNG reste distinct.

@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
@@ -42,6 +44,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -215,6 +218,7 @@ internal fun EmpirePostcardPreview(payload: EmpireSharePayload, dismiss: () -> U
     val context = LocalContext.current.applicationContext
     val cards = remember(payload) { listOf(payload.card) + payload.alternateCards }
     var selectedIndex by remember(payload) { mutableStateOf(0) }
+    var choosingDistrict by remember(payload) { mutableStateOf(false) }
     val selectedCard = cards[selectedIndex]
     val shareCaption = if (selectedCard.featuredDistrict != null) {
         payload.text + "\n" + stringResource(R.string.share_city_postcard_landmark_caption, selectedCard.featuredDistrict)
@@ -319,16 +323,36 @@ internal fun EmpirePostcardPreview(payload: EmpireSharePayload, dismiss: () -> U
                             color = EmpireColors.TextSecondary,
                             fontSize = 13.sp,
                         )
-                        TextButton(
-                            onClick = {
-                                if (finished && !action.preparing && !savingToGallery && cards[selectedIndex] == selectedCard) {
-                                    selectedIndex = (selectedIndex + 1) % cards.size
+                        Box(Modifier.fillMaxWidth()) {
+                            TextButton(
+                                onClick = {
+                                    if (finished && !action.preparing && !savingToGallery) choosingDistrict = true
+                                },
+                                enabled = finished && !action.preparing && !savingToGallery,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            ) {
+                                Text(stringResource(R.string.share_city_postcard_choose_landmark), color = EmpireColors.Cyan)
+                            }
+                            DropdownMenu(
+                                expanded = choosingDistrict && !savingToGallery && !action.preparing,
+                                onDismissRequest = { choosingDistrict = false },
+                                modifier = Modifier.heightIn(max = 300.dp).widthIn(min = 200.dp, max = 320.dp),
+                            ) {
+                                cards.forEachIndexed { index, candidate ->
+                                    val isCurrent = index == selectedIndex
+                                    DropdownMenuItem(
+                                        text = { Text(candidate.featuredDistrict.orEmpty()) },
+                                        trailingIcon = if (isCurrent) {
+                                            { Text("✓", color = EmpireColors.Success) }
+                                        } else null,
+                                        onClick = {
+                                            choosingDistrict = false
+                                            selectedIndex = index
+                                        },
+                                        modifier = Modifier.heightIn(min = 48.dp).semantics { selected = isCurrent },
+                                    )
                                 }
-                            },
-                            enabled = finished && !action.preparing && !savingToGallery,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) {
-                            Text(stringResource(R.string.share_city_postcard_next_landmark), color = EmpireColors.Cyan)
+                            }
                         }
                     }
                     EmpireGoldButton(

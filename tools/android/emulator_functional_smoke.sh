@@ -1684,12 +1684,15 @@ PY_POSTCARD_FEATURED
 }
 if grep -Eq 'Districts built: ([2-9]|[1-9][0-9]+)/' "$snapshot"; then
   initial_landmark=$(postcard_featured "$snapshot") || fail "city-postcard-first-landmark-missing"
-  click_resolved_node "Change featured district" "city-postcard-next-tap" --owned-label
+  click_resolved_node "Choose featured district" "city-postcard-open-selector" --owned-label
+  alternate_target="Street Stand"
+  if [[ "$initial_landmark" == "Street Stand." ]]; then alternate_target="Corner Shop"; fi
+  click_resolved_node "$alternate_target" "city-postcard-choose-landmark" --owned-label
   for attempt in {1..5}; do
     dump_ui "city-postcard-alternate-$attempt"
     alternate_snapshot="$EVIDENCE/city-postcard-alternate-$attempt.xml"
     if alternate_landmark=$(postcard_featured "$alternate_snapshot") &&
-       [[ "$alternate_landmark" != "$initial_landmark" ]] &&
+       [[ "$alternate_landmark" == "$alternate_target." ]] &&
        python3 "$SCRIPT_DIR/ui_click_target.py" "$alternate_snapshot" "Share my before & after" --owned-label >/dev/null 2>&1; then
       break
     fi
@@ -1697,6 +1700,34 @@ if grep -Eq 'Districts built: ([2-9]|[1-9][0-9]+)/' "$snapshot"; then
     sleep 1
   done
   echo "FUNCTIONAL_CITY_POSTCARD_LANDMARK_SWITCH_PASS=1"
+fi
+# On a disposable Android 10+ emulator the gallery action must produce one
+# complete full-size PNG, outside the chooser cache. Check the real file.
+postcard_gallery_names() {
+  adb shell 'dir="/sdcard/Pictures/Zero to Empire"; if [ -d "$dir" ]; then cd "$dir" && ls -1; fi' |
+    tr -d '\r' | sort
+}
+if [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 29 ]]; then
+  postcard_gallery_names > "$EVIDENCE/city-postcard-gallery-before.txt"
+  click_resolved_node "Save image" "city-postcard-save-gallery" --owned-label
+  assert_ui_contains "Image saved in Pictures / Zero to Empire." "city-postcard-gallery-success"
+  postcard_gallery_names > "$EVIDENCE/city-postcard-gallery-after.txt"
+  mapfile -t new_cards < <(comm -13 "$EVIDENCE/city-postcard-gallery-before.txt" "$EVIDENCE/city-postcard-gallery-after.txt")
+  [[ "${#new_cards[@]}" -eq 1 && "${new_cards[0]}" =~ ^zero_to_empire_[0-9]+\.png$ ]] ||
+    fail "city-postcard-gallery-file-count-or-name"
+  timeout -k 3s 15s adb exec-out "cat '/sdcard/Pictures/Zero to Empire/${new_cards[0]}'" > "$EVIDENCE/city-postcard-gallery-export.png" ||
+    fail "city-postcard-gallery-copy"
+  python3 - "$EVIDENCE/city-postcard-gallery-export.png" <<'PY_POSTCARD_PNG'
+import struct
+import sys
+from pathlib import Path
+
+png = Path(sys.argv[1]).read_bytes()
+assert png.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR")
+assert struct.unpack(">II", png[16:24]) == (1080, 1350)
+assert png.endswith(b"\x00\x00\x00\x00IEND\xaeB`\x82")
+PY_POSTCARD_PNG
+  echo "FUNCTIONAL_CITY_POSTCARD_GALLERY_PNG_PASS=1"
 fi
 click_resolved_node "Close preview" "city-postcard-preview-close" --owned-label
 assert_ui_not_contains "Close preview" "city-postcard-preview-dismissed"
