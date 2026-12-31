@@ -1,6 +1,8 @@
 package com.zerotoempire.game
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -29,7 +31,8 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), onOpenStore: () -> Unit = {}) {
     val meta by vm.meta.collectAsStateWithLifecycle()
     val celebration by vm.celebration.collectAsStateWithLifecycle()
     val offlineReward by vm.offlineReward.collectAsStateWithLifecycle()
-    val eraIndex = EmpireEras.current(state.eraLifetimeCash).index
+    if (!vm.ready.collectAsStateWithLifecycle().value) return
+    val page by vm.dynastyPage.collectAsStateWithLifecycle()
 
     Box(Modifier.fillMaxSize()) {
         PremiumZeroToEmpireApp(vm, onOpenStore = onOpenStore)
@@ -42,88 +45,82 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), onOpenStore: () -> Unit = {}) {
         // A single celebration surface owns major milestone/era feedback. The
         // visual-only CinematicRuntimeTransitionOverlay in GrowthRuntime adds a
         // short, non-blocking punctuation and never duplicates this dialog.
-        celebration?.let { item ->
+        if (offlineReward == null && page < 0) celebration?.let { item ->
             CelebrationOverlay(
                 item = item,
-                manual = item.breakPoint()?.let { vm.videoClock.available && vm.videoClock.eligible(it, meta) } == true,
+                manual = item.breakPoint()?.let { state.campaign.journey.guide == 63 && vm.videoClock.available && vm.videoClock.eligible(it, meta) } == true,
                 onDismiss = vm::dismissCelebration
             )
         }
-        if (meta.onboardingCompleted) {
-            offlineReward?.let { reward ->
-                OfflineReturnDialog(
-                    reward = reward,
-                    offlineRank = state.upgradeRanks["offline"] ?: 0,
-                    onCollect = vm::dismissOfflineReward,
-                    onDouble = vm::requestDoubleOfflineAd
-                )
-            }
+        if (meta.onboardingCompleted && offlineReward != null) {
+            state.campaign.journey.report?.let { OfflineReturnDialog(vm,state,it,meta) }
         }
     }
 }
 
 @Composable
-private fun OfflineReturnDialog(reward: OfflineReward, offlineRank: Int, onCollect: () -> Unit, onDouble: () -> Unit) {
+private fun OfflineReturnDialog(vm: GameViewModel, s: GameState, report: ReturnPlan, meta: PlayerMeta) {
+    var show by remember(report.id) { mutableStateOf(false) }
+    var percent by remember(report.id) { mutableIntStateOf(75) }
+    var skipped by remember(report.id) { mutableStateOf(emptySet<Int>()) }
+    val rank = DynastyProgression.status(s,meta).rank.level
+    val date = java.time.LocalDate.now()
+    val batch = remember(report,show,percent,skipped,rank,date) {
+        InvestmentPlanner.plan(s,rank,percent,skipped,System.currentTimeMillis(),date)
+    }
+    fun money(n: Double) = EmpireNumberFormat.money(n)
     AlertDialog(
-        onDismissRequest = {},
-        containerColor = EmpireColors.Void,
-        shape = RoundedCornerShape(24.dp),
-        title = {
-            Column {
-                Text(stringResource(R.string.offline_title), color = EmpireColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text(stringResource(R.string.offline_headline), color = EmpireColors.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Black)
-            }
-        },
+        onDismissRequest = vm::dismissOfflineReward, containerColor = EmpireColors.DeepSpace,
+        title = { Text(stringResource(R.string.offline_title), color = EmpireColors.GoldBright) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                EmpirePanel(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    accent = EmpireColors.Gold,
-                    strong = true,
-                ) {
-                    Column(Modifier.padding(14.dp)) {
-                        AnimatedMoneyText(
-                            value = reward.cash,
-                            prefix = "+",
-                            startFromZero = true,
-                            color = EmpireColors.GoldBright,
-                            fontSize = 30.sp,
-                        )
-                        Text(
-                            stringResource(R.string.offline_collected_line, formatOfflineDuration(reward.paidSeconds), formatOfflineDuration(reward.elapsedSeconds)),
-                            color = EmpireColors.TextSecondary,
-                            fontSize = 12.sp
-                        )
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("+${money(report.reward.cash)}", color = EmpireColors.GoldBright,
+                    fontWeight = FontWeight.Black,fontSize = 25.sp)
+                Text(stringResource(R.string.offline_collected_line,formatOfflineDuration(report.reward.paidSeconds),
+                    formatOfflineDuration(report.reward.elapsedSeconds)))
+                Text("${(s.offlineRate*100).toInt()}% · ${s.offlineHours} h max")
+                if (report.missed > 0) Text(campaignText("Estimation au-delà du plafond","Estimated beyond cap") + " · ${money(report.missed)}")
+                if (report.extra > 0) Text(campaignText("Dont bonus","Including bonuses") + " · ${money(report.extra)}")
+                if (!show) report.byBusiness.forEachIndexed { id, cash ->
+                    if (cash > 0) Text(businessName(s.businesses[id]) + "  +${money(cash)}")
+                }
+                if (report.match > 0) TextButton(onClick = vm::requestDoubleOfflineAd) {
+                    Text(stringResource(R.string.offline_double) + "  +${money(report.match)}",color = EmpireColors.Cyan)
+                }
+                HorizontalDivider()
+                TextButton(onClick = { show = !show }) {
+                    Text(if (show) campaignText("Voir le détail des gains","Income breakdown")
+                        else campaignText("Investir intelligemment","Smart investment"))
+                }
+                if (show) {
+                    Row {
+                        listOf(25,50,75,100).forEach { n ->
+                            TextButton(onClick = { percent = n }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp)) {
+                                Text("$n%",color = if (percent == n) EmpireColors.GoldBright else EmpireColors.TextSecondary)
+                            }
+                        }
+                    }
+                    batch.orders.forEach { o ->
+                        TextButton(onClick = { skipped = skipped + o.key },modifier = Modifier.fillMaxWidth()) {
+                            val label = if (o.manager) Managers.catalog[o.id].name else businessName(s.businesses[o.id]) + " +${o.levels}"
+                            Text("−  $label · ${money(o.price)}")
+                        }
+                    }
+                    if (skipped.isNotEmpty()) TextButton(onClick = { skipped = emptySet() }) {
+                        Text(campaignText("Rétablir les suggestions","Restore suggestions"))
+                    }
+                    if (batch.orders.isEmpty()) Text(campaignText("Aucun achat dans ce budget après réserves.","No purchase within budget after reserves."))
+                    else {
+                        Text(campaignText("Production de base après achat","Base production after purchase") + " · " +
+                            money(batch.state.businesses.sumOf(batch.state::businessIncome) * batch.state.permanentIncomeMultiplier) + "/s")
+                        Text(campaignText("Reste","Remaining") + " · " + money(s.cash - batch.spent))
+                        EmpireGoldButton(campaignText("Investir","Invest") + " · " + money(batch.spent),
+                            { vm.applyReturn(report.id,percent,skipped,batch.orders) })
                     }
                 }
-                if (reward.elapsedSeconds > reward.paidSeconds) {
-                    Text(
-                        stringResource(R.string.offline_cap, 8 + offlineRank.coerceIn(0, 8)),
-                        color = EmpireColors.Cyan,
-                        fontSize = 11.sp
-                    )
-                }
-                Text(
-                    stringResource(R.string.offline_manager_note),
-                    color = EmpireColors.TextSecondary,
-                    fontSize = 11.sp
-                )
             }
         },
-        confirmButton = {
-            EmpireGoldButton(
-                text = stringResource(R.string.offline_collect),
-                onClick = onCollect,
-                textSize = 12,
-                modifier = Modifier.heightIn(min = 48.dp),
-            )
-        },
-        dismissButton = {
-            TextButton(onClick = onDouble, enabled = reward.eligible, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.offline_double), color = EmpireColors.Gold, fontWeight = FontWeight.Black)
-            }
-        },
+        confirmButton = { TextButton(onClick = vm::dismissOfflineReward) { Text(stringResource(R.string.offline_collect)) } }
     )
 }
 
@@ -140,53 +137,16 @@ private fun formatOfflineDuration(seconds: Long): String {
 
 @Composable
 private fun OnboardingOverlay(onTapSound: () -> Unit, onComplete: () -> Unit) {
-    var step by remember { mutableIntStateOf(0) }
-    val steps = listOf(
-        Triple(stringResource(R.string.onboarding_zero_title), stringResource(R.string.onboarding_zero_text), stringResource(R.string.onboarding_zero_chip)),
-        Triple(stringResource(R.string.onboarding_build_title), stringResource(R.string.onboarding_build_text), stringResource(R.string.onboarding_build_chip)),
-        Triple(stringResource(R.string.onboarding_ascend_title), stringResource(R.string.onboarding_ascend_text), stringResource(R.string.onboarding_ascend_chip))
-    )
-    val artSteps = listOf(0, 2, 4)
-    val current = steps[step]
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(EmpireColors.Void, EmpireColors.DeepSpace))), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(28.dp)
-                .semantics {
-                    stateDescription = "Onboarding step ${step + 1} of ${steps.size}: ${current.first}"
-                },
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(stringResource(R.string.onboarding_brand), color = EmpireColors.Gold, fontSize = 28.sp, fontWeight = FontWeight.Black)
-            Spacer(Modifier.height(12.dp)); OnboardingStepArt(artSteps[step]); Spacer(Modifier.height(8.dp))
-            Text(current.first, color = EmpireColors.TextPrimary, fontSize = 36.sp, fontWeight = FontWeight.Black)
-            Spacer(Modifier.height(10.dp))
-            Text(current.second, color = EmpireColors.TextSecondary, fontSize = 16.sp, textAlign = TextAlign.Center, lineHeight = 23.sp)
-            Spacer(Modifier.height(14.dp))
-            EmpirePanel(
-                shape = RoundedCornerShape(50),
-                accent = EmpireColors.Cyan,
-            ) {
-                Text(
-                    current.third,
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp),
-                    color = EmpireColors.Cyan,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp,
-                )
-            }
-            Spacer(Modifier.height(22.dp))
-            EmpireProgressBar(progress = (step + 1) / steps.size.toFloat(), modifier = Modifier.fillMaxWidth(), color = EmpireColors.Gold, trackColor = EmpireColors.TrackEmpty, height = 5.dp)
-            Spacer(Modifier.height(16.dp))
-            EmpireGoldButton(
-                text = stringResource(if (step == steps.lastIndex) R.string.onboarding_build_empire else R.string.onboarding_continue),
-                onClick = { onTapSound(); if (step == steps.lastIndex) onComplete() else step++ },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            TextButton(onClick = { onTapSound(); onComplete() }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.onboarding_skip), color = EmpireColors.TextSecondary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            }
+    Box(Modifier.fillMaxSize().background(EmpireColors.Void), contentAlignment = Alignment.Center) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(26.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Text(stringResource(R.string.onboarding_brand),color = EmpireColors.Gold,fontWeight = FontWeight.Black,fontSize = 26.sp)
+            OnboardingStepArt(0)
+            Text(stringResource(R.string.onboarding_zero_title),fontSize = 28.sp,color = EmpireColors.TextPrimary)
+            Text(campaignText("Touche le noyau, lance ton premier commerce et recrute Maya pour gagner même en ton absence.",
+                "Tap the core, open your first business and hire Maya to earn while away."),
+                color = EmpireColors.TextSecondary,textAlign = TextAlign.Center)
+            EmpireGoldButton(campaignText("BÂTIR MON EMPIRE","BUILD MY EMPIRE"), { onTapSound(); onComplete() })
         }
     }
 }

@@ -57,15 +57,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val save = repository.load()
             purchaseCreditLedger = PurchaseCreditLedger(save.creditedPurchaseTokens)
-            var restored = save.state
-            val reward = OfflineProgress.calculate(restored, save.lastSeenMillis)
-            if (reward.eligible) {
-                restored = restored.copy(
-                    cash = EconomyMath.safeAdd(restored.cash, reward.cash),
-                    lifetimeCash = EconomyMath.safeAdd(restored.lifetimeCash, reward.cash)
-                )
-                _offlineReward.value = reward
-            }
+            val now = System.currentTimeMillis()
+            val reward = OfflineProgress.calculate(save.state, save.lastSeenMillis, now)
+            val restored = RewardSettlement.away(save.state,reward,now)
+            _offlineReward.value = restored.campaign.journey.report?.reward
             _state.value = restored
             val eraIndex = EmpireEras.current(restored.eraLifetimeCash).index
             _meta.value = save.meta.copy(gems = restored.gems, boostEndsAtMillis = restored.boostEndsAtMillis, highestEraSeen = maxOf(save.meta.highestEraSeen, eraIndex))
@@ -87,7 +82,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     val elapsedSeconds = (nowNanos - previousTickNanos).coerceAtLeast(0L) / 1_000_000_000.0
                     previousTickNanos = nowNanos
                     val s = _state.value
-                    if (_meta.value.onboardingCompleted && _celebration.value == null && _offlineReward.value == null)
+                    if (_meta.value.onboardingCompleted && _celebration.value == null && _offlineReward.value == null && dynastyPage.value < 0 && s.campaign.journey.guide == 63)
                         videoClock.tick((elapsedSeconds * 1000).toLong())
                     val gain = EconomyMath.finite(s.incomePerSecond * elapsedSeconds)
                     if (gain > 0.0) {
@@ -97,7 +92,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         )
                         _state.value = updated
                         checkEraUnlock(updated)
-                        autoInvest()
+                        if (_offlineReward.value == null && !videoClock.showing) autoInvest()
+                        advanceGuide()
                     }
                 }
             }
@@ -204,16 +200,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         videoClock.resume(nowMillis - startedAt)
         ensureChallengeWeek()
         val reward = OfflineProgress.calculate(_state.value, startedAt, nowMillis)
-        if (reward.eligible) {
-            val updated = _state.value.copy(
-                cash = EconomyMath.safeAdd(_state.value.cash, reward.cash),
-                lifetimeCash = EconomyMath.safeAdd(_state.value.lifetimeCash, reward.cash)
-            )
+        if (reward.eligible && !videoClock.showing) {
+            val updated = RewardSettlement.away(_state.value,reward,nowMillis)
             _state.value = updated
-            _offlineReward.value = reward
+            _offlineReward.value = updated.campaign.journey.report?.reward
             checkEraUnlock(updated)
-            scheduleSave()
+            saveTransaction()
         }
+    }
+
+    val dynastyPage = MutableStateFlow(-1)
+    fun showDynasty(page: Int) {
+        ensureChallengeWeek()
+        dynastyPage.value = page
+    }
+
+    private fun saveTransaction() {
+        if (loaded) viewModelScope.launch { persistNow() }
     }
 
     fun setBuyMode(mode: BuyMode) { _buyMode.value = mode }
@@ -221,14 +224,33 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun dismissCelebration() {
         val item = _celebration.value ?: return
         _celebration.value = null
-        if (appForeground) item.breakPoint()?.let { naturalBreaks.tryEmit(it) }
+        if (appForeground && dynastyPage.value < 0 && _offlineReward.value == null && _state.value.campaign.journey.guide == 63) item.breakPoint()?.let { naturalBreaks.tryEmit(it) }
     }
+    private var videoReport = 0L
+
+    fun applyReturn(id: Long, percent: Int, skipped: Set<Int>, expected: List<Order>) {
+        val s = _state.value
+        if (s.campaign.journey.report?.id != id || expected.isEmpty()) return
+        val rank = DynastyProgression.status(s,_meta.value).rank.level
+        val batch = InvestmentPlanner.plan(s,rank,percent,skipped,System.currentTimeMillis(),LocalDate.now())
+        if (expected != batch.orders) return
+        commitBatch(batch)
+        dismissOfflineReward()
+    }
+
     fun dismissOfflineReward() {
+        val j = _state.value.campaign.journey
+        val report = j.report ?: return
+        _state.value = _state.value.withJourney(j.copy(report = null)
+            .receipt("↩ +${EmpireNumberFormat.money(report.reward.cash)}"))
+        videoReport = 0L
+        saveTransaction()
         offlineRewardAdGate.release()
         _offlineReward.value = null
     }
     fun requestDoubleOfflineAd() {
         if (_rewardedRequests.subscriptionCount.value == 0 || _offlineReward.value?.eligible != true || !offlineRewardAdGate.request()) return
+        videoReport = _state.value.campaign.journey.report?.id ?: 0L
         if (!_rewardedRequests.tryEmit(RewardPlacement.DOUBLE_OFFLINE_EARNINGS)) offlineRewardAdGate.release()
     }
     fun onRewardedUnavailable(placement: RewardPlacement) {
@@ -242,7 +264,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (_rewardedRequests.subscriptionCount.value == 0 || !profitBoostAdGate.request()) return
         if (!_rewardedRequests.tryEmit(RewardPlacement.PROFIT_BOOST)) profitBoostAdGate.release()
     }
-    fun canClaimDaily(): Boolean = _meta.value.lastDailyClaimEpochDay != LocalDate.now().toEpochDay()
+    fun canClaimDaily(): Boolean = _meta.value.lastDailyClaimEpochDay < LocalDate.now().toEpochDay()
 
     fun ensureChallengeWeek() {
         val key = ChallengeRotation.weeklyKey()
@@ -268,7 +290,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun claimDaily(): RewardDay? {
         val today = LocalDate.now().toEpochDay(); val meta = _meta.value
-        if (meta.lastDailyClaimEpochDay == today) return null
+        if (meta.lastDailyClaimEpochDay >= today) return null
         val nextStreak = if (meta.lastDailyClaimEpochDay == today - 1) meta.streakDays + 1 else 1
         val reward = LoginCalendar.rewardFor(nextStreak); val s = _state.value
         val boostBase = maxOf(System.currentTimeMillis(), s.boostEndsAtMillis)
@@ -367,16 +389,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun rewardDoubleOffline() {
         if (!offlineRewardAdGate.consume()) return
-        val reward = _offlineReward.value ?: return
-        if (!reward.eligible) return
-        _state.value = _state.value.copy(
-            cash = EconomyMath.safeAdd(_state.value.cash, reward.cash),
-            lifetimeCash = EconomyMath.safeAdd(_state.value.lifetimeCash, reward.cash)
-        )
-        _offlineReward.value = null
-        _celebration.value = MajorCelebration("OFFLINE PROFITS ×2", "+${EmpireNumberFormat.compact(reward.cash)} bonus cash", "⚡", "REWARDED", copyId = "offline_double", copyParams = listOf(EmpireNumberFormat.compact(reward.cash)))
-        scheduleSave()
+        _state.value = RewardSettlement.double(_state.value,videoReport)
+        _offlineReward.value = _state.value.campaign.journey.report?.reward
+        videoReport = 0L
+        saveTransaction()
     }
+
     fun rewardProfitBoost() {
         if (!profitBoostAdGate.consume()) return
         activateProfitBoost(10)
@@ -403,23 +421,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val newLevel = if (b.level > Int.MAX_VALUE - quote.count) Int.MAX_VALUE else b.level + quote.count
         val actualCount = newLevel - b.level
         if (actualCount <= 0) return BulkQuote(0, 0.0)
-        val actualCost = if (actualCount == quote.count) quote.totalCost else BulkPurchase.cost(b, actualCount)
-        val updatedBusiness = b.copy(level = newLevel)
-        _state.value = s.copy(cash = (s.cash - actualCost).coerceAtLeast(0.0), businesses = s.businesses.map { if (it.id == id) updatedBusiness else it })
-        _meta.value = _meta.value.copy(totalPurchases = safeLongAdd(_meta.value.totalPurchases, actualCount.toLong()))
+        val order = InvestmentPlanner.level(b,actualCount) ?: return BulkQuote(0,0.0)
+        if (order.price > s.cash) return BulkQuote(0,0.0)
+        val actualCost = order.price
+        executeOrder(order)
         _manualPurchaseCue.value = _manualPurchaseCue.value + 1
         val crossed = BulkPurchase.crossedMilestones(b.level, newLevel)
         if (crossed.isNotEmpty()) {
             val top = crossed.last()
             val rewards = crossed.map(RewardChest::milestone)
             val chest = ChestReward(rewards.sumOf { it.gems }, rewards.sumOf { it.boostMinutes }, rewards.last().label)
-            updateCampaign(s.campaign.copy(weeklyChests = s.campaign.weeklyChests + crossed.size))
-            val after = _state.value
-            val newGems = safeGemAdd(after.gems, chest.gems)
-            val boostBase = maxOf(System.currentTimeMillis(), after.boostEndsAtMillis)
-            val boostEnd = boostBase + chest.boostMinutes * after.campaign.boostMinute
-            _state.value = after.copy(gems = newGems, boostEndsAtMillis = boostEnd)
-            _meta.value = _meta.value.copy(gems = newGems, boostEndsAtMillis = boostEnd)
             _celebration.value = MajorCelebration(
                 "POWER SPIKE ×${GameEconomy.milestoneMultiplier(top).toInt()}",
                 "${b.name} LV $top • +${chest.gems} gems • +${chest.boostMinutes} min ×2",
@@ -438,84 +449,83 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         scheduleSave(); return BulkQuote(actualCount, actualCost)
     }
 
-    /**
-     * Les managers réinvestissent seulement l'excédent :
-     * - on garde de quoi acheter le prochain business non possédé ;
-     * - on exige deux fois le coût suivant pour ne pas vider la trésorerie ;
-     * - on s'arrête juste avant un palier pour laisser le joueur déclencher le coffre.
-     */
-    private fun autoInvest() {
-        val s = _state.value
-        if (!GameSettings.state.value.autoInvestEnabled) return
-        val c = s.campaign
-        val rank = DynastyProgression.status(s, _meta.value).rank.level
-        fun allowed(id: Int) = rank < 20 || c.excluded and (1 shl id) == 0
-        val goal = s.businesses.getOrNull(c.savingFor)
-        val goalCost = when {
-            goal == null -> 0.0
-            c.savingManager && goal.id !in s.hiredManagerIds -> s.hireCost(Managers.catalog[goal.id])
-            !c.savingManager && goal.level == 0 -> goal.nextCost
-            else -> 0.0
-        }
-        val strategy = if (rank >= 5) c.strategy else Strategy.BALANCED
-        val savings = maxOf(goalCost, if (rank >= 10) s.cash * (c.reserve / 100.0) else 0.0)
-        if (strategy == Strategy.EXPANSION) {
-            val next = ContentUnlocks.visibleBusinesses(s).firstOrNull { it.level == 0 && allowed(it.id) }
-            if (next != null && next.nextCost <= s.cash - savings) {
-                _state.value = s.copy(cash = s.cash - next.nextCost,
-                    businesses = s.businesses.map { if (it.id == next.id) it.copy(level = 1) else it })
-                _meta.value = _meta.value.copy(totalPurchases = safeLongAdd(_meta.value.totalPurchases,1))
-                scheduleSave()
-                return
-            }
-        }
-        if (rank >= 15 && c.hire) {
-            Managers.catalog.lastOrNull { allowed(it.businessId) && it.businessId !in s.hiredManagerIds &&
-                s.businesses[it.businessId].level > 0 && s.hireCost(it) <= s.cash - savings
-            }?.let { hireManager(it.businessId); return }
-        }
-        if (s.hiredManagerIds.isEmpty()) return
-        val rewards = mutableListOf<ChestReward>()
-        val reserve = s.businesses
-            .filter { it.level == 0 && it.id !in s.hiredManagerIds }
-            .minOfOrNull { it.nextCost } ?: 0.0
-        var cash = s.cash
-        var purchases = 0L
-        val ordered = when (strategy) {
-            Strategy.RETURN -> s.businesses.sortedByDescending {
-                (s.businessIncome(it.copy(level = it.level + 1)) - s.businessIncome(it)) / it.nextCost
-            }
-            Strategy.MILESTONES -> s.businesses.sortedBy(BulkPurchase::levelsToNextMilestone)
-            else -> s.businesses
-        }
-        val updated = ordered.map { b ->
-            if (!allowed(b.id) || b.id !in s.hiredManagerIds || b.level >= Int.MAX_VALUE) return@map b
-            val next = b.level + 1
-            if (b.nextMilestone == next && !(rank >= 3 && c.chests)) return@map b
-            val cost = b.nextCost
-            if (!cost.isFinite() || cost <= 0.0) return@map b
-            val budget = cash - maxOf(reserve, savings)
-            if (budget < cost || budget - cost < cost) return@map b
-            if (next == b.nextMilestone) rewards += RewardChest.milestone(next)
-            cash -= cost
-            purchases += 1
-            b.copy(level = next)
-        }
-        if (purchases == 0L) return
-        _state.value = s.copy(cash = cash.coerceAtLeast(0.0), businesses = updated.sortedBy { it.id })
-        _meta.value = _meta.value.copy(
-            totalPurchases = safeLongAdd(_meta.value.totalPurchases, purchases)
-        )
-        if (rewards.isNotEmpty()) {
-            grantGems(rewards.sumOf { it.gems })
-            activateProfitBoost(rewards.sumOf { it.boostMinutes })
-            updateCampaign(c.copy(weeklyChests = c.weeklyChests + rewards.size))
-        }
-        checkEraUnlock(_state.value)
+    private fun commitBatch(batch: PurchaseBatch) {
+        if (batch.orders.isEmpty()) return
+        val s = batch.state
+        _state.value = s
+        _meta.value = _meta.value.copy(totalPurchases = safeLongAdd(_meta.value.totalPurchases,batch.levels),
+            gems = s.gems, boostEndsAtMillis = s.boostEndsAtMillis)
+        checkEraUnlock(s)
+        advanceGuide()
         scheduleSave()
     }
 
-    fun hireManager(businessId:Int):Boolean{val s=_state.value;val m=Managers.catalog.firstOrNull{it.businessId==businessId}?:return false;if(businessId in s.hiredManagerIds||s.businesses[businessId].level==0||s.cash<s.hireCost(m))return false;_state.value=s.copy(cash=s.cash-s.hireCost(m),hiredManagerIds=s.hiredManagerIds+businessId);scheduleSave();return true}
+    private fun executeOrder(order: Order) {
+        val result = RewardSettlement.purchase(_state.value,order,System.currentTimeMillis())
+        commitBatch(PurchaseBatch(result,listOf(order)))
+    }
+
+    private fun autoInvest() {
+        if (!GameSettings.state.value.autoInvestEnabled) return
+        val s = _state.value
+        if (s.hiredManagerIds.isEmpty() && !s.campaign.hire && s.campaign.strategy != Strategy.EXPANSION) return
+        val rank = DynastyProgression.status(s,_meta.value).rank.level
+        commitBatch(InvestmentPlanner.automatic(s,rank,System.currentTimeMillis(),LocalDate.now()))
+    }
+
+    fun hireManager(businessId: Int): Boolean {
+        ensureChallengeWeek()
+        val order = InvestmentPlanner.hire(_state.value,businessId,LocalDate.now()) ?: return false
+        if (_state.value.cash < order.price) return false
+        executeOrder(order)
+        return true
+    }
+
+    fun skipGuide() {
+        val c = _state.value.campaign
+        updateCampaign(c.copy(journey = c.journey.copy(guide = 63)))
+    }
+
+    private fun advanceGuide() {
+        val s = _state.value
+        val j = s.campaign.journey
+        if (j.guide == 63 || !_meta.value.onboardingCompleted) return
+        val next = ProgressionEngine.guideStep(s,_meta.value)
+        if (next < 0) {
+            _state.value = s.withJourney(j.copy(guide = 63).receipt("★ +20 ◆"))
+            grantGems(20)
+            saveTransaction()
+        } else {
+            val done = j.guide or ((1 shl next) - 1)
+            if (done != j.guide) updateCampaign(s.campaign.copy(journey = j.copy(guide = done)))
+        }
+    }
+
+    fun investPoint(index: Int) {
+        val c = _state.value.campaign
+        changeJourney { it.copy(tree = it.tree.invest(index,c.cycles)) }
+    }
+
+    fun changeJourney(change: (Journey) -> Journey) {
+        val s = _state.value
+        val j = change(s.campaign.journey)
+        if (j == s.campaign.journey) return
+        _state.value = s.withJourney(j)
+        saveTransaction()
+    }
+
+    fun launchExpedition(explore: Boolean, gear: Gear, replay: Int) {
+        val s = _state.value
+        val fleet = ExpeditionEngine.launch(s.campaign,System.currentTimeMillis(),explore,gear,replay)
+        changeJourney { it.copy(fleet = fleet) }
+    }
+
+    fun collectExpedition() {
+        val e = _state.value.campaign.journey.fleet
+        val fleet = ExpeditionEngine.collect(e,System.currentTimeMillis())
+        if (fleet != e) changeJourney { it.copy(fleet = fleet).receipt("✦ ${fleet.stages}/54 · ◈ ${fleet.lastFind + 1}") }
+    }
+
     fun buyUpgrade(id:String):Boolean{val s=_state.value;val u=Upgrades.catalog.firstOrNull{it.id==id}?:return false;val r=s.upgradeRanks[id]?:0;if(r>=u.maxRank||s.gems<u.gemCost)return false;_state.value=s.copy(gems=s.gems-u.gemCost,upgradeRanks=s.upgradeRanks+(id to r+1));syncMetaCurrency();scheduleSave();return true}
     fun grantGems(amount:Int){if(amount>0){_state.value=_state.value.copy(gems=safeGemAdd(_state.value.gems,amount));syncMetaCurrency();scheduleSave()}}
     fun activateProfitBoost(){requestProfitBoostAd()}
@@ -549,11 +559,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         updateCampaign(c.copy(collected = mask))
     }
 
-    private var pendingVideo: Triple<RewardPlacement,Long,Int>? = null
+    private var pendingVideo: Triple<RewardPlacement,Long,Long>? = null
 
     fun requestCampaignVideo(placement: RewardPlacement) {
         if (pendingVideo != null || _rewardedRequests.subscriptionCount.value == 0) return
-        pendingVideo = Triple(placement, LocalDate.now().toEpochDay(), _state.value.campaign.steps)
+        pendingVideo = Triple(placement, LocalDate.now().toEpochDay(),
+            if (placement == RewardPlacement.EXPEDITION) _state.value.campaign.journey.fleet.started
+            else _state.value.campaign.steps.toLong())
         if (!_rewardedRequests.tryEmit(placement)) pendingVideo = null
     }
 
@@ -563,11 +575,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val today = LocalDate.now().toEpochDay()
         if (pending.first != placement || pending.second != today) return
         val c = _state.value.campaign
-        if (placement == RewardPlacement.DAILY_BONUS && c.doubled != today && _meta.value.lastDailyClaimEpochDay == today) {
+        if (placement == RewardPlacement.EXPEDITION && c.journey.fleet.started == pending.third) {
+            changeJourney { it.copy(fleet = ExpeditionEngine.speed(it.fleet,System.currentTimeMillis(),today)) }
+        } else if (placement == RewardPlacement.DAILY_BONUS && c.doubled < today && _meta.value.lastDailyClaimEpochDay == today) {
             updateCampaign(c.copy(doubled = today))
             grantGems(LoginCalendar.rewardFor(_meta.value.streakDays).gems)
-        } else if (placement == RewardPlacement.EVENT_BONUS && c.sponsored != today &&
-            c.steps == pending.third && _state.value.project() != null) {
+        } else if (placement == RewardPlacement.EVENT_BONUS && c.sponsored < today &&
+            c.steps.toLong() == pending.third && _state.value.project() != null) {
             updateCampaign(c.copy(sponsored = today, credit = minOf(100, c.credit + 10)))
         }
     }
@@ -576,6 +590,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         ensureChallengeWeek()
         val reset = _state.value.ascend(choice) ?: return
         _state.value = reset
+        advanceGuide()
         _meta.value = _meta.value.copy(
             prestigeCount = if (_meta.value.prestigeCount == Int.MAX_VALUE) Int.MAX_VALUE else _meta.value.prestigeCount + 1,
             boostEndsAtMillis = reset.boostEndsAtMillis
@@ -600,7 +615,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = importedState
         _meta.value = sanitizedMeta
         ensureChallengeWeek()
-        _offlineReward.value = null
+        offlineRewardAdGate.release()
+        videoReport = 0L
+        _offlineReward.value = importedState.campaign.journey.report?.reward
         _buyMode.value = BuyMode.X1
         _celebration.value = MajorCelebration("SAVE RESTORED", "Your empire has been imported.", "◆", "SAVE", copyId = "save_restored")
         scheduleSave()

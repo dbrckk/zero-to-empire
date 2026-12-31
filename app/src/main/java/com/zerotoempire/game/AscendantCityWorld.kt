@@ -98,6 +98,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
     CompositionLocalProvider(LocalCityClock provides cityClock) {
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { AscendantCompactHud(state, onOpenSettings = { showSettings = true }) }
+        item { JourneyGoal(vm,state) }
         if (ascensionReady) {
             // The only production path to ascension used to live in an unused
             // private tab. Surface it at the top and scroll to the real card.
@@ -279,7 +280,7 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
         }
         item { PurchaseModeRailWorld(vm, buyMode) }
         item { EmpirePulseBar(state) }
-        item { CampaignPanel(vm, state) }
+
         item {
             EmpireSectionHeader(
                 title = stringResource(R.string.district_network),

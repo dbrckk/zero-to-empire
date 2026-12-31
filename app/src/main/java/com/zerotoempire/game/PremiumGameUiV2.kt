@@ -109,16 +109,18 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
         initialValue = remember(vm) { vm.canClaimDaily() }
     )
     MaterialTheme(colorScheme = EmpireColorScheme) {
+        val page by vm.dynastyPage.collectAsStateWithLifecycle()
+        if (page >= 0) CampaignPanel(vm, vm.state.collectAsStateWithLifecycle().value)
         Scaffold(
             containerColor = EmpireColors.Void,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            topBar = { JourneyBar(vm) },
             bottomBar = { PremiumNav(tab, dailyReady) { tab = it } },
         ) { padding ->
             Box(
                 Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .statusBarsPadding()
                     .padding(bottom = 72.dp)
             ) {
                 EmpireAmbientBackdrop(eraIndex, Modifier.fillMaxSize())

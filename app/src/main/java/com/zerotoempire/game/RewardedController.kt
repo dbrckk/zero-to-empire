@@ -41,6 +41,7 @@ fun RewardedController(
                         RewardPlacement.DOUBLE_OFFLINE_EARNINGS -> vm.rewardDoubleOffline()
                         RewardPlacement.PROFIT_BOOST -> vm.rewardProfitBoost()
                         RewardPlacement.DAILY_BONUS,
+                        RewardPlacement.EXPEDITION,
                         RewardPlacement.EVENT_BONUS -> vm.creditCampaignVideo(placement)
                     }
                 },

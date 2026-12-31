@@ -1,6 +1,12 @@
 package com.zerotoempire.game
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -35,17 +41,37 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
         c.collected and (1 shl i) == 0 && mission.progress >= mission.target
     }.sumOf { it.gems }
     val today = LocalDate.now().toEpochDay()
-    var open by remember { mutableStateOf(false) }
+    val page by vm.dynastyPage.collectAsStateWithLifecycle()
     val title = campaignText("Dynastie", "Dynasty") + "  $rank   ·   ✦ ${c.steps}/30"
-    EmpireGoldButton(text = title + if (ready > 0) "   +$ready ◆" else "   ›",
-        onClick = { vm.ensureChallengeWeek(); open = true },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp))
-    if (!open) return
     fun money(value: Double) = EmpireNumberFormat.money(value)
-    AlertDialog(onDismissRequest = { open = false }, title = { Text(title) },
-        confirmButton = { TextButton(onClick = { open = false }) { Text(campaignText("Fermer","Close")) } },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+    val close = { vm.showDynasty(-1) }
+    Dialog(onDismissRequest = close,properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(modifier = Modifier.fillMaxSize(),color = EmpireColors.Void,contentColor = EmpireColors.TextPrimary) {
+            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(title,Modifier.weight(1f),fontSize = 19.sp,fontWeight = FontWeight.Black,color = EmpireColors.GoldBright)
+                    TextButton(onClick = close) { Text(campaignText("Fermer","Close")) }
+                }
+                val tabs = campaignText("Bilan|Automatisation|Merveilles|Expéditions","Overview|Automation|Wonders|Expeditions").split('|')
+                Column {
+                    tabs.chunked(2).forEachIndexed { row, labels ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            labels.forEachIndexed { col, label ->
+                                val index = row * 2 + col
+                                TextButton(modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                                    .background(if (index == page) EmpireColors.SurfaceHigh else EmpireColors.DeepSpace),
+                                    onClick = { vm.showDynasty(index) }) {
+                                    Text(label,color = if (index == page) EmpireColors.GoldBright else EmpireColors.TextSecondary)
+                                }
+                            }
+                        }
+                    }
+                }
+                key(page) {
+                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                when (page) {
+                0 -> {
                 Text(specialtyLabel(c.specialty), fontWeight = FontWeight.Bold)
                 Text(campaignText("Hors ligne", "Offline") + " · ${money(s.automatedIncomePerSecond * s.offlineRate)}/s · ${s.offlineHours} h max")
                 Text(when (weekFocus(LocalDate.now())) {
@@ -58,10 +84,10 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                 if (best != null) {
                     val wait = if (best.nextCost <= s.cash) "✓" else if (s.incomePerSecond <= 0) "—"
                         else "≈ ${kotlin.math.ceil((best.nextCost - s.cash) / s.incomePerSecond).toLong()} s"
-                    Text(campaignText("Meilleur rendement", "Best return") + " · ${best.emoji} ${best.name} · $wait")
+                    Text(campaignText("Meilleur rendement", "Best return") + " · ${best.emoji} ${businessName(best)} · $wait")
                 }
                 ContentUnlocks.nextHiddenBusiness(s)?.let {
-                    Text("→ ${it.emoji} ${it.name} · ${money(ContentUnlocks.thresholdForBusiness(it.id))}")
+                    Text("→ ${it.emoji} ${businessName(it)} · ${money(ContentUnlocks.thresholdForBusiness(it.id))}")
                 }
                 HorizontalDivider()
                 Text(campaignText("Aujourd’hui · coffre ×2 pendant 10 min", "Today · chest with 10 min ×2"), fontWeight = FontWeight.Bold)
@@ -72,7 +98,7 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                         if (claimed) "✓" else "+${goal.gems} ◆")
                 }
                 if (ready > 0) Button(onClick = vm::collectDaily) { Text(campaignText("Collecter", "Collect") + " +$ready ◆") }
-                if (m.lastDailyClaimEpochDay == today && c.doubled != today) {
+                if (m.lastDailyClaimEpochDay == today && c.doubled < today) {
                     TextButton(onClick = { vm.requestCampaignVideo(RewardPlacement.DAILY_BONUS) }) {
                         Text(campaignText("▶ Vidéo · doubler les gemmes du jour", "▶ Video · double login gems"))
                     }
@@ -80,7 +106,11 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                 HorizontalDivider()
                 Text(campaignText("4 défis hebdomadaires · +50 ◆ et 15 min ×2",
                     "4 weekly challenges · +50 ◆ and 15 min ×2"))
+                ProgressionSummary(vm,s)
+                }
+                1 -> {
                 Text(campaignText("Gérants", "Managers"), fontWeight = FontWeight.Bold)
+                AutomationPreview(s,rank,settings.autoInvestEnabled)
                 TextButton(onClick = { GameSettings.setAutoInvestEnabled(!settings.autoInvestEnabled) }) {
                     Text(campaignText("Investissement auto", "Auto-invest") + if (settings.autoInvestEnabled) " ✓" else " ○")
                 }
@@ -117,27 +147,19 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                             }) { Text((if (c.excluded and bit == 0) "✓ " else "○ ") + b.emoji) }
                             if (b.id !in s.hiredManagerIds) TextButton(onClick = {
                                 vm.updateCampaign(c.copy(savingFor = if (c.savingFor == b.id) -1 else b.id,
-                                    savingManager = b.level > 0))
+                                    savingManager = b.level > 0,journey = c.journey.copy(saveLevel = 0,saveWonder = false)))
                             }) {
                                 Text((if (c.savingFor == b.id) "★ " else "☆ ") +
-                                    if (b.level > 0) Managers.catalog[b.id].name else b.name)
+                                    if (b.level > 0) Managers.catalog[b.id].name else businessName(b))
                             }
                         }
                     }
                     Text(campaignText("20 · ✓ autorise les achats. ★ réserve le prix indiqué par le commerce ou le gérant.",
                         "20 · ✓ allows purchases. ★ reserves the cost of the business or manager."))
-                    c.slots.forEachIndexed { index, slot ->
-                        Row {
-                            TextButton(enabled = rank >= 30, onClick = {
-                                vm.updateCampaign(c.copy(slots = c.slots.mapIndexed { i, a ->
-                                    if (i == index) c.config() else a
-                                }))
-                            }) { Text("30 · " + campaignText("Sauver","Save") + " ${index+1}") }
-                            if (slot != null) TextButton(enabled = rank >= 30,
-                                onClick = { vm.updateCampaign(c.use(slot)) }) { Text(campaignText("Charger","Load")) }
-                        }
-                    }
+                    AutomationSlots(vm,c,rank)
                 }
+                }
+                2 -> {
                 Text(campaignText("Merveilles · ère 11", "Wonders · era 11"), fontWeight = FontWeight.Bold)
                 val wonders = campaignText(
                     "Banque · revenus +5%|Centre de commande · recrutement −10%|Réacteur stellaire · touches +10%|Portail dimensionnel · hors ligne +2 h|Forge cosmique · durées +10%|Cœur de l’univers · gérants +10%",
@@ -147,20 +169,28 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                     val done = (c.steps - 5 * i).coerceIn(0,5)
                     Text("$name\n" + "◆".repeat(done) + "◇".repeat(5 - done))
                     s.project()?.takeIf { it.index == i }?.let { p ->
+                        TextButton(onClick = { vm.updateCampaign(c.copy(savingFor = -1,
+                            journey = c.journey.copy(saveWonder = !c.journey.saveWonder,saveLevel = 0))) }) {
+                            Text((if (c.journey.saveWonder) "★ " else "☆ ") + campaignText("Réserver le coût du chantier","Reserve construction cost"))
+                        }
                         Text("${p.business.emoji} ${p.business.level}/${p.required} · " +
                             campaignText("Production gérée", "Managed base") +
                             " ${money(s.automatedBaseIncomePerSecond)}/${money(p.production)} /s")
                         Button(enabled = p.ready(s), onClick = vm::buildWonder) {
                             Text(campaignText("Construire", "Build") + " · ${money(p.cost)}")
                         }
-                        if (c.sponsored != today && c.credit < 100) TextButton(onClick = {
+                        if (c.sponsored < today && c.credit < 100) TextButton(onClick = {
                             vm.requestCampaignVideo(RewardPlacement.EVENT_BONUS)
                         }) { Text(campaignText("▶ Vidéo · −10 % du coût initial", "▶ Video · −10% of base cost")) }
                     }
                 }
                 HorizontalDivider()
+                }
+                3 -> FleetPanel(vm,s)
+                }
+                if (page == 0) {
                 Text("✦ ${c.cycles} · " + campaignText("Record", "Record") + " ${money(s.eraLifetimeCash)}")
-                if (s.prestigePoints == Int.MAX_VALUE && c.cycles < 271) Text("→ ${money(c.nextCycle)}")
+                if (s.prestigePoints == Int.MAX_VALUE) Text("→ ${money(c.nextCycle)}")
                 if (c.history.isNotEmpty()) Text("↻ " + c.history.joinToString(" · ") { money(it) })
                 val styles = campaignText("Classique|Aurore|Crépuscule|Nébuleuse","Classic|Dawn|Twilight|Nebula").split('|')
                 TextButton(enabled = rank >= 40, onClick = {
@@ -169,6 +199,10 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                 TextButton(onClick = { vm.updateCampaign(c.copy(quality = GraphicsQuality.entries[(c.quality.ordinal + 1) % 4])) }) {
                     Text(campaignText("Graphismes", "Graphics") + " · ${c.quality}")
                 }
+                }
+                    }
+                }
             }
-        })
+        }
+    }
 }

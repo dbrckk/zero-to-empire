@@ -18,7 +18,8 @@ enum class RewardPlacement {
     DOUBLE_OFFLINE_EARNINGS,
     PROFIT_BOOST,
     DAILY_BONUS,
-    EVENT_BONUS
+    EVENT_BONUS,
+    EXPEDITION
 }
 
 interface PurchaseGateway {

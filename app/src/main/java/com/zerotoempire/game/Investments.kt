@@ -140,7 +140,10 @@ object InvestmentPlanner {
         val empty = PurchaseBatch(s,emptyList())
         if (c.journey.report != null) return empty
         val strategy = if (rank >= 5) c.strategy else Strategy.BALANCED
-        val savings = reserve(s,rank,date)
+        val chantier = s.project(date)?.takeIf {
+            it.business.level >= it.required && s.automatedBaseIncomePerSecond >= it.production
+        }
+        val savings = maxOf(reserve(s,rank,date),chantier?.cost ?: 0.0)
         fun allowed(id: Int) = rank < 20 || c.excluded and (1 shl id) == 0
         fun single(o: Order) = PurchaseBatch(RewardSettlement.purchase(s,o,now),listOf(o))
         if (strategy == Strategy.EXPANSION) {
