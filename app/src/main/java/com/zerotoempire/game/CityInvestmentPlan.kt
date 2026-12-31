@@ -195,7 +195,7 @@ internal fun firstManagerInvestmentOptions(
     stand: Business,
     visibleShop: Business?,
     baseIncome: Double,
-    includeShopMilestone: Boolean = false,
+    includeNoahPacks: Boolean = false,
 ): List<FirstManagerInvestment> {
     val baseline = InvestmentBaseRates(baseIncome, state.automatedBaseIncomePerSecond)
     return buildList {
@@ -208,21 +208,21 @@ internal fun firstManagerInvestmentOptions(
                 add(FirstManagerInvestment(business, count, price, gain.inGame, gain.offline))
             }
         }
-        // Keep shop opening first on a tie, then the least costly stand quote.
-        visibleShop?.let { shop ->
-            addQuote(shop, 1)
-            if (includeShopMilestone && shop.level > 0) {
-                shop.nextMilestone?.let { level ->
-                    val count = level - shop.level
-                    if (count in 2..15) addQuote(shop, count)
-                }
+        fun addThroughMilestone(business: Business, includeMilestone: Boolean) {
+            addQuote(business, 1)
+            if (!includeMilestone) return
+            val remaining = business.nextMilestone?.minus(business.level) ?: return
+            if (includeNoahPacks) {
+                // Prices compound while most levels add linear output. The best
+                // path to Noah can be a small pack short of the next multiplier.
+                for (count in 2..minOf(remaining, 15)) addQuote(business, count)
+            } else if (remaining in 2..15) {
+                addQuote(business, remaining)
             }
         }
-        addQuote(stand, 1)
-        stand.nextMilestone?.let { level ->
-            val count = level - stand.level
-            if (count in 2..15) addQuote(stand, count)
-        }
+        // Keep Maya's shortlist unchanged; never propose a pack to open a lot.
+        visibleShop?.let { addThroughMilestone(it, includeNoahPacks && it.level > 0) }
+        addThroughMilestone(stand, includeMilestone = true)
     }
 }
 
@@ -281,7 +281,7 @@ internal fun noahInvestmentOptions(state: GameState, baseIncome: Double): List<F
     ) return emptyList()
     val stand = state.businesses.firstOrNull { it.id == 0 && it.level > 0 } ?: return emptyList()
     val shop = state.businesses.firstOrNull { it.id == 1 && it.level > 0 } ?: return emptyList()
-    return firstManagerInvestmentOptions(state, stand, shop, baseIncome, includeShopMilestone = true)
+    return firstManagerInvestmentOptions(state, stand, shop, baseIncome, includeNoahPacks = true)
 }
 
 internal fun noahInvestmentTimeSaved(
@@ -321,7 +321,7 @@ internal data class NoahMilestoneWait(
     val secondsSavedOverImmediate: Double,
 )
 
-/** Wait only briefly, and only if a real milestone clearly beats the best action now. */
+/** Wait only briefly for a milestone that beats both saving alone and buying now. */
 internal fun nearNoahMilestone(
     options: List<FirstManagerInvestment>,
     cash: Double,
@@ -332,9 +332,12 @@ internal fun nearNoahMilestone(
     if (!cash.isFinite() || !hireCost.isFinite() || cash < 0.0 || cash >= hireCost ||
         !baseIncome.isFinite() || baseIncome <= 0.0
     ) return null
-    val currentWait = (hireCost - cash) / baseIncome - (immediate?.secondsSaved ?: 0.0)
+    val savingWait = (hireCost - cash) / baseIncome
+    val currentWait = savingWait - (immediate?.secondsSaved ?: 0.0)
     if (!currentWait.isFinite() || currentWait <= 0.0) return null
-    val minimumGain = maxOf(20.0, currentWait * .10)
+    // Measure the value of spending against saving alone. Then compare the
+    // qualifying paths by ETA, so a newly found pack cannot hide a faster wait.
+    val minimumGain = maxOf(20.0, savingWait * .10)
     var best: NoahMilestoneWait? = null
     for (option in options) {
         val nextMilestone = option.business.nextMilestone ?: continue
@@ -349,7 +352,9 @@ internal fun nearNoahMilestone(
         // Saving to the exact price leaves zero cash after the optional purchase.
         val projectedWait = budgetWait + hireCost / higherRate
         val gain = currentWait - projectedWait
-        if (gain.isFinite() && gain >= minimumGain && gain > (best?.secondsSavedOverImmediate ?: 0.0)) {
+        if (gain.isFinite() && gain > (best?.secondsSavedOverImmediate ?: 0.0) &&
+            savingWait - projectedWait >= minimumGain
+        ) {
             best = NoahMilestoneWait(option, budgetWait, projectedWait, gain)
         }
     }
