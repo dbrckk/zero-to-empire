@@ -120,7 +120,30 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: bash tools/android/emulator_functional_smoke.sh
+          script: |
+            bash -o pipefail -c 'mkdir -p /tmp/zte-functional; bash tools/android/emulator_functional_smoke.sh 2>&1 | tee /tmp/zte-functional/scenario.log'
+
+      - name: Report functional milestones and failures
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("/tmp/zte-functional/scenario.log")
+          if not path.is_file():
+              print("::warning title=Android smoke::The emulator did not start the scenario.")
+              raise SystemExit(0)
+          lines = path.read_text(errors="replace").splitlines()
+          milestones = list(dict.fromkeys(line for line in lines if re.fullmatch(r"FUNCTIONAL_[A-Z_]+_PASS=[0-9a-z-]+", line)))
+          if milestones:
+              print("::notice title=Verified Android milestones::" + ", ".join(milestones))
+          errors = [line for line in lines if line.startswith(("FUNCTIONAL_SMOKE_ERROR=", "INSTALL_FAILED_", "adb: ", "UI_ASSERT_MISSING="))]
+          if errors:
+              message = re.sub(r"[^a-zA-Z0-9 ._:+=/-]", "", errors[-1])[:180]
+              print("::error title=Android smoke stopped::" + message)
+          elif "FUNCTIONAL_SMOKE_PASS=1" not in milestones:
+              print("::warning title=Android smoke stopped::The scenario ended before reporting success.")
+          PY
 
       - name: Upload smoke evidence
         if: always()
