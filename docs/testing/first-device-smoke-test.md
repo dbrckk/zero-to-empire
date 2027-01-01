@@ -126,6 +126,26 @@ The comparison captures both languages across compact, standard and large config
 
 On the same modest Android phone, measure V6.1 first, then V6.2 with matching resolution, font scale, graphics quality and animation settings. Use three repeats per build. Compare median and p95 frame time, visible stutter and total PSS. Investigate regressions that repeat across runs and exceed baseline run-to-run variation. Manually check the 200% layout, TalkBack focus order, static feedback with reduced motion, and the offline plan through confirmation.
 
+### V6.3.1 phone measurements
+
+Compare V6.3.0 and V6.3.1 on the same phone from the same backed-up game state. Capture passive play, repeated purchases, district changes and the colony map separately. For each of three repeats per build, open the relevant screen and reset the frame sample immediately before the action.
+
+```bash
+adb shell dumpsys gfxinfo com.zerotoempire.game reset
+```
+
+After the action, save the sample under a unique build, scenario and repeat name. Run the existing parser from the repository root.
+
+```bash
+sample=v631-purchases-01
+adb shell dumpsys gfxinfo com.zerotoempire.game framestats > "$sample-gfxinfo.txt"
+adb shell dumpsys meminfo com.zerotoempire.game > "$sample-meminfo.txt"
+python3 tools/android/parse_emulator_performance.py \
+  --gfxinfo "$sample-gfxinfo.txt" --meminfo "$sample-meminfo.txt" --output "$sample.json"
+```
+
+Record the phone model, Android version, display refresh rate and graphics settings with the samples. Repeat the navigation manually with TalkBack, 200% font and reduced motion.
+
 ## I — Rotation / background resilience
 
 If device allows rotation, rotate at least twice during gameplay and with Store open.
