@@ -422,11 +422,18 @@ before uploading screenshots to the Play Console.
 EOF
 
 
-# POWER CORE has a non-clickable text label layered over part of its clickable
-# surface. Resolve the nearby clickable node and deliberately choose an uncovered
-# point, then prove that one real UI tap increased visible capital.
+# Verify starter income through a real control. The guide provides the same
+# tap action on compact layouts. Record which control was actually exercised.
 echo "SMOKE_PHASE=initial-power-core"
-click_resolved_node "Power Core" "before-power-core" yes
+dump_ui "before-initial-tap"
+if python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/before-initial-tap.xml" "Power Core" >/dev/null 2>&1; then
+  initial_tap_marker=FUNCTIONAL_POWER_CORE_TAP_PASS
+  click_resolved_node "Power Core" "before-power-core" yes
+else
+  echo "SMOKE_PHASE=initial-tap-via-guide"
+  initial_tap_marker=FUNCTIONAL_GUIDE_TAP_PASS
+  click_resolved_node "Tap the core" "before-power-core"
+fi
 CAPITAL_BEFORE=$(python3 "$SCRIPT_DIR/ui_economy_probe.py" capital "$EVIDENCE/before-power-core.xml") || fail "capital-probe-failed:before-power-core"
 dump_ui "after-power-core"
 CAPITAL_AFTER=$(python3 "$SCRIPT_DIR/ui_economy_probe.py" capital "$EVIDENCE/after-power-core.xml") || fail "capital-probe-failed:after-power-core"
@@ -437,7 +444,8 @@ PY
 then
   fail "power-core-tap-not-credited:before=$CAPITAL_BEFORE after=$CAPITAL_AFTER"
 fi
-echo "POWER_CORE_TAP_PASS=before=$CAPITAL_BEFORE after=$CAPITAL_AFTER"
+echo "$initial_tap_marker=1"
+echo "CAPITAL_TAP_DELTA=before=$CAPITAL_BEFORE after=$CAPITAL_AFTER"
 check_alive
 
 click_node "Purchase quantity" "quantity-dialog"
@@ -867,7 +875,6 @@ check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
   fail "anr-detected"
 fi
-echo "FUNCTIONAL_POWER_CORE_TAP_PASS=1"
 echo "FUNCTIONAL_MANAGER_AUTOMATION_PASS=1"
 echo "FUNCTIONAL_OFFLINE_ECONOMY_PASS=1"
 echo "FUNCTIONAL_RESTART_STATE_PASS=1"
