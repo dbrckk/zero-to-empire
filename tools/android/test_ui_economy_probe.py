@@ -23,13 +23,14 @@ class EconomyProbeTest(unittest.TestCase):
         self.assertEqual(probe.read_capital(path), 801.0)
 
     def test_reads_compact_capital(self):
-        path = self.write_xml(["CAPITAL", "2.50K", "+24/s"])
+        path = self.write_xml(["CAPITAL", "$2.50K", "+24/s"])
         self.assertEqual(probe.read_capital(path), 2500.0)
 
     def test_money_suffixes(self):
         self.assertEqual(probe.parse_money("1.25M"), 1_250_000.0)
         self.assertEqual(probe.parse_money("3.00B"), 3_000_000_000.0)
         self.assertEqual(probe.parse_money("4.20T"), 4_200_000_000_000.0)
+        self.assertAlmostEqual(probe.parse_money("$1.25Dc") / 1e33, 1.25)
 
     def test_rejects_missing_capital(self):
         path = self.write_xml(["NET WORTH", "801"])

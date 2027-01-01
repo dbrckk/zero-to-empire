@@ -16,8 +16,11 @@ _SUFFIXES = {
     "Sp": 1e24,
     "O": 1e27,
     "N": 1e30,
+    "Oc": 1e27,
+    "No": 1e30,
+    "Dc": 1e33,
 }
-_MONEY_RE = re.compile(r"^\s*([0-9]+(?:\.[0-9]+)?)\s*(Qa|Qi|Sx|Sp|[KMBTON])?\s*$")
+_MONEY_RE = re.compile(r"^\s*\$?([0-9]+(?:\.[0-9]+)?)\s*(Qa|Qi|Sx|Sp|Oc|No|Dc|[KMBTON])?\s*$")
 
 
 def parse_money(text: str) -> float:
