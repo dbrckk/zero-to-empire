@@ -310,7 +310,7 @@ fi
 echo "POWER_CORE_TAP_PASS=before=$CAPITAL_BEFORE after=$CAPITAL_AFTER"
 check_alive
 
-click_node "Street Stand" "before-street-stand-buy"
+click_node "Open +1" "before-street-stand-buy"
 sleep 2
 assert_ui_owned_level_present "after-street-stand-buy"
 
@@ -349,7 +349,8 @@ click_node "HIRE" "before-manager-hire-action"
 sleep 2
 assert_ui_contains "HIRED" "after-manager-hire"
 click_node "EMPIRE" "return-empire-after-manager"
-click_node "Corner Shop" "before-corner-shop-buy"
+click_node "Corner Shop" "select-corner-shop"
+click_node "Open +1" "before-corner-shop-buy"
 sleep 2
 assert_ui_owned_level_present "after-corner-shop-buy"
 
@@ -420,15 +421,15 @@ click_node "MANAGERS" "offline-manager-tab"
 assert_ui_contains "HIRED" "offline-manager-still-hired"
 click_node "EMPIRE" "offline-return-empire"
 
-# The ascension card lives at the end of the world feed: prove it is reachable
-# in the shipped screen, not only compiled.
-adb shell input swipe 540 1700 540 400 350
+# Verify both routes in the new purchase sheet.
+click_node "All ↑" "district-sheet"
+assert_ui_contains "Businesses" "district-network"
+adb exec-out screencap -p > "$EVIDENCE/districts.png"
+click_node "ASCENSION" "ascension-page"
+assert_ui_contains "Rebuild. Return stronger." "ascension-card-visible"
+adb exec-out screencap -p > "$EVIDENCE/ascension.png"
+adb shell input keyevent KEYCODE_BACK
 sleep 1
-adb shell input swipe 540 1700 540 400 350
-sleep 1
-adb shell input swipe 540 1700 540 400 350
-sleep 1
-assert_ui_contains "ASCENSION" "ascension-card-visible"
 
 click_node "STORE" "before-store"
 assert_ui_contains "EMPIRE STORE" "store-open"
@@ -536,8 +537,8 @@ if timeout -k 5s 25s adb shell dumpsys gfxinfo "$PKG" reset > "$EVIDENCE/gfxinfo
   # software renderer. Repeat the same bounded gesture pair to collect a more
   # useful observational sample without changing the tested game state.
   for cycle in 1 2 3; do
-    timeout -k 5s 20s adb shell input swipe 540 1300 540 700 400 || echo "PERF_CAPTURE_WARN=scroll-forward-failed cycle=$cycle"
-    timeout -k 5s 20s adb shell input swipe 540 700 540 1300 400 || echo "PERF_CAPTURE_WARN=scroll-back-failed cycle=$cycle"
+    timeout -k 5s 20s adb shell input swipe 820 1100 260 1100 400 || echo "PERF_CAPTURE_WARN=scroll-forward-failed cycle=$cycle"
+    timeout -k 5s 20s adb shell input swipe 260 1100 820 1100 400 || echo "PERF_CAPTURE_WARN=scroll-back-failed cycle=$cycle"
   done
   # Preserve the actual screen used for the performance sample. This lets
   # reviewers distinguish a valid city viewport from an unexpected overlay,
@@ -573,9 +574,6 @@ dismiss_offline_dialog_if_present "era2-offline"
 click_node "EMPIRE" "era2-empire-tab"
 sleep 1
 assert_ui_contains "INDUSTRIAL AGE" "era2-era-label"
-# The ascension banner pushes the stage fold down at this era; scroll once to reveal the core.
-adb shell input swipe 540 1700 540 800 300
-sleep 1
 assert_ui_contains "Power Core" "era2-power-core"
 adb exec-out screencap -p > "$EVIDENCE/stage-era2.png"
 test -s "$EVIDENCE/stage-era2.png" || fail "era2-screenshot-empty"

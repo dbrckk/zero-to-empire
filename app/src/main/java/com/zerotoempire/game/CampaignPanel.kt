@@ -49,7 +49,8 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
         Surface(modifier = Modifier.fillMaxSize(),color = EmpireColors.Void,contentColor = EmpireColors.TextPrimary) {
             Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title,Modifier.weight(1f),fontSize = 19.sp,fontWeight = FontWeight.Black,color = EmpireColors.GoldBright)
+                    DynastyCrest(rank, 38.dp)
+                    Text(title,Modifier.weight(1f).padding(start = 8.dp),fontFamily = EmpireTitleFont,fontSize = 19.sp,fontWeight = FontWeight.Black,color = EmpireColors.GoldBright)
                     TextButton(onClick = close) { Text(campaignText("Fermer","Close")) }
                 }
                 val tabs = campaignText("Bilan|Automatisation|Merveilles|Expéditions","Overview|Automation|Wonders|Expeditions").split('|')

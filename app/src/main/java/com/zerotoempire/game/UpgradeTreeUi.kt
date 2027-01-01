@@ -63,6 +63,8 @@ fun PremiumUpgradeTree(
         ) {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    CityEmblem(6, 48.dp)
+                    Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
                             stringResource(R.string.upgrades_lab),
@@ -72,7 +74,7 @@ fun PremiumUpgradeTree(
                             letterSpacing = 1.7.sp
                         )
                         Text(
-                            stringResource(R.string.upgrades_tree),
+                            stringResource(R.string.upgrades_tree), fontFamily = EmpireTitleFont,
                             color = EmpireColors.TextPrimary,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Black

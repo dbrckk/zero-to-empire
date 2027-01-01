@@ -37,7 +37,7 @@ internal fun WorldBusinessVisual(
 
     if (drawable != null) {
         val context = LocalContext.current
-        val reducedMotion = remember(context) { MotionQuality.reducedMotion(context) }
+        val reducedMotion = MotionQuality.reducedMotion(context) || LocalCityClock.current?.reducedMotion == true
         val reveal = remember(businessId, tier) { Animatable(1f) }
 
         LaunchedEffect(businessId, tier, reducedMotion) {
@@ -47,7 +47,7 @@ internal fun WorldBusinessVisual(
                 reveal.snapTo(.88f)
                 reveal.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing)
+                    animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing)
                 )
             }
         }
@@ -62,7 +62,7 @@ internal fun WorldBusinessVisual(
             Crossfade(
                 targetState = drawable,
                 animationSpec = tween(
-                    durationMillis = MotionQuality.animationDuration(context, 420),
+                    durationMillis = if (reducedMotion) 0 else 420,
                 ),
                 label = "businessArt-$businessId",
             ) { raster ->

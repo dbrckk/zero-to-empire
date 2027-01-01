@@ -84,7 +84,7 @@ fun PremiumGoalsCenter(
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.goals_title), color = EmpireColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                    Text(stringResource(R.string.goals_title), fontFamily = EmpireTitleFont, color = EmpireColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Black)
                     Text(stringResource(R.string.goals_subtitle), color = EmpireColors.TextSecondary, fontSize = 11.sp)
                 }
                 ViralShareChip(state, meta, compact = true)
@@ -102,6 +102,7 @@ fun PremiumGoalsCenter(
             ) {
                 Column(Modifier.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.Top) {
+                        DynastyCrest(dynasty.rank.level, 44.dp)
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.goals_campaign_status), color = EmpireColors.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.4.sp)
                             Spacer(Modifier.height(3.dp))

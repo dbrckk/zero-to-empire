@@ -3,6 +3,7 @@ package com.zerotoempire.game
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -32,7 +33,19 @@ internal fun CityGroundLayer(
             lineTo(w, h * CitySceneLayout.HORIZON_Y)
             lineTo(w, h); lineTo(0f, h); close()
         }
-        drawPath(ground, Color(0xE52B3C4D))
+        val pavement = when (eraIndex) {
+            0, 1 -> Color(0xFF84614A)
+            2 -> Color(0xFF604338)
+            3, 4 -> Color(0xFF334B61)
+            5, 6 -> Color(0xFF15395B)
+            else -> Color(0xFF332755)
+        }
+        drawPath(ground, Brush.verticalGradient(listOf(pavement, EmpireColors.Void),
+            startY = h * CitySceneLayout.HORIZON_Y, endY = h))
+        repeat(10) { row ->
+            val y = h * (.31f + row * .036f + row * row * .004f)
+            drawLine(accent.copy(.15f), Offset(0f, y), Offset(w, y), 1.dp.toPx())
+        }
         val road = Path().apply {
             moveTo(w * CitySceneLayout.ROAD_TOP_LEFT, h * CitySceneLayout.HORIZON_Y)
             lineTo(w * CitySceneLayout.ROAD_TOP_RIGHT, h * CitySceneLayout.HORIZON_Y)

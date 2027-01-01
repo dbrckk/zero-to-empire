@@ -219,7 +219,7 @@ internal fun EmpireGoldButton(
                     color = textColor ?: if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .82f),
                     fontWeight = FontWeight.Black,
                     fontSize = textSize.sp,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -229,7 +229,7 @@ internal fun EmpireGoldButton(
                 color = textColor ?: if (enabled) Color(0xFF1B1204) else EmpireColors.TextPrimary.copy(alpha = .82f),
                 fontWeight = FontWeight.Black,
                 fontSize = textSize.sp,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -393,8 +393,9 @@ internal fun EmpireSectionHeader(
         Spacer(Modifier.width(8.dp))
         Text(
             text = title,
-            color = EmpireColors.TextSecondary,
-            fontSize = 10.sp,
+            fontFamily = EmpireTitleFont,
+            color = EmpireColors.TextPrimary,
+            fontSize = 16.sp,
             fontWeight = FontWeight.Black,
             letterSpacing = 1.5.sp,
             modifier = Modifier.weight(1f),

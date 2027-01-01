@@ -216,7 +216,7 @@ private fun StoreDialog(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 MetaSprite(MetaSpriteKind.STORE, 32.dp)
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.store_title), color = EmpireColors.Gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                Text(stringResource(R.string.store_title), color = EmpireColors.Gold, fontFamily = EmpireTitleFont, fontSize = 21.sp)
                 Spacer(Modifier.weight(1f))
                 TextButton(
                     onClick = onRestore,
@@ -364,12 +364,12 @@ private fun StoreRow(
                             .border(1.dp, EmpireColors.Gold.copy(alpha = .45f), RoundedCornerShape(6.dp))
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
-                        Text(badge, color = EmpireColors.GoldBright, fontSize = 7.sp, fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
+                        Text(badge, color = EmpireColors.GoldBright, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(2.dp))
                 }
-                Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, color = Color(0xFFD6E1EF), fontSize = 10.5.sp, lineHeight = 13.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 15.sp, fontFamily = EmpireTitleFont)
+                Text(subtitle, color = Color(0xFFD6E1EF), fontSize = 12.sp, lineHeight = 15.sp)
                 if (!owned && !price.isNullOrBlank()) {
                     Spacer(Modifier.height(4.dp))
                     EmpireBuyTag(text = price, enabled = enabled)

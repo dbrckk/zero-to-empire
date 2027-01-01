@@ -25,15 +25,7 @@ internal data class WorldSpriteSpec(
 
 internal object WorldSpriteRegistry {
     /** Mirrors the existing evolution thresholds while collapsing the level-1000 mastery state onto T6. */
-    fun tierForLevel(level: Int): Int = when {
-        level >= 500 -> 6
-        level >= 250 -> 5
-        level >= 100 -> 4
-        level >= 50 -> 3
-        level >= 25 -> 2
-        level >= 10 -> 1
-        else -> 0
-    }
+    fun tierForLevel(level: Int): Int = canonicalBusinessTier(level)
 
     fun masteryForLevel(level: Int): Boolean = level >= 1000
 

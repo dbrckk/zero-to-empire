@@ -91,8 +91,8 @@ fun SettingsDialog(
         shape = RoundedCornerShape(24.dp),
         title = {
             Column {
-                Text(stringResource(R.string.settings_title), color = EmpireColors.Cyan, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text(stringResource(R.string.settings_subtitle), color = EmpireColors.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                Text(stringResource(R.string.settings_title), color = EmpireColors.Cyan, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text(stringResource(R.string.settings_subtitle), fontFamily = EmpireTitleFont, color = EmpireColors.TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.Black)
             }
         },
         text = {
@@ -104,7 +104,7 @@ fun SettingsDialog(
                 SettingsToggleRow(stringResource(R.string.settings_music), if (settings.musicEnabled) onLabel else offLabel, settings.musicEnabled) {
                     GameSettings.setMusicEnabled(!settings.musicEnabled)
                 }
-                Text(musicVolumeLabel, color = EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(musicVolumeLabel, color = EmpireColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Slider(
                     value = settings.musicVolume,
                     onValueChange = { GameSettings.setMusicVolume(it) },
@@ -123,7 +123,7 @@ fun SettingsDialog(
                 SettingsToggleRow(stringResource(R.string.settings_sfx), if (settings.sfxEnabled) onLabel else offLabel, settings.sfxEnabled) {
                     GameSettings.setSfxEnabled(!settings.sfxEnabled)
                 }
-                Text(sfxVolumeLabel, color = EmpireColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(sfxVolumeLabel, color = EmpireColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Slider(
                     value = settings.sfxVolume,
                     onValueChange = { GameSettings.setSfxVolume(it) },
@@ -211,7 +211,7 @@ fun SettingsDialog(
 
                 status?.let { message ->
                     Spacer(Modifier.height(4.dp))
-                    Text(message, color = EmpireColors.GoldBright, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(message, color = EmpireColors.GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
         },
@@ -318,7 +318,7 @@ private fun LanguageButton(label: String, selected: Boolean, modifier: Modifier 
             Text(
                 label,
                 color = if (selected) EmpireColors.TextPrimary else EmpireColors.TextSecondary,
-                fontSize = 11.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Black,
             )
         }
@@ -347,8 +347,8 @@ private fun SettingsActionRow(label: String, accent: androidx.compose.ui.graphic
 @Composable
 private fun SettingsStatRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = EmpireColors.TextSecondary, fontSize = 11.sp)
-        Text(value, color = EmpireColors.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Black)
+        Text(label, color = EmpireColors.TextSecondary, fontSize = 13.sp)
+        Text(value, color = EmpireColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Black)
     }
 }
 

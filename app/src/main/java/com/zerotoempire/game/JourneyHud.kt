@@ -33,8 +33,8 @@ internal fun JourneyBar(vm: GameViewModel) {
     Row(Modifier.fillMaxWidth().background(EmpireColors.DeepSpace).statusBarsPadding().padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(campaignText("CAPITAL","CAPITAL"),color = EmpireColors.TextSecondary,fontSize = 9.sp)
-            Text(EmpireNumberFormat.money(s.cash),color = EmpireColors.GoldBright,fontWeight = FontWeight.Black,fontSize = 16.sp)
+            Text("CAPITAL",color = EmpireColors.TextSecondary,fontSize = 12.sp)
+            Text(EmpireNumberFormat.money(s.cash),color = EmpireColors.GoldBright,fontWeight = FontWeight.Black,fontSize = 19.sp,style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
             Text("+" + EmpireNumberFormat.compact(s.incomePerSecond) + "/s",color = EmpireColors.Cyan,fontSize = 12.sp)
         }
         Column(horizontalAlignment = Alignment.End) {
@@ -107,7 +107,7 @@ internal fun JourneyGoal(vm: GameViewModel, s: GameState) {
                 Column(Modifier.weight(1f).heightIn(min = 48.dp),
                     verticalArrangement = Arrangement.Center) {
                     Text(if (step >= 0) "${step + 1}/6 · $label" else label,
-                        fontSize = 13.sp,fontWeight = FontWeight.Bold,color = EmpireColors.TextPrimary)
+                        fontSize = 14.sp,fontWeight = FontWeight.Bold,color = EmpireColors.TextPrimary)
                     if (target > 0 && s.campaign.steps < 30) Text(EmpireNumberFormat.money(target) + wait,
                         fontSize = 12.sp,color = EmpireColors.Cyan)
                 }

@@ -1,5 +1,9 @@
 package com.zerotoempire.game
 
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -85,7 +89,11 @@ private fun OfflineReturnDialog(vm: GameViewModel, s: GameState, report: ReturnP
                 if (report.missed > 0) Text(campaignText("Estimation au-delà du plafond","Estimated beyond cap") + " · ${money(report.missed)}")
                 if (report.extra > 0) Text(campaignText("Dont bonus","Including bonuses") + " · ${money(report.extra)}")
                 if (!show) report.byBusiness.forEachIndexed { id, cash ->
-                    if (cash > 0) Text(businessName(s.businesses[id]) + "  +${money(cash)}")
+                    if (cash > 0) Row(verticalAlignment = Alignment.CenterVertically) {
+                        ManagerPortrait(id, 32.dp)
+                        Text(businessName(s.businesses[id]), Modifier.weight(1f).padding(horizontal = 8.dp))
+                        Text("+${money(cash)}", color = EmpireColors.Cyan)
+                    }
                 }
                 if (report.match > 0) TextButton(onClick = vm::requestDoubleOfflineAd) {
                     Text(stringResource(R.string.offline_double) + "  +${money(report.match)}",color = EmpireColors.Cyan)
@@ -143,8 +151,14 @@ private fun OnboardingOverlay(onTapSound: () -> Unit, onComplete: () -> Unit) {
     Box(Modifier.fillMaxSize().background(EmpireColors.Void), contentAlignment = Alignment.Center) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(26.dp),
             horizontalAlignment = Alignment.CenterHorizontally,verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Text(stringResource(R.string.onboarding_brand),color = EmpireColors.Gold,fontWeight = FontWeight.Black,fontSize = 26.sp)
-            OnboardingStepArt(0)
+            Text(stringResource(R.string.onboarding_brand),color = EmpireColors.Gold,fontFamily = EmpireTitleFont,fontWeight = FontWeight.SemiBold,fontSize = 32.sp)
+            Box(Modifier.fillMaxWidth().height(192.dp).clip(RoundedCornerShape(24.dp))) {
+                Image(painterResource(CityArt.horizons.first()), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
+                    androidx.compose.ui.graphics.Color.Transparent, EmpireColors.Void))))
+                WorldBusinessVisual(0, 1, 142.dp, Modifier.align(Alignment.BottomCenter))
+                ManagerPortrait(0, 64.dp, Modifier.align(Alignment.BottomEnd).padding(10.dp))
+            }
             Text(stringResource(R.string.onboarding_zero_title),fontSize = 28.sp,color = EmpireColors.TextPrimary)
             Text(campaignText("Touche le noyau, lance ton premier commerce et recrute Maya pour gagner même en ton absence.",
                 "Tap the core, open your first business and hire Maya to earn while away."),
@@ -173,8 +187,16 @@ private fun CelebrationOverlay(item: MajorCelebration, manual: Boolean, onDismis
                     contentDescription = "${item.accent}. $title. $subtitle"
                 },
         ) {
-            Column(Modifier.padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Wave2CelebrationSprite(copyId = item.copyId.orEmpty(), size = 86.dp)
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                when {
+                    item.eraIndex != null -> Image(painterResource(CityArt.horizons[item.eraIndex.coerceIn(0,10)]),
+                        null, Modifier.fillMaxWidth().height(114.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
+                    item.businessId != null -> WorldBusinessVisual(item.businessId, item.businessLevel ?: 1, 94.dp)
+                    item.accent == "PRESTIGE" -> CityEmblem(4, 110.dp)
+                    item.accent == "MILESTONE" -> CityEmblem(15, 86.dp)
+                    item.accent == "DAILY" -> CityEmblem(14, 86.dp)
+                    else -> Wave2CelebrationSprite(copyId = item.copyId.orEmpty(), size = 86.dp)
+                }
                 Spacer(Modifier.height(10.dp))
                 Text(item.accent, color = EmpireColors.Gold, fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                 Text(title, color = EmpireColors.TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)

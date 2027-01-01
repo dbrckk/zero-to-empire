@@ -63,7 +63,7 @@ internal fun GoldenOrbOverlay(
     val clock = LocalCityClock.current
     val haptic = rememberHapticPlayer()
     val desc = stringResource(R.string.golden_orb_desc)
-    val spots = listOf(.50f to .365f, .50f to .485f, .50f to .605f, .50f to .725f)
+    val spots = listOf(.50f to .365f, .50f to .485f, .50f to .605f, .50f to .27f)
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         if (orb != null) {

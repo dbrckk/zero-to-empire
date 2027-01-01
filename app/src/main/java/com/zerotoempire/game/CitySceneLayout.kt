@@ -23,13 +23,13 @@ internal object CitySceneLayout {
 
     /** Grille 2×2 de lots héros compacts autour d'une route centrale dégagée. */
     val heroLots = listOf(
-        SceneSlot(.13f, .36f),
-        SceneSlot(.87f, .36f),
-        SceneSlot(.13f, .62f),
-        SceneSlot(.87f, .62f),
+        SceneSlot(.195f, .48f),
+        SceneSlot(.805f, .48f),
+        SceneSlot(.195f, .81f),
+        SceneSlot(.805f, .81f),
     )
 
-    val corePlaza = SceneSlot(.50f, .93f)
+    val corePlaza = SceneSlot(.50f, .84f)
 
     /** Edges x (gauche..droite) de la route trapézoïdale à une hauteur donnée. */
     fun roadEdges(yFraction: Float): ClosedFloatingPointRange<Float> {
@@ -56,7 +56,5 @@ internal object CitySceneLayout {
         )
     }
 
-    /** Hauteur de scène : 620 dp max sur téléphone (préserve le Power Core visible), 540 dp min. */
-    fun stageHeightDp(screenWidthDp: Int, screenHeightDp: Int): Dp =
-        minOf(screenWidthDp * 1.56f, screenHeightDp - 340f).coerceIn(400f, 560f).dp
+    fun stageHeight(available: Dp): Dp = available.coerceIn(180.dp, 680.dp)
 }

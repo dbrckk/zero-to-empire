@@ -168,7 +168,11 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
         strong = enabled,
     ) {
         Column(Modifier.padding(18.dp)) {
-            Text(stringResource(R.string.ascension_label), color = EmpireColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CityEmblem(4, 44.dp)
+                Text(stringResource(R.string.ascension_label), Modifier.padding(start = 10.dp), color = EmpireColors.Gold,
+                    fontFamily = EmpireTitleFont, fontSize = 20.sp)
+            }
             Text(stringResource(R.string.ascension_tagline),color=EmpireColors.TextPrimary,fontSize=21.sp,fontWeight=FontWeight.Black)
             Text(stringResource(R.string.ascension_power_line, String.format(java.util.Locale.US, "%.2f", state.legacyPower), gain),color=EmpireColors.TextSecondary,fontSize=11.sp)
             Spacer(Modifier.height(12.dp))
@@ -189,7 +193,7 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
                 if (after != null) {
                     val old = String.format(java.util.Locale.US,"%.2f",state.legacyPower)
                     val new = String.format(java.util.Locale.US,"%.2f",after.legacyPower)
-                    Text("Legacy ×$old → ×$new",fontWeight = FontWeight.Bold)
+                    Text(campaignText("Héritage","Legacy") + " ×$old → ×$new",fontWeight = FontWeight.Bold)
                     Text(campaignText("Capital","Capital") + " ${moneyV2(state.cash)} → 10")
                     Text(campaignText("Gérants","Managers") + " ${state.hiredManagerIds.size} → 0")
                     Text("◆ ${state.gems} · ✦ ${state.campaign.steps}/30 · ${state.campaign.journey.fleet.stages}/54")
@@ -608,7 +612,7 @@ private fun PremiumListShell(
                 )
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(title, color = EmpireColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Black)
+                    Text(title, fontFamily = EmpireTitleFont, color = EmpireColors.TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Black)
                     Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 11.sp)
                 }
             }
@@ -670,8 +674,9 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                         Text(
                             stringResource(tab.labelRes),
                             color = if (active) EmpireColors.GoldBright else EmpireColors.TextSecondary.copy(alpha = .88f),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Black,
+                            fontSize = 12.sp,
+                            fontFamily = EmpireTitleFont,
+                            fontWeight = FontWeight.SemiBold,
                         )
                     }
                     if (tab == PremiumTab.GOALS && dailyReady) {

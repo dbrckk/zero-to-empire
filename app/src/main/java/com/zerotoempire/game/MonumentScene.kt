@@ -11,6 +11,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -55,6 +56,11 @@ internal fun MonumentStrip(steps: Int,stages: Int,modifier: Modifier,clock: City
     val icons = remember(steps,unlocked) {
         List(6+unlocked) { i -> Monument(i,if (i>=6) 5 else (steps - 5*i).coerceIn(0,5)) }
     }
+    val completed = List(6 + unlocked) { index ->
+        if (index >= 6 || steps >= (index + 1) * 5)
+            androidx.compose.ui.graphics.ImageBitmap.imageResource(CityArt.emblems[5 + index])
+        else null
+    }
     Canvas(modifier) {
         val t = if (reduced) 0f else (clock?.smoothFrame?.value ?: 0f) * .11f
         val slot = size.width/icons.size
@@ -67,7 +73,14 @@ internal fun MonumentStrip(steps: Int,stages: Int,modifier: Modifier,clock: City
                 val center = Offset(x,y-w*.5f)
                 drawCircle(Brush.radialGradient(listOf(color.copy(.32f),Color.Transparent),center,w*.65f),w*.65f,center)
             }
-            icon.draw(this,x,y,w)
+            val finished = completed[index]
+            if (finished == null) {
+                icon.draw(this, x, y, w)
+            } else {
+                val side = w.toInt().coerceAtLeast(1)
+                drawImage(finished, dstOffset = androidx.compose.ui.unit.IntOffset((x - w / 2).toInt(), (y - w).toInt()),
+                    dstSize = androidx.compose.ui.unit.IntSize(side, side))
+            }
             if (index >= 6 || steps >= (index+1)*5) {
                 val star = Offset(x+w*.28f,y-w*.8f)
                 val d = w*(.06f + .022f*sin(t+index))
@@ -103,12 +116,21 @@ internal fun Panorama(c: Campaign,labels: List<String>) {
             TextButton(onClick = { focus = (focus+1)%count }) { Text("▶") }
         }
         val desc = campaignText("Construction","Construction") + " $preview/5 · $title"
-        Canvas(Modifier.fillMaxWidth().height(164.dp).semantics { contentDescription = desc }) {
+        Box(Modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = desc },
+            contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(
+                if (focus < 6) CityArt.horizons[5+focus] else CityArt.planets[focus-6]), null,
+                Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop, alpha = .35f)
+            if (preview == 5) {
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(CityArt.emblems[5 + focus]),
+                    null, Modifier.fillMaxHeight().padding(6.dp))
+            } else Canvas(Modifier.fillMaxSize()) {
             drawRect(Brush.radialGradient(listOf(tint.copy(.28f),Color.Transparent),center,size.height*.78f))
             repeat(28) { k ->
                 drawCircle(tint.copy(.55f),1.2.dp.toPx(),Offset(size.width*(k*31%53)/53f,size.height*(k*23%37)/37f))
             }
             icon.draw(this,center.x,size.height,size.height)
+            }
         }
         if (focus < 6) {
             Text(if (unlocked) campaignText("Construit","Built") else campaignText("Aperçu","Preview"),color = tint)

@@ -1,6 +1,14 @@
 package com.zerotoempire.game
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -23,38 +31,51 @@ private val tints = listOf(Color(0xff46eebe),Color(0xffffa361),Color(0xffbe94ff)
 private fun WorldMap(e: ExpeditionState, world: Int) {
     val tint = tints[world]
     Surface(shape = RoundedCornerShape(22.dp),color = EmpireColors.DeepSpace) {
-        Canvas(Modifier.fillMaxWidth().height(170.dp)) {
-            val r = size.minDimension * .30f
-            val p = Offset(size.width * .28f,size.height * .48f)
-            drawRect(Brush.radialGradient(listOf(tint.copy(.20f),Color.Transparent),p,r*2.7f))
-            repeat(80) {
-                val point = Offset(size.width * ((it*41)%83)/83f,size.height * ((it*19)%89)/89f)
-                drawCircle(Color.White.copy(.66f),if (it%7 == 0) 2.dp.toPx() else .65.dp.toPx(),point)
+        val reduced = MotionQuality.reducedMotion(LocalContext.current)
+        Box(Modifier.fillMaxWidth().height(176.dp)) {
+            Crossfade(world, animationSpec = tween(if (reduced) 0 else 800), label = "destination") { planet ->
+                Image(painterResource(CityArt.planets[planet]), null,
+                    Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
-            drawCircle(Brush.radialGradient(listOf(Color.White,tint,EmpireColors.Void),
-                p - Offset(r*.45f,r*.5f),r*1.6f),r,p)
-            drawCircle(tint.copy(.85f),r,p,style = Stroke(1.dp.toPx()))
-            repeat(11) { k ->
-                val y = (k-5)*r*.16f
-                val width = sqrt(r*r-y*y)
-                val d = sin(k*2f + world)*.35f
-                drawLine(tint.copy(.35f),p + Offset(-width*.55f + width*d,y),
-                    p + Offset(width*.55f + width*d,y),r*(.035f+.025f*(k%3)))
+            Canvas(Modifier.fillMaxSize()) {
+                drawRect(Brush.verticalGradient(listOf(Color.Transparent, EmpireColors.Void.copy(.94f))))
+                var last = Offset.Zero
+                repeat(6) { i ->
+                    val sector = world * 6 + i
+                    val progress = (e.stages - sector * 3).coerceIn(0, 3)
+                    val point = Offset(size.width * (.09f + i * .164f), size.height * (.76f + .085f * sin(i * 2f)))
+                    val ink = when {
+                        progress == 3 -> tint
+                        e.sectors == sector -> EmpireColors.Gold
+                        else -> EmpireColors.TextSecondary
+                    }
+                    if (i > 0) drawLine(ink, last, point, 2.dp.toPx())
+                    val radius = 11.dp.toPx()
+                    drawCircle(EmpireColors.Void, radius, point)
+                    drawCircle(ink, radius, point, style = Stroke(1.dp.toPx()))
+                    repeat(3) { step ->
+                        drawCircle(if (step < progress) ink else EmpireColors.TrackEmpty,
+                            2.dp.toPx(), point + Offset((step - 1) * 5.dp.toPx(), 0f))
+                    }
+                    if (progress == 3) {
+                        val base = point - Offset(0f, radius + 3.dp.toPx())
+                        repeat(i % 3 + 1) { k ->
+                            val foot = base + Offset((k - (i % 3) / 2f) * 6.dp.toPx(), 0f)
+                            val top = foot - Offset(0f, (10 + (i + k) % 4 * 3).dp.toPx())
+                            drawLine(ink, foot, top, 2.dp.toPx())
+                            when (world) {
+                                0 -> drawCircle(ink, 5.dp.toPx(), top)
+                                1 -> drawRect(ink, top - Offset(3.dp.toPx(), 0f),
+                                    androidx.compose.ui.geometry.Size(6.dp.toPx(), 9.dp.toPx()))
+                                else -> drawLine(ink, top, top - Offset(3.dp.toPx(), 6.dp.toPx()), 4.dp.toPx())
+                            }
+                        }
+                    }
+                    last = point
+                }
             }
-            if (world != 0) drawOval(tint.copy(.63f),p - Offset(1.38f*r,r*.23f),
-                androidx.compose.ui.geometry.Size(2.76f*r,.46f*r),style = Stroke(2.dp.toPx()))
-            var last = p + Offset(r*.85f,-r*.55f)
-            repeat(6) { i ->
-                val node = Offset(size.width*(.54f+i*.077f),size.height*(.5f+.24f*sin(i*1.65f)))
-                val done = e.sectors > world*6 + i
-                val active = e.sectors == world*6 + i
-                val ink = if (done) tint else if (active) EmpireColors.Gold else Color(0xff8795b9)
-                drawLine(ink.copy(.58f),last,node,1.5.dp.toPx())
-                drawCircle(EmpireColors.Void,8.dp.toPx(),node)
-                drawCircle(ink,7.dp.toPx(),node,style = Stroke(1.5.dp.toPx()))
-                if (done || active) drawCircle(ink,4.dp.toPx(),node)
-                last = node
-            }
+            if (e.conquered > world) Image(painterResource(CityArt.emblems[11 + world]), null,
+                Modifier.align(Alignment.TopEnd).padding(6.dp).size(82.dp))
         }
     }
 }
@@ -134,7 +155,12 @@ internal fun FleetPanel(vm: GameViewModel,s: GameState) {
     Text(campaignText("Musée","Museum") + " · ${e.collection.relics.size}/36   ◈ ${e.collection.shards}",color = EmpireColors.GoldBright)
     val material = campaignText("Graine|Cristal|Éclat|Prisme|Fossile|Orbe|Sceau|Galet|Clé|Rune|Boussole|Couronne",
         "Seed|Crystal|Shard|Prism|Fossil|Orb|Seal|Stone|Key|Rune|Compass|Crown").split('|')
-    if (e.lastFind >= 0) Text("✦ ${material[e.lastFind%12]} · ${worlds[e.lastFind/12]}   +${e.lastYield} ◈")
+    if (e.lastFind >= 0) Row(verticalAlignment = Alignment.CenterVertically) {
+        Image(painterResource(CityArt.relics[e.lastFind]), null,
+            Modifier.size(64.dp).clip(RoundedCornerShape(14.dp)))
+        Spacer(Modifier.width(10.dp))
+        Text("✦ ${material[e.lastFind%12]} · ${worlds[e.lastFind/12]}   +${e.lastYield} ◈")
+    }
     Text(campaignText("Décors","Decorations") + " · ${e.sectors}/18")
     names.take(e.sectors).chunked(3).forEach { Text(it.joinToString("  •  ")) }
     Text(campaignText("Un doublon vaut 2 fragments. Échange 5 fragments contre un objet manquant.",
@@ -150,7 +176,13 @@ internal fun FleetPanel(vm: GameViewModel,s: GameState) {
                         onClick = { vm.changeJourney { j ->
                             j.copy(fleet = j.fleet.copy(collection = j.fleet.collection.exchange(id,j.fleet.conquered)))
                         } }) {
-                        Text(if (found) "✓ $label" else "$label · 5 ◈",color = if (found) tints[i] else EmpireColors.TextSecondary)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Image(painterResource(CityArt.relics[id]), null,
+                                Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
+                                colorFilter = if (found) null else androidx.compose.ui.graphics.ColorFilter.tint(EmpireColors.TextSecondary,
+                                    androidx.compose.ui.graphics.BlendMode.Modulate))
+                            Text(if (found) "✓ $label" else "$label · 5 ◈", color = if (found) tints[i] else EmpireColors.TextSecondary)
+                        }
                     }
                 }
             }
