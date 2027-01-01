@@ -1,5 +1,9 @@
 package com.zerotoempire.game
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.ui.Alignment
@@ -84,6 +88,8 @@ private fun WorldMap(e: ExpeditionState, world: Int) {
 internal fun FleetPanel(vm: GameViewModel,s: GameState) {
     val c = s.campaign
     val e = c.journey.fleet
+    var inspect by remember { mutableIntStateOf(-1) }
+    var collectedFrom by remember { mutableStateOf<ExpeditionState?>(null) }
     val today = LocalDate.now().toEpochDay()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(e.end) {
@@ -132,7 +138,10 @@ internal fun FleetPanel(vm: GameViewModel,s: GameState) {
         LinearProgressIndicator(progress = { ((now-e.started).toFloat()/(e.end-e.started).coerceAtLeast(1)).coerceIn(0f,1f) },
             modifier = Modifier.fillMaxWidth(),color = tints[world])
         if (e.ready(now)) {
-            EmpireGoldButton(campaignText("Découvrir les trouvailles","Reveal discoveries"),vm::collectExpedition)
+            EmpireGoldButton(campaignText("Découvrir les trouvailles","Reveal discoveries"), {
+                collectedFrom = e
+                vm.collectExpedition()
+            })
         } else {
             Text("◷ " + shortTime((e.end - now + 999)/1000))
             if (e.spedDay < today && e.end - now >= 2*ExpeditionEngine.HOUR)
@@ -155,6 +164,67 @@ internal fun FleetPanel(vm: GameViewModel,s: GameState) {
     Text(campaignText("Musée","Museum") + " · ${e.collection.relics.size}/36   ◈ ${e.collection.shards}",color = EmpireColors.GoldBright)
     val material = campaignText("Graine|Cristal|Éclat|Prisme|Fossile|Orbe|Sceau|Galet|Clé|Rune|Boussole|Couronne",
         "Seed|Crystal|Shard|Prism|Fossil|Orb|Seal|Stone|Key|Rune|Compass|Crown").split('|')
+    val previous = collectedFrom
+    val isDiscovery = previous != null && !e.active && e.launches == previous.launches && e.lastFind >= 0
+    val selected = if (isDiscovery) e.lastFind else inspect
+    if (selected in CityArt.relics.indices) {
+        val planet = selected / 12
+        val found = selected in e.collection.relics
+        val close = {
+            inspect = -1
+            collectedFrom = null
+        }
+        val reduced = MotionQuality.reducedMotion(LocalContext.current)
+        val reveal = remember(selected) { Animatable(if (reduced) 1f else 0f) }
+        LaunchedEffect(selected, reduced) {
+            if (reduced) reveal.snapTo(1f) else reveal.animateTo(1f, tween(650))
+        }
+        AlertDialog(onDismissRequest = close, containerColor = EmpireColors.DeepSpace,
+            title = { Text(material[selected % 12] + " · " + worlds[planet],
+                fontFamily = EmpireTitleFont, color = tints[planet]) },
+            text = {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Image(painterResource(CityArt.relics[selected]), null,
+                        Modifier.size(144.dp).graphicsLayer {
+                            alpha = reveal.value
+                            scaleX = .76f + .24f * reveal.value
+                            scaleY = scaleX
+                        }.clip(RoundedCornerShape(24.dp)))
+                    if (isDiscovery && previous != null) {
+                        val duplicate = selected in previous.collection.relics
+                        val result = if (duplicate) campaignText("Doublon", "Duplicate")
+                            else campaignText("Nouvelle relique", "New relic")
+                        Text("$result · +${e.lastYield} ◈", color = EmpireColors.GoldBright)
+                        if (e.conquered > previous.conquered) {
+                            Text(worlds[planet] + " · " + bonuses[planet], color = tints[planet])
+                        } else if (e.sectors > previous.sectors) {
+                            Text(campaignText("Secteur conquis", "Sector conquered") + " · " + names[previous.sectors])
+                        }
+                    } else if (!found) {
+                        Text(campaignText("Coût de l’échange", "Exchange cost") + " · 5 ◈")
+                    }
+                    Text("${worlds[planet]} · ${e.collection.relics.count { it / 12 == planet }}/12")
+                }
+            },
+            confirmButton = {
+                if (found) {
+                    TextButton(onClick = close) { Text(campaignText("Continuer", "Continue")) }
+                } else {
+                    TextButton(enabled = planet <= e.conquered && e.collection.shards >= 5,
+                        onClick = {
+                            vm.changeJourney { j ->
+                                val fleet = j.fleet
+                                j.copy(fleet = fleet.copy(collection = fleet.collection.exchange(selected,fleet.conquered)))
+                            }
+                        }) { Text(campaignText("Échanger","Exchange") + " · 5 ◈") }
+                }
+            },
+            dismissButton = {
+                if (!found) TextButton(onClick = close) { Text(campaignText("Annuler","Cancel")) }
+            })
+    }
     if (e.lastFind >= 0) Row(verticalAlignment = Alignment.CenterVertically) {
         Image(painterResource(CityArt.relics[e.lastFind]), null,
             Modifier.size(64.dp).clip(RoundedCornerShape(14.dp)))
@@ -166,16 +236,15 @@ internal fun FleetPanel(vm: GameViewModel,s: GameState) {
     Text(campaignText("Un doublon vaut 2 fragments. Échange 5 fragments contre un objet manquant.",
         "Duplicates yield 2 shards. Trade 5 shards for a missing item."))
     worlds.forEachIndexed { i, name ->
-        Text(name,color = tints[i],fontWeight = FontWeight.Bold)
+        val owned = e.collection.relics.count { it / 12 == i }
+        Text("$name · $owned/12",color = tints[i],fontWeight = FontWeight.Bold)
         material.chunked(2).forEachIndexed { row,pair ->
             Row {
                 pair.forEachIndexed { col, label ->
                     val id = i*12 + row*2 + col
                     val found = id in e.collection.relics
-                    TextButton(modifier = Modifier.weight(1f),enabled = !found && i <= e.conquered && e.collection.shards >= 5,
-                        onClick = { vm.changeJourney { j ->
-                            j.copy(fleet = j.fleet.copy(collection = j.fleet.collection.exchange(id,j.fleet.conquered)))
-                        } }) {
+                    TextButton(modifier = Modifier.weight(1f), enabled = found || i <= e.conquered,
+                        onClick = { inspect = id }) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Image(painterResource(CityArt.relics[id]), null,
                                 Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),

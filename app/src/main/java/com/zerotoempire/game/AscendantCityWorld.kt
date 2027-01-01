@@ -79,6 +79,7 @@ internal fun AscendantCityStage(
             front = false,
             modifier = Modifier.fillMaxSize(),
         )
+        CityGroundLayer(eraIndex, Modifier.fillMaxSize())
         if (state != null && reviewWorldFrame == null) {
             CityPulse(eraIndex,prosperity,activeClock)
             val campaign = state.campaign
@@ -87,10 +88,9 @@ internal fun AscendantCityStage(
                     Modifier.fillMaxWidth().padding(top = 40.dp).fillMaxHeight(.20f), activeClock)
             }
         }
-        CityGroundLayer(eraIndex, Modifier.fillMaxSize())
-        ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize(), visibleLotCount = heroLotCount)
+        if (reviewWorldFrame != null) ReviewedTerrainLayer(eraIndex, Modifier.fillMaxSize(), visibleLotCount = heroLotCount)
         StreetLampGlow(eraIndex, activeClock, Modifier.fillMaxSize())
-        if (reviewWorldFrame != null || eraIndex >= 2) ReviewedMachineLayer(eraIndex, Modifier.fillMaxSize())
+        if (reviewWorldFrame != null) ReviewedMachineLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedCharacterLayer(
             eraIndex = eraIndex,
             worldFrame = displayedFrame,

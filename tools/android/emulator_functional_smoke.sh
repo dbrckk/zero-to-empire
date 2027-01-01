@@ -310,6 +310,10 @@ fi
 echo "POWER_CORE_TAP_PASS=before=$CAPITAL_BEFORE after=$CAPITAL_AFTER"
 check_alive
 
+click_node "Purchase quantity" "quantity-dialog"
+assert_ui_contains "Next milestone" "stand-first-milestone"
+adb shell input keyevent KEYCODE_BACK
+sleep 1
 click_node "Open +1" "before-street-stand-buy"
 sleep 2
 assert_ui_owned_level_present "after-street-stand-buy"
@@ -649,6 +653,9 @@ for attempt in $(seq 1 5); do
   sleep 1
 done
 click_node "Reveal discoveries" "expedition-collect"
+assert_ui_contains "New relic" "expedition-new-relic"
+adb exec-out screencap -p > "$EVIDENCE/discovery.png"
+click_node "Continue" "expedition-dismiss"
 click_node "Overview" "expedition-leave"
 click_node "Expeditions" "expedition-return"
 assert_ui_contains "18/54" "expedition-conquest"

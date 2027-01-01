@@ -97,7 +97,10 @@ private enum class PremiumTab(@param:StringRes val labelRes: Int) {
 @Composable
 fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
     val buyMode by vm.buyMode.collectAsStateWithLifecycle()
-    var tab by remember { mutableStateOf(PremiumTab.EMPIRE) }
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(PremiumTab.EMPIRE) }
+    val districtSelection = androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableIntStateOf(0)
+    }
     val eraFlow = remember(vm) {
         vm.state.map { EmpireEras.current(it.eraLifetimeCash).index }.distinctUntilChanged()
     }
@@ -143,7 +146,7 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
                     label = "premium-tab",
                 ) { target ->
                     when (target) {
-                        PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, buyMode)
+                        PremiumTab.EMPIRE -> AscendantCityEmpireWorld(vm, buyMode, districtSelection)
                         PremiumTab.MANAGERS -> PremiumManagersTab(vm)
                         PremiumTab.UPGRADES -> PremiumUpgradeTreeScreen(vm, onOpenStore = onOpenStore)
                         PremiumTab.GOALS -> PremiumGoalsCenter(vm)

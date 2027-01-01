@@ -33,8 +33,9 @@ import kotlin.math.abs
 
 private data class CityVisualState(val era: EmpireEra, val visible: List<Business>)
 
-private class EmpireSelectionState {
-    var selected by mutableIntStateOf(0)
+private class EmpireSelectionState(selectedId: MutableIntState) {
+    var selected by selectedId
+    var choosingMode by mutableStateOf(false)
     var expanded by mutableStateOf(false)
     var ascension by mutableStateOf(false)
     var settings by mutableStateOf(false)
@@ -54,15 +55,17 @@ internal fun CityHorizon(era: Int, reduced: Boolean) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
+internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode, selectedId: MutableIntState) {
     val state by vm.state.collectAsStateWithLifecycle()
     val panel by vm.dynastyPage.collectAsStateWithLifecycle()
     val away by vm.offlineReward.collectAsStateWithLifecycle()
     val commerce by vm.inCommerce.collectAsStateWithLifecycle()
-    val city = remember(state.businesses, state.eraLifetimeCash) {
-        CityVisualState(EmpireEras.current(state.eraLifetimeCash), ContentUnlocks.visibleBusinesses(state))
+    val era = EmpireEras.current(state.eraLifetimeCash)
+    val visible = ContentUnlocks.visibleBusinesses(state)
+    val city = remember(visible, era) {
+        CityVisualState(era, visible)
     }
-    val selection = remember { EmpireSelectionState() }
+    val selection = remember(selectedId) { EmpireSelectionState(selectedId) }
     val business = city.visible.getOrNull(selection.selected) ?: city.visible.first()
     LaunchedEffect(city.visible.size) { selection.selected = business.id }
     val quality = state.campaign.quality
@@ -72,29 +75,39 @@ internal fun AscendantCityEmpireWorld(vm: GameViewModel, buyMode: BuyMode) {
         GraphicsQuality.HIGH -> 16L
         GraphicsQuality.AUTO -> if (Runtime.getRuntime().availableProcessors() <= 4) 33L else 16L
     }
-    val obscured = panel >= 0 || away != null || selection.expanded || selection.settings || commerce
+    val obscured = panel >= 0 || away != null || selection.expanded || selection.settings || selection.choosingMode || commerce
     val clock = rememberCityWorldClock(MotionQuality.reducedMotion(LocalContext.current) || obscured,
         frameDelay = delay, adaptive = quality == GraphicsQuality.AUTO)
     CompositionLocalProvider(LocalCityClock provides clock) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            // Reserve enough height for the core even on compact displays with large fonts.
-            val viewport = maxHeight
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize()) {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val viewport = maxHeight
                 var goalHeight by remember { mutableIntStateOf(0) }
-                var buyHeight by remember { mutableIntStateOf(0) }
-                Box(Modifier.onSizeChanged { goalHeight = it.height }) { JourneyGoal(vm, state) }
-                val occupied = with(androidx.compose.ui.platform.LocalDensity.current) { (goalHeight + buyHeight).toDp() }
-                DistrictScene(vm, state, city, selection, business, clock,
-                    Modifier.fillMaxWidth().height(CitySceneLayout.stageHeight(viewport - occupied)))
-                Column(Modifier.onSizeChanged { buyHeight = it.height }) {
-                    DistrictPurchase(vm, business, state, city.visible.size, buyMode, selection)
+                val occupied = with(androidx.compose.ui.platform.LocalDensity.current) { goalHeight.toDp() }
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    Box(Modifier.onSizeChanged { goalHeight = it.height }) { JourneyGoal(vm, state) }
+                    DistrictScene(vm, state, city, selection, business, clock,
+                        Modifier.fillMaxWidth().height(CitySceneLayout.stageHeight(viewport - occupied)))
                 }
+            }
+            Column(Modifier.heightIn(max = 164.dp)
+                .verticalScroll(rememberScrollState())) {
+                DistrictPurchase(vm, business, state, city.visible.size, buyMode, selection)
             }
         }
     }
     val celebration by vm.celebration.collectAsStateWithLifecycle()
     LaunchedEffect(celebration, away) {
-        if (celebration != null || away != null) selection.expanded = false
+        if (celebration != null || away != null) {
+            selection.expanded = false
+            selection.choosingMode = false
+        }
+    }
+    if (selection.choosingMode) {
+        PurchaseModeSheet(state, business, buyMode, onSelect = {
+            vm.setBuyMode(it)
+            selection.choosingMode = false
+        }, dismiss = { selection.choosingMode = false })
     }
     if (selection.settings) SettingsDialog(vm, state) { selection.settings = false }
     if (selection.expanded) {
@@ -154,6 +167,10 @@ private fun DistrictScene(vm: GameViewModel, state: GameState, city: CityVisualS
         }) { _, delta -> distance += delta }
     }) {
         AscendantCityStage(city.era.index, Modifier.fillMaxSize(), state, clock, district.size)
+        if (!clock.reducedMotion && state.campaign.quality != GraphicsQuality.LOW) {
+            val serial by vm.manualPurchaseCue.collectAsStateWithLifecycle()
+            DistrictDelivery(city.era.index, serial, Modifier.fillMaxSize())
+        }
         val width = maxWidth
         val height = maxHeight
         val side = minOf(width * .32f, height * .32f)
@@ -167,8 +184,20 @@ private fun DistrictScene(vm: GameViewModel, state: GameState, city: CityVisualS
                         if (selected) EmpireColors.Gold.copy(.42f) else Color.Black.copy(.35f), Color.Transparent)))
                     .selectable(selected, role = Role.Button, onClick = { selection.selected = b.id })
                     .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-                    Box(Modifier.alpha(if (b.level == 0) .56f else 1f)) {
-                        WorldBusinessVisual(b.id, b.level, side * .88f)
+                    Crossfade(b.level > 0, animationSpec = tween(if (clock.reducedMotion) 0 else 480),
+                        label = "construction") { opened ->
+                        if (opened) WorldBusinessVisual(b.id, b.level, side * .88f)
+                        else Box(Modifier.size(side), contentAlignment = Alignment.Center) {
+                            StreetDetail(city.era.index, true, Modifier.size(side * .8f))
+                            canonicalBusinessRasterRes(b.id, 1)?.let { image ->
+                                Image(painterResource(image), null,
+                                    Modifier.align(Alignment.TopEnd).size(side * .47f)
+                                        .background(EmpireColors.Void.copy(.82f), CircleShape).padding(2.dp))
+                            }
+                        }
+                    }
+                    if (selected && b.level > 0 && side >= 82.dp) {
+                        StreetDetail(city.era.index, false, Modifier.align(Alignment.BottomStart).size(side * .34f))
                     }
                     if (b.id == 0 && b.level > 0 && state.campaign.quality != GraphicsQuality.LOW) {
                         CoffeeSteam(clock)
@@ -241,9 +270,9 @@ private fun CoffeeSteam(clock: CityWorldClock) {
 @Composable
 private fun DistrictPurchase(vm: GameViewModel, b: Business, state: GameState, count: Int,
     mode: BuyMode, selection: EmpireSelectionState) {
-    val quote = vm.bulkQuote(b.id,mode)
+    val quote = BulkPurchase.quote(b,state.cash,mode)
     val canBuy = quote.valid && quote.cost <= state.cash
-    val price = if (quote.cost > 0) quote.cost else b.nextCost
+    val price = quote.displayPrice(b)
     val income = state.businessIncome(b) * state.permanentIncomeMultiplier * state.boostMultiplier * state.eventMultiplier
     val title = businessName(b)
     val previousLabel = campaignText("Commerce précédent","Previous business")
@@ -255,6 +284,11 @@ private fun DistrictPurchase(vm: GameViewModel, b: Business, state: GameState, c
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = 18.sp,fontFamily = EmpireTitleFont,color = Color.White)
                 Text("LV ${b.level}  ·  ${EmpireNumberFormat.money(income)}/s",fontSize = 12.sp,color = EmpireColors.Cyan)
+                b.nextMilestone?.let { next ->
+                    LinearProgressIndicator(progress = { b.level.toFloat() / next },
+                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                        color = EmpireColors.Gold, trackColor = EmpireColors.TrackEmpty)
+                }
             }
             IconButton(modifier = Modifier.semantics { contentDescription = nextLabel }, onClick = { selection.move(1,count) },enabled = count > 1) { Text("›",fontSize = 24.sp) }
             TextButton(onClick = {
@@ -265,16 +299,17 @@ private fun DistrictPurchase(vm: GameViewModel, b: Business, state: GameState, c
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TextButton(onClick = { vm.setBuyMode(BuyMode.entries[(mode.ordinal + 1) % BuyMode.entries.size]) },
+            val quantityLabel = campaignText("Quantité d’achat", "Purchase quantity")
+            TextButton(onClick = { selection.choosingMode = true },
+                modifier = Modifier.semantics { contentDescription = quantityLabel },
                 contentPadding = PaddingValues(4.dp)) {
-                Text(when(mode) {
-                    BuyMode.MILESTONE -> stringResource(R.string.buy_mode_next)
-                    BuyMode.MAX -> "MAX"
-                    else -> "×${mode.fixedCount}"
-                },color = EmpireColors.Cyan)
+                Text(modeTitle(mode) + " ▾",color = EmpireColors.Cyan)
             }
             val action = if (b.level == 0) campaignText("Ouvrir","Open") else campaignText("Acheter","Buy")
-            EmpireGoldButton("$action +$quantity · ${EmpireNumberFormat.money(price)}",
+            val priceLabel = EmpireNumberFormat.money(price)
+            val buyLabel = if (canBuy) "$action +$quantity · $priceLabel" else
+                "$priceLabel · ${fundingLabel(state,price)}"
+            EmpireGoldButton(buyLabel,
                 { vm.buyBulk(b.id,mode) }, Modifier.weight(1f), enabled = canBuy,contentPadding = PaddingValues(4.dp))
             val ascend = stringResource(R.string.ascension_label)
             IconButton(onClick = {
@@ -290,7 +325,7 @@ private fun DistrictPurchase(vm: GameViewModel, b: Business, state: GameState, c
 
 @Composable
 private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: GameState, mode: BuyMode, row: Int) {
-    val quote = vm.bulkQuote(business.id, mode)
+    val quote = BulkPurchase.quote(business,state.cash,mode)
     val affordable = quote.count > 0 && state.cash >= quote.cost
     val income = state.businessIncome(business) * state.permanentIncomeMultiplier * state.boostMultiplier * state.eventMultiplier
     val alignRight = row % 2 != 0
@@ -325,10 +360,13 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
                         color = EmpireColors.TextPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Black,
-                        maxLines = 1,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
                     business.nextMilestone?.let { next ->
+                        LinearProgressIndicator(progress = { business.level.toFloat() / next },
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                            color = EmpireColors.Gold, trackColor = EmpireColors.TrackEmpty)
                         Text("${business.level} / $next", fontSize = 12.sp, color = EmpireColors.GoldBright)
                     }
                     Text(
@@ -340,7 +378,7 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
                 }
                 Spacer(Modifier.width(8.dp))
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (quote.count > 0) {
+                    if (affordable) {
                         EmpireBuyTag(text = "+${quote.count}", enabled = affordable)
                         Text(
                             EmpireNumberFormat.money(quote.cost),
@@ -349,9 +387,9 @@ private fun AscendantWorldLot(vm: GameViewModel, business: Business, state: Game
                             fontWeight = FontWeight.Bold,
                         )
                     } else {
-                        Text(EmpireNumberFormat.money(if (quote.cost > 0) quote.cost else business.nextCost), color = EmpireColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                        Text(EmpireNumberFormat.money(quote.displayPrice(business)), color = EmpireColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.Black)
                         Text(
-                            stringResource(R.string.goals_locked),
+                            fundingLabel(state, quote.displayPrice(business)),
                             color = EmpireColors.TextSecondary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
