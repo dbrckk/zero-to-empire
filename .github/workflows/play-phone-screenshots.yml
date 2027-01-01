@@ -51,11 +51,12 @@ jobs:
           print('VISUAL_WAVE_02_MANIFEST_PASS=1')
           PY
           test "$(gh run view "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --json conclusion --jq '.conclusion')" = success
+          test "$(gh run view "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --json workflowName --jq '.workflowName')" = 'Android Emulator Smoke'
           test "$(gh run view "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --json headSha --jq '.headSha')" = "$SOURCE_SHA"
           test "$(gh run view "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --json headBranch --jq '.headBranch')" = main
           # Do not present old gameplay captures as a new revision if app code changed.
           git cat-file -e "$SOURCE_SHA^{commit}" || git fetch --depth=1 origin "$SOURCE_SHA"
-          git diff --exit-code "$SOURCE_SHA" HEAD -- app/src/main app/build.gradle.kts
+          git diff --exit-code "$SOURCE_SHA" HEAD -- app/src/main app/build.gradle.kts app/proguard-rules.pro build.gradle.kts settings.gradle.kts gradle.properties
           echo 'PLAY_SCREENSHOT_SOURCE_MATCHES_CURRENT_GAMEPLAY=1'
       - name: Download unmodified emulator screen evidence
         shell: bash

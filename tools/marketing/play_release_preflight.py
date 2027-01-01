@@ -6,6 +6,7 @@ import json
 import os
 import re
 import struct
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,6 +34,19 @@ def png_info(path: Path) -> dict:
 
 def text(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8")
+
+
+def screenshot_source_matches(source_sha: str) -> bool:
+    if re.fullmatch(r"[a-f0-9]{40}", source_sha) is None:
+        return False
+    result = subprocess.run(
+        [
+            "git", "diff", "--quiet", source_sha, "--", "app/src/main", "app/build.gradle.kts",
+            "app/proguard-rules.pro", "build.gradle.kts", "settings.gradle.kts", "gradle.properties",
+        ],
+        cwd=ROOT, capture_output=True, check=False,
+    )
+    return result.returncode == 0
 
 
 def audit() -> dict:
@@ -72,18 +86,25 @@ def audit() -> dict:
     screenshots = ROOT / "marketing/play-store-assets/screenshots"
     manifest_path = screenshots / "screenshots-manifest.json"
     screenshots_valid = False
+    source_matches = False
     if manifest_path.is_file():
         import hashlib
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         records = manifest.get("screenshots", [])
         names = [row.get("file") for row in records]
+        run_id = manifest.get("source_run_id")
+        source_sha = manifest.get("source_commit_sha")
+        source_matches = isinstance(source_sha, str) and screenshot_source_matches(source_sha)
         allowed = ["01-empire.png", "02-managers.png", "03-upgrades.png",
                    "04-goals.png", "05-store.png"]
         screenshots_valid = (
             manifest.get("source_is_actual_emulator_gameplay") is True
             and manifest.get("play_console_approval") is False
             and manifest.get("source_build_type") == "debug"
-            and manifest.get("source_run_id") == 39173005057
+            and manifest.get("source_workflow") == "Android Emulator Smoke"
+            and type(run_id) is int and run_id > 0
+            and isinstance(source_sha, str) and re.fullmatch(r"[a-f0-9]{40}", source_sha) is not None
+            and manifest.get("screenshot_count") == len(allowed)
             and names == allowed
             and len(names) == len(set(names))
         )
@@ -102,6 +123,7 @@ def audit() -> dict:
             if actual != row.get("export_sha256"):
                 screenshots_valid = False
     tests["five_authentic_play_phone_screenshots"] = screenshots_valid
+    tests["play_screenshots_match_candidate_sources"] = source_matches
 
     english = text("marketing/play-store-listing.md")
     def section(title: str, content: str) -> str:

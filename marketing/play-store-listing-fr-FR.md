@@ -14,31 +14,17 @@ Bâtis, automatise et fais évoluer ton empire à travers les époques.
 
 Pars de presque rien et transforme tes premières activités en un empire toujours plus ambitieux.
 
-Dans ZERO → EMPIRE, chaque investissement compte. Développe tes entreprises, améliore ta production, recrute des responsables et découvre de nouvelles étapes de progression.
+Passe d’un stand de rue à une métropole futuriste dans ce jeu de gestion gratuit. Réinvestis tes revenus et regarde tes quartiers changer au fil des 11 ères.
 
-**Développe ton économie**
-- Crée tes premières sources de revenus et améliore tes activités.
-- Recrute des responsables pour automatiser la production.
-- Achète plusieurs améliorations à la fois et accélère la progression.
+- Développe 14 commerces et recrute des gérants. Choisis les dépenses à automatiser et la somme à réserver pour ton prochain objectif.
+- Gagne du capital pendant tes absences grâce aux commerces gérés. À ton retour, conserve le gain ou confirme un plan de réinvestissement.
+- Choisis une spécialisation à chaque ascension. Construis six merveilles, explore Asterra, Ferrum et Nébulis, puis découvre le bilan de ton empire. Le musée compte 36 reliques à collectionner.
 
-**Change d'échelle**
-- Débloque de nouveaux bâtiments et observe leur évolution visuelle.
-- Franchis les grandes étapes de ton empire.
-- Utilise l'Ascension pour recommencer avec des bonus permanents.
-- Développe tes améliorations à long terme et relève de nouveaux objectifs.
+La campagne est accessible gratuitement. Le jeu peut afficher des vidéos publicitaires aux transitions de jeu selon tes choix de confidentialité. Tu peux aussi choisir une vidéo contre un avantage. Les achats sont facultatifs. L’achat Supprimer les pubs retire les annonces automatiques et laisse les vidéos volontaires accessibles.
 
-**Un jeu de progression à ton rythme**
-- Retrouve des récompenses de progression hors ligne lorsque les conditions sont réunies.
-- Garde ta progression de jeu sur ton appareil.
-- Profite d'une interface conçue pour jouer sur smartphone.
+## Notes de version 6.3.0
 
-Le jeu propose des achats intégrés facultatifs et des publicités facultatives avec récompense. Les achats ne sont pas nécessaires pour progresser.
-
-Construis. Automatise. Évolue. Deviens un empire.
-
-## Notes de version — premier lancement
-
-Première version de ZERO → EMPIRE : activités, responsables, automatisation, amélioration des bâtiments, progression hors ligne et Ascension.
+Un final illustré conclut la conquête des trois colonies. Retrouve tes records dans la Dynastie et poursuis la collection du musée. La boutique et l’import de sauvegarde présentent plus clairement les confirmations et les erreurs.
 
 ## Informations à déclarer dans Google Play Console
 

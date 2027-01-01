@@ -12,38 +12,17 @@ Build, automate and evolve an idle empire from zero to cosmic scale.
 
 ## Full description
 
-Start with nothing. Build your first income source, automate production with managers, expand into increasingly ambitious industries, and push your empire through new eras.
+Start with a street stand and grow a futuristic metropolis in this free idle management game. Reinvest your income and watch your districts change across 11 eras.
 
-ZERO → EMPIRE is an idle progression game focused on clear growth, satisfying upgrades and large-scale visual evolution.
+- Grow 14 businesses and hire managers. Choose which purchases to automate and protect savings for your next goal.
+- Earn offline income from managed businesses. Keep the proceeds or review and confirm a reinvestment plan when you return.
+- Choose a specialty at each ascension. Build six wonders, explore Asterra, Ferrum and Nébulis, then revisit your empire summary. Discover 36 relics in the museum.
 
-Build your empire
-- Buy and upgrade businesses to increase income.
-- Hire managers to automate production.
-- Unlock new assets as your economy expands.
-- Use bulk-buy controls to accelerate late-game progression.
+The campaign is free to play. Video ads may appear at gameplay transitions, subject to your privacy choices. You can also choose to watch a video for an in-game reward. Purchases are optional. Remove Ads removes automatic ads and keeps optional rewarded videos available.
 
-Evolve through eras
-- Watch businesses gain richer visual forms as they level up.
-- Reach major milestones and unlock new eras.
-- Use Ascension to reset short-term progress in exchange for permanent progression.
-- Develop permanent upgrades and strengthen future runs.
+## Release notes 6.3.0
 
-Idle progression
-- Automated businesses continue to create value while you play.
-- Eligible offline time can generate an offline reward when you return.
-- The game caps paid offline progression to keep the economy controlled.
-
-Optional monetization
-- Optional rewarded ads can provide clearly presented in-game benefits.
-- Optional purchases include lifetime ad removal, a starter pack and gem packs.
-- Core progression remains playable without purchasing these options.
-
-Designed for phones
-- Small-screen layouts and touch targets are treated as first-class UI constraints.
-- Reduced-motion and battery-saver policies reduce decorative animation where appropriate.
-- Game progress is stored locally and the canonical save is included in Android backup/device-transfer rules.
-
-Build. Automate. Ascend. Push from ZERO → EMPIRE.
+Three colonies and six wonders lead to an illustrated finale. Revisit your empire records in Dynasty and keep collecting museum relics. The Store and save import show clearer confirmations and errors.
 
 ## Store classification notes
 

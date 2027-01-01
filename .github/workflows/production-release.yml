@@ -11,6 +11,11 @@ on:
         description: Human-readable versionName
         required: true
         type: string
+      automatic_video_ads:
+        description: Enable automatic ads after verifying the video-only AdMob unit
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -26,11 +31,15 @@ jobs:
     env:
       RELEASE_VERSION_CODE: ${{ inputs.version_code }}
       RELEASE_VERSION_NAME: ${{ inputs.version_name }}
+      AUTOMATIC_VIDEO_ADS: ${{ inputs.automatic_video_ads }}
+      VIDEO_ONLY_INTERSTITIAL_VERIFIED: ${{ vars.VIDEO_ONLY_INTERSTITIAL_VERIFIED }}
       ZERO_EMPIRE_KEYSTORE_PASSWORD: ${{ secrets.ZERO_EMPIRE_KEYSTORE_PASSWORD }}
       ZERO_EMPIRE_KEY_ALIAS: ${{ secrets.ZERO_EMPIRE_KEY_ALIAS }}
       ZERO_EMPIRE_KEY_PASSWORD: ${{ secrets.ZERO_EMPIRE_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       - name: Validate Android manifest policy
         run: python3 tools/android/validate_manifest_policy.py
@@ -71,12 +80,16 @@ jobs:
             test -n "${!name:-}" || { echo "::error::Missing required production secret: $name"; exit 1; }
           done
           [[ "$RELEASE_VERSION_CODE" =~ ^[1-9][0-9]*$ ]] || { echo "::error::version_code must be a positive integer"; exit 1; }
-          if (( ${#RELEASE_VERSION_CODE} > 9 )) || (( RELEASE_VERSION_CODE > 2100000000 )); then
+          if (( ${#RELEASE_VERSION_CODE} > 10 )) || (( RELEASE_VERSION_CODE > 2100000000 )); then
             echo "::error::version_code exceeds the Play Store supported maximum (2100000000)"
             exit 1
           fi
           [[ "$RELEASE_VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9]+)*$ ]] || { echo "::error::version_name must be a safe semver-like string"; exit 1; }
           test "${#RELEASE_VERSION_NAME}" -le 64 || { echo "::error::version_name too long"; exit 1; }
+          if [[ "$AUTOMATIC_VIDEO_ADS" == true && "$VIDEO_ONLY_INTERSTITIAL_VERIFIED" != true ]]; then
+            echo "::error::Confirm the video-only AdMob unit before enabling automatic video ads."
+            exit 1
+          fi
 
       - name: Test production credential validator
         run: python3 -m unittest discover -s tools/marketing -p 'test_validate_production_credentials.py' -v
@@ -113,6 +126,7 @@ jobs:
             echo "application_id=com.zerotoempire.game"
             echo "version_code=$RELEASE_VERSION_CODE"
             echo "version_name=$RELEASE_VERSION_NAME"
+            echo "automatic_video_ads=$AUTOMATIC_VIDEO_ADS"
             echo "git_sha=$GITHUB_SHA"
             echo "git_ref=$GITHUB_REF"
             echo "target_sdk=36"
@@ -131,6 +145,7 @@ jobs:
           gradle --no-daemon bundleProductionRelease \
             -PVERSION_CODE="$RELEASE_VERSION_CODE" \
             -PVERSION_NAME="$RELEASE_VERSION_NAME" \
+            -PAUTOMATIC_VIDEO_ADS="$AUTOMATIC_VIDEO_ADS" \
             --stacktrace
 
       - name: Verify production artifact

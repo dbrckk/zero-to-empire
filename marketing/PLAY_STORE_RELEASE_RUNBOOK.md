@@ -1,6 +1,14 @@
 # ZERO → EMPIRE — Google Play production release runbook
 
-Last repository audit: **19 October 2026**. Goal: ship the currently user-approved V1 assets, postpone cosmetic character animation refinements to V1.1.
+## Candidate 6.3.0
+
+- Build the 6.3.0 debug APK for gameplay QA. Use the existing functional smoke to reach the finale, reopen the empire summary, and verify offline investment and ascension. Supply `ZTE_BASELINE_APK` on a fresh emulator to check the in-place upgrade from the V6.2 debug build signed by the same key. Run the visual comparison and the physical-device checks before distributing a test release.
+- Capture the five Play screenshots from a successful Android Emulator Smoke run for matching game sources. The screenshot export workflow verifies the run and its source commit. The Play preflight preserves the provenance and hash checks and rejects older game sources, even when the image files themselves are valid.
+- For automatic ads, keep the production workflow's `automatic_video_ads` option off until the production interstitial unit is verified as video-only in AdMob. After verifying the unit, set `VIDEO_ONLY_INTERSTITIAL_VERIFIED=true` as a repository Actions variable and enable the workflow option for the intended build. Optional rewarded videos still use their own unit. Record the selected setting in the candidate report.
+- Use version name `6.3.0` and a version code greater than any already uploaded to Play. Confirm the upload key and AdMob settings in the existing secret store. Record the signed AAB hash, exact source revision and results from a Play-installed copy before claiming test readiness. A locally assembled unsigned bundle is for inspection.
+- Check the published privacy policy, support contact and Play data declarations against the exact SDKs in the signed build. Confirm purchases, restores, consent and test ad delivery with Google Play and AdMob test accounts. The internal-draft workflow and eventual distribution are separate operations.
+
+Historical release audit below was recorded on **19 October 2026**.
 
 ## Release status versus external prerequisites
 
