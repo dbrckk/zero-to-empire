@@ -43,7 +43,15 @@ PY_PROBE
       break
     fi
     if (( attempt == 5 )); then
-      fail "navigation-target-not-ready:$needle"
+      python3 - "$EVIDENCE/$dump_name.xml" <<'PY_UI_STATE'
+import sys, xml.etree.ElementTree as ET
+nodes = ET.parse(sys.argv[1]).getroot().iter("node")
+text = " ".join((n.get("text", "") + " " + n.get("content-desc", "")) for n in nodes).lower()
+labels = ("capital", "dynastie", "dynasty", "build my empire", "continue", "privacy",
+          "consent", "welcome back", "save unavailable", "loading your empire", "try again", "launcher")
+print("SMOKE_VISIBLE_CONTROLS=" + ",".join(label for label in labels if label in text))
+PY_UI_STATE
+      fail "navigation-target-not-ready:$dump_name:$needle"
     fi
     echo "UI_WAIT_TARGET=$needle attempt=$attempt"
     sleep 2
@@ -251,6 +259,40 @@ check_no_fatal() {
   fi
 }
 
+verify_save_recovery() {
+  local expected=$1 primary backup before after
+  echo "SMOKE_PHASE=save-recovery"
+  # Damage the two save files on this disposable AVD. Keep the known-good
+  # backup on the device so the in-app Retry can recover without reinstalling.
+  primary="files/datastore/zero_empire_save_v2.preferences_pb"
+  backup="files/zero_empire_backup.json"
+  adb shell am force-stop "$PKG"
+  adb shell "run-as $PKG cp $backup files/recovery-test-fixture.json"
+  adb shell "run-as $PKG sh -c 'printf bad-primary > $primary; printf bad-backup > $backup'"
+  before=$(adb shell "run-as $PKG sha256sum $primary $backup" | tr -d '\r')
+  adb shell am start -W -n "$ACT" > "$EVIDENCE/save-error-start.txt"
+  sleep 3
+  assert_ui_contains "Save unavailable" "save-error"
+  adb exec-out screencap -p > "$EVIDENCE/save-error.png"
+  click_node "Retry" "save-error-retry"
+  assert_ui_contains "Save unavailable" "save-error-after-retry"
+  after=$(adb shell "run-as $PKG sha256sum $primary $backup" | tr -d '\r')
+  [[ -n "$before" && "$before" == "$after" ]] || fail "damaged-saves-modified"
+  adb shell "run-as $PKG cp files/recovery-test-fixture.json $backup"
+  click_node "Retry" "save-recovery-retry"
+  click_node "Dynasty" "save-recovery-dynasty"
+  click_node "Expeditions" "save-recovery-fleet"
+  assert_ui_contains "$expected/54" "save-recovery-progress"
+  adb exec-out run-as "$PKG" cat "$backup" | python3 -c '
+import json, sys
+save = json.load(sys.stdin)
+assert "debug-save-recovery-receipt" in save["ledger"], "credited receipt lost"
+assert save["campaign"]["journey"]["fleet"]["stages"] == int(sys.argv[1]), "expedition progress lost"
+' "$expected"
+  adb shell "run-as $PKG rm files/recovery-test-fixture.json"
+  echo "FUNCTIONAL_SAVE_RECOVERY_PASS=1"
+}
+
 [[ $(adb shell getprop ro.kernel.qemu | tr -d '\r') == 1 ]] || fail "requires-disposable-emulator"
 APK="${ZTE_CANDIDATE_APK:-app/build/outputs/apk/debug/app-debug.apk}"
 test -s "$APK" || fail "apk-missing"
@@ -261,15 +303,24 @@ if [[ -n ${ZTE_BASELINE_APK:-} ]]; then
   if adb shell pm path "$PKG" | grep -q '^package:'; then
     fail "upgrade-check-needs-fresh-emulator"
   fi
+  echo "SMOKE_PHASE=upgrade-baseline-first-launch"
   adb install "$ZTE_BASELINE_APK" >/dev/null
+  adb shell am start -W -n "$ACT" > "$EVIDENCE/upgrade-initial-start.txt"
+  sleep 5
+  check_alive
+  complete_onboarding_if_present
+  adb shell am force-stop "$PKG"
   adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
     -a "$PKG.DEBUG_SMOKE_SEED" --es cashText "1e37" --ez expedition true --ei expeditionStages 53 > "$EVIDENCE/upgrade-baseline-seed.txt"
 
   capture_upgrade_state() {
     local phase=$1
+    echo "SMOKE_PHASE=upgrade-$phase"
+    adb shell am force-stop "$PKG"
     adb shell am start -W -n "$ACT" > "$EVIDENCE/upgrade-$phase-start.txt"
     sleep 3
     check_alive
+    dismiss_offline_dialog_if_present "upgrade-$phase-offline"
     click_node "Dynasty" "upgrade-$phase-dynasty"
     click_node "Expeditions" "upgrade-$phase-fleet"
     assert_ui_contains "Nébulis · 53/54" "upgrade-$phase-progress"
@@ -279,6 +330,10 @@ if [[ -n ${ZTE_BASELINE_APK:-} ]]; then
   adb install -r "$APK" >/dev/null
   capture_upgrade_state candidate
   echo "FUNCTIONAL_UPGRADE_PASS=1"
+
+  adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+    -a "$PKG.DEBUG_SMOKE_SEED" --ez saveRecoveryFixture true > "$EVIDENCE/upgrade-recovery-seed.txt"
+  verify_save_recovery 53
 fi
 
 adb install -r "$APK" >/dev/null
@@ -757,35 +812,9 @@ click_resolved_node "View empire summary" "finale-reopen-from-overview"
 assert_ui_contains "All six wonders are complete" "finale-reopened"
 echo "FUNCTIONAL_EMPIRE_SUMMARY_PASS=1"
 
-# Damage the two save files on this disposable AVD. Keep the known-good
-# backup on the device so the in-app Retry can recover without reinstalling.
-primary="files/datastore/zero_empire_save_v2.preferences_pb"
-backup="files/zero_empire_backup.json"
-adb shell am force-stop "$PKG"
-adb shell "run-as $PKG cp $backup files/recovery-test-fixture.json"
-adb shell "run-as $PKG sh -c 'printf bad-primary > $primary; printf bad-backup > $backup'"
-before=$(adb shell "run-as $PKG sha256sum $primary $backup" | tr -d '\r')
-adb shell am start -W -n "$ACT" > "$EVIDENCE/save-error-start.txt"
-sleep 3
-assert_ui_contains "Save unavailable" "save-error"
-adb exec-out screencap -p > "$EVIDENCE/save-error.png"
-click_node "Retry" "save-error-retry"
-assert_ui_contains "Save unavailable" "save-error-after-retry"
-after=$(adb shell "run-as $PKG sha256sum $primary $backup" | tr -d '\r')
-[[ -n "$before" && "$before" == "$after" ]] || fail "damaged-saves-modified"
-adb shell "run-as $PKG cp files/recovery-test-fixture.json $backup"
-click_node "Retry" "save-recovery-retry"
-click_node "Dynasty" "save-recovery-dynasty"
-click_node "Expeditions" "save-recovery-fleet"
-assert_ui_contains "54/54" "save-recovery-progress"
-adb exec-out run-as "$PKG" cat "$backup" | python3 -c '
-import json, sys
-save = json.load(sys.stdin)
-assert "debug-save-recovery-receipt" in save["ledger"], "credited receipt lost"
-assert save["campaign"]["journey"]["fleet"]["stages"] == 54, "final conquest lost"
-'
-adb shell "run-as $PKG rm files/recovery-test-fixture.json"
-echo "FUNCTIONAL_SAVE_RECOVERY_PASS=1"
+if [[ -z ${ZTE_BASELINE_APK:-} ]]; then
+  verify_save_recovery 54
+fi
 
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then

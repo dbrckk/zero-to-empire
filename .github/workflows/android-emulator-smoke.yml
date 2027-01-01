@@ -137,7 +137,11 @@ jobs:
           milestones = list(dict.fromkeys(line for line in lines if re.fullmatch(r"FUNCTIONAL_[A-Z_]+_PASS=[0-9a-z-]+", line)))
           if milestones:
               print("::notice title=Verified Android milestones::" + ", ".join(milestones))
-          errors = [line for line in lines if line.startswith(("FUNCTIONAL_SMOKE_ERROR=", "INSTALL_FAILED_", "adb: ", "UI_ASSERT_MISSING="))]
+          errors = [line for line in lines if line.startswith(("FUNCTIONAL_SMOKE_ERROR=", "INSTALL_FAILED_", "adb: ", "UI_ASSERT_FAIL=", "UI_ASSERT_UNEXPECTED="))]
+          checkpoints = [line for line in lines if line.startswith(("SMOKE_PHASE=", "SMOKE_VISIBLE_CONTROLS="))]
+          if checkpoints:
+              checkpoint = re.sub(r"[^a-zA-Z0-9 ._:+=,/-]", "", " | ".join(checkpoints[-3:]))[:260]
+              print("::notice title=Android checkpoint::" + checkpoint)
           if errors:
               message = re.sub(r"[^a-zA-Z0-9 ._:+=/-]", "", errors[-1])[:180]
               print("::error title=Android smoke stopped::" + message)
