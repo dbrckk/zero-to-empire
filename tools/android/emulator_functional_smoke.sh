@@ -84,14 +84,58 @@ PY
 click_resolved_node() {
   local needle="$1"
   local dump_name="$2"
-  local coords x y
-  dump_ui "$dump_name"
-  coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/$dump_name.xml" "$needle") || fail "click-target-not-found:$needle"
+  local scroll=${3:-no} coords x y gesture attempt
+  for attempt in 1 2 3 4; do
+    dump_ui "$dump_name"
+    if coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$EVIDENCE/$dump_name.xml" "$needle"); then break; fi
+    [[ "$scroll" == yes && "$attempt" != 4 ]] || fail "click-target-not-found:$dump_name:$needle"
+    gesture=$(python3 - "$EVIDENCE/$dump_name.xml" <<'PY_SCROLL'
+import re, sys, xml.etree.ElementTree as ET
+areas = []
+for node in ET.parse(sys.argv[1]).getroot().iter("node"):
+    if node.get("scrollable") != "true":
+        continue
+    bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds",""))
+    if bounds:
+        x1, y1, x2, y2 = map(int, bounds.groups())
+        if x2 > x1 and y2 - y1 >= 100:
+            x = (x1 + x2) // 2
+            span = y2 - y1
+            areas.append(((x2-x1)*span, x, y1+span*4//5, x, y1+span//5))
+if areas:
+    print(*max(areas)[1:])
+PY_SCROLL
+)
+    [[ -n "$gesture" ]] || fail "no-scroll-region:$dump_name:$needle"
+    local x1 y1 x2 y2
+    read -r x1 y1 x2 y2 <<<"$gesture"
+    adb shell input swipe "$x1" "$y1" "$x2" "$y2" 450
+    sleep 1
+  done
   read -r x y <<<"$coords"
   [[ "$x" =~ ^[0-9]+$ && "$y" =~ ^[0-9]+$ ]] || fail "invalid-click-target:$needle:$coords"
   echo "CLICK_RESOLVED_NODE=$needle at=$x,$y"
   adb shell input tap "$x" "$y"
   sleep 1
+}
+
+select_game_tab() {
+  local name=$1 phase=$2
+  click_resolved_node "$name" "$phase"
+  dump_ui "$phase-selected"
+  if ! python3 - "$EVIDENCE/$phase-selected.xml" "$name" <<'PY_TAB'
+import sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+wanted = sys.argv[2].casefold()
+for node in root.iter("node"):
+    if node.get("selected") != "true":
+        continue
+    labels = [child.get("text", "").strip().casefold() for child in node.iter("node")]
+    if wanted in labels:
+        raise SystemExit(0)
+raise SystemExit(1)
+PY_TAB
+  then fail "tab-not-selected:$phase:$name"; fi
 }
 
 assert_ui_contains() {
@@ -359,8 +403,7 @@ complete_onboarding_if_present
 # debug-emulator previews are NOT a substitute for final production-AAB review.
 mkdir -p "$EVIDENCE/play-store-preview"
 for tab in MANAGERS UPGRADES GOALS EMPIRE; do
-  click_node "$tab" "before-$tab"
-  assert_ui_contains "$tab" "after-$tab"
+  select_game_tab "$tab" "before-$tab"
   case "$tab" in
     MANAGERS) shot="02-managers" ;;
     UPGRADES) shot="03-upgrades" ;;
@@ -382,7 +425,8 @@ EOF
 # POWER CORE has a non-clickable text label layered over part of its clickable
 # surface. Resolve the nearby clickable node and deliberately choose an uncovered
 # point, then prove that one real UI tap increased visible capital.
-click_resolved_node "Power Core" "before-power-core"
+echo "SMOKE_PHASE=initial-power-core"
+click_resolved_node "Power Core" "before-power-core" yes
 CAPITAL_BEFORE=$(python3 "$SCRIPT_DIR/ui_economy_probe.py" capital "$EVIDENCE/before-power-core.xml") || fail "capital-probe-failed:before-power-core"
 dump_ui "after-power-core"
 CAPITAL_AFTER=$(python3 "$SCRIPT_DIR/ui_economy_probe.py" capital "$EVIDENCE/after-power-core.xml") || fail "capital-probe-failed:after-power-core"
