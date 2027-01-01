@@ -40,12 +40,15 @@ class SmokeSeedReceiver : BroadcastReceiver() {
                     allTimeCash = maxOf(save.state.allTimeCash, seededCash),
                 ),
                 m = save.meta.copy(onboardingCompleted = true),
-                creditedPurchaseTokens = save.creditedPurchaseTokens
+                creditedPurchaseTokens = if (intent.getBooleanExtra("saveRecoveryFixture", false)) {
+                    save.creditedPurchaseTokens + RECOVERY_RECEIPT
+                } else save.creditedPurchaseTokens
             )
         }
     }
 
     companion object {
+        private const val RECOVERY_RECEIPT = "debug-save-recovery-receipt"
         const val ACTION_SEED = "com.zerotoempire.game.DEBUG_SMOKE_SEED"
         const val EXTRA_CASH = "cash"
         const val EXTRA_CASH_TEXT = "cashText"

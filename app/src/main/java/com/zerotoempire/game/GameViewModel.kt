@@ -14,12 +14,17 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.io.IOException
 import kotlin.random.Random
+
+internal enum class StartupState { LOADING, ERROR, READY }
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
     val videoClock = InterstitialFrequencyStore(application)
     val naturalBreaks = MutableSharedFlow<NaturalBreakPoint>(extraBufferCapacity = 1)
-    val ready = MutableStateFlow(false)
+    private val _startup = MutableStateFlow(StartupState.LOADING)
+    internal val startup = _startup.asStateFlow()
+    private var startupJob: Job? = null
     private val repository = GameRepository(application.applicationContext)
 
     private val _state = MutableStateFlow(GameState())
@@ -56,8 +61,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var purchaseCreditLedger = PurchaseCreditLedger()
 
     init {
-        viewModelScope.launch {
-            val save = repository.load()
+        startGame()
+    }
+
+    internal fun startGame() {
+        if (loaded || startupJob?.isActive == true) return
+        _startup.value = StartupState.LOADING
+        startupJob = viewModelScope.launch {
+            val save = try {
+                repository.load()
+            } catch (failure: IOException) {
+                android.util.Log.w("ZeroEmpire", "Unable to open local progress", failure)
+                _startup.value = StartupState.ERROR
+                return@launch
+            }
             purchaseCreditLedger = PurchaseCreditLedger(save.creditedPurchaseTokens)
             val now = System.currentTimeMillis()
             val reward = OfflineProgress.calculate(save.state, save.lastSeenMillis, now)
@@ -67,7 +84,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val eraIndex = EmpireEras.current(restored.eraLifetimeCash).index
             _meta.value = save.meta.copy(gems = restored.gems, boostEndsAtMillis = restored.boostEndsAtMillis, highestEraSeen = maxOf(save.meta.highestEraSeen, eraIndex))
             loaded = true
-            ready.value = true
+            _startup.value = StartupState.READY
             ensureChallengeWeek()
             if (appForeground) persistNow()
 

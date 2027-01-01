@@ -144,7 +144,7 @@ private fun ChallengeDialog(
                                     text = when {
                                         challenge.claimed -> stringResource(R.string.goals_done)
                                         challenge.completed -> stringResource(R.string.goals_claim)
-                                        else -> stringResource(R.string.in_progress)
+                                        else -> stringResource(R.string.challenge_in_progress)
                                     },
                                     onClick = { if (onClaim(challenge.id)) haptic(HapticFeedbackType.LongPress) },
                                     enabled = challenge.completed && !challenge.claimed,

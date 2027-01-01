@@ -36,7 +36,7 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), onOpenStore: () -> Unit = {}, co
     val meta by vm.meta.collectAsStateWithLifecycle()
     val celebration by vm.celebration.collectAsStateWithLifecycle()
     val offlineReward by vm.offlineReward.collectAsStateWithLifecycle()
-    if (!vm.ready.collectAsStateWithLifecycle().value) return
+    if (vm.startup.collectAsStateWithLifecycle().value != StartupState.READY) return
     val commerce by vm.inCommerce.collectAsStateWithLifecycle()
     val page by vm.dynastyPage.collectAsStateWithLifecycle()
 

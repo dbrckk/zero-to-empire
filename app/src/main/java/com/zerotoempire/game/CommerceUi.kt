@@ -37,7 +37,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
 fun CommerceRoot(vm: GameViewModel = viewModel()) {
-    if (!vm.ready.collectAsStateWithLifecycle().value) return
+    val startup by vm.startup.collectAsStateWithLifecycle()
+    if (startup != StartupState.READY) {
+        StartupScreen(startup, vm::startGame)
+        return
+    }
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val lifecycleOwner = LocalLifecycleOwner.current

@@ -251,13 +251,13 @@ check_no_fatal() {
   fi
 }
 
+[[ $(adb shell getprop ro.kernel.qemu | tr -d '\r') == 1 ]] || fail "requires-disposable-emulator"
 APK="${ZTE_CANDIDATE_APK:-app/build/outputs/apk/debug/app-debug.apk}"
 test -s "$APK" || fail "apk-missing"
 
 # Optional in-place upgrade check against the prior debug APK, signed with the same key.
 if [[ -n ${ZTE_BASELINE_APK:-} ]]; then
   test -s "$ZTE_BASELINE_APK" || fail "baseline-apk-missing"
-  [[ $(adb shell getprop ro.kernel.qemu | tr -d '\r') == 1 ]] || fail "upgrade-check-needs-disposable-emulator"
   if adb shell pm path "$PKG" | grep -q '^package:'; then
     fail "upgrade-check-needs-fresh-emulator"
   fi
@@ -732,7 +732,8 @@ echo "FUNCTIONAL_ASCENSION_PASS=1"
 # from saved progress and can be reopened after restarting without a claim.
 adb shell am force-stop "$PKG"
 adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
-  -a "$PKG.DEBUG_SMOKE_SEED" --es cashText "1e37" --ez expedition true --ei expeditionStages 53 > "$EVIDENCE/finale-seed.txt"
+  -a "$PKG.DEBUG_SMOKE_SEED" --es cashText "1e37" --ez expedition true --ei expeditionStages 53 \
+  --ez saveRecoveryFixture true > "$EVIDENCE/finale-seed.txt"
 open_expeditions_after_restart "finale"
 assert_ui_contains "Nébulis · 53/54" "finale-ready"
 for attempt in $(seq 1 5); do
@@ -756,6 +757,35 @@ click_resolved_node "View empire summary" "finale-reopen-from-overview"
 assert_ui_contains "All six wonders are complete" "finale-reopened"
 echo "FUNCTIONAL_EMPIRE_SUMMARY_PASS=1"
 
+# Damage the two save files on this disposable AVD. Keep the known-good
+# backup on the device so the in-app Retry can recover without reinstalling.
+primary="files/datastore/zero_empire_save_v2.preferences_pb"
+backup="files/zero_empire_backup.json"
+adb shell am force-stop "$PKG"
+adb shell "run-as $PKG cp $backup files/recovery-test-fixture.json"
+adb shell "run-as $PKG sh -c 'printf bad-primary > $primary; printf bad-backup > $backup'"
+before=$(adb shell "run-as $PKG sha256sum $primary $backup" | tr -d '\r')
+adb shell am start -W -n "$ACT" > "$EVIDENCE/save-error-start.txt"
+sleep 3
+assert_ui_contains "Save unavailable" "save-error"
+adb exec-out screencap -p > "$EVIDENCE/save-error.png"
+click_node "Retry" "save-error-retry"
+assert_ui_contains "Save unavailable" "save-error-after-retry"
+after=$(adb shell "run-as $PKG sha256sum $primary $backup" | tr -d '\r')
+[[ -n "$before" && "$before" == "$after" ]] || fail "damaged-saves-modified"
+adb shell "run-as $PKG cp files/recovery-test-fixture.json $backup"
+click_node "Retry" "save-recovery-retry"
+click_node "Dynasty" "save-recovery-dynasty"
+click_node "Expeditions" "save-recovery-fleet"
+assert_ui_contains "54/54" "save-recovery-progress"
+adb exec-out run-as "$PKG" cat "$backup" | python3 -c '
+import json, sys
+save = json.load(sys.stdin)
+assert "debug-save-recovery-receipt" in save["ledger"], "credited receipt lost"
+assert save["campaign"]["journey"]["fleet"]["stages"] == 54, "final conquest lost"
+'
+adb shell "run-as $PKG rm files/recovery-test-fixture.json"
+echo "FUNCTIONAL_SAVE_RECOVERY_PASS=1"
 
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then

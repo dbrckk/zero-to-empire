@@ -2,24 +2,25 @@ package com.zerotoempire.game
 
 import android.content.Context
 import android.util.AtomicFile
+import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.*
-import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.preferences.preferencesDataStoreFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.nio.file.Files
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 import org.json.JSONArray
 
-private val Context.gameDataStore by preferencesDataStore(
-    name = "zero_empire_save_v2",
-    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
-)
+class GameRepository(context: Context) {
+    private val context = context.applicationContext
 
-class GameRepository(private val context: Context) {
     private object Keys {
         val cash = doublePreferencesKey("cash")
         val lifetime = doublePreferencesKey("lifetime")
@@ -53,28 +54,21 @@ class GameRepository(private val context: Context) {
 
     data class Save(val state: GameState, val meta: PlayerMeta, val lastSeenMillis: Long, val creditedPurchaseTokens: Set<String>)
 
-    private val writes = Mutex()
-    private val backupFile = AtomicFile(File(context.filesDir, "zero_empire_backup.json"))
+    private val backupFile = backupFile(this.context)
+    private val dataStore = sharedStore(this.context)
 
     suspend fun load(): Save {
-        val p = context.gameDataStore.data.first()
-        // A corrupted DataStore file is replaced by empty preferences. If that happens,
-        // recover the last known-good JSON backup instead of silently wiping the empire.
-        if (p.asMap().isEmpty()) {
-            val raw = withContext(Dispatchers.IO) {
-                runCatching { backupFile.openRead().bufferedReader().use { it.readText() } }.getOrNull()
-            }
-            val restored = raw?.let { SaveTransfer.decode(it) }
+        val prefs = dataStore.data.first()
+        if (prefs.asMap().isEmpty()) {
+            // Previous releases could replace a damaged primary save with empty preferences.
+            // Recover an existing backup, or leave unreadable data for the player to retry.
+            val restored = withContext(Dispatchers.IO) { readBackup(backupFile) }
             if (restored != null) {
-                val (state, meta) = restored
-                val backup = JSONObject(requireNotNull(raw))
-                val ledger = backup.optJSONArray("ledger") ?: JSONArray()
-                val tokens = (0 until ledger.length()).mapNotNull { (ledger.opt(it) as? String)?.takeIf(String::isNotBlank) }.toSet()
-                val seen = backup.optLong("seen")
-                save(state, meta, tokens, seen)
-                return Save(state, meta, seen, tokens)
+                save(restored.state, restored.meta, restored.creditedPurchaseTokens, restored.lastSeenMillis)
+                return restored
             }
         }
+        val p = prefs
         val businesses = defaultBusinesses().map { business ->
             business.copy(level = (p[Keys.level(business.id)] ?: 0).coerceAtLeast(0))
         }
@@ -134,7 +128,78 @@ class GameRepository(private val context: Context) {
     }
 
     suspend fun save(s: GameState, m: PlayerMeta, creditedPurchaseTokens: Set<String>, now: Long = System.currentTimeMillis()) = writes.withLock {
-        context.gameDataStore.edit { p ->
+        dataStore.edit { writePreferences(it, s, m, creditedPurchaseTokens, now) }
+        val backup = JSONObject(SaveTransfer.encode(s, m)).put("ledger", JSONArray(creditedPurchaseTokens))
+            .put("seen", now).toString()
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val stream = backupFile.startWrite()
+                try {
+                    stream.write(backup.toByteArray(Charsets.UTF_8))
+                    backupFile.finishWrite(stream)
+                } catch (e: java.io.IOException) {
+                    backupFile.failWrite(stream)
+                    throw e
+                }
+            }
+        }
+    }
+
+    /** Clears the stored save and its JSON backup (used by the explicit reset-save action). */
+    suspend fun clear() {
+        dataStore.edit { it.clear() }
+        withContext(Dispatchers.IO) { runCatching { backupFile.delete() } }
+    }
+
+    private companion object {
+        const val SAVE_NAME = "zero_empire_save_v2"
+        val writes = Mutex()
+        var store: DataStore<Preferences>? = null
+
+        fun backupFile(context: Context) = AtomicFile(File(context.filesDir, "zero_empire_backup.json"))
+
+        @Synchronized
+        fun sharedStore(context: Context): DataStore<Preferences> =
+            store ?: PreferenceDataStoreFactory.create(
+                corruptionHandler = ReplaceFileCorruptionHandler { corruption ->
+                    // DataStore writes the replacement atomically. If the backup cannot be
+                    // read, propagate the failure without touching the corrupt primary.
+                    val backup = readBackup(backupFile(context)) ?: throw corruption
+                    mutablePreferencesOf().apply {
+                        writePreferences(this, backup.state, backup.meta,
+                            backup.creditedPurchaseTokens, backup.lastSeenMillis)
+                    }
+                },
+                produceFile = { context.preferencesDataStoreFile(SAVE_NAME) },
+            ).also { store = it }
+
+        fun readBackup(file: AtomicFile): Save? {
+            val raw = try {
+                file.openRead().bufferedReader().use { it.readText() }
+            } catch (missing: FileNotFoundException) {
+                val path = file.baseFile.toPath()
+                val baseMissing = Files.notExists(path)
+                val oldMissing = Files.notExists(path.resolveSibling(path.fileName.toString() + ".bak"))
+                if (baseMissing && oldMissing) return null
+                throw missing
+            }
+            val (state, meta) = SaveTransfer.decode(raw) ?: throw IOException("Unreadable local backup")
+            val backup = JSONObject(raw)
+            val ledger = backup.optJSONArray("ledger")
+            if (backup.has("ledger") && ledger == null) throw IOException("Unreadable purchase receipts")
+            val tokens = buildSet {
+                if (ledger != null) for (index in 0 until ledger.length()) {
+                    val token = ledger.opt(index) as? String
+                    if (token.isNullOrBlank()) throw IOException("Unreadable purchase receipt")
+                    add(token)
+                }
+            }
+            return Save(state, meta, backup.optLong("seen").coerceAtLeast(0L), tokens)
+        }
+
+        fun writePreferences(
+            p: MutablePreferences, s: GameState, m: PlayerMeta, creditedPurchaseTokens: Set<String>, now: Long,
+        ) {
             p[Keys.campaign] = CampaignCodec.encode(s.campaign).toString()
             p[Keys.cash] = EconomyMath.finite(s.cash)
             p[Keys.lifetime] = EconomyMath.finite(s.lifetimeCash)
@@ -164,25 +229,5 @@ class GameRepository(private val context: Context) {
             Managers.catalog.forEach { p[Keys.manager(it.businessId)] = it.businessId in s.hiredManagerIds }
             Upgrades.catalog.forEach { upgrade -> p[Keys.upgrade(upgrade.id)] = (s.upgradeRanks[upgrade.id] ?: 0).coerceIn(0, upgrade.maxRank) }
         }
-        val backup = JSONObject(SaveTransfer.encode(s, m)).put("ledger", JSONArray(creditedPurchaseTokens))
-            .put("seen", now).toString()
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val stream = backupFile.startWrite()
-                try {
-                    stream.write(backup.toByteArray(Charsets.UTF_8))
-                    backupFile.finishWrite(stream)
-                } catch (e: java.io.IOException) {
-                    backupFile.failWrite(stream)
-                    throw e
-                }
-            }
-        }
-    }
-
-    /** Clears the stored save and its JSON backup (used by the explicit reset-save action). */
-    suspend fun clear() {
-        context.gameDataStore.edit { it.clear() }
-        withContext(Dispatchers.IO) { runCatching { backupFile.delete() } }
     }
 }

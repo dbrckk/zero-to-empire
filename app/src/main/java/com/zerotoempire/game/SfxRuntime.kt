@@ -49,7 +49,7 @@ fun SfxRuntime(vm: GameViewModel) {
     val c = state.campaign
     val score = c.steps + c.journey.fleet.stages + c.journey.mastery.ranks.sum()
     val haptic = rememberHapticPlayer()
-    val ready = vm.ready.collectAsStateWithLifecycle().value
+    val ready = vm.startup.collectAsStateWithLifecycle().value == StartupState.READY
     LaunchedEffect(score,ready) {
         if (ready && tracker.discoveries >= 0 && score > tracker.discoveries) {
             GameSfxBus.play(PremiumSfxCue.DISCOVERY,.84f)
