@@ -95,6 +95,17 @@ internal fun FleetPanel(vm: GameViewModel,s: GameState) {
     }
     val equipment = campaignText("Moteur · −2 h|Soute · +2 fragments|Scanner · priorité aux objets manquants",
         "Engine · −2 h|Hold · +2 fragments|Scanner · prioritise missing artefacts").split('|')
+    val stock = e.supplies[world]
+    val (after,bonus) = ExpeditionEngine.supply(world,stock,if (e.active) e.exploration else explore)
+    Text(when (world) {
+        0 -> campaignText("Équilibre · alterne eau (rapide) et soleil (exploration) pour +3 ◈.",
+            "Balance · alternate water (fast) and sunlight (explore) for +3 ◈.")
+        1 -> campaignText("Minerai · accumule jusqu’à 3 cargaisons rapides. Explorer les vend pour 2 ◈ chacune.",
+            "Ore · stack up to 3 fast loads. Explore sells them for 2 ◈ each.")
+        else -> campaignText("Énergie · explorer charge 2 unités. Le trajet rapide utilise une charge pour +3 ◈.",
+            "Energy · explore adds 2 charges. A fast trip uses one charge for +3 ◈.")
+    })
+    Text("$stock → $after    +$bonus ◈",color = tints[world])
     if (e.active) {
         Text(equipment[e.gear.ordinal])
         LinearProgressIndicator(progress = { ((now-e.started).toFloat()/(e.end-e.started).coerceAtLeast(1)).coerceIn(0f,1f) },
@@ -123,7 +134,7 @@ internal fun FleetPanel(vm: GameViewModel,s: GameState) {
     Text(campaignText("Musée","Museum") + " · ${e.collection.relics.size}/36   ◈ ${e.collection.shards}",color = EmpireColors.GoldBright)
     val material = campaignText("Graine|Cristal|Éclat|Prisme|Fossile|Orbe|Sceau|Galet|Clé|Rune|Boussole|Couronne",
         "Seed|Crystal|Shard|Prism|Fossil|Orb|Seal|Stone|Key|Rune|Compass|Crown").split('|')
-    if (e.lastFind >= 0) Text("✦ ${material[e.lastFind%12]} · ${worlds[e.lastFind/12]}")
+    if (e.lastFind >= 0) Text("✦ ${material[e.lastFind%12]} · ${worlds[e.lastFind/12]}   +${e.lastYield} ◈")
     Text(campaignText("Décors","Decorations") + " · ${e.sectors}/18")
     names.take(e.sectors).chunked(3).forEach { Text(it.joinToString("  •  ")) }
     Text(campaignText("Un doublon vaut 2 fragments. Échange 5 fragments contre un objet manquant.",

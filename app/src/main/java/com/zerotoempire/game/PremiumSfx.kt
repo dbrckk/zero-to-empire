@@ -11,7 +11,7 @@ import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.random.Random
 
-enum class PremiumSfxCue { TAP, PURCHASE, REWARD, MILESTONE, PRESTIGE, UI, HIRE }
+enum class PremiumSfxCue { TAP, PURCHASE, REWARD, MILESTONE, PRESTIGE, UI, HIRE, DISCOVERY }
 
 /**
  * Original resource-free sound design. Short WAVs are synthesized once into cache and loaded through
@@ -78,6 +78,7 @@ class PremiumSfxEngine(context: Context) {
             PremiumSfxCue.REWARD -> .36
             PremiumSfxCue.MILESTONE -> .52
             PremiumSfxCue.PRESTIGE -> .80
+            PremiumSfxCue.DISCOVERY -> .68
             PremiumSfxCue.HIRE -> .42
         }
         val n = (sampleRate * duration).toInt()
@@ -92,6 +93,7 @@ class PremiumSfxEngine(context: Context) {
                 PremiumSfxCue.REWARD -> 4.2
                 PremiumSfxCue.MILESTONE -> 3.5
                 PremiumSfxCue.PRESTIGE -> 2.8
+                PremiumSfxCue.DISCOVERY -> 2.6
                 PremiumSfxCue.HIRE -> 5.0
             })
             val env = attack * decay
@@ -112,6 +114,11 @@ class PremiumSfxEngine(context: Context) {
                     val sweep = bell(t, 110.0 + 760.0 * x * x, 4.0) * .40
                     val shim = chord(t, x, 440.0, 659.25, 987.77, 1318.5) * .42
                     sweep + shim + (random.nextDouble() * 2 - 1) * .018
+                }
+                PremiumSfxCue.DISCOVERY -> {
+                    val flash = bell(t,480.0 + 420.0 * x,5.0) * .32
+                    val shimmer = if (t > .09) bell(t-.09,1250.0 + 95.0*x,5.0) * .24 else 0.0
+                    flash + shimmer + (random.nextDouble()-.5) * .05 * exp(-x*16)
                 }
                 PremiumSfxCue.HIRE ->
                     bell(t, 329.63, 10.0) * .40 + bell(t, 493.88, 11.0) * .28 + bell(t, 659.25, 13.0) * .18

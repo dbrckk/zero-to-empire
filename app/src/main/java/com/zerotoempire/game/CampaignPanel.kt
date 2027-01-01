@@ -79,6 +79,10 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                     1 -> campaignText("Cette semaine · recrutement −10 %", "This week · hiring −10%")
                     else -> campaignText("Cette semaine · construction −10 %", "This week · construction −10%")
                 })
+                if (masteryWeek(LocalDate.now())) {
+                    Text(campaignText("Maîtrises · +2 gemmes par nouveau palier",
+                        "Masteries · +2 gems for each new tier"), color = EmpireColors.Cyan)
+                }
                 val best = ContentUnlocks.visibleBusinesses(s).filter { it.level < Int.MAX_VALUE && it.nextCost > 0 }
                     .maxByOrNull { (s.businessIncome(it.copy(level = it.level + 1)) - s.businessIncome(it)) / it.nextCost }
                 if (best != null) {
@@ -100,7 +104,7 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                 if (ready > 0) Button(onClick = vm::collectDaily) { Text(campaignText("Collecter", "Collect") + " +$ready ◆") }
                 if (m.lastDailyClaimEpochDay == today && c.doubled < today) {
                     TextButton(onClick = { vm.requestCampaignVideo(RewardPlacement.DAILY_BONUS) }) {
-                        Text(campaignText("▶ Vidéo · doubler les gemmes du jour", "▶ Video · double login gems"))
+                        Text(campaignText("▶ Vidéo · doubler les gemmes du jour", "▶ Video · double login gems") + " +${LoginCalendar.rewardFor(m.streakDays).gems} ◆")
                     }
                 }
                 HorizontalDivider()
@@ -159,7 +163,7 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                     }
                     Text(campaignText("20 · ✓ autorise les achats. ★ réserve le prix indiqué par le commerce ou le gérant.",
                         "20 · ✓ allows purchases. ★ reserves the cost of the business or manager."))
-                    AutomationSlots(vm,c,rank)
+                    AutomationSlots(vm,s,rank)
                 }
                 }
                 2 -> {

@@ -95,7 +95,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         }
                     }
                     val s = _state.value
-                    if (_meta.value.onboardingCompleted && _celebration.value == null && _offlineReward.value == null && dynastyPage.value < 0 && s.campaign.journey.guide == 63)
+                    if (_meta.value.onboardingCompleted && _celebration.value == null && _offlineReward.value == null && !inCommerce.value && dynastyPage.value < 0)
                         videoClock.tick((elapsedSeconds * 1000).toLong())
                     val gain = EconomyMath.finite(s.incomePerSecond * elapsedSeconds)
                     if (gain > 0.0) {
@@ -222,6 +222,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    val inCommerce = MutableStateFlow(false)
     val dynastyPage = MutableStateFlow(-1)
     fun showDynasty(page: Int) {
         ensureChallengeWeek()
@@ -234,18 +235,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setBuyMode(mode: BuyMode) { _buyMode.value = mode }
     fun completeOnboarding() { if (!_meta.value.onboardingCompleted) { _meta.value = _meta.value.copy(onboardingCompleted = true); scheduleSave() } }
-    fun dismissCelebration() {
+    fun dismissCelebration(explicit: Boolean) {
         val item = _celebration.value ?: return
         _celebration.value = null
-        if (appForeground && dynastyPage.value < 0 && _offlineReward.value == null && _state.value.campaign.journey.guide == 63) item.breakPoint()?.let { naturalBreaks.tryEmit(it) }
+        if (explicit && !inCommerce.value && appForeground && dynastyPage.value < 0 && _offlineReward.value == null && _meta.value.onboardingCompleted) item.breakPoint()?.let { naturalBreaks.tryEmit(it) }
     }
     private var videoReport = 0L
 
-    fun applyReturn(id: Long, percent: Int, skipped: Set<Int>, expected: List<Order>) {
+    fun applyReturn(id: Long, percent: Int, skipped: Set<Int>, expected: List<Order>, previewCash: Double) {
         val s = _state.value
         if (s.campaign.journey.report?.id != id || expected.isEmpty()) return
         val rank = DynastyProgression.status(s,_meta.value).rank.level
-        val batch = InvestmentPlanner.plan(s,rank,percent,skipped,System.currentTimeMillis(),LocalDate.now())
+        val batch = InvestmentPlanner.plan(s,rank,percent,skipped,System.currentTimeMillis(),LocalDate.now(),previewCash)
         if (expected != batch.orders) return
         commitBatch(batch)
         dismissOfflineReward()
@@ -308,7 +309,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun claimDaily(): RewardDay? {
         ensureChallengeWeek()
         val today = LocalDate.now().toEpochDay(); val meta = _meta.value
-        if (meta.lastDailyClaimEpochDay >= today) return null
+        if (meta.lastDailyClaimEpochDay >= today || today < _state.value.campaign.day) return null
         val nextStreak = if (meta.lastDailyClaimEpochDay == today - 1) meta.streakDays + 1 else 1
         val reward = LoginCalendar.rewardFor(nextStreak); val s = _state.value
         val boostBase = maxOf(System.currentTimeMillis(), s.boostEndsAtMillis)
@@ -455,13 +456,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val order = InvestmentPlanner.level(b,actualCount) ?: return BulkQuote(0,0.0)
         if (order.price > s.cash) return BulkQuote(0,0.0)
         val actualCost = order.price
-        executeOrder(order)
+        val earned = executeOrder(order)
         _manualPurchaseCue.value = _manualPurchaseCue.value + 1
         val crossed = BulkPurchase.crossedMilestones(b.level, newLevel)
         if (crossed.isNotEmpty()) {
             val top = crossed.last()
             val rewards = crossed.map(RewardChest::milestone)
-            val chest = ChestReward(rewards.sumOf { it.gems }, rewards.sumOf { it.boostMinutes }, rewards.last().label)
+            val chest = ChestReward(earned, rewards.sumOf { it.boostMinutes }, rewards.last().label)
             _celebration.value = MajorCelebration(
                 "POWER SPIKE ×${GameEconomy.milestoneMultiplier(top).toInt()}",
                 "${b.name} LV $top • +${chest.gems} gems • +${chest.boostMinutes} min ×2",
@@ -491,9 +492,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         scheduleSave()
     }
 
-    private fun executeOrder(order: Order) {
+    private fun executeOrder(order: Order): Int {
+        val before = _state.value.gems
         val result = RewardSettlement.purchase(_state.value,order,System.currentTimeMillis())
         commitBatch(PurchaseBatch(result,listOf(order)))
+        return result.gems - before
     }
 
     private fun autoInvest() {
@@ -598,6 +601,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var pendingVideo: Triple<RewardPlacement,Long,Long>? = null
 
     fun requestCampaignVideo(placement: RewardPlacement) {
+        val today = LocalDate.now().toEpochDay()
+        val c = _state.value.campaign
+        if (today < c.day || videoClock.showing) return
+        if (placement == RewardPlacement.DAILY_BONUS && (c.doubled >= today || _meta.value.lastDailyClaimEpochDay != today)) return
+        if (placement == RewardPlacement.EVENT_BONUS && (c.sponsored >= today || c.credit >= 100 || _state.value.project() == null)) return
+        if (placement == RewardPlacement.EXPEDITION && (!c.journey.fleet.active || c.journey.fleet.spedDay >= today)) return
         if (pendingVideo != null || _rewardedRequests.subscriptionCount.value == 0) return
         pendingVideo = Triple(placement, LocalDate.now().toEpochDay(),
             if (placement == RewardPlacement.EXPEDITION) _state.value.campaign.journey.fleet.started
@@ -609,7 +618,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val pending = pendingVideo ?: return
         pendingVideo = null
         val today = LocalDate.now().toEpochDay()
-        if (pending.first != placement || pending.second != today) return
+        if (pending.first != placement || pending.second != today || today < _state.value.campaign.day) return
         val c = _state.value.campaign
         if (placement == RewardPlacement.EXPEDITION && c.journey.fleet.started == pending.third) {
             changeJourney { it.copy(fleet = ExpeditionEngine.speed(it.fleet,System.currentTimeMillis(),today)) }
@@ -620,6 +629,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             c.steps.toLong() == pending.third && _state.value.project() != null) {
             updateCampaign(c.copy(sponsored = today, credit = minOf(100, c.credit + 10)))
         }
+        saveTransaction()
     }
 
     fun prestige(choice: Specialty = Specialty.ENTREPRENEUR){

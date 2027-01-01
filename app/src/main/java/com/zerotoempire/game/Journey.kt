@@ -46,7 +46,9 @@ data class ExpeditionState(
     val end: Long = 0,
     val spedDay: Long = -1,
     val collection: CollectionState = CollectionState(),
-    val lastFind: Int = -1
+    val lastFind: Int = -1,
+    val supplies: List<Int> = listOf(0,0,0),
+    val lastYield: Int = 0
 ) {
     val active get() = end > 0
     val conquered get() = stages / 18
@@ -73,16 +75,29 @@ object ExpeditionEngine {
         return e.copy(end = e.end - 2 * HOUR, spedDay = day)
     }
 
+    // Route choices build or spend local resources. Rewards never change empire currency.
+    fun supply(world: Int, stock: Int, explore: Boolean): Pair<Int,Int> = when (world) {
+        0 -> { // Balance water and sunlight
+            val change = if (explore) 1 else -1
+            (stock + change).coerceIn(-3,3) to if (stock * change < 0) 3 else 0
+        }
+        1 -> if (explore) 0 to stock*2 else minOf(3,stock+1) to 0
+        else -> if (explore) minOf(4,stock+2) to 0 else maxOf(0,stock-1) to if (stock > 0) 3 else 0
+    }
+
     fun collect(e: ExpeditionState, now: Long): ExpeditionState {
         if (!e.ready(now)) return e
         val base = e.destination * 12
         val old = e.collection
-        val roll = base + ((e.launches * 7 + e.destination) % 12).toInt()
+        val pool = if (e.exploration || e.gear == Gear.SCANNER) 12 else 8
+        val roll = base + ((e.launches * 7 + e.destination) % pool).toInt()
+        val (stock, premium) = supply(e.destination,e.supplies[e.destination],e.exploration)
         val item = if (e.gear == Gear.SCANNER && roll in old.relics)
             (base until base + 12).firstOrNull { it !in old.relics } ?: roll else roll
-        val bonus = (if (item in old.relics) 2 else 0) + (if (e.exploration) 3 else 1) +
+        val bonus = premium + (if (item in old.relics) 2 else 0) + (if (e.exploration) 3 else 1) +
             (if (e.gear == Gear.CARGO) 2 else 0)
-        return e.copy(stages = minOf(54,e.stages + 1), started = 0, end = 0, lastFind = item,
+        return e.copy(stages = minOf(54,e.stages + 1), started = 0, end = 0, lastFind = item, lastYield = bonus,
+            supplies = e.supplies.mapIndexed { i,n -> if (i == e.destination) stock else n },
             collection = CollectionState(old.relics + item, minOf(1000000,old.shards + bonus)))
     }
 }

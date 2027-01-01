@@ -59,14 +59,19 @@ object RewardSettlement {
         val businesses = s.businesses.map { if (it.id == b.id) next else it }
         val crossed = BulkPurchase.crossedMilestones(b.level,next.level)
         val rewards = crossed.map(RewardChest::milestone)
-        val gems = rewards.sumOf { it.gems }
+        val newTiers = j.mastery.rank(next) - j.mastery.rank(b)
+        val bonus = if (newTiers > 0 && masteryWeek(java.time.Instant.ofEpochMilli(now)
+                .atZone(java.time.ZoneId.systemDefault()).toLocalDate())) 2 * newTiers else 0
+        val gems = rewards.sumOf { it.gems } + bonus
         val minutes = rewards.sumOf { it.boostMinutes }
         val end = if (minutes > 0) maxOf(now,s.boostEndsAtMillis)
             .coerceAtMost(Long.MAX_VALUE - minutes * c.boostMinute) + minutes * c.boostMinute else s.boostEndsAtMillis
         var record = j.copy(mastery = j.mastery.record(businesses))
+        if (newTiers > 0) record = record.receipt("★ ${b.emoji} +${newTiers * 2}%" +
+            if (bonus > 0) " · +$bonus ◆" else "")
         if (b.level == 0) record = record.count(1)
         if (order.levels >= 2) record = record.count(2).copy(guide = record.guide or 16)
-        if (crossed.isNotEmpty()) record = record.count(3,crossed.size.toLong()).receipt("▣ +$gems ◆ · ×2 $minutes min")
+        if (crossed.isNotEmpty()) record = record.count(3,crossed.size.toLong()).receipt("▣ +${gems - bonus} ◆ · ×2 $minutes min")
         if (b.id in s.hiredManagerIds) record = record.count(4,order.levels.toLong())
         return s.copy(cash = (s.cash - order.price).coerceAtLeast(0.0), businesses = businesses,
             gems = minOf(Int.MAX_VALUE.toLong(),s.gems.toLong() + gems).toInt(), boostEndsAtMillis = end,
@@ -109,13 +114,17 @@ object InvestmentPlanner {
         return gain / o.price
     }
 
-    fun plan(s: GameState, rank: Int, percent: Int, skipped: Set<Int>, now: Long, date: LocalDate): PurchaseBatch {
+    fun plan(s: GameState, rank: Int, percent: Int, skipped: Set<Int>, now: Long, date: LocalDate,
+             previewCash: Double = s.cash): PurchaseBatch {
         val report = s.campaign.journey.report ?: return PurchaseBatch(s,emptyList())
         // Preserve the chantier once its two production requirements are satisfied.
         val construction = s.project(date)?.takeIf {
             it.business.level >= it.required && s.automatedBaseIncomePerSecond >= it.production
         }?.cost ?: 0.0
-        val budget = minOf(s.cash - maxOf(construction,reserve(s,rank,date)),report.reward.cash * (percent.coerceIn(0,100) / 100.0))
+        // Passive income keeps ticking in the dialog. Never add orders to a reviewed plan.
+        val snapshot = s.copy(cash = minOf(s.cash,previewCash))
+        val budget = minOf(snapshot.cash - maxOf(construction,reserve(snapshot,rank,date)),
+            report.reward.cash * (percent.coerceIn(0,100) / 100.0))
         var current = s
         val orders = mutableListOf<Order>()
         val visible = ContentUnlocks.visibleBusinesses(s).filter { s.campaign.excluded and (1 shl it.id) == 0 }

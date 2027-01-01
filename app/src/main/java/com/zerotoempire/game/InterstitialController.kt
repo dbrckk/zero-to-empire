@@ -27,7 +27,8 @@ fun InterstitialController(
 
     LaunchedEffect(activity, adsAllowed, vm) {
         vm.naturalBreaks.collect { point ->
-            if (!BuildConfig.AUTOMATIC_VIDEO_ADS || !adsAllowed || !frequency.eligible(point, vm.meta.value)) return@collect
+            if (!BuildConfig.AUTOMATIC_VIDEO_ADS || !adsAllowed || vm.inCommerce.value || vm.dynastyPage.value >= 0 ||
+                vm.offlineReward.value != null || !frequency.eligible(point, vm.meta.value)) return@collect
             if (!gateway.isReady()) {
                 gateway.preload()
                 return@collect

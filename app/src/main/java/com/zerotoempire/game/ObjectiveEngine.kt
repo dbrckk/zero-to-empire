@@ -24,12 +24,13 @@ object ObjectiveEngine {
                 else -> true
             }
         }
-        // Rotate a coprime traversal. Reserve the first slot for an active goal.
+        // Guarantee one active goal. Rotate its position so all ten weekly models can use all four tiers.
         val active = pool.filter { it < 4 }
         val start = active[Math.floorMod(n,active.size.toLong()).toInt()]
         val rest = pool - start
         return (0 until if (weekly) 4 else 3).fold(0) { word, slot ->
-            val id = if (slot == 0) start else rest[Math.floorMod(n + slot,rest.size.toLong()).toInt()]
+            val offset = if (weekly) (slot + Math.floorMod(Math.floorDiv(n, 9L), 4L).toInt()) % 4 else slot
+            val id = if (offset == 0) start else rest[Math.floorMod(n + offset,rest.size.toLong()).toInt()]
             word or (id shl (4*slot))
         }
     }

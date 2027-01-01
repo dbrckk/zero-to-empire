@@ -85,6 +85,8 @@ fun GameState.ascend(choice: Specialty): GameState? {
         history = (listOf(lifetimeCash) + campaign.history).take(5)))
 }
 
+fun masteryWeek(date: java.time.LocalDate) = Math.floorMod(Math.floorDiv(date.toEpochDay() + 3, 7L), 6L) == 4L
+
 fun weekFocus(date: java.time.LocalDate) = Math.floorMod(Math.floorDiv(date.toEpochDay() + 3, 7L), 3L).toInt()
 
 fun GameState.hireCost(manager: Manager, date: java.time.LocalDate = java.time.LocalDate.now()) =

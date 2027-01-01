@@ -33,6 +33,7 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), onOpenStore: () -> Unit = {}) {
     val celebration by vm.celebration.collectAsStateWithLifecycle()
     val offlineReward by vm.offlineReward.collectAsStateWithLifecycle()
     if (!vm.ready.collectAsStateWithLifecycle().value) return
+    val commerce by vm.inCommerce.collectAsStateWithLifecycle()
     val page by vm.dynastyPage.collectAsStateWithLifecycle()
 
     Box(Modifier.fillMaxSize()) {
@@ -46,14 +47,14 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), onOpenStore: () -> Unit = {}) {
         // A single celebration surface owns major milestone/era feedback. The
         // visual-only CinematicRuntimeTransitionOverlay in GrowthRuntime adds a
         // short, non-blocking punctuation and never duplicates this dialog.
-        if (offlineReward == null && page < 0) celebration?.let { item ->
+        if (!commerce && offlineReward == null && page < 0) celebration?.let { item ->
             CelebrationOverlay(
                 item = item,
-                manual = item.breakPoint()?.let { state.campaign.journey.guide == 63 && vm.videoClock.available && vm.videoClock.eligible(it, meta) } == true,
+                manual = item.breakPoint()?.let { meta.onboardingCompleted && vm.videoClock.available && vm.videoClock.eligible(it, meta) } == true,
                 onDismiss = vm::dismissCelebration
             )
         }
-        if (meta.onboardingCompleted && offlineReward != null) {
+        if (!commerce && page < 0 && meta.onboardingCompleted && offlineReward != null) {
             state.campaign.journey.report?.let { OfflineReturnDialog(vm,state,it,meta) }
         }
     }
@@ -66,6 +67,7 @@ private fun OfflineReturnDialog(vm: GameViewModel, s: GameState, report: ReturnP
     var skipped by remember(report.id) { mutableStateOf(emptySet<Int>()) }
     val rank = DynastyProgression.status(s,meta).rank.level
     val date = java.time.LocalDate.now()
+    val previewCash = remember(report,show,percent,skipped,rank,date) { s.cash }
     val batch = remember(report,show,percent,skipped,rank,date) {
         InvestmentPlanner.plan(s,rank,percent,skipped,System.currentTimeMillis(),date)
     }
@@ -116,7 +118,7 @@ private fun OfflineReturnDialog(vm: GameViewModel, s: GameState, report: ReturnP
                             money(batch.state.businesses.sumOf(batch.state::businessIncome) * batch.state.permanentIncomeMultiplier) + "/s")
                         Text(campaignText("Reste","Remaining") + " · " + money(s.cash - batch.spent))
                         EmpireGoldButton(campaignText("Investir","Invest") + " · " + money(batch.spent),
-                            { vm.applyReturn(report.id,percent,skipped,batch.orders) })
+                            { vm.applyReturn(report.id,percent,skipped,batch.orders,previewCash) })
                     }
                 }
             }
@@ -153,13 +155,13 @@ private fun OnboardingOverlay(onTapSound: () -> Unit, onComplete: () -> Unit) {
 }
 
 @Composable
-private fun CelebrationOverlay(item: MajorCelebration, manual: Boolean, onDismiss: () -> Unit) {
+private fun CelebrationOverlay(item: MajorCelebration, manual: Boolean, onDismiss: (Boolean) -> Unit) {
     var visible by remember(item) { mutableStateOf(true) }
-    LaunchedEffect(item, manual) { if (manual) return@LaunchedEffect; delay(1500); visible = false; delay(220); onDismiss() }
+    LaunchedEffect(item, manual) { if (manual) return@LaunchedEffect; delay(1500); visible = false; delay(220); onDismiss(false) }
     if (!visible) return
     val title = celebrationTitle(item)
     val subtitle = celebrationSubtitle(item)
-    Box(Modifier.fillMaxSize().background(EmpireColors.Void.copy(alpha = .72f)).clickable { if (!manual) onDismiss() }, contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(EmpireColors.Void.copy(alpha = .72f)).clickable { if (!manual) onDismiss(false) }, contentAlignment = Alignment.Center) {
         EmpirePanel(
             shape = RoundedCornerShape(28.dp),
             accent = EmpireColors.Gold,
@@ -178,7 +180,7 @@ private fun CelebrationOverlay(item: MajorCelebration, manual: Boolean, onDismis
                 Text(title, color = EmpireColors.TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
                 Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
-                EmpireGoldButton(campaignText("Continuer", "Continue"), onDismiss)
+                EmpireGoldButton(campaignText("Continuer", "Continue"), { onDismiss(manual) })
             }
         }
     }

@@ -11,7 +11,7 @@ internal object JourneyCodec {
             .put("slots",JSONArray(j.slotNames)).put("daily",JSONArray(j.daily)).put("weekly",JSONArray(j.weekly))
             .put("dailySet",j.dailySet).put("weekSet",j.weekSet).put("receipts",JSONArray(j.receipts)).put("clock",j.clock)
             .put("fleet",JSONObject().put("stages",e.stages).put("launches",e.launches)
-                .put("destination",e.destination).put("gear",e.gear.name).put("explore",e.exploration)
+                .put("stock",JSONArray(e.supplies)).put("yield",e.lastYield).put("destination",e.destination).put("gear",e.gear.name).put("explore",e.exploration)
                 .put("start",e.started).put("end",e.end).put("sped",e.spedDay).put("last",e.lastFind)
                 .put("relics",JSONArray(e.collection.relics)).put("shards",e.collection.shards))
         j.report?.let { p ->
@@ -56,7 +56,9 @@ internal object JourneyCodec {
                 Gear.entries.find { it.name == e.optString("gear") } ?: Gear.ENGINE, e.optBoolean("explore"),
                 started,end,e.optLong("sped",-1),CollectionState(
                     List(minOf(36,relics.length())) { relics.optInt(it,-1) }.filter { it in 0..35 }.toSet(),
-                    e.optInt("shards").coerceIn(0,1000000)),e.optInt("last",-1).coerceIn(-1,35))
+                    e.optInt("shards").coerceIn(0,1000000)),e.optInt("last",-1).coerceIn(-1,35),
+                List(3) { (e.optJSONArray("stock")?.optInt(it) ?: 0).coerceIn(if (it == 0) -3 else 0,if (it == 2) 4 else 3) },
+                e.optInt("yield").coerceIn(0,13))
         )
     }
 }

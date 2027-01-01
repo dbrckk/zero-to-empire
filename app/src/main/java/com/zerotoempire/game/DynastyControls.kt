@@ -70,8 +70,8 @@ internal fun AutomationPreview(s: GameState,rank: Int,enabled: Boolean) {
 }
 
 @Composable
-internal fun AutomationSlots(vm: GameViewModel,c: Campaign,rank: Int) {
-    val s = vm.state.value
+internal fun AutomationSlots(vm: GameViewModel,s: GameState,rank: Int) {
+    val c = s.campaign
     Text(campaignText("Épargner pour un palier","Save for a milestone"),color = EmpireColors.Gold)
     s.businesses.filter { it.level > 0 && it.nextMilestone != null }.forEach { b ->
         val active = c.savingFor == b.id && c.journey.saveLevel > b.level
