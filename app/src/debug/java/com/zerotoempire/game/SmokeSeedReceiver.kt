@@ -20,8 +20,17 @@ class SmokeSeedReceiver : BroadcastReceiver() {
             val repository = GameRepository(context.applicationContext)
             val save = repository.load()
             val seededCash = maxOf(save.state.cash, requestedCash)
+            val campaign = save.state.campaign
+            val seededCampaign = if (intent.getBooleanExtra("expedition", false)) {
+                val now = System.currentTimeMillis()
+                campaign.copy(steps = 30, journey = campaign.journey.copy(
+                    guide = 63, report = null,
+                    fleet = ExpeditionState(stages = 17, launches = 18, started = now - 57_600_000, end = now - 1_000)
+                ))
+            } else campaign
             repository.save(
                 s = save.state.copy(
+                    campaign = seededCampaign,
                     cash = seededCash,
                     lifetimeCash = maxOf(save.state.lifetimeCash, seededCash),
                     allTimeCash = maxOf(save.state.allTimeCash, seededCash),

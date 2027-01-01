@@ -617,8 +617,49 @@ click_node "Dynasty" "campaign-open"
 sleep 1
 assert_ui_contains "Today" "campaign-daily"
 adb exec-out screencap -p > "$EVIDENCE/campaign.png"
+click_node "Automation" "campaign-automation"
+assert_ui_contains "Auto-invest" "campaign-invest"
+click_node "Wonders" "campaign-wonders"
+assert_ui_contains "Wonders · era 11" "campaign-era"
+click_node "Expeditions" "campaign-expeditions"
+assert_ui_contains "Asterra" "campaign-locked-world"
 click_node "Close" "campaign-close"
 echo "FUNCTIONAL_CAMPAIGN_PASS=1"
+
+# Seed one finished voyage in debug, then collect through the UI and reopen the saved map.
+open_expeditions_after_restart() {
+  local phase="$1"
+  adb shell am force-stop "$PKG"
+  adb shell am start -W -n "$ACT" > "$EVIDENCE/$phase-start.txt"
+  sleep 3
+  check_alive
+  dismiss_offline_dialog_if_present "$phase-offline"
+  click_node "Dynasty" "$phase-dynasty"
+  click_node "Expeditions" "$phase-open"
+}
+
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --es cashText "1e37" --ez expedition true > "$EVIDENCE/expedition-seed.txt"
+open_expeditions_after_restart "expedition"
+assert_ui_contains "17/54" "expedition-ready"
+adb exec-out screencap -p > "$EVIDENCE/asterra.png"
+for attempt in $(seq 1 5); do
+  dump_ui "expedition-search-$attempt"
+  if grep -qi 'Reveal discoveries' "$EVIDENCE/expedition-search-$attempt.xml"; then break; fi
+  adb shell input swipe 540 1550 540 1000 350
+  sleep 1
+done
+click_node "Reveal discoveries" "expedition-collect"
+click_node "Overview" "expedition-leave"
+click_node "Expeditions" "expedition-return"
+assert_ui_contains "18/54" "expedition-conquest"
+sleep 2
+open_expeditions_after_restart "expedition-restart"
+assert_ui_contains "18/54" "expedition-persist"
+adb exec-out screencap -p > "$EVIDENCE/ferrum.png"
+test -s "$EVIDENCE/ferrum.png" || fail "expedition-screenshot-empty"
+echo "FUNCTIONAL_EXPEDITION_PASS=1"
 
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then
