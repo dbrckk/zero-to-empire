@@ -32,8 +32,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val celebration: StateFlow<MajorCelebration?> = _celebration.asStateFlow()
     private val _buyMode = MutableStateFlow(BuyMode.X1)
     val buyMode: StateFlow<BuyMode> = _buyMode.asStateFlow()
-    private val _rewardedRequests = MutableSharedFlow<RewardPlacement>(extraBufferCapacity = 1)
-    val rewardedRequests: SharedFlow<RewardPlacement> = _rewardedRequests.asSharedFlow()
+    private val _rewardedInProgress = MutableStateFlow<RewardPlayback?>(null)
+    internal val rewardedInProgress = _rewardedInProgress.asStateFlow()
+    private var rewardPlaybackSequence = 0L
+    private var rewardPresentationStarted = false
     private val _goldenOrb = MutableStateFlow<GoldenOrb?>(null)
     val goldenOrb: StateFlow<GoldenOrb?> = _goldenOrb.asStateFlow()
     private val _goldenOrbReward = MutableStateFlow<GoldenOrbReward?>(null)
@@ -193,8 +195,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (loaded) {
             val stateSnapshot = _state.value
             val metaSnapshot = _meta.value
+            val creditedTokens = purchaseCreditLedger.snapshot()
             viewModelScope.launch {
-                repository.save(stateSnapshot, metaSnapshot, purchaseCreditLedger.snapshot(), nowMillis)
+                saveSnapshot(stateSnapshot, metaSnapshot, creditedTokens, nowMillis)
                 // Do not clear saveDirty here: a foreground mutation may have arrived
                 // while this background snapshot was being written. The foreground
                 // coalescing worker owns that flag and will persist the newer state.
@@ -263,20 +266,39 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _offlineReward.value = null
     }
     fun requestDoubleOfflineAd() {
-        if (_rewardedRequests.subscriptionCount.value == 0 || _offlineReward.value?.eligible != true || !offlineRewardAdGate.request()) return
+        if (_offlineReward.value?.eligible != true || !offlineRewardAdGate.request()) return
         videoReport = _state.value.campaign.journey.report?.id ?: 0L
-        if (!_rewardedRequests.tryEmit(RewardPlacement.DOUBLE_OFFLINE_EARNINGS)) offlineRewardAdGate.release()
+        if (!enqueueReward(RewardPlacement.DOUBLE_OFFLINE_EARNINGS)) offlineRewardAdGate.release()
     }
-    fun onRewardedUnavailable(placement: RewardPlacement) {
-        when (placement) {
-            RewardPlacement.DOUBLE_OFFLINE_EARNINGS -> offlineRewardAdGate.release()
+    private fun enqueueReward(placement: RewardPlacement): Boolean {
+        if (!videoClock.reserve()) return false
+        rewardPresentationStarted = false
+        _rewardedInProgress.value = RewardPlayback(++rewardPlaybackSequence, placement)
+        return true
+    }
+
+    internal fun beginRewardPresentation(playback: RewardPlayback): Boolean {
+        if (_rewardedInProgress.value != playback || rewardPresentationStarted) return false
+        rewardPresentationStarted = true
+        return true
+    }
+
+    internal fun closeReward(playback: RewardPlayback) {
+        if (_rewardedInProgress.value != playback) return
+        _rewardedInProgress.value = null
+        videoClock.closed()
+        when (playback.placement) {
+            RewardPlacement.DOUBLE_OFFLINE_EARNINGS -> {
+                offlineRewardAdGate.release()
+                videoReport = 0L
+            }
             RewardPlacement.PROFIT_BOOST -> profitBoostAdGate.release()
             else -> pendingVideo = null
         }
     }
     fun requestProfitBoostAd() {
-        if (_rewardedRequests.subscriptionCount.value == 0 || !profitBoostAdGate.request()) return
-        if (!_rewardedRequests.tryEmit(RewardPlacement.PROFIT_BOOST)) profitBoostAdGate.release()
+        if (!profitBoostAdGate.request()) return
+        if (!enqueueReward(RewardPlacement.PROFIT_BOOST)) profitBoostAdGate.release()
     }
     fun canClaimDaily(): Boolean = _meta.value.lastDailyClaimEpochDay < LocalDate.now().toEpochDay()
 
@@ -403,7 +425,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (!loaded || token.isBlank()) return done(false)
         viewModelScope.launch {
             applyPurchase(product, token)
-            done(runCatching { persistNow() }.isSuccess)
+            done(persistNow())
         }
     }
 
@@ -616,11 +638,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (placement == RewardPlacement.DAILY_BONUS && (c.doubled >= today || _meta.value.lastDailyClaimEpochDay != today)) return
         if (placement == RewardPlacement.EVENT_BONUS && (c.sponsored >= today || c.credit >= 100 || _state.value.project() == null)) return
         if (placement == RewardPlacement.EXPEDITION && (!c.journey.fleet.active || c.journey.fleet.spedDay >= today)) return
-        if (pendingVideo != null || _rewardedRequests.subscriptionCount.value == 0) return
+        if (pendingVideo != null) return
         pendingVideo = Triple(placement, LocalDate.now().toEpochDay(),
             if (placement == RewardPlacement.EXPEDITION) _state.value.campaign.journey.fleet.started
             else _state.value.campaign.steps.toLong())
-        if (!_rewardedRequests.tryEmit(placement)) pendingVideo = null
+        if (!enqueueReward(placement)) pendingVideo = null
     }
 
     fun creditCampaignVideo(placement: RewardPlacement) {
@@ -657,7 +679,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun exportSave(): String = SaveTransfer.encode(_state.value, _meta.value.copy(adsRemoved = false, starterPackOwned = false))
 
     /** Sanitizes and applies an exported save payload. Returns false when the payload is invalid. */
-    fun importSave(raw: String): Boolean {
+    fun importSave(raw: String, onPersisted: (Boolean) -> Unit): Boolean {
         val (importedState, importedMeta) = SaveTransfer.decode(raw) ?: return false
         val sanitizedMeta = importedMeta.copy(
             adsRemoved = _meta.value.adsRemoved, starterPackOwned = _meta.value.starterPackOwned,
@@ -667,6 +689,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             onboardingCompleted = true
         )
         pendingVideo = null
+        profitBoostAdGate.release()
         _state.value = importedState
         _meta.value = sanitizedMeta
         ensureChallengeWeek()
@@ -674,8 +697,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         videoReport = 0L
         _offlineReward.value = importedState.campaign.journey.report?.reward
         _buyMode.value = BuyMode.X1
-        _celebration.value = MajorCelebration("SAVE RESTORED", "Your empire has been imported.", "◆", "SAVE", copyId = "save_restored")
-        scheduleSave()
+        viewModelScope.launch { onPersisted(persistNow()) }
         return true
     }
 
@@ -687,6 +709,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             saveDirty = false
 
             pendingVideo = null
+            offlineRewardAdGate.release()
+            profitBoostAdGate.release()
+            videoReport = 0L
             _state.value = GameState()
             _meta.value = PlayerMeta(adsRemoved = _meta.value.adsRemoved, starterPackOwned = _meta.value.starterPackOwned)
             ensureChallengeWeek()
@@ -709,21 +734,46 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             delay(350L)
             while (appForeground && saveDirty) {
                 saveDirty = false
-                persistNow()
+                if (!persistNow()) break
                 if (saveDirty) delay(350L)
             }
         }
     }
-    private suspend fun persistNow(){
-        if (!loaded) return
+    private suspend fun persistNow(): Boolean {
+        if (!loaded) return false
         // Clear before taking the snapshot. Mutations that arrive while DataStore writes
         // will set the flag again and force the coalescing worker to perform another pass.
         saveDirty = false
         val stateSnapshot = _state.value
         val metaSnapshot = _meta.value
-        repository.save(stateSnapshot, metaSnapshot, purchaseCreditLedger.snapshot())
+        return saveSnapshot(stateSnapshot, metaSnapshot, purchaseCreditLedger.snapshot())
     }
+
+    private suspend fun saveSnapshot(
+        state: GameState,
+        meta: PlayerMeta,
+        tokens: Set<String>,
+        now: Long = System.currentTimeMillis(),
+    ): Boolean = try {
+        repository.save(state, meta, tokens, now)
+        true
+    } catch (failure: java.io.IOException) {
+        android.util.Log.w("ZeroEmpire", "Unable to write the local save", failure)
+        saveDirty = true
+        false
+    }
+
     private fun safeGemAdd(current:Int, amount:Int):Int = if(amount<=0) current else if(current>Int.MAX_VALUE-amount) Int.MAX_VALUE else current+amount
     private fun safeLongAdd(current:Long, amount:Long):Long = if(amount<=0) current else if(current>Long.MAX_VALUE-amount) Long.MAX_VALUE else current+amount
-    override fun onCleared(){if(loaded&&appForeground){val s=_state.value;val m=_meta.value;viewModelScope.launch(kotlinx.coroutines.NonCancellable){repository.save(s,m,purchaseCreditLedger.snapshot())}};super.onCleared()}
+    override fun onCleared() {
+        if (loaded && appForeground) {
+            val state = _state.value
+            val meta = _meta.value
+            val creditedTokens = purchaseCreditLedger.snapshot()
+            viewModelScope.launch(kotlinx.coroutines.NonCancellable) {
+                saveSnapshot(state, meta, creditedTokens)
+            }
+        }
+        super.onCleared()
+    }
 }

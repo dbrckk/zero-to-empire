@@ -62,6 +62,15 @@ class InterstitialFrequencyStore(context: Context) {
     var available = false
     var showing = false
         private set
+    private var reserved = false
+    val busy: Boolean get() = reserved || showing
+
+    /** Both ad formats reserve the same fullscreen presentation slot. */
+    fun reserve(): Boolean {
+        if (busy) return false
+        reserved = true
+        return true
+    }
 
     private fun start(day: Long): InterstitialPolicyState {
         val first = prefs.getLong("sessionDay", -1) != day
@@ -76,12 +85,12 @@ class InterstitialFrequencyStore(context: Context) {
     }
 
     fun tick(ms: Long) {
-        if (showing) return
+        if (busy) return
         resume(0)
         active += ms.coerceIn(0L,1000L)
     }
 
-    fun eligible(point: NaturalBreakPoint, meta: PlayerMeta) = !showing &&
+    fun eligible(point: NaturalBreakPoint, meta: PlayerMeta) = !busy &&
         InterstitialPolicy.canShow(policy, active, LocalDate.now().toEpochDay(), point,
             meta.onboardingCompleted, meta.adsRemoved)
 
@@ -92,5 +101,8 @@ class InterstitialFrequencyStore(context: Context) {
         policy = policy.copy(lastShownAtMillis = 0L)
     }
 
-    fun closed() { showing = false }
+    fun closed() {
+        reserved = false
+        showing = false
+    }
 }

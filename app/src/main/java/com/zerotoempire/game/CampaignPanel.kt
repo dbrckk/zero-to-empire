@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -36,6 +37,7 @@ internal fun specialtyLabel(path: Specialty) = when (path) {
 @Composable
 internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
     val m by vm.meta.collectAsStateWithLifecycle()
+    val rewardInProgress by vm.rewardedInProgress.collectAsStateWithLifecycle()
     val settings by GameSettings.state.collectAsStateWithLifecycle()
     val c = s.campaign
     val rank = DynastyProgression.status(s,m).rank.level
@@ -47,10 +49,18 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
     val page by vm.dynastyPage.collectAsStateWithLifecycle()
     val title = campaignText("Dynastie", "Dynasty") + "  $rank   ·   ✦ ${c.steps}/30"
     fun money(value: Double) = EmpireNumberFormat.money(value)
-    val close = { vm.showDynasty(-1) }
+    var showSummary by rememberSaveable { mutableStateOf(false) }
+    val summaryVisible = showSummary && c.isComplete
+    val close = {
+        if (summaryVisible) showSummary = false else vm.showDynasty(-1)
+    }
     Dialog(onDismissRequest = close,properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(modifier = Modifier.fillMaxSize(),color = EmpireColors.Void,contentColor = EmpireColors.TextPrimary) {
             Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp)) {
+                if (summaryVisible) {
+                    EmpireSummary(s, m, close)
+                    return@Column
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     DynastyCrest(rank, 38.dp)
                     Text(title,Modifier.weight(1f).padding(start = 8.dp),fontFamily = EmpireTitleFont,fontSize = 19.sp,fontWeight = FontWeight.Black,color = EmpireColors.GoldBright)
@@ -77,6 +87,7 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                         verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 when (page) {
                 0 -> {
+                if (c.isComplete) EmpireSummaryAction { showSummary = true }
                 Text(specialtyLabel(c.specialty), fontWeight = FontWeight.Bold)
                 Text(campaignText("Hors ligne", "Offline") + " · ${money(s.automatedIncomePerSecond * s.offlineRate)}/s · ${s.offlineHours} h max")
                 Text(when (weekFocus(LocalDate.now())) {
@@ -108,7 +119,7 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                 }
                 if (ready > 0) Button(onClick = vm::collectDaily) { Text(campaignText("Collecter", "Collect") + " +$ready ◆") }
                 if (m.lastDailyClaimEpochDay == today && c.doubled < today) {
-                    TextButton(onClick = { vm.requestCampaignVideo(RewardPlacement.DAILY_BONUS) }) {
+                    TextButton(enabled = rewardInProgress == null, onClick = { vm.requestCampaignVideo(RewardPlacement.DAILY_BONUS) }) {
                         Text(campaignText("▶ Vidéo · doubler les gemmes du jour", "▶ Video · double login gems") + " +${LoginCalendar.rewardFor(m.streakDays).gems} ◆")
                     }
                 }
@@ -211,14 +222,14 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                         Button(enabled = p.ready(s), onClick = vm::buildWonder) {
                             Text(campaignText("Construire", "Build") + " · ${money(p.cost)}")
                         }
-                        if (c.sponsored < today && c.credit < 100) TextButton(onClick = {
+                        if (c.sponsored < today && c.credit < 100) TextButton(enabled = rewardInProgress == null, onClick = {
                             vm.requestCampaignVideo(RewardPlacement.EVENT_BONUS)
                         }) { Text(campaignText("▶ Vidéo · −10 % du coût initial", "▶ Video · −10% of base cost")) }
                     }
                 }
                 HorizontalDivider()
                 }
-                3 -> FleetPanel(vm,s)
+                3 -> FleetPanel(vm, s) { showSummary = true }
                 }
                 if (page == 0) {
                 Text("✦ ${c.cycles} · " + campaignText("Record", "Record") + " ${money(s.eraLifetimeCash)}")

@@ -1,5 +1,11 @@
 package com.zerotoempire.game
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
@@ -45,6 +51,15 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
     var purchaseInFlight by remember { mutableStateOf<StoreProduct?>(null) }
     var pendingPurchases by remember { mutableStateOf<Set<StoreProduct>>(emptySet()) }
     var status by remember { mutableStateOf<String?>(null) }
+    var restoring by remember { mutableStateOf(false) }
+    val rewardedInProgress by vm.rewardedInProgress.collectAsStateWithLifecycle()
+    val canceledPurchase = campaignText("Achat annulé.", "Purchase canceled.")
+    val failedPurchase = campaignText(
+        "Achat non confirmé. Si Google Play a débité le paiement, réessaie de restaurer les achats.",
+        "Purchase not confirmed. If Google Play charged you, try Restore Purchases.",
+    )
+    val failedRestore = campaignText("Restauration indisponible. Réessaie lorsque Google Play est accessible.",
+        "Restore unavailable. Retry when Google Play is reachable.")
     val adsAllowed by PrivacyConsentManager.adsAllowed.collectAsStateWithLifecycle()
     val boostDuration = if (vm.state.collectAsStateWithLifecycle().value.campaign.completed(4)) 11 else 10
     val inCommerce = showStore || purchaseInFlight != null || status != null || showPrivacyPolicy
@@ -105,9 +120,13 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                     MetaSprite(MetaSpriteKind.STORE, 22.dp)
                 }
                 EmpireDockButton(
-                    label = "▶ ×2 · $boostDuration min",
+                    label = when {
+                        rewardedInProgress != null -> stringResource(R.string.processing)
+                        !adsAllowed -> campaignText("Vidéo indisponible", "Video unavailable")
+                        else -> "▶ ×2 · $boostDuration min"
+                    },
                     onClick = { GameSfxBus.play(PremiumSfxCue.UI, .7f); vm.requestProfitBoostAd() },
-                    enabled = adsAllowed,
+                    enabled = adsAllowed && rewardedInProgress == null,
                     highlighted = true,
                     accent = EmpireColors.Cyan,
                     modifier = Modifier.weight(1f),
@@ -125,27 +144,34 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
         owned = owned + buildSet { if (meta.adsRemoved) add(StoreProduct.REMOVE_ADS); if (meta.starterPackOwned) add(StoreProduct.STARTER_PACK) },
         prices = prices,
         purchaseInFlight = purchaseInFlight,
+        restoring = restoring,
+        onReloadPrices = { billing.queryPrices { found -> if (found.isNotEmpty()) prices = found } },
         pendingPurchases = pendingPurchases,
         onDismiss = { showStore = false },
         onPrivacyPolicy = { showPrivacyPolicy = true },
         onPrivacyOptions = openPrivacyOptions,
         onDiagnostics = diagnosticsAction,
-        onRestore = { billing.restore { result ->
-            val restored = result.products
-            if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }
-            if (purchaseInFlight == null) pendingPurchases = result.pendingProducts
-            vm.applyEntitlements(restored.toSet(), authoritativePermanentEntitlements = result is RestoreResult.Success)
-            status = when (result) {
-                is RestoreResult.Success -> when {
-                    restored.isNotEmpty() -> context.getString(R.string.store_restore_success)
-                    result.pendingProducts.isNotEmpty() -> context.getString(R.string.store_restore_pending)
-                    else -> context.getString(R.string.store_restore_empty)
+        onRestore = restore@{
+            if (restoring || purchaseInFlight != null) return@restore
+            restoring = true
+            billing.restore { result ->
+                restoring = false
+                val restored = result.products
+                if (result is RestoreResult.Success) owned = restored.filterNot { it.consumable }.toSet() else owned = owned + restored.filterNot { it.consumable }
+                if (purchaseInFlight == null) pendingPurchases = result.pendingProducts
+                vm.applyEntitlements(restored.toSet(), authoritativePermanentEntitlements = result is RestoreResult.Success)
+                status = when (result) {
+                    is RestoreResult.Success -> when {
+                        restored.isNotEmpty() -> context.getString(R.string.store_restore_success)
+                        result.pendingProducts.isNotEmpty() -> context.getString(R.string.store_restore_pending)
+                        else -> context.getString(R.string.store_restore_empty)
+                    }
+                    is RestoreResult.Failed -> if (restored.isEmpty()) failedRestore else context.getString(R.string.store_restore_partial, result.reason)
                 }
-                is RestoreResult.Failed -> if (restored.isEmpty()) result.reason else context.getString(R.string.store_restore_partial, result.reason)
             }
-        } },
+        },
         onPurchase = { product ->
-            if (purchaseInFlight != null) return@StoreDialog
+            if (purchaseInFlight != null || restoring || prices[product].isNullOrBlank()) return@StoreDialog
             purchaseInFlight = product
             pendingPurchases = pendingPurchases - product
             billing.purchase(activity, product) { result ->
@@ -159,6 +185,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                     PurchaseResult.Cancelled -> {
                         purchaseInFlight = null
                         pendingPurchases = pendingPurchases - product
+                        status = canceledPurchase
                     }
                     PurchaseResult.Pending -> {
                         purchaseInFlight = null
@@ -168,7 +195,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                     is PurchaseResult.Failed -> {
                         purchaseInFlight = null
                         pendingPurchases = pendingPurchases - product
-                        status = result.reason
+                        status = failedPurchase
                     }
                 }
             }
@@ -177,11 +204,14 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
     if (showPrivacyPolicy) PrivacyPolicyDialog(onDismiss = { showPrivacyPolicy = false }, onDiagnostics = diagnosticsAction)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StoreDialog(
     owned: Set<StoreProduct>,
     prices: Map<StoreProduct, String>,
     purchaseInFlight: StoreProduct?,
+    restoring: Boolean,
+    onReloadPrices: () -> Unit,
     pendingPurchases: Set<StoreProduct>,
     onDismiss: () -> Unit,
     onPrivacyPolicy: () -> Unit,
@@ -198,113 +228,59 @@ private fun StoreDialog(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 MetaSprite(MetaSpriteKind.STORE, 32.dp)
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.store_title), color = EmpireColors.Gold, fontFamily = EmpireTitleFont, fontSize = 21.sp)
-                Spacer(Modifier.weight(1f))
-                TextButton(
-                    onClick = onRestore,
-                    enabled = purchaseInFlight == null,
-                    modifier = Modifier
-                        .heightIn(min = 34.dp)
-                        .border(1.dp, Color.White.copy(alpha = .30f), RoundedCornerShape(9.dp)),
-                    shape = RoundedCornerShape(9.dp),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = EmpireColors.TextPrimary.copy(alpha = .92f),
-                        disabledContentColor = EmpireColors.LockedInk,
-                    ),
-                ) {
-                    Text(
-                        stringResource(R.string.restore_purchases),
-                        fontWeight = FontWeight.Black,
-                        fontSize = 8.5.sp,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
+                Text(stringResource(R.string.store_title), color = EmpireColors.Gold,
+                    fontFamily = EmpireTitleFont, fontSize = 21.sp)
             }
         },
         text = {
-            Box(Modifier.heightIn(max = 505.dp)) {
             Column(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    stringResource(if (prices.isEmpty()) R.string.store_price_notice else R.string.store_legal),
-                    color = EmpireColors.TextSecondary,
-                    fontSize = 10.5.sp,
-                    lineHeight = 14.sp,
-                )
-                if (pendingPurchases.isNotEmpty()) {
-                    Text(
-                        stringResource(R.string.store_pending_notice),
-                        color = EmpireColors.Gold,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                Text(stringResource(if (prices.isEmpty()) R.string.store_price_notice else R.string.store_legal),
+                    color = EmpireColors.TextSecondary, fontSize = 13.sp)
+                TextButton(onClick = onRestore, enabled = !restoring && purchaseInFlight == null,
+                    modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(if (restoring) campaignText("Restauration en cours…", "Restoring purchases…")
+                    else stringResource(R.string.restore_purchases), fontWeight = FontWeight.Bold)
                 }
-                StoreRow(stringResource(R.string.store_remove_ads), stringResource(R.string.store_remove_ads_desc), StoreProduct.REMOVE_ADS in owned, prices[StoreProduct.REMOVE_ADS], purchaseInFlight, pendingPurchases, StoreProduct.REMOVE_ADS, MetaSpriteKind.LEGACY, iconRes = R.drawable.zte_store_wave2_ad_shield_final) { onPurchase(StoreProduct.REMOVE_ADS) }
-                StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purchaseInFlight, pendingPurchases, StoreProduct.STARTER_PACK, MetaSpriteKind.BOOST, badge = stringResource(R.string.store_best_value), iconRes = R.drawable.zte_store_wave2_starter_pack_final) { onPurchase(StoreProduct.STARTER_PACK) }
-                StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_120_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_120_final) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
-                StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_650_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_650_final) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
-                val linkColors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFBCCBFF))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val linkModifier = Modifier
-                            .heightIn(min = 32.dp)
-                            .background(EmpireColors.SurfaceHigh.copy(alpha = .62f), RoundedCornerShape(8.dp))
-                            .border(1.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(8.dp))
-                        TextButton(
-                            onClick = onPrivacyPolicy,
-                            modifier = linkModifier,
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp),
-                            colors = linkColors,
-                        ) { Text(stringResource(R.string.privacy_policy), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-                        if (onPrivacyOptions != null) {
-                            TextButton(
-                                onClick = onPrivacyOptions,
-                                modifier = linkModifier,
-                                shape = RoundedCornerShape(8.dp),
-                                contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp),
-                                colors = linkColors,
-                            ) { Text(stringResource(R.string.privacy), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                if (prices.size < StoreProduct.entries.size) {
+                    TextButton(onClick = onReloadPrices, modifier = Modifier.heightIn(min = 48.dp),
+                        enabled = purchaseInFlight == null) {
+                        Text(campaignText("Actualiser les prix", "Refresh prices"))
+                    }
+                }
+                if (pendingPurchases.isNotEmpty()) {
+                    Text(stringResource(R.string.store_pending_notice),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = EmpireColors.Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+                StoreRow(stringResource(R.string.store_remove_ads), stringResource(R.string.store_remove_ads_desc), StoreProduct.REMOVE_ADS in owned, prices[StoreProduct.REMOVE_ADS], purchaseInFlight, pendingPurchases, StoreProduct.REMOVE_ADS, restoring, MetaSpriteKind.LEGACY, iconRes = R.drawable.zte_store_wave2_ad_shield_final) { onPurchase(StoreProduct.REMOVE_ADS) }
+                StoreRow(stringResource(R.string.store_starter_pack), stringResource(R.string.store_starter_pack_desc), StoreProduct.STARTER_PACK in owned, prices[StoreProduct.STARTER_PACK], purchaseInFlight, pendingPurchases, StoreProduct.STARTER_PACK, restoring, MetaSpriteKind.BOOST, badge = stringResource(R.string.store_best_value), iconRes = R.drawable.zte_store_wave2_starter_pack_final) { onPurchase(StoreProduct.STARTER_PACK) }
+                StoreRow(stringResource(R.string.store_120_gems), stringResource(R.string.store_120_gems_desc), false, prices[StoreProduct.GEM_PACK_SMALL], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_SMALL, restoring, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_120_final) { onPurchase(StoreProduct.GEM_PACK_SMALL) }
+                StoreRow(stringResource(R.string.store_650_gems), stringResource(R.string.store_650_gems_desc), false, prices[StoreProduct.GEM_PACK_MEDIUM], purchaseInFlight, pendingPurchases, StoreProduct.GEM_PACK_MEDIUM, restoring, MetaSpriteKind.GEM, iconRes = R.drawable.zte_store_wave2_gems_650_final) { onPurchase(StoreProduct.GEM_PACK_MEDIUM) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onPrivacyPolicy, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.privacy_policy))
+                    }
+                    if (onPrivacyOptions != null) {
+                        TextButton(onClick = onPrivacyOptions, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.privacy))
                         }
                     }
-                    TextButton(
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .heightIn(min = 40.dp)
-                            .border(1.dp, EmpireColors.Gold.copy(alpha = .58f), RoundedCornerShape(12.dp)),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-                        colors = ButtonDefaults.textButtonColors(contentColor = EmpireColors.GoldBright),
-                    ) {
-                        Text(stringResource(R.string.close), fontWeight = FontWeight.Black, fontSize = 11.sp)
+                    if (onDiagnostics != null) {
+                        TextButton(onClick = onDiagnostics, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(campaignText("Diagnostic Google Play", "Google Play diagnostics"))
+                        }
                     }
                 }
             }
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(26.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, EmpireColors.Void)
-                        )
-                    )
-            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.close), color = EmpireColors.GoldBright, fontWeight = FontWeight.Bold)
             }
         },
-        confirmButton = {}
     )
 }
 
@@ -317,6 +293,7 @@ private fun StoreRow(
     purchaseInFlight: StoreProduct?,
     pendingPurchases: Set<StoreProduct>,
     product: StoreProduct,
+    restoring: Boolean,
     kind: MetaSpriteKind,
     badge: String? = null,
     iconRes: Int? = null,
@@ -324,7 +301,7 @@ private fun StoreRow(
 ) {
     val pending = product in pendingPurchases
     val processing = purchaseInFlight == product && !pending
-    val enabled = !owned && purchaseInFlight == null && !pending
+    val enabled = !owned && purchaseInFlight == null && !restoring && !pending && !price.isNullOrBlank()
 
     EmpirePanel(
         modifier = Modifier.fillMaxWidth(),
@@ -332,56 +309,43 @@ private fun StoreRow(
         accent = if (owned) EmpireColors.Cyan else EmpireColors.Gold,
         strong = enabled && badge != null,
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (iconRes != null) Wave2StoreIcon(iconRes, 38.dp) else MetaSprite(kind, 34.dp, active = !owned)
-            Spacer(Modifier.width(9.dp))
-            Column(Modifier.weight(1f)) {
-                if (badge != null) {
-                    Box(
-                        Modifier
-                            .background(EmpireColors.Gold.copy(alpha = .18f), RoundedCornerShape(6.dp))
-                            .border(1.dp, EmpireColors.Gold.copy(alpha = .45f), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text(badge, color = EmpireColors.GoldBright, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(Modifier.height(2.dp))
-                }
-                Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black, fontSize = 15.sp, fontFamily = EmpireTitleFont)
-                Text(subtitle, color = Color(0xFFD6E1EF), fontSize = 12.sp, lineHeight = 15.sp)
-                if (!owned && !price.isNullOrBlank()) {
-                    Spacer(Modifier.height(4.dp))
-                    EmpireBuyTag(text = price, enabled = enabled)
+        val details: @Composable (Modifier) -> Unit = { modifier ->
+            Row(modifier, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                if (iconRes != null) Wave2StoreIcon(iconRes, 38.dp) else MetaSprite(kind, 34.dp, active = !owned)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    if (badge != null) Text(badge, color = EmpireColors.GoldBright, fontSize = 12.sp)
+                    Text(title, color = EmpireColors.TextPrimary, fontWeight = FontWeight.Black,
+                        fontSize = 15.sp, fontFamily = EmpireTitleFont)
+                    Text(subtitle, color = EmpireColors.TextSecondary, fontSize = 13.sp)
                 }
             }
-            Spacer(Modifier.width(8.dp))
+        }
+        val action: @Composable (Modifier) -> Unit = { modifier ->
+            val label = when {
+                owned -> stringResource(R.string.owned)
+                pending -> stringResource(R.string.pending)
+                processing -> stringResource(R.string.processing)
+                price.isNullOrBlank() -> campaignText("Prix indisponible", "Price unavailable")
+                else -> stringResource(R.string.buy) + " · " + price
+            }
             EmpireGoldButton(
-                text = when {
-                    owned -> stringResource(R.string.owned)
-                    pending -> stringResource(R.string.pending)
-                    processing -> stringResource(R.string.processing)
-                    price.isNullOrBlank() -> stringResource(R.string.store_see_price)
-                    else -> stringResource(R.string.buy)
-                },
-                onClick = purchase,
-                enabled = enabled,
-                textSize = 10,
+                text = label, onClick = purchase, enabled = enabled,
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                modifier = Modifier
-                    .widthIn(min = 86.dp)
-                    .semantics {
-                        contentDescription = when {
-                            owned -> "$title owned"
-                            pending -> "$title payment pending Google Play confirmation"
-                            processing -> "$title purchase processing"
-                            price.isNullOrBlank() -> "See price for $title"
-                            else -> "Buy $title"
-                        }
-                    },
+                modifier = modifier.semantics { contentDescription = "$title · $label" },
             )
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(10.dp)) {
+            if (maxWidth < 345.dp || LocalDensity.current.fontScale > 1.2f) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    details(Modifier.fillMaxWidth())
+                    action(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    details(Modifier.weight(1f))
+                    action(Modifier.widthIn(min = 86.dp, max = 140.dp))
+                }
+            }
         }
     }
 }

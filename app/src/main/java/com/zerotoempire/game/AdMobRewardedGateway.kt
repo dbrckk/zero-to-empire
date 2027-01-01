@@ -100,14 +100,14 @@ class AdMobRewardedGateway(private val context: Context) : RewardedAdGateway {
             onClosed()
         }
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-            override fun onAdShowedFullScreenContent() = onShown()
+            override fun onAdShowedFullScreenContent() { if (!closed) onShown() }
             override fun onAdDismissedFullScreenContent() = closeOnce()
 
             override fun onAdFailedToShowFullScreenContent(adError: com.google.android.gms.ads.AdError) = closeOnce()
         }
         runCatching {
             ad.show(activity) {
-                if (!rewarded) {
+                if (!closed && !rewarded) {
                     rewarded = true
                     onReward()
                 }

@@ -35,6 +35,8 @@ interface PurchaseGateway {
     fun queryPrices(onResult: (Map<StoreProduct, String>) -> Unit) { onResult(emptyMap()) }
 }
 
+internal data class RewardPlayback(val id: Long, val placement: RewardPlacement)
+
 enum class StoreProduct(val productId: String, val consumable: Boolean) {
     REMOVE_ADS("remove_ads_lifetime", false),
     STARTER_PACK("starter_pack", false),

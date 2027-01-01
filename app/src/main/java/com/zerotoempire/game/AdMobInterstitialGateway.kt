@@ -66,25 +66,22 @@ class AdMobInterstitialGateway(private val context: Context) {
             return
         }
         ad = null
+        var closed = false
+        fun closeOnce() {
+            if (closed) return
+            closed = true
+            preload()
+            onClosed()
+        }
         current.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdShowedFullScreenContent() {
-                onShown()
+                if (!closed) onShown()
             }
 
-            override fun onAdDismissedFullScreenContent() {
-                preload()
-                onClosed()
-            }
+            override fun onAdDismissedFullScreenContent() = closeOnce()
 
-            override fun onAdFailedToShowFullScreenContent(adError: AdError) {
-                preload()
-                onClosed()
-            }
+            override fun onAdFailedToShowFullScreenContent(adError: AdError) = closeOnce()
         }
-        runCatching { current.show(activity) }
-            .onFailure {
-                preload()
-                onClosed()
-            }
+        runCatching { current.show(activity) }.onFailure { closeOnce() }
     }
 }

@@ -66,6 +66,7 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), onOpenStore: () -> Unit = {}, co
 
 @Composable
 private fun OfflineReturnDialog(vm: GameViewModel, s: GameState, report: ReturnPlan, meta: PlayerMeta) {
+    val rewardInProgress by vm.rewardedInProgress.collectAsStateWithLifecycle()
     var show by remember(report.id) { mutableStateOf(false) }
     var percent by remember(report.id) { mutableIntStateOf(75) }
     var skipped by remember(report.id) { mutableStateOf(emptySet<Int>()) }
@@ -96,8 +97,15 @@ private fun OfflineReturnDialog(vm: GameViewModel, s: GameState, report: ReturnP
                         Text("+${money(cash)}", color = EmpireColors.Cyan)
                     }
                 }
-                if (report.match > 0) TextButton(onClick = vm::requestDoubleOfflineAd) {
-                    Text(stringResource(R.string.offline_double) + "  +${money(report.match)}",color = EmpireColors.Cyan)
+                if (report.match > 0) TextButton(
+                    onClick = vm::requestDoubleOfflineAd, enabled = rewardInProgress == null,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    if (rewardInProgress?.placement == RewardPlacement.DOUBLE_OFFLINE_EARNINGS) {
+                        Text(stringResource(R.string.processing))
+                    } else {
+                        Text(stringResource(R.string.offline_double) + "  +${money(report.match)}", color = EmpireColors.Cyan)
+                    }
                 }
                 HorizontalDivider()
                 TextButton(onClick = { show = !show }) {

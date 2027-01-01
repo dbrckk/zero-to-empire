@@ -59,6 +59,9 @@ data class Campaign(
 }
 
 data class DailyMission(val icon: String, val progress: Long, val target: Int, val gems: Int,val kind: Int = 0)
+internal val Campaign.isComplete: Boolean
+    get() = steps >= 30 && journey.fleet.stages >= 54
+
 data class WonderProgress(val index: Int, val stage: Int, val cost: Double, val production: Double,
                           val business: Business, val required: Int) {
     fun ready(s: GameState) = s.cash >= cost && s.automatedBaseIncomePerSecond >= production && business.level >= required

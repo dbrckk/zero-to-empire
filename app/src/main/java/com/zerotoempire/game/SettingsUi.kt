@@ -1,5 +1,7 @@
 package com.zerotoempire.game
 
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -68,6 +70,8 @@ fun SettingsDialog(
         context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     }
     var status by remember { mutableStateOf<String?>(null) }
+    var importCandidate by remember { mutableStateOf<String?>(null) }
+    var importing by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
     val telemetry = remember(context) { LocalGrowthTelemetry(context.applicationContext) }
     LaunchedEffect(Unit) { telemetry.track(GrowthEvent.SettingsOpened("hud")) }
@@ -77,6 +81,8 @@ fun SettingsDialog(
     val copiedLabel = stringResource(R.string.settings_copied)
     val importedLabel = stringResource(R.string.settings_imported)
     val invalidLabel = stringResource(R.string.settings_invalid)
+    val importingLabel = campaignText("Enregistrement…", "Saving…")
+    val storageError = campaignText("Sauvegarde impossible sur cet appareil. Vérifie l’espace disponible.", "Could not save on this device. Check available storage.")
     val noClipboardLabel = stringResource(R.string.settings_no_clipboard)
     val storeUrl = "https://play.google.com/store/apps/details?id=${context.packageName}"
     val shareAppMessage = stringResource(R.string.settings_share_app_message, storeUrl)
@@ -144,6 +150,10 @@ fun SettingsDialog(
                 }
 
                 SettingsSection(stringResource(R.string.settings_save))
+                status?.let { message ->
+                    Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = EmpireColors.GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
                 SettingsActionRow(stringResource(R.string.settings_export)) {
                     val payload = vm.exportSave()
                     clipboard?.setPrimaryClip(ClipData.newPlainText("ZERO EMPIRE SAVE", payload))
@@ -151,7 +161,11 @@ fun SettingsDialog(
                 }
                 SettingsActionRow(stringResource(R.string.settings_import)) {
                     val raw = clipboard?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
-                    status = if (vm.importSave(raw)) importedLabel else invalidLabel
+                    if (!importing) {
+                        if (raw.isBlank()) status = noClipboardLabel
+                        else if (SaveTransfer.decode(raw) == null) status = invalidLabel
+                        else importCandidate = raw
+                    }
                 }
                 SettingsActionRow(stringResource(R.string.settings_reset), accent = EmpireColors.Gold) { confirmReset = true }
 
@@ -209,10 +223,7 @@ fun SettingsDialog(
                     context.startActivity(Intent.createChooser(send, shareChooserTitle))
                 }
 
-                status?.let { message ->
-                    Spacer(Modifier.height(4.dp))
-                    Text(message, color = EmpireColors.GoldBright, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                }
+
             }
         },
         confirmButton = {
@@ -228,6 +239,37 @@ fun SettingsDialog(
             }
         }
     )
+
+    importCandidate?.let { raw ->
+        AlertDialog(
+            onDismissRequest = { importCandidate = null },
+            containerColor = EmpireColors.Void,
+            title = { Text(campaignText("Importer cette sauvegarde ?", "Import this save?")) },
+            text = { Text(campaignText(
+                "La progression de cette sauvegarde remplacera la partie locale. Les droits d’achat de cet appareil restent associés à Google Play.",
+                "This save will replace local progress. Purchase entitlements on this device remain linked to Google Play.",
+            )) },
+            confirmButton = {
+                TextButton(onClick = {
+                    importCandidate = null
+                    importing = true
+                    status = importingLabel
+                    if (!vm.importSave(raw) { saved ->
+                            importing = false
+                            status = if (saved) importedLabel else storageError
+                        }) {
+                        importing = false
+                        status = invalidLabel
+                    }
+                }, modifier = Modifier.heightIn(min = 48.dp)) { Text(campaignText("Importer", "Import")) }
+            },
+            dismissButton = {
+                TextButton(onClick = { importCandidate = null }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
 
     if (confirmReset) {
         AlertDialog(

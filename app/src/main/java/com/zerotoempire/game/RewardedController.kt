@@ -14,6 +14,7 @@ fun RewardedController(
     vm: GameViewModel
 ) {
     val unavailable = campaignText("Vidéo indisponible pour le moment", "Video currently unavailable")
+    val canceled = campaignText("Vidéo fermée. Aucune récompense ajoutée.", "Video closed. No reward added.")
     val gateway = remember(activity) { AdMobRewardedGateway(activity.applicationContext) }
 
     LaunchedEffect(adsAllowed) {
@@ -25,18 +26,26 @@ fun RewardedController(
     }
 
     LaunchedEffect(activity, gateway, vm, adsAllowed) {
-        vm.rewardedRequests.collect { placement ->
+        vm.rewardedInProgress.collect { playback ->
+            if (playback == null || !vm.beginRewardPresentation(playback)) return@collect
+            val placement = playback.placement
             if (!adsAllowed || !gateway.isReady()) {
                 if (adsAllowed) gateway.preload()
                 Toast.makeText(activity, unavailable, Toast.LENGTH_SHORT).show()
-                vm.onRewardedUnavailable(placement)
+                vm.closeReward(playback)
                 return@collect
             }
-            gateway.onShown = vm.videoClock::shown
+            var shown = false
+            var rewarded = false
+            gateway.onShown = {
+                shown = true
+                vm.videoClock.shown()
+            }
             gateway.show(
                 activity = activity,
                 placement = placement,
                 onReward = {
+                    rewarded = true
                     when (placement) {
                         RewardPlacement.DOUBLE_OFFLINE_EARNINGS -> vm.rewardDoubleOffline()
                         RewardPlacement.PROFIT_BOOST -> vm.rewardProfitBoost()
@@ -46,11 +55,10 @@ fun RewardedController(
                     }
                 },
                 onClosed = {
-                    vm.videoClock.closed()
-                    // If no reward was earned, release any placement-specific request
-                    // guard so the player can retry. Successful double-offline credit
-                    // clears its reward before this callback, making this a harmless no-op.
-                    vm.onRewardedUnavailable(placement)
+                    vm.closeReward(playback)
+                    if (!rewarded) {
+                        Toast.makeText(activity, if (shown) canceled else unavailable, Toast.LENGTH_SHORT).show()
+                    }
                 }
             )
         }

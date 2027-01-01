@@ -1,6 +1,7 @@
 package com.zerotoempire.game
 
 import android.content.Context
+import android.util.AtomicFile
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
@@ -53,8 +54,7 @@ class GameRepository(private val context: Context) {
     data class Save(val state: GameState, val meta: PlayerMeta, val lastSeenMillis: Long, val creditedPurchaseTokens: Set<String>)
 
     private val writes = Mutex()
-    private val backupFile: File
-        get() = File(context.filesDir, "zero_empire_backup.json")
+    private val backupFile = AtomicFile(File(context.filesDir, "zero_empire_backup.json"))
 
     suspend fun load(): Save {
         val p = context.gameDataStore.data.first()
@@ -62,14 +62,14 @@ class GameRepository(private val context: Context) {
         // recover the last known-good JSON backup instead of silently wiping the empire.
         if (p.asMap().isEmpty()) {
             val raw = withContext(Dispatchers.IO) {
-                runCatching { backupFile.takeIf { it.isFile }?.readText() }.getOrNull()
+                runCatching { backupFile.openRead().bufferedReader().use { it.readText() } }.getOrNull()
             }
             val restored = raw?.let { SaveTransfer.decode(it) }
             if (restored != null) {
                 val (state, meta) = restored
                 val backup = JSONObject(requireNotNull(raw))
                 val ledger = backup.optJSONArray("ledger") ?: JSONArray()
-                val tokens = (0 until ledger.length()).map { ledger.getString(it) }.toSet()
+                val tokens = (0 until ledger.length()).mapNotNull { (ledger.opt(it) as? String)?.takeIf(String::isNotBlank) }.toSet()
                 val seen = backup.optLong("seen")
                 save(state, meta, tokens, seen)
                 return Save(state, meta, seen, tokens)
@@ -168,11 +168,13 @@ class GameRepository(private val context: Context) {
             .put("seen", now).toString()
         withContext(Dispatchers.IO) {
             runCatching {
-                val tmp = File(context.filesDir, "zero_empire_backup.json.tmp")
-                tmp.writeText(backup)
-                if (!tmp.renameTo(backupFile)) {
-                    backupFile.writeText(backup)
-                    tmp.delete()
+                val stream = backupFile.startWrite()
+                try {
+                    stream.write(backup.toByteArray(Charsets.UTF_8))
+                    backupFile.finishWrite(stream)
+                } catch (e: java.io.IOException) {
+                    backupFile.failWrite(stream)
+                    throw e
                 }
             }
         }

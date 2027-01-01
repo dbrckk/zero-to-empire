@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlin.math.*
 
@@ -93,8 +94,9 @@ private fun WorldMap(e: ExpeditionState, world: Int) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun FleetPanel(vm: GameViewModel,s: GameState) {
+internal fun FleetPanel(vm: GameViewModel, s: GameState, onEmpireSummary: () -> Unit) {
     val c = s.campaign
+    val rewardInProgress by vm.rewardedInProgress.collectAsStateWithLifecycle()
     val e = c.journey.fleet
     var inspect by remember { mutableIntStateOf(-1) }
     var collectedFrom by remember { mutableStateOf<ExpeditionState?>(null) }
@@ -115,6 +117,7 @@ internal fun FleetPanel(vm: GameViewModel,s: GameState) {
     Text("${worlds[world]} · ${e.stages}/54", modifier = Modifier.semantics { heading() },
         fontWeight = FontWeight.Black, color = tints[world])
     WorldMap(e,world)
+    if (c.isComplete) EmpireSummaryAction(onEmpireSummary)
     val bonuses = campaignText("Revenus +5 %|Recrutement −5 %|Hors ligne +1 h","Income +5%|Hiring −5%|Offline +1 h").split('|')
     worlds.forEachIndexed { index, name ->
         Text((if (e.conquered > index) "✓ " else "◇ ") + name + " · " + bonuses[index])
@@ -163,7 +166,7 @@ internal fun FleetPanel(vm: GameViewModel,s: GameState) {
         } else {
             Text("◷ " + shortTime((e.end - now + 999)/1000))
             if (e.spedDay < today && e.end - now >= 2*ExpeditionEngine.HOUR)
-                TextButton(onClick = { vm.requestCampaignVideo(RewardPlacement.EXPEDITION) }) {
+                TextButton(enabled = rewardInProgress == null, onClick = { vm.requestCampaignVideo(RewardPlacement.EXPEDITION) }) {
                     Text(campaignText("▶ Vidéo · avancer de 2 h","▶ Video · skip 2 hours"))
                 }
         }
@@ -188,6 +191,7 @@ internal fun FleetPanel(vm: GameViewModel,s: GameState) {
         "Seed|Crystal|Shard|Prism|Fossil|Orb|Seal|Stone|Key|Rune|Compass|Crown").split('|')
     val previous = collectedFrom
     val isDiscovery = previous != null && !e.active && e.launches == previous.launches && e.lastFind >= 0
+    val finalConquest = isDiscovery && previous.stages == 53 && c.isComplete
     val selected = if (isDiscovery) e.lastFind else inspect
     if (selected in CityArt.relics.indices) {
         val planet = selected / 12
@@ -231,8 +235,17 @@ internal fun FleetPanel(vm: GameViewModel,s: GameState) {
                 }
             },
             confirmButton = {
-                if (found) {
-                    TextButton(onClick = close) { Text(campaignText("Continuer", "Continue")) }
+                if (finalConquest) {
+                    TextButton(onClick = {
+                        close()
+                        onEmpireSummary()
+                    }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(campaignText("Voir le bilan de l’empire", "View empire summary"))
+                    }
+                } else if (found) {
+                    TextButton(onClick = close, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(campaignText("Continuer", "Continue"))
+                    }
                 } else {
                     TextButton(enabled = planet <= e.conquered && e.collection.shards >= 5,
                         onClick = {
@@ -244,7 +257,9 @@ internal fun FleetPanel(vm: GameViewModel,s: GameState) {
                 }
             },
             dismissButton = {
-                if (!found) TextButton(onClick = close) { Text(campaignText("Annuler","Cancel")) }
+                if (finalConquest || !found) TextButton(onClick = close, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(if (finalConquest) campaignText("Continuer", "Continue") else campaignText("Annuler", "Cancel"))
+                }
             })
     }
     if (e.lastFind >= 0) Row(verticalAlignment = Alignment.CenterVertically) {

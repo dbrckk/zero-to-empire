@@ -251,8 +251,36 @@ check_no_fatal() {
   fi
 }
 
-APK="app/build/outputs/apk/debug/app-debug.apk"
+APK="${ZTE_CANDIDATE_APK:-app/build/outputs/apk/debug/app-debug.apk}"
 test -s "$APK" || fail "apk-missing"
+
+# Optional in-place upgrade check against the prior debug APK, signed with the same key.
+if [[ -n ${ZTE_BASELINE_APK:-} ]]; then
+  test -s "$ZTE_BASELINE_APK" || fail "baseline-apk-missing"
+  [[ $(adb shell getprop ro.kernel.qemu | tr -d '\r') == 1 ]] || fail "upgrade-check-needs-disposable-emulator"
+  if adb shell pm path "$PKG" | grep -q '^package:'; then
+    fail "upgrade-check-needs-fresh-emulator"
+  fi
+  adb install "$ZTE_BASELINE_APK" >/dev/null
+  adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+    -a "$PKG.DEBUG_SMOKE_SEED" --es cashText "1e37" --ez expedition true --ei expeditionStages 53 > "$EVIDENCE/upgrade-baseline-seed.txt"
+
+  capture_upgrade_state() {
+    local phase=$1
+    adb shell am start -W -n "$ACT" > "$EVIDENCE/upgrade-$phase-start.txt"
+    sleep 3
+    check_alive
+    click_node "Dynasty" "upgrade-$phase-dynasty"
+    click_node "Expeditions" "upgrade-$phase-fleet"
+    assert_ui_contains "Nébulis · 53/54" "upgrade-$phase-progress"
+    adb shell am force-stop "$PKG"
+  }
+  capture_upgrade_state baseline
+  adb install -r "$APK" >/dev/null
+  capture_upgrade_state candidate
+  echo "FUNCTIONAL_UPGRADE_PASS=1"
+fi
+
 adb install -r "$APK" >/dev/null
 adb shell pm clear "$PKG" >/dev/null
 adb logcat -c
@@ -699,6 +727,35 @@ sleep 3
 click_node "Dynasty" "ascension-result-dynasty"
 assert_ui_contains "Industrialist" "ascension-specialty-applied"
 echo "FUNCTIONAL_ASCENSION_PASS=1"
+
+# Resolve the final voyage through its discovery dialog. The summary is derived
+# from saved progress and can be reopened after restarting without a claim.
+adb shell am force-stop "$PKG"
+adb shell am broadcast --include-stopped-packages -n "$PKG/.SmokeSeedReceiver" \
+  -a "$PKG.DEBUG_SMOKE_SEED" --es cashText "1e37" --ez expedition true --ei expeditionStages 53 > "$EVIDENCE/finale-seed.txt"
+open_expeditions_after_restart "finale"
+assert_ui_contains "Nébulis · 53/54" "finale-ready"
+for attempt in $(seq 1 5); do
+  dump_ui "finale-search-$attempt"
+  if grep -qi 'Reveal discoveries' "$EVIDENCE/finale-search-$attempt.xml"; then break; fi
+  adb shell input swipe 540 1550 540 1000 350
+  sleep 1
+done
+click_node "Reveal discoveries" "finale-collect"
+click_resolved_node "View empire summary" "finale-open-summary"
+assert_ui_contains "Empire summary" "finale-summary"
+assert_ui_contains "All six wonders are complete" "finale-complete"
+adb exec-out screencap -p > "$EVIDENCE/empire-summary.png"
+test -s "$EVIDENCE/empire-summary.png" || fail "empire-summary-screenshot-empty"
+click_node "Return to dynasty" "finale-summary-back"
+assert_ui_contains "54/54" "finale-progress-complete"
+open_expeditions_after_restart "finale-restart"
+assert_ui_contains "54/54" "finale-progress-persist"
+click_node "Overview" "finale-dynasty-overview"
+click_resolved_node "View empire summary" "finale-reopen-from-overview"
+assert_ui_contains "All six wonders are complete" "finale-reopened"
+echo "FUNCTIONAL_EMPIRE_SUMMARY_PASS=1"
+
 
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then

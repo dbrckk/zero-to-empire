@@ -33,6 +33,7 @@ fun InterstitialController(
                 gateway.preload()
                 return@collect
             }
+            if (!frequency.reserve()) return@collect
             gateway.show(activity, onShown = {
                 frequency.shown()
                 telemetry.track(GrowthEvent.InterstitialShown(point))
