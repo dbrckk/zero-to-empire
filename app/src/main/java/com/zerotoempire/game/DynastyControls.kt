@@ -47,26 +47,29 @@ internal fun ProgressionSummary(vm: GameViewModel,s: GameState) {
 
 @Composable
 internal fun AutomationPreview(s: GameState,rank: Int,enabled: Boolean) {
-    val c = s.campaign
     val date = LocalDate.now()
-    val reserved = InvestmentPlanner.reserve(s,rank,date)
-    val next = InvestmentPlanner.automatic(s,rank,System.currentTimeMillis(),date)
+    val decision = if (enabled) InvestmentPlanner.automaticDecision(s, rank, System.currentTimeMillis(), date) else null
+    val reserved = decision?.protectedCapital ?: InvestmentPlanner.protectedCapital(s, rank, date)
     val status = when {
-        !enabled -> campaignText("Investissements désactivés","Investments disabled")
-        next.orders.isNotEmpty() -> campaignText("Prochaine dépense","Next expense") + " · " + EmpireNumberFormat.money(next.spent)
-        reserved > 0 && reserved >= s.cash -> campaignText("Épargne en cours","Saving up")
-        s.hiredManagerIds.isEmpty() -> campaignText("En attente du premier gérant","Waiting for first manager")
-        s.hiredManagerIds.all { c.excluded and (1 shl it) != 0 } -> campaignText("Tous les gérants sont exclus","All managers excluded")
-        !c.chests && s.businesses.any { it.id in s.hiredManagerIds && it.nextMilestone == it.level + 1 } ->
-            campaignText("Palier manuel en attente","Manual milestone pending")
-        else -> campaignText("Réserve ou budget insuffisant pour couvrir deux fois le prix",
-            "Waiting for twice the price above reserves")
+        decision == null -> campaignText("Investissements désactivés", "Investments disabled")
+        decision.batch.orders.isNotEmpty() -> campaignText("Prochaine dépense", "Next expense") +
+            " · " + EmpireNumberFormat.money(decision.batch.spent)
+        else -> when (decision.wait) {
+            AutoInvestmentWait.RETURN_REVIEW -> campaignText("Bilan hors ligne en cours", "Offline review pending")
+            AutoInvestmentWait.FIRST_MANAGER -> campaignText("En attente du premier gérant", "Waiting for first manager")
+            AutoInvestmentWait.EXCLUDED -> campaignText("Tous les gérants sont exclus", "All managers are excluded")
+            AutoInvestmentWait.MANUAL_MILESTONE -> campaignText("Paliers à franchir manuellement", "Milestones require a manual purchase")
+            AutoInvestmentWait.SAVINGS -> campaignText("Capital réservé pour un objectif", "Protecting savings for a goal")
+            AutoInvestmentWait.NO_UPGRADES -> campaignText("Niveaux maximum atteints", "Maximum levels reached")
+            else -> campaignText("Budget sous le seuil d’investissement", "Budget below investment threshold")
+        }
     }
-    Text(status,color = EmpireColors.Cyan)
-    if (enabled) next.orders.forEach { o ->
-        Text((if (o.manager) Managers.catalog[o.id].name else businessName(s.businesses[o.id])) + " · " + EmpireNumberFormat.money(o.price))
+    Text(status, color = EmpireColors.Cyan)
+    decision?.batch?.orders?.forEach { o ->
+        val name = if (o.manager) Managers.catalog[o.id].name else businessName(s.businesses[o.id])
+        Text("$name · ${EmpireNumberFormat.money(o.price)}")
     }
-    if (reserved > 0) Text(campaignText("Protégé","Protected") + " · " + EmpireNumberFormat.money(reserved))
+    if (reserved > 0) Text(campaignText("Capital protégé", "Protected capital") + " · " + EmpireNumberFormat.money(reserved))
 }
 
 @Composable

@@ -140,7 +140,8 @@ object ProgressionEngine {
         return when {
             guide and 1 == 0 && m.totalTaps == 0L -> 0
             guide and 2 == 0 && s.businesses.none { it.level > 0 } -> 1
-            guide and 4 == 0 && s.businesses.none { it.level >= 10 } -> 2
+            guide and 4 == 0 && s.businesses.first().level < 10 &&
+                (s.businesses.first().level < 5 || s.businesses[1].level == 0) -> 2
             guide and 8 == 0 && s.hiredManagerIds.isEmpty() -> 3
             guide and 16 == 0 -> 4
             guide and 32 == 0 && m.prestigeCount == 0 && Progression.prestigeReward(s.lifetimeCash) == 0 -> 5

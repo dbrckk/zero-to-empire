@@ -148,16 +148,13 @@ fun BusinessArtIcon(id: Int, level: Int = 0, iconSize: Dp = 54.dp, modifier: Mod
 }
 
 @Composable
-fun EmpireAmbientBackdrop(eraIndex: Int, modifier: Modifier = Modifier) {
+fun EmpireAmbientBackdrop(eraIndex: Int, modifier: Modifier = Modifier, animated: Boolean = true) {
     val context = LocalContext.current
     val reducedMotion = MotionQuality.reducedMotion(context)
     val lowPower = MotionQuality.lowPowerMode(context)
-    val phase: Float = if (reducedMotion || lowPower) {
-        .5f
-    } else {
+    val phase = if (reducedMotion || lowPower || !animated) null else {
         val transition = rememberInfiniteTransition(label = "empireAmbient")
-        val animated by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(18_000, easing = LinearEasing)), label = "ambientPhase")
-        animated
+        transition.animateFloat(0f, 1f, infiniteRepeatable(tween(18_000, easing = LinearEasing)), label = "ambientPhase")
     }
     Canvas(modifier) {
         val accent = when (eraIndex) {
@@ -175,7 +172,7 @@ fun EmpireAmbientBackdrop(eraIndex: Int, modifier: Modifier = Modifier) {
             val y = size.height * (((i * 73) % 97) / 100f)
             drawCircle(EmpireArtPalette.White.copy(alpha = .28f + .12f * (i % 5)), if (i % 7 == 0) 2.2f else 1.1f, Offset(x, y))
         }
-        val cx = size.width * (.18f + phase * .64f)
+        val cx = size.width * (.18f + (phase?.value ?: .5f) * .64f)
         drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = .16f), Color.Transparent), Offset(cx, size.height * .28f), size.width * .55f), size.width * .55f, Offset(cx, size.height * .28f))
         drawCircle(Brush.radialGradient(listOf(EmpireArtPalette.Violet.copy(alpha = .10f), Color.Transparent), Offset(size.width * .82f, size.height * .68f), size.width * .48f), size.width * .48f, Offset(size.width * .82f, size.height * .68f))
     }

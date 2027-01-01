@@ -38,7 +38,6 @@ internal fun AscendantCityStage(
     val displayedReducedMotion = reviewWorldFrame == null && (reducedMotion || clock?.reducedMotion == true)
     val providedClock = LocalCityClock.current
     val activeClock = clock ?: providedClock ?: rememberCityWorldClock(displayedReducedMotion, reviewWorldFrame)
-    val displayedFrame = reviewWorldFrame ?: activeClock.worldFrame.value
     val mood = rememberCityMood(state)
     val prosperity = state?.let { current ->
         (current.businesses.count { it.level > 0 }.toFloat() / 14f).coerceIn(0f, 1f)
@@ -93,7 +92,8 @@ internal fun AscendantCityStage(
         if (reviewWorldFrame != null) ReviewedMachineLayer(eraIndex, Modifier.fillMaxSize())
         ReviewedCharacterLayer(
             eraIndex = eraIndex,
-            worldFrame = displayedFrame,
+            worldFrame = reviewWorldFrame ?: 0,
+            steppedFrame = activeClock.worldFrame.takeIf { reviewWorldFrame == null },
             reducedMotion = displayedReducedMotion,
             modifier = Modifier.fillMaxSize(),
             roleFilter = reviewRoleFilter,
@@ -102,7 +102,8 @@ internal fun AscendantCityStage(
             smoothFrame = activeClock.smoothFrame,
         )
         ReviewedWorldTraffic(
-            worldFrame = displayedFrame,
+            worldFrame = reviewWorldFrame ?: 0,
+            steppedFrame = activeClock.worldFrame.takeIf { reviewWorldFrame == null },
             reducedMotion = displayedReducedMotion,
             modifier = Modifier.fillMaxSize(),
             smoothFrame = activeClock.smoothFrame,

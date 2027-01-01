@@ -18,6 +18,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -36,7 +41,9 @@ private fun WorldMap(e: ExpeditionState, world: Int) {
     val tint = tints[world]
     Surface(shape = RoundedCornerShape(22.dp),color = EmpireColors.DeepSpace) {
         val reduced = MotionQuality.reducedMotion(LocalContext.current)
-        Box(Modifier.fillMaxWidth().height(176.dp)) {
+        val completed = (e.sectors - world * 6).coerceIn(0, 6)
+        val routeSummary = campaignText("Secteurs conquis", "Sectors conquered") + " $completed/6"
+        Box(Modifier.fillMaxWidth().height(176.dp).semantics { contentDescription = routeSummary }) {
             Crossfade(world, animationSpec = tween(if (reduced) 0 else 800), label = "destination") { planet ->
                 Image(painterResource(CityArt.planets[planet]), null,
                     Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -84,6 +91,7 @@ private fun WorldMap(e: ExpeditionState, world: Int) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun FleetPanel(vm: GameViewModel,s: GameState) {
     val c = s.campaign
@@ -104,7 +112,8 @@ internal fun FleetPanel(vm: GameViewModel,s: GameState) {
     val world = if (e.active) e.destination else if (e.stages < 54) e.conquered else replay
     val names = campaignText("Canopée|Estuaire|Serres|Atolls|Cimes|Sanctuaire|Carrières|Fonderie|Faisceau|Rail orbital|Docks|Citadelle|Brumes|Anneaux|Couronne|Pulsar|Faille|Aurore",
         "Canopy|Estuary|Greenhouses|Atolls|Summits|Sanctuary|Quarries|Smelter|Beam|Orbital rail|Docks|Citadel|Mists|Rings|Corona|Pulsar|Rift|Aurora").split('|')
-    Text("${worlds[world]}   ·   ${e.stages}/54",fontWeight = FontWeight.Black,color = tints[world])
+    Text("${worlds[world]} · ${e.stages}/54", modifier = Modifier.semantics { heading() },
+        fontWeight = FontWeight.Black, color = tints[world])
     WorldMap(e,world)
     val bonuses = campaignText("Revenus +5 %|Recrutement −5 %|Hors ligne +1 h","Income +5%|Hiring −5%|Offline +1 h").split('|')
     worlds.forEachIndexed { index, name ->
@@ -115,10 +124,18 @@ internal fun FleetPanel(vm: GameViewModel,s: GameState) {
         EmpireGoldButton(campaignText("Voir les merveilles","View wonders"),{ vm.showDynasty(2) })
         return
     }
-    if (e.stages < 54) Text("${names[e.sectors]} · ${e.stages%3+1}/3",fontWeight = FontWeight.Bold)
+    val sector = if (e.stages < 54) names[e.sectors] else campaignText("Collecte de reliques", "Relic survey")
+    if (e.stages < 54) Text("$sector · ${e.stages % 3 + 1}/3", fontWeight = FontWeight.Bold)
     else if (!e.active) {
         Text(campaignText("Retourner sur une colonie","Revisit a colony"))
-        Row { worlds.forEachIndexed { i,name -> TextButton(onClick = { replay = i }) { Text(name,color = tints[i]) } } }
+        FlowRow {
+            worlds.forEachIndexed { i, name ->
+                TextButton(onClick = { replay = i },
+                    modifier = Modifier.heightIn(min = 48.dp).semantics { selected = replay == i }) {
+                    Text(name, color = tints[i])
+                }
+            }
+        }
     }
     val equipment = campaignText("Moteur · −2 h|Soute · +2 fragments|Scanner · priorité aux objets manquants",
         "Engine · −2 h|Hold · +2 fragments|Scanner · prioritise missing artefacts").split('|')
@@ -134,7 +151,8 @@ internal fun FleetPanel(vm: GameViewModel,s: GameState) {
     })
     Text("$stock → $after    +$bonus ◈",color = tints[world])
     if (e.active) {
-        Text(equipment[e.gear.ordinal])
+        val duration = ExpeditionEngine.hours(e.exploration, e.gear)
+        Text("$sector · $duration h · ${equipment[e.gear.ordinal]}")
         LinearProgressIndicator(progress = { ((now-e.started).toFloat()/(e.end-e.started).coerceAtLeast(1)).coerceIn(0f,1f) },
             modifier = Modifier.fillMaxWidth(),color = tints[world])
         if (e.ready(now)) {
@@ -150,15 +168,19 @@ internal fun FleetPanel(vm: GameViewModel,s: GameState) {
                 }
         }
     } else {
-        TextButton(onClick = { explore = !explore }) {
-            Text(if (explore) campaignText("Exploration · 24 h · 3 fragments","Explore · 24 h · 3 shards")
-                else campaignText("Rapide · 16 h · 1 fragment","Fast · 16 h · 1 shard"))
+        val duration = ExpeditionEngine.hours(explore, gear)
+        val route = if (explore) campaignText("Exploration", "Explore") else campaignText("Rapide", "Fast")
+        TextButton(onClick = { explore = !explore }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(campaignText("Trajet", "Route") + " · $route · $duration h")
         }
         Gear.entries.forEach { g ->
-            TextButton(onClick = { gear = g }) { Text((if (gear == g) "● " else "○ ") + equipment[g.ordinal]) }
+            TextButton(onClick = { gear = g },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { selected = gear == g }) {
+                Text((if (gear == g) "● " else "○ ") + equipment[g.ordinal])
+            }
         }
-        EmpireGoldButton(campaignText("Lancer","Launch") + " · ${ExpeditionEngine.hours(explore,gear)} h",
-            { vm.launchExpedition(explore,gear,replay) })
+        EmpireGoldButton(campaignText("Lancer", "Launch") + " · $sector · $duration h",
+            { vm.launchExpedition(explore, gear, replay) }, Modifier.fillMaxWidth().heightIn(min = 48.dp))
     }
     HorizontalDivider()
     Text(campaignText("Musée","Museum") + " · ${e.collection.relics.size}/36   ◈ ${e.collection.shards}",color = EmpireColors.GoldBright)
@@ -192,7 +214,7 @@ internal fun FleetPanel(vm: GameViewModel,s: GameState) {
                             scaleX = .76f + .24f * reveal.value
                             scaleY = scaleX
                         }.clip(RoundedCornerShape(24.dp)))
-                    if (isDiscovery && previous != null) {
+                    if (isDiscovery) {
                         val duplicate = selected in previous.collection.relics
                         val result = if (duplicate) campaignText("Doublon", "Duplicate")
                             else campaignText("Nouvelle relique", "New relic")
@@ -235,15 +257,28 @@ internal fun FleetPanel(vm: GameViewModel,s: GameState) {
     names.take(e.sectors).chunked(3).forEach { Text(it.joinToString("  •  ")) }
     Text(campaignText("Un doublon vaut 2 fragments. Échange 5 fragments contre un objet manquant.",
         "Duplicates yield 2 shards. Trade 5 shards for a missing item."))
-    worlds.forEachIndexed { i, name ->
-        val owned = e.collection.relics.count { it / 12 == i }
-        Text("$name · $owned/12",color = tints[i],fontWeight = FontWeight.Bold)
+    var collectionWorld by remember(world) { mutableIntStateOf(world) }
+    FlowRow {
+        worlds.forEachIndexed { index, name ->
+            val owned = e.collection.relics.count { it / 12 == index }
+            TextButton(onClick = { collectionWorld = index },
+                modifier = Modifier.heightIn(min = 48.dp).semantics { this.selected = collectionWorld == index }) {
+                Text("$name · $owned/12", color = tints[index])
+            }
+        }
+    }
+    val i = collectionWorld
+    if (i > e.conquered) {
+        Text(campaignText("Colonie encore inaccessible", "Colony still locked"))
+    } else {
         material.chunked(2).forEachIndexed { row,pair ->
             Row {
                 pair.forEachIndexed { col, label ->
                     val id = i*12 + row*2 + col
                     val found = id in e.collection.relics
-                    TextButton(modifier = Modifier.weight(1f), enabled = found || i <= e.conquered,
+                    val collectionStatus = if (found) campaignText("Trouvée", "Discovered") else campaignText("Manquante", "Missing")
+                    TextButton(modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        .semantics { stateDescription = collectionStatus },
                         onClick = { inspect = id }) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Image(painterResource(CityArt.relics[id]), null,

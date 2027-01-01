@@ -69,6 +69,9 @@ def find_click_target(path: pathlib.Path | str, needle: str) -> tuple[int, int]:
     ]
     if not matches:
         raise ValueError(f"node not found: {needle}")
+    exact = [match for match in matches if _text(match[0]).lower() == needle_l]
+    if exact:
+        matches = exact
 
     direct = [(node, rect) for node, rect in matches if node.attrib.get("clickable") == "true"]
     if direct:

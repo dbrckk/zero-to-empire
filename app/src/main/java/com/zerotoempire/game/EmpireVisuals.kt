@@ -371,8 +371,8 @@ internal fun EmpireDockButton(
             color = if (enabled) activeAccent else EmpireColors.TextSecondary.copy(alpha = .55f),
             fontSize = 11.sp,
             fontWeight = FontWeight.Black,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }
 }

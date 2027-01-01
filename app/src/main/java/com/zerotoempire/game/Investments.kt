@@ -79,6 +79,16 @@ object RewardSettlement {
     }
 }
 
+internal enum class AutoInvestmentWait {
+    RETURN_REVIEW, FIRST_MANAGER, EXCLUDED, MANUAL_MILESTONE, SAVINGS, BUDGET, NO_UPGRADES,
+}
+
+internal data class AutoInvestmentDecision(
+    val batch: PurchaseBatch,
+    val protectedCapital: Double,
+    val wait: AutoInvestmentWait? = null,
+)
+
 object InvestmentPlanner {
     fun reserve(s: GameState, rank: Int, date: LocalDate): Double {
         val c = s.campaign
@@ -144,41 +154,61 @@ object InvestmentPlanner {
         return PurchaseBatch(current,orders)
     }
 
-    fun automatic(s: GameState, rank: Int, now: Long, date: LocalDate): PurchaseBatch {
-        val c = s.campaign
-        val empty = PurchaseBatch(s,emptyList())
-        if (c.journey.report != null) return empty
-        val strategy = if (rank >= 5) c.strategy else Strategy.BALANCED
-        val chantier = s.project(date)?.takeIf {
+    internal fun protectedCapital(s: GameState, rank: Int, date: LocalDate): Double {
+        val construction = s.project(date)?.takeIf {
             it.business.level >= it.required && s.automatedBaseIncomePerSecond >= it.production
-        }
-        val savings = maxOf(reserve(s,rank,date),chantier?.cost ?: 0.0)
+        }?.cost ?: 0.0
+        return maxOf(construction, reserve(s, rank, date))
+    }
+
+    fun automatic(s: GameState, rank: Int, now: Long, date: LocalDate): PurchaseBatch =
+        automaticDecision(s, rank, now, date).batch
+
+    internal fun automaticDecision(s: GameState, rank: Int, now: Long, date: LocalDate): AutoInvestmentDecision {
+        val c = s.campaign
+        val savings = protectedCapital(s, rank, date)
+        fun wait(reason: AutoInvestmentWait) =
+            AutoInvestmentDecision(PurchaseBatch(s, emptyList()), savings, reason)
+        if (c.journey.report != null) return wait(AutoInvestmentWait.RETURN_REVIEW)
+        val strategy = if (rank >= 5) c.strategy else Strategy.BALANCED
         fun allowed(id: Int) = rank < 20 || c.excluded and (1 shl id) == 0
-        fun single(o: Order) = PurchaseBatch(RewardSettlement.purchase(s,o,now),listOf(o))
+        fun single(o: Order) = AutoInvestmentDecision(
+            PurchaseBatch(RewardSettlement.purchase(s, o, now), listOf(o)), savings,
+        )
         if (strategy == Strategy.EXPANSION) {
             val b = ContentUnlocks.visibleBusinesses(s).firstOrNull { it.level == 0 && allowed(it.id) }
-            if (b != null) level(b,1)?.takeIf { it.price <= s.cash - savings }?.let { return single(it) }
+            if (b != null) level(b, 1)?.takeIf { it.price <= s.cash - savings }?.let { return single(it) }
         }
         if (rank >= 15 && c.hire) Managers.catalog.asReversed().forEach { m ->
-            if (allowed(m.businessId)) hire(s,m.businessId,date)?.takeIf { it.price <= s.cash - savings }?.let { return single(it) }
+            if (allowed(m.businessId)) hire(s, m.businessId, date)?.takeIf { it.price <= s.cash - savings }?.let { return single(it) }
         }
-        if (s.hiredManagerIds.isEmpty()) return empty
-        val floor = maxOf(savings,s.businesses.filter { it.level == 0 }.minOfOrNull { it.nextCost } ?: 0.0)
-        val candidates = s.businesses.filter { b ->
-            allowed(b.id) && b.id in s.hiredManagerIds && (b.nextMilestone != b.level + 1 || rank >= 3 && c.chests)
-        }.mapNotNull { level(it,1) }
+        if (s.hiredManagerIds.isEmpty()) return wait(AutoInvestmentWait.FIRST_MANAGER)
+        val managed = s.businesses.filter { it.id in s.hiredManagerIds && allowed(it.id) }
+        if (managed.isEmpty()) return wait(AutoInvestmentWait.EXCLUDED)
+        val floor = maxOf(savings, s.businesses.filter { it.level == 0 }.minOfOrNull { it.nextCost } ?: 0.0)
+        val candidates = managed.filter { b ->
+            b.nextMilestone != b.level + 1 || rank >= 3 && c.chests
+        }.mapNotNull { level(it, 1) }
+        if (candidates.isEmpty()) {
+            return wait(if (managed.any { it.level < Int.MAX_VALUE && it.nextMilestone == it.level + 1 }) {
+                AutoInvestmentWait.MANUAL_MILESTONE
+            } else AutoInvestmentWait.NO_UPGRADES)
+        }
         val ordered = when (strategy) {
-            Strategy.RETURN -> candidates.sortedByDescending { score(s,it) }
+            Strategy.RETURN -> candidates.sortedByDescending { score(s, it) }
             Strategy.MILESTONES -> candidates.sortedBy { BulkPurchase.levelsToNextMilestone(s.businesses[it.id]) }
             else -> candidates
         }
         var state = s
         val orders = ordered.filter { o ->
             if (state.cash - floor < 2 * o.price) false else {
-                state = RewardSettlement.purchase(state,o,now)
+                state = RewardSettlement.purchase(state, o, now)
                 true
             }
         }
-        return PurchaseBatch(state,orders)
+        if (orders.isNotEmpty()) return AutoInvestmentDecision(PurchaseBatch(state, orders), savings)
+        return wait(if (floor == savings && savings > 0 && candidates.any { s.cash >= 2 * it.price }) {
+            AutoInvestmentWait.SAVINGS
+        } else AutoInvestmentWait.BUDGET)
     }
 }

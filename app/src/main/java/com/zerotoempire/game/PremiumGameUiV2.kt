@@ -1,5 +1,6 @@
 package com.zerotoempire.game
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -78,9 +79,12 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -95,7 +99,7 @@ private enum class PremiumTab(@param:StringRes val labelRes: Int) {
 }
 
 @Composable
-fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
+fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}, commerceActions: @Composable () -> Unit = {}) {
     val buyMode by vm.buyMode.collectAsStateWithLifecycle()
     var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(PremiumTab.EMPIRE) }
     val districtSelection = androidx.compose.runtime.saveable.rememberSaveable {
@@ -115,20 +119,30 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
     )
     MaterialTheme(colorScheme = EmpireColorScheme) {
         val page by vm.dynastyPage.collectAsStateWithLifecycle()
+        val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
+        val commerce by vm.inCommerce.collectAsStateWithLifecycle()
+        val offline by vm.offlineReward.collectAsStateWithLifecycle()
+        val celebration by vm.celebration.collectAsStateWithLifecycle()
         if (page >= 0) CampaignPanel(vm, vm.state.collectAsStateWithLifecycle().value)
         Scaffold(
             containerColor = EmpireColors.Void,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = { JourneyBar(vm) },
-            bottomBar = { PremiumNav(tab, dailyReady) { tab = it } },
+            bottomBar = {
+                Column {
+                    commerceActions()
+                    PremiumNav(tab, dailyReady) { tab = it }
+                }
+            },
         ) { padding ->
             Box(
                 Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .padding(bottom = 72.dp)
             ) {
-                EmpireAmbientBackdrop(eraIndex, Modifier.fillMaxSize())
+                EmpireAmbientBackdrop(eraIndex, Modifier.fillMaxSize(),
+                    animated = lifecycle == Lifecycle.State.RESUMED && tab == PremiumTab.EMPIRE &&
+                        page < 0 && !commerce && offline == null && celebration == null)
                 val context = LocalContext.current
                 val fadeMs = MotionQuality.animationDuration(context, 180)
                 val slideMs = MotionQuality.animationDuration(context, 240)
@@ -177,7 +191,13 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
                     fontFamily = EmpireTitleFont, fontSize = 20.sp)
             }
             Text(stringResource(R.string.ascension_tagline),color=EmpireColors.TextPrimary,fontSize=21.sp,fontWeight=FontWeight.Black)
-            Text(stringResource(R.string.ascension_power_line, String.format(java.util.Locale.US, "%.2f", state.legacyPower), gain),color=EmpireColors.TextSecondary,fontSize=11.sp)
+            Text(stringResource(R.string.ascension_power_line, String.format(java.util.Locale.US, "%.2f", state.legacyPower), gain),
+                color = EmpireColors.TextSecondary, fontSize = 13.sp)
+            if (state.prestigePoints == 0 && !enabled) {
+                val remaining = (1_000_000.0 - state.lifetimeCash).coerceAtLeast(0.0)
+                Text(campaignText("Capital cumulé manquant", "Lifetime capital needed") +
+                    " · ${EmpireNumberFormat.money(remaining)}", color = EmpireColors.Cyan)
+            }
             Spacer(Modifier.height(12.dp))
             EmpireGoldButton(
                 text = if (transcend) campaignText("Transcendance ✦ +1","Transcend ✦ +1") else if (gain > 0) stringResource(R.string.ascension_confirm_cta, gain) else stringResource(R.string.ascension_build_more),
@@ -210,7 +230,9 @@ fun PremiumZeroToEmpireApp(vm: GameViewModel, onOpenStore: () -> Unit = {}) {
                     "Restart with 10. Businesses and managers reset. Wonders, boosts and permanent progress carry over."
                 ) else stringResource(R.string.ascension_confirm_body, gain))
                 Specialty.entries.drop(1).forEach { path ->
-                    TextButton(onClick = { choice = path }) {
+                    TextButton(onClick = { choice = path },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .semantics { selected = choice == path }) {
                         Text((if (choice == path) "● " else "○ ") + specialtyLabel(path))
                     }
                 }
@@ -231,6 +253,8 @@ private fun PremiumManagersTab(vm: GameViewModel) {
         ContentUnlocks.visibleManagers(state)
             .sortedBy { manager -> if (manager.businessId in state.hiredManagerIds) 0 else 1 }
     }
+    val meta by vm.meta.collectAsStateWithLifecycle()
+    val rank = DynastyProgression.status(state, meta).rank.level
     val nextUnlock = ContentUnlocks.nextHiddenBusiness(state)
     val upcoming = remember(state.eraLifetimeCash) {
         Managers.catalog
@@ -288,11 +312,21 @@ private fun PremiumManagersTab(vm: GameViewModel) {
                 }
             }
         }
+        item {
+            EmpirePanel(modifier = Modifier.fillMaxWidth(), accent = EmpireColors.Cyan) {
+                Column(Modifier.padding(12.dp)) {
+                    AutomationPreview(state, rank, settings.autoInvestEnabled)
+                    TextButton(onClick = { vm.showDynasty(1) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(campaignText("Régler l’automatisation", "Automation settings"))
+                    }
+                }
+            }
+        }
         items(visible, key = { it.businessId }) { manager ->
             val hired = manager.businessId in state.hiredManagerIds
             val business = state.businesses.firstOrNull { it.id == manager.businessId }
             val autoOff = hired && !settings.autoInvestEnabled
-            val autoPaused = hired && !state.campaign.chests && business != null &&
+            val autoPaused = hired && (rank < 3 || !state.campaign.chests) && business != null &&
                 business.level < Int.MAX_VALUE && business.level + 1 == business.nextMilestone
             val canHire = !hired && (business?.level ?: 0) > 0 && state.cash >= state.hireCost(manager)
             val shortfall = (state.hireCost(manager) - state.cash).coerceAtLeast(0.0)
@@ -303,7 +337,7 @@ private fun PremiumManagersTab(vm: GameViewModel) {
             }
             val status = when {
                 autoOff -> stringResource(R.string.manager_auto_off)
-                hired && state.campaign.excluded and (1 shl manager.businessId) != 0 -> campaignText("Exclu","Excluded")
+                hired && rank >= 20 && state.campaign.excluded and (1 shl manager.businessId) != 0 -> campaignText("Exclu","Excluded")
                 (business?.level ?: 0) == 0 -> campaignText("Commerce non ouvert","Business unopened")
                 hired && autoPaused -> stringResource(R.string.manager_auto_paused, business?.nextMilestone ?: 0)
                 hired -> stringResource(R.string.manager_auto_active)
@@ -645,7 +679,8 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
+                        .padding(vertical = 2.dp)
                         .background(
                             brush = if (active) {
                                 Brush.verticalGradient(listOf(Color(0xFF2B2415), Color(0xFF181C24)))
@@ -680,6 +715,7 @@ private fun PremiumNav(selected: PremiumTab, dailyReady: Boolean, onSelect: (Pre
                             fontSize = 12.sp,
                             fontFamily = EmpireTitleFont,
                             fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
                         )
                     }
                     if (tab == PremiumTab.GOALS && dailyReady) {

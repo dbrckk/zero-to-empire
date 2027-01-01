@@ -89,29 +89,11 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
             }
         }
     } else null
-    Box(Modifier.fillMaxSize()) {
-        EmpireRoot(vm, onOpenStore = { showStore = true })
+    EmpireRoot(vm, onOpenStore = { showStore = true }, commerceActions = {
         if (activity != null && meta.onboardingCompleted) {
-            val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(bottom = 56.dp + navBottom)
-                    .height(160.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            .58f to EmpireColors.Void.copy(alpha = .82f),
-                            1f to EmpireColors.Void.copy(alpha = .98f),
-                        )
-                    )
-            )
             Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 78.dp + navBottom),
+                modifier = Modifier.fillMaxWidth().background(EmpireColors.Void)
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -134,7 +116,7 @@ fun CommerceRoot(vm: GameViewModel = viewModel()) {
                 }
             }
         }
-    }
+    })
     status?.let { message -> AlertDialog(onDismissRequest = { status = null }, confirmButton = { TextButton(onClick = { status = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text("OK") } }, text = { Text(message) }) }
     val diagnosticsAction = if (BuildConfig.DEBUG) {
         { status = LocalBillingDiagnostics.snapshot().toSupportText() }

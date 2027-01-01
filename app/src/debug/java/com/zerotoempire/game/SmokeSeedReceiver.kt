@@ -23,9 +23,13 @@ class SmokeSeedReceiver : BroadcastReceiver() {
             val campaign = save.state.campaign
             val seededCampaign = if (intent.getBooleanExtra("expedition", false)) {
                 val now = System.currentTimeMillis()
+                val stages = intent.getIntExtra("expeditionStages", 17).coerceIn(0, 53)
                 campaign.copy(steps = 30, journey = campaign.journey.copy(
                     guide = 63, report = null,
-                    fleet = ExpeditionState(stages = 17, launches = 18, started = now - 57_600_000, end = now - 1_000)
+                    fleet = ExpeditionState(
+                        stages = stages, launches = stages.toLong() + 1, destination = stages / 18,
+                        started = now - 57_600_000, end = now - 1_000,
+                    )
                 ))
             } else campaign
             repository.save(

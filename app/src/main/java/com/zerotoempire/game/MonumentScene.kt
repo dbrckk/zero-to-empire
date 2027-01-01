@@ -101,8 +101,10 @@ internal fun MonumentStrip(steps: Int,stages: Int,modifier: Modifier,clock: City
 
 @Composable
 internal fun Panorama(c: Campaign,labels: List<String>) {
-    var focus by remember(c.steps) { mutableIntStateOf(((c.steps-1).coerceAtLeast(0)/5)) }
-    var preview by remember(focus,c.steps) { mutableIntStateOf(if (focus>=6) 5 else (c.steps-5*focus).coerceIn(1,5)) }
+    var focus by remember(c.steps) { mutableIntStateOf((c.steps / 5).coerceAtMost(5)) }
+    var preview by remember(focus, c.steps) {
+        mutableIntStateOf(if (focus >= 6) 5 else (c.steps - 5 * focus + 1).coerceIn(1, 5))
+    }
     val count = 6+c.journey.fleet.conquered
     val title = labels.getOrNull(focus) ?: listOf("Asterra","Ferrum","Nébulis")[focus-6]
     val icon = remember(focus,preview) { Monument(focus,preview) }

@@ -65,6 +65,22 @@ This requires reaching/hiring Maya normally, or using a progressed test save lat
 6. Switch to airplane mode and repeat navigation/gameplay.
 7. PASS: game remains playable offline.
 
+## E2 — Video timing and entitlements
+
+Use a fresh debug install that can load Google test ads. After an eligible ad is dismissed, use a fresh install for independent first-session checks. For each check, count only the time spent playing in the foreground.
+
+| Scenario | Expected result |
+| --- | --- |
+| First play session of the local day | A break before 60 seconds does not show an interstitial. After 60 seconds, continue playing, then dismiss a milestone, era or ascension celebration. An available test interstitial can appear at that transition. |
+| Brief trip to the background | Return in less than 30 minutes. Foreground play resumes the same timer. |
+| Relaunch or at least 30 minutes away | The first opportunity is at the next natural break after 120 seconds of active play. |
+| Successful optional video | The onscreen reward matches the request. The next automatic eligibility is measured from the voluntary video showing. |
+| Optional video closed before earning its reward | The reward is uncredited and the placement can be requested again. |
+| Remove Ads entitlement on the Play test build | No automatic ads. The optional reward video can still be requested. |
+| No network or consent denied | The game remains playable and voluntary ads cannot grant a reward. |
+
+Use the debug APK for sample ad delivery and Play internal testing for paid entitlement and restore checks. Enable production interstitials only after the video-only block is confirmed in AdMob.
+
 ## F — Billing fail-safe on sideload
 
 Open Store and tap a product.
@@ -96,6 +112,19 @@ PASS:
 - no repeated full-screen flashes;
 - device does not heat abnormally during ordinary idle gameplay;
 - reduced-motion mode visibly freezes ambient motion when enabled at system level.
+
+### Repeatable V6.2 comparisons
+
+Use the V6.1 and V6.2 debug APKs signed with the same debug key and a fresh API 35 emulator.
+
+```bash
+bash tools/android/visual_comparison.sh v6.1-debug.apk v6.2-debug.apk evidence
+bash tools/android/emulator_functional_smoke.sh
+```
+
+The comparison captures both languages across compact, standard and large configurations at up to 200% font scale. It captures the actual Wonders and Expeditions pages, and records frame times and memory separately for passive play, district changes and repeated purchases. The V6.2 debug seed also captures Ferrum and Nébulis. An emulator's frame timing is specific to its renderer.
+
+On the same modest Android phone, measure V6.1 first, then V6.2 with matching resolution, font scale, graphics quality and animation settings. Use three repeats per build. Compare median and p95 frame time, visible stutter and total PSS. Investigate regressions that repeat across runs and exceed baseline run-to-run variation. Manually check the 200% layout, TalkBack focus order, static feedback with reduced motion, and the offline plan through confirmation.
 
 ## I — Rotation / background resilience
 

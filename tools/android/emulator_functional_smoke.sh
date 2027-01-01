@@ -312,8 +312,15 @@ check_alive
 
 click_node "Purchase quantity" "quantity-dialog"
 assert_ui_contains "Next milestone" "stand-first-milestone"
-adb shell input keyevent KEYCODE_BACK
-sleep 1
+click_node "×10" "quantity-select-ten"
+dump_ui "quantity-before-purchase"
+UNCHANGED_CAPITAL=$(python3 "$SCRIPT_DIR/ui_economy_probe.py" capital "$EVIDENCE/quantity-before-purchase.xml") || fail "quantity-capital-unavailable"
+[ "$UNCHANGED_CAPITAL" = "$CAPITAL_AFTER" ] || fail "selecting-quantity-spent-capital"
+assert_ui_contains "Open +1" "quantity-affordable-partial"
+click_node "Purchase quantity" "quantity-dialog-reopen"
+# The first row is ×1. The exact match avoids the ×10 prefix.
+click_resolved_node "×1" "quantity-select-one"
+assert_ui_contains "×1 ▾" "quantity-restored"
 click_node "Open +1" "before-street-stand-buy"
 sleep 2
 assert_ui_owned_level_present "after-street-stand-buy"
@@ -419,7 +426,17 @@ if before == after:
     raise SystemExit(2)
 print("OFFLINE_ECONOMY_PASS=1")
 PY
-click_node "COLLECT PROFITS" "offline-collect"
+assert_ui_contains "Income already credited" "offline-credit-visible"
+click_node "Smart investment" "offline-plan-open"
+for attempt in $(seq 1 4); do
+  dump_ui "offline-plan-search-$attempt"
+  if grep -qi 'Confirm investment' "$EVIDENCE/offline-plan-search-$attempt.xml"; then break; fi
+  adb shell input swipe 540 1480 540 1000 350
+  sleep 1
+done
+assert_ui_contains "Confirm investment" "offline-confirmation-visible"
+adb exec-out screencap -p > "$EVIDENCE/offline-plan.png"
+click_node "Confirm investment" "offline-confirmation"
 sleep 1
 click_node "MANAGERS" "offline-manager-tab"
 assert_ui_contains "HIRED" "offline-manager-still-hired"
@@ -665,6 +682,23 @@ assert_ui_contains "18/54" "expedition-persist"
 adb exec-out screencap -p > "$EVIDENCE/ferrum.png"
 test -s "$EVIDENCE/ferrum.png" || fail "expedition-screenshot-empty"
 echo "FUNCTIONAL_EXPEDITION_PASS=1"
+
+# Ascend from the live profile after checking its persisted expedition state.
+click_node "Close" "campaign-close-before-ascension"
+click_resolved_node "ASCENSION" "open-ready-ascension"
+click_node "ASCEND +" "ascension-review"
+assert_ui_contains "Industrialist" "ascension-specialties"
+click_node "Industrialist" "ascension-select-industrialist"
+adb exec-out screencap -p > "$EVIDENCE/ascension-choice.png"
+click_node "ASCEND +" "ascension-confirm"
+# A fresh process confirms the selected specialty was committed to disk.
+sleep 3
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$ACT" > "$EVIDENCE/ascension-restart.txt"
+sleep 3
+click_node "Dynasty" "ascension-result-dynasty"
+assert_ui_contains "Industrialist" "ascension-specialty-applied"
+echo "FUNCTIONAL_ASCENSION_PASS=1"
 
 check_no_fatal
 if grep -E "ANR in $PKG|am_anr.*$PKG" "$EVIDENCE/logcat.txt"; then

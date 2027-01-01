@@ -446,15 +446,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun buy(id: Int) { buyBulk(id, _buyMode.value) }
     fun bulkQuote(id: Int, mode: BuyMode = _buyMode.value): BulkQuote { val s = _state.value; val b = s.businesses.firstOrNull { it.id == id } ?: return BulkQuote(0, 0.0); return BulkPurchase.quote(b, s.cash, mode) }
 
-    fun buyBulk(id: Int, mode: BuyMode): BulkQuote {
+    fun buyBulk(
+        id: Int,
+        mode: BuyMode,
+        displayedLevel: Int? = null,
+        displayedQuote: BulkQuote? = null,
+    ): BulkQuote {
         ensureChallengeWeek()
         val s = _state.value; val b = s.businesses.firstOrNull { it.id == id } ?: return BulkQuote(0, 0.0)
-        val quote = BulkPurchase.quote(b, s.cash, mode); if (!quote.valid || quote.totalCost > s.cash) return BulkQuote(0, 0.0)
-        val newLevel = if (b.level > Int.MAX_VALUE - quote.count) Int.MAX_VALUE else b.level + quote.count
-        val actualCount = newLevel - b.level
-        if (actualCount <= 0) return BulkQuote(0, 0.0)
-        val order = InvestmentPlanner.level(b,actualCount) ?: return BulkQuote(0,0.0)
-        if (order.price > s.cash) return BulkQuote(0,0.0)
+        val quote = BulkPurchase.quote(b, s.cash, mode)
+        if (!quote.valid || displayedLevel != null && b.level != displayedLevel) return BulkQuote(0, 0.0)
+        // A live balance may fund more levels after composition. Spend only what the button displayed.
+        val actualCount = displayedQuote?.count ?: quote.count
+        if (actualCount !in 1..quote.count) return BulkQuote(0, 0.0)
+        val order = InvestmentPlanner.level(b, actualCount) ?: return BulkQuote(0, 0.0)
+        if (order.price > s.cash || displayedQuote != null && order.price != displayedQuote.totalCost) {
+            return BulkQuote(0, 0.0)
+        }
+        val newLevel = b.level + actualCount
         val actualCost = order.price
         val earned = executeOrder(order)
         _manualPurchaseCue.value = _manualPurchaseCue.value + 1

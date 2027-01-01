@@ -31,7 +31,7 @@ import kotlinx.coroutines.delay
 
 /** Identity/gameplay presentation root. Persistent HUD controls live inside the scroll layout. */
 @Composable
-fun EmpireRoot(vm: GameViewModel = viewModel(), onOpenStore: () -> Unit = {}) {
+fun EmpireRoot(vm: GameViewModel = viewModel(), onOpenStore: () -> Unit = {}, commerceActions: @Composable () -> Unit = {}) {
     val state by vm.state.collectAsStateWithLifecycle()
     val meta by vm.meta.collectAsStateWithLifecycle()
     val celebration by vm.celebration.collectAsStateWithLifecycle()
@@ -41,7 +41,7 @@ fun EmpireRoot(vm: GameViewModel = viewModel(), onOpenStore: () -> Unit = {}) {
     val page by vm.dynastyPage.collectAsStateWithLifecycle()
 
     Box(Modifier.fillMaxSize()) {
-        PremiumZeroToEmpireApp(vm, onOpenStore = onOpenStore)
+        PremiumZeroToEmpireApp(vm, onOpenStore = onOpenStore, commerceActions = commerceActions)
         if (!meta.onboardingCompleted) {
             OnboardingOverlay(
                 onTapSound = { GameSfxBus.play(PremiumSfxCue.UI, .85f) },
@@ -81,6 +81,7 @@ private fun OfflineReturnDialog(vm: GameViewModel, s: GameState, report: ReturnP
         title = { Text(stringResource(R.string.offline_title), color = EmpireColors.GoldBright) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text(campaignText("Gains déjà crédités", "Income already credited"))
                 Text("+${money(report.reward.cash)}", color = EmpireColors.GoldBright,
                     fontWeight = FontWeight.Black,fontSize = 25.sp)
                 Text(stringResource(R.string.offline_collected_line,formatOfflineDuration(report.reward.paidSeconds),
@@ -124,8 +125,8 @@ private fun OfflineReturnDialog(vm: GameViewModel, s: GameState, report: ReturnP
                     else {
                         Text(campaignText("Production de base après achat","Base production after purchase") + " · " +
                             money(batch.state.businesses.sumOf(batch.state::businessIncome) * batch.state.permanentIncomeMultiplier) + "/s")
-                        Text(campaignText("Reste","Remaining") + " · " + money(s.cash - batch.spent))
-                        EmpireGoldButton(campaignText("Investir","Invest") + " · " + money(batch.spent),
+                        Text(campaignText("Capital après confirmation", "Balance after confirmation") + " · " + money(previewCash - batch.spent))
+                        EmpireGoldButton(campaignText("Confirmer la dépense", "Confirm investment") + " · " + money(batch.spent),
                             { vm.applyReturn(report.id,percent,skipped,batch.orders,previewCash) })
                     }
                 }

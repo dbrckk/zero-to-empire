@@ -3,6 +3,8 @@ package com.zerotoempire.game
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +43,7 @@ internal fun JourneyBar(vm: GameViewModel) {
             if (boost > 0) Text("×2 " + shortTime(boost),color = EmpireColors.Success,fontSize = 11.sp)
             if (s.eventMultiplier > 1) Text("⚡ ×${s.eventMultiplier}",color = EmpireColors.GoldBright,fontSize = 11.sp)
         }
-        TextButton(onClick = { vm.showDynasty(0) }) {
+        TextButton(onClick = { vm.showDynasty(0) }, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(campaignText("Dynastie","Dynasty") + when {
                 badge > 0 -> "  +$badge ◆"
                 c.journey.fleet.ready(System.currentTimeMillis()) -> "  ✦"
@@ -52,74 +54,114 @@ internal fun JourneyBar(vm: GameViewModel) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun JourneyGoal(vm: GameViewModel, s: GameState) {
+internal fun JourneyGoal(vm: GameViewModel, s: GameState, openAscension: () -> Unit) {
     val m by vm.meta.collectAsStateWithLifecycle()
-    val step = ProgressionEngine.guideStep(s,m)
+    val step = ProgressionEngine.guideStep(s, m)
+    val stand = s.businesses.first()
+    val shop = s.businesses[1]
+    val shopUnlock = ContentUnlocks.thresholdForBusiness(shop.id)
+    val addShop = step == 2 && stand.level >= 5
+    val shopLocked = addShop && !ContentUnlocks.isBusinessVisible(shop.id, s.eraLifetimeCash)
     val project = s.project()
-    val best = ContentUnlocks.visibleBusinesses(s).mapNotNull { InvestmentPlanner.level(it,1) }
-        .maxByOrNull { InvestmentPlanner.score(s,it) }
-    val maya = s.hireCost(Managers.catalog.first())
-    val target = when (step) {
-        1,2 -> s.businesses.first().nextCost
-        3 -> maya
-        4 -> BulkPurchase.quote(s.businesses.first(),s.cash,BuyMode.X10).takeIf { it.count >= 2 }?.totalCost ?: BulkPurchase.cost(s.businesses.first(),2)
-        5 -> 1e6
-        else -> if (step < 0) project?.cost ?: best?.price ?: 0.0 else 0.0
+    val firstAscensionReady = m.prestigeCount == 0 && Progression.prestigeReward(s.lifetimeCash) > 0
+    val ascend = step == 5 || firstAscensionReady && step < 0
+    val colonies = step < 0 && s.campaign.steps >= 30 && !ascend
+    val wonder = step < 0 && project != null && !ascend && !colonies
+    val visible = ContentUnlocks.visibleBusinesses(s)
+    val suggested = when {
+        step == 4 -> visible.mapNotNull { business ->
+            val quote = BulkPurchase.quote(business, s.cash, BuyMode.X10)
+            InvestmentPlanner.level(business, quote.count)?.takeIf { it.levels >= 2 }
+        }.maxByOrNull { InvestmentPlanner.score(s, it) } ?: InvestmentPlanner.level(stand, 2)
+        step < 0 && !ascend && !wonder && !colonies -> visible.mapNotNull { InvestmentPlanner.level(it, 1) }
+            .maxByOrNull { InvestmentPlanner.score(s, it) }
+        else -> null
     }
-    val balance = if (step == 5) s.lifetimeCash else s.cash
-    val wait = if (target <= balance || s.incomePerSecond <= 0) "" else
-        " · ≈ " + shortTime(kotlin.math.ceil((target - balance) / s.incomePerSecond).toLong())
-    val label = when (step) {
-        0 -> campaignText("Touche le noyau pour générer du capital","Tap the core to earn capital")
-        1 -> campaignText("Ouvre ton premier commerce","Open your first business")
-        2 -> campaignText("Stand · premier palier","Stand · first milestone") + " ${s.businesses.first().level}/10"
-        3 -> campaignText("Recrute Maya pour gagner hors ligne","Hire Maya to earn offline")
-        4 -> campaignText("Achète au moins deux niveaux en ×10","Buy at least two levels with ×10")
-        5 -> campaignText("Prépare ta première ascension","Prepare your first ascension")
-        else -> when {
-            s.campaign.steps >= 30 -> campaignText("Explorer les colonies","Explore colonies")
-            project != null -> campaignText("Merveille","Wonder") + " ${project.index + 1} · ${project.stage + 1}/5"
-            best != null -> campaignText("Rendement","Best return") + " · " + businessName(s.businesses[best.id])
-            else -> campaignText("Bilan","Overview")
-        }
+    val target = when {
+        ascend -> 1_000_000.0
+        shopLocked -> shopUnlock
+        addShop -> shop.nextCost
+        step in 1..2 -> stand.nextCost
+        step == 3 -> s.hireCost(Managers.catalog.first())
+        wonder -> project?.cost ?: 0.0
+        else -> suggested?.price ?: 0.0
     }
-    val action = {
-        when (step) {
-            0 -> vm.tap()
-            1,2 -> vm.buyBulk(0,BuyMode.X1)
-            3 -> vm.hireManager(0)
-            4 -> vm.buyBulk(0,BuyMode.X10)
-            5 -> vm.showDynasty(0)
-            else -> when {
-                s.campaign.steps >= 30 -> vm.showDynasty(3)
-                project != null -> vm.showDynasty(2)
-                best != null -> vm.buyBulk(best.id,BuyMode.X1)
-                else -> vm.showDynasty(0)
-            }
-        }
-        Unit
+    val balance = when {
+        ascend -> s.lifetimeCash
+        shopLocked -> s.eraLifetimeCash
+        else -> s.cash
     }
-    val enabled = target <= balance || step == 5 || step < 0 && (project != null || s.campaign.steps == 30)
-    EmpirePanel(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),accent = EmpireColors.Cyan) {
-        Column(Modifier.padding(horizontal = 12.dp,vertical = 6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).heightIn(min = 48.dp),
-                    verticalArrangement = Arrangement.Center) {
-                    Text(if (step >= 0) "${step + 1}/6 · $label" else label,
-                        fontSize = 14.sp,fontWeight = FontWeight.Bold,color = EmpireColors.TextPrimary)
-                    if (target > 0 && s.campaign.steps < 30) Text(EmpireNumberFormat.money(target) + wait,
-                        fontSize = 12.sp,color = EmpireColors.Cyan)
+    val label = when {
+        ascend -> if (firstAscensionReady) campaignText("Première ascension disponible", "First ascension ready")
+            else campaignText("Prépare ta première ascension", "Prepare your first ascension")
+        step == 0 -> campaignText("Produis du capital avec le noyau", "Generate capital with the core")
+        step == 1 -> campaignText("Ouvre ton premier commerce", "Open your first business")
+        shopLocked -> campaignText("Débloque la boutique", "Unlock the shop")
+        addShop -> campaignText("Ouvre la boutique", "Open the shop")
+        step == 2 -> campaignText("Développe le stand", "Grow the street stand") + " · ${stand.level}/5"
+        step == 3 -> campaignText("Recrute Maya pour gagner hors ligne", "Hire Maya to earn offline")
+        step == 4 -> campaignText("Essaie un achat groupé", "Try a bulk purchase")
+        colonies -> campaignText("Explore les colonies", "Explore the colonies")
+        wonder -> campaignText("Voir le chantier actif", "View the active project")
+        suggested != null -> businessName(s.businesses[suggested.id])
+        else -> campaignText("Bilan", "Overview")
+    }
+
+    val action = when {
+        ascend -> campaignText("Voir l’ascension", "View ascension")
+        step == 0 -> campaignText("Activer le noyau", "Tap the core")
+        step == 1 || addShop -> campaignText("Ouvrir", "Open")
+        step == 3 -> campaignText("Recruter Maya", "Hire Maya")
+        colonies -> campaignText("Carte", "Map")
+        wonder -> campaignText("Voir le chantier", "View project")
+        suggested != null -> campaignText("Acheter", "Buy") + " +${suggested.levels}"
+        step == 2 -> campaignText("Améliorer le stand", "Upgrade stand") + " +1"
+        else -> campaignText("Voir le bilan", "View overview")
+    }
+    val enabled = ascend || colonies || wonder || !shopLocked && target <= balance
+    EmpirePanel(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp), accent = EmpireColors.Cyan) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Text(if (step >= 0) "${step + 1}/6 · $label" else label,
+                modifier = Modifier.semantics { heading() }, fontSize = 14.sp,
+                fontWeight = FontWeight.Bold, color = EmpireColors.TextPrimary)
+            if (target > 0) {
+                val text = if (ascend || shopLocked) {
+                    "${EmpireNumberFormat.money(balance)} / ${EmpireNumberFormat.money(target)}"
+                } else {
+                    val wait = fundingLabel(s, target)
+                    EmpireNumberFormat.money(target) + if (wait.isBlank()) "" else " · $wait"
                 }
-                if (step >= 0) TextButton(onClick = vm::skipGuide) { Text(campaignText("Passer","Skip")) }
-                TextButton(enabled = enabled,onClick = action) {
-                    Text(if (step == 0 || step == 3 || step == 5 || project != null || s.campaign.steps == 30) "›"
-                        else if (step == 4) "×10" else "+1",color = if (enabled) EmpireColors.Gold else EmpireColors.TextSecondary)
+                Text(text, fontSize = 12.sp, color = EmpireColors.Cyan)
+                LinearProgressIndicator(
+                    progress = { (balance / target).coerceIn(0.0, 1.0).toFloat() },
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    color = EmpireColors.Cyan, trackColor = EmpireColors.SurfaceHigh,
+                )
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(enabled = enabled, modifier = Modifier.heightIn(min = 48.dp), onClick = {
+                    when {
+                        ascend -> openAscension()
+                        step == 0 -> vm.tap()
+                        addShop -> vm.buyBulk(shop.id, BuyMode.X1)
+                        step in 1..2 -> vm.buyBulk(stand.id, BuyMode.X1)
+                        step == 3 -> vm.hireManager(0)
+                        colonies -> vm.showDynasty(3)
+                        wonder -> vm.showDynasty(2)
+                        suggested != null -> {
+                            val b = s.businesses[suggested.id]
+                            vm.buyBulk(b.id, if (step == 4) BuyMode.X10 else BuyMode.X1,
+                                b.level, BulkQuote(suggested.levels, suggested.price))
+                        }
+                        else -> vm.showDynasty(0)
+                    }
+                }) { Text(action, color = if (enabled) EmpireColors.Gold else EmpireColors.TextSecondary) }
+                if (step >= 0) TextButton(onClick = vm::skipGuide, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(campaignText("Passer", "Skip"))
                 }
             }
-            if (target > 0 && s.campaign.steps < 30) LinearProgressIndicator(
-                progress = { (balance / target).coerceIn(0.0,1.0).toFloat() },
-                modifier = Modifier.fillMaxWidth(),color = EmpireColors.Cyan,trackColor = EmpireColors.SurfaceHigh)
         }
     }
 }

@@ -17,6 +17,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 internal fun campaignText(fr: String, en: String) =
@@ -51,7 +54,7 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     DynastyCrest(rank, 38.dp)
                     Text(title,Modifier.weight(1f).padding(start = 8.dp),fontFamily = EmpireTitleFont,fontSize = 19.sp,fontWeight = FontWeight.Black,color = EmpireColors.GoldBright)
-                    TextButton(onClick = close) { Text(campaignText("Fermer","Close")) }
+                    TextButton(onClick = close, modifier = Modifier.heightIn(min = 48.dp)) { Text(campaignText("Fermer","Close")) }
                 }
                 val tabs = campaignText("Bilan|Automatisation|Merveilles|Expéditions","Overview|Automation|Wonders|Expeditions").split('|')
                 Column {
@@ -60,7 +63,8 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                             labels.forEachIndexed { col, label ->
                                 val index = row * 2 + col
                                 TextButton(modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                                    .background(if (index == page) EmpireColors.SurfaceHigh else EmpireColors.DeepSpace),
+                                    .background(if (index == page) EmpireColors.SurfaceHigh else EmpireColors.DeepSpace)
+                                    .semantics { selected = index == page },
                                     onClick = { vm.showDynasty(index) }) {
                                     Text(label,color = if (index == page) EmpireColors.GoldBright else EmpireColors.TextSecondary)
                                 }
@@ -178,6 +182,25 @@ internal fun CampaignPanel(vm: GameViewModel, s: GameState) {
                     val done = (c.steps - 5 * i).coerceIn(0,5)
                     Text("$name\n" + "◆".repeat(done) + "◇".repeat(5 - done))
                     s.project()?.takeIf { it.index == i }?.let { p ->
+                        val phases = campaignText(
+                            "Fondations|Ossature|Modules|Éclairage|Inauguration",
+                            "Foundations|Framework|Modules|Lighting|Opening",
+                        ).split('|')
+                        val capital = (p.cost - s.cash).coerceAtLeast(0.0)
+                        val levels = (p.required - p.business.level).coerceAtLeast(0)
+                        val production = (p.production - s.automatedBaseIncomePerSecond).coerceAtLeast(0.0)
+                        Text(campaignText("Prochaine étape", "Next stage") +
+                            " · ${p.stage + 1}/5 · ${phases[p.stage]}",
+                            modifier = Modifier.semantics { heading() }, color = EmpireColors.GoldBright)
+                        if (p.ready(s)) {
+                            Text(campaignText("Chantier prêt", "Ready to build"), color = EmpireColors.Success)
+                        } else {
+                            if (capital > 0) Text(campaignText("Capital manquant", "Capital needed") + " · ${money(capital)}")
+                            if (levels > 0) Text(businessName(p.business) + " · +" + levels +
+                                campaignText(" niv.", " lv."))
+                            if (production > 0) Text(campaignText("Production gérée manquante", "More managed income needed") +
+                                " · +${money(production)}/s")
+                        }
                         TextButton(onClick = { vm.updateCampaign(c.copy(savingFor = -1,
                             journey = c.journey.copy(saveWonder = !c.journey.saveWonder,saveLevel = 0))) }) {
                             Text((if (c.journey.saveWonder) "★ " else "☆ ") + campaignText("Réserver le coût du chantier","Reserve construction cost"))

@@ -122,6 +122,7 @@ internal fun ReviewedWorldTraffic(
     modifier: Modifier = Modifier,
     smoothFrame: State<Float>? = null,
     eraIndex: Int = 0,
+    steppedFrame: State<Int>? = null,
 ) {
     val context = LocalContext.current
     val lowPower = MotionQuality.lowPowerMode(context)
@@ -135,13 +136,14 @@ internal fun ReviewedWorldTraffic(
 
     Box(modifier) {
         Canvas(Modifier.fillMaxSize()) {
-            val smooth = smoothFrame?.value ?: worldFrame.toFloat()
-            val subFrame = (smooth - worldFrame).coerceIn(0f, 1f)
+            val currentFrame = steppedFrame?.value ?: worldFrame
+            val smooth = smoothFrame?.value ?: currentFrame.toFloat()
+            val subFrame = (smooth - currentFrame).coerceIn(0f, 1f)
             traffic.vehicles.forEachIndexed { i, actor ->
                 val placement = actor.placement
                 val sample = trafficSample(
                     placement = placement,
-                    worldFrame = worldFrame,
+                    worldFrame = currentFrame,
                     subFrame = subFrame,
                     reducedMotion = reducedMotion,
                 )

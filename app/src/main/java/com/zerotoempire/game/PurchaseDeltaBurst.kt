@@ -25,6 +25,7 @@ import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 
 /**
  * Petit « +N » doré qui s'élève quand un lot vient d'être amélioré.
@@ -39,6 +40,7 @@ internal fun PurchaseDeltaBurst(
 ) {
     if (!enabled) return
     val context = LocalContext.current
+    val clock = LocalCityClock.current
     val reduced = MotionQuality.reducedMotion(context)
     var previous by remember { mutableIntStateOf(level) }
     var delta by remember { mutableIntStateOf(0) }
@@ -52,7 +54,15 @@ internal fun PurchaseDeltaBurst(
         previous = level
     }
 
-    if (delta <= 0 || reduced) return
+    if (delta <= 0) return
+    if (reduced || clock?.reducedMotion == true) {
+        if (reduced) Text("+$delta", modifier, color = color, fontSize = 17.sp, fontWeight = FontWeight.Black)
+        LaunchedEffect(serial) {
+            delay(600)
+            delta = 0
+        }
+        return
+    }
     val progress = remember(serial) { Animatable(0f) }
     LaunchedEffect(serial) {
         progress.animateTo(1f, tween(durationMillis = 760, easing = FastOutSlowInEasing))
