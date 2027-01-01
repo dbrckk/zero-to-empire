@@ -2,8 +2,17 @@ name: Android Emulator Smoke
 
 on:
   workflow_dispatch:
+    inputs:
+      baseline_sha:
+        description: Optional previous commit for in-place save upgrade verification
+        required: false
+        type: string
+      version_name:
+        description: Optional Android versionName for the candidate APK
+        required: false
+        type: string
   push:
-    branches: [main]
+    branches: [main, 'validate/android-*']
     paths:
       - '.github/workflows/android-emulator-smoke.yml'
       - 'ops/android-emulator-smoke-trigger.txt'
@@ -48,9 +57,11 @@ concurrency:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -68,7 +79,31 @@ jobs:
           python3 tools/android/test_ui_click_target.py
 
       - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+        env:
+          CANDIDATE_VERSION: ${{ inputs.version_name }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ -n "$CANDIDATE_VERSION" ]]; then
+            [[ "$CANDIDATE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            args+=("-PVERSION_NAME=$CANDIDATE_VERSION")
+          fi
+          gradle --no-daemon assembleDebug testDebugUnitTest "${args[@]}"
+
+      - name: Build optional baseline with the same runner debug key
+        if: ${{ inputs.baseline_sha != '' }}
+        env:
+          BASELINE_SHA: ${{ inputs.baseline_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASELINE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$BASELINE_SHA" HEAD
+          baseline_dir="$RUNNER_TEMP/zte-baseline"
+          git worktree add --detach "$baseline_dir" "$BASELINE_SHA"
+          trap 'git worktree remove --force "$baseline_dir"' EXIT
+          gradle --no-daemon --project-dir "$baseline_dir" assembleDebug
+          cp "$baseline_dir/app/build/outputs/apk/debug/app-debug.apk" "$RUNNER_TEMP/zte-baseline-debug.apk"
+          echo "ZTE_BASELINE_APK=$RUNNER_TEMP/zte-baseline-debug.apk" >> "$GITHUB_ENV"
 
       - name: Enable KVM
         run: |

@@ -1,5 +1,12 @@
 # ZERO → EMPIRE — Google Play production release runbook
 
+## Candidate 6.3.1
+
+1. Run Android Emulator Smoke on the candidate branch. Use the 6.3.0 commit as the optional baseline and set the candidate version to 6.3.1. The workflow builds both APKs with one runner debug key and verifies recovery from damaged local saves.
+2. Run Export Authentic Google Play Phone Screenshots on the candidate branch with the successful smoke run ID. It archives the five captures for review. Include them and their manifest in the reviewed candidate commit.
+3. Record three matched runs for each build on the same modest Android phone. Use the same graphics settings for repeated purchases, district changes and colony screens. Compare frame-time p95 and total PSS, and check TalkBack and 200% font scaling.
+4. Sign the reviewed candidate with the next available Play version code and run the Internal Draft workflow in verification mode. Use the explicit draft or Play Console flow to place the signed candidate on Internal testing. Verify the Play-installed copy with license testers before advancing release status.
+
 ## Candidate 6.3.0
 
 - Build the 6.3.0 debug APK for gameplay QA. Use the existing functional smoke to reach the finale, reopen the empire summary, and verify offline investment and ascension. Supply `ZTE_BASELINE_APK` on a fresh emulator to check the in-place upgrade from the V6.2 debug build signed by the same key. Run the visual comparison and the physical-device checks before distributing a test release.
