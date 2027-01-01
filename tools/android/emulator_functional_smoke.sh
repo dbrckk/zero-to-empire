@@ -27,12 +27,12 @@ case "$MODE" in
     ;;
 
   progression) EVIDENCE="/tmp/zte-functional/progression" ;;
-  rewards)
-    EVIDENCE="/tmp/zte-functional/rewards"
+  rewards|postcard)
+    EVIDENCE="/tmp/zte-functional/$MODE"
     adb_serial="$(adb get-serialno)"
     if [[ ! "$adb_serial" =~ ^emulator-[0-9]+$ ]] ||
        [[ "$(adb -s "$adb_serial" shell getprop ro.kernel.qemu | tr -d '\r')" != 1 ]]; then
-      echo "Reward replay requires an isolated Android emulator." >&2
+      echo "This replay requires an isolated Android emulator." >&2
       exit 2
     fi
     export ANDROID_SERIAL="$adb_serial"
@@ -475,11 +475,163 @@ PY_STREAK
 echo "FUNCTIONAL_DAILY_STREAK_RECORD_AND_EARNED_REWARDS_PASS=1"
 }
 
+share_cache_contents() {
+  adb shell "run-as '$PKG' sh -c 'test ! -d cache/share || ls -1 cache/share'" | tr -d '\r' | sort
+}
+postcard_gallery_names() {
+  adb shell 'dir="/sdcard/Pictures/Zero to Empire"; if [ -d "$dir" ]; then cd "$dir" && ls -1; fi' |
+    tr -d '\r' | sort
+}
+postcard_featured() {
+  python3 - "$1" <<'PY_POSTCARD_FEATURED'
+import sys
+import xml.etree.ElementTree as ET
+
+for node in ET.parse(sys.argv[1]).iter("node"):
+    description = node.get("content-desc", "")
+    if "Featured district: " in description:
+        print(description.rsplit("Featured district: ", 1)[1])
+        break
+else:
+    raise SystemExit(1)
+PY_POSTCARD_FEATURED
+}
+
+check_city_postcard() {
+  local attempt snapshot alternate_snapshot initial_landmark alternate_landmark alternate_target
+  local cache_before
+  local -a new_cards
+  cache_before=$(share_cache_contents)
+  postcard_gallery_names > "$EVIDENCE/city-postcard-gallery-before.txt"
+  click_resolved_node "Preview my city card" "city-postcard-preview-tap" --owned-label
+  for attempt in {1..5}; do
+    dump_ui "city-postcard-preview-$attempt"
+    snapshot="$EVIDENCE/city-postcard-preview-$attempt.xml"
+    if grep -Fq 'My city card' "$snapshot" &&
+       grep -Eiq 'content-desc="[^"]+districts[^"]+Featured district: [^"]+' "$snapshot" &&
+       python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "Share my before & after" --owned-label >/dev/null 2>&1; then
+      break
+    fi
+    (( attempt < 5 )) || fail "city-postcard-preview-image-not-visible"
+    sleep 1
+  done
+  timeout -k 3s 15s adb exec-out screencap -p > "$EVIDENCE/city-postcard-preview.png" || fail "city-postcard-preview-capture"
+  test -s "$EVIDENCE/city-postcard-preview.png" || fail "city-postcard-preview-empty"
+  # Keep both screenshots for visual review. The label alone cannot prove
+  # that the selected building was actually drawn.
+  if grep -Eq 'Districts built: ([2-9]|[1-9][0-9]+)/' "$snapshot"; then
+    initial_landmark=$(postcard_featured "$snapshot") || fail "city-postcard-first-landmark-missing"
+    printf '%s\n' "$initial_landmark" > "$EVIDENCE/city-postcard-initial-landmark.txt"
+    if [[ "$MODE" == postcard && "$initial_landmark" != "Corner Shop." ]]; then
+      fail "city-postcard-receipt-featured-wrong-district"
+    fi
+    click_resolved_node "Choose featured district" "city-postcard-open-selector" --owned-label
+    alternate_target="Street Stand"
+    if [[ "$initial_landmark" == "Street Stand." ]]; then alternate_target="Corner Shop"; fi
+    click_resolved_node "$alternate_target" "city-postcard-choose-landmark" --owned-label
+    for attempt in {1..5}; do
+      dump_ui "city-postcard-alternate-$attempt"
+      alternate_snapshot="$EVIDENCE/city-postcard-alternate-$attempt.xml"
+      if alternate_landmark=$(postcard_featured "$alternate_snapshot") &&
+         [[ "$alternate_landmark" == "$alternate_target." ]] &&
+         python3 "$SCRIPT_DIR/ui_click_target.py" "$alternate_snapshot" "Share my before & after" --owned-label >/dev/null 2>&1; then
+        break
+      fi
+      (( attempt < 5 )) || fail "city-postcard-alternate-not-visible"
+      sleep 1
+    done
+    timeout -k 3s 15s adb exec-out screencap -p > "$EVIDENCE/city-postcard-alternate.png" || fail "city-postcard-alternate-capture"
+    test -s "$EVIDENCE/city-postcard-alternate.png" || fail "city-postcard-alternate-empty"
+    printf '%s\n' "$alternate_landmark" > "$EVIDENCE/city-postcard-export-landmark.txt"
+    echo "FUNCTIONAL_CITY_POSTCARD_LANDMARK_SWITCH_PASS=1"
+  elif [[ "$MODE" == postcard ]]; then
+    fail "city-postcard-fixture-needs-two-districts"
+  fi
+  postcard_gallery_names > "$EVIDENCE/city-postcard-gallery-after-preview.txt"
+  cmp -s "$EVIDENCE/city-postcard-gallery-before.txt" "$EVIDENCE/city-postcard-gallery-after-preview.txt" ||
+    fail "city-postcard-preview-wrote-to-gallery"
+  # On a disposable Android 10+ emulator the gallery action must produce one
+  # complete full-size PNG, outside the chooser cache. Check the real file.
+  if [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 29 ]]; then
+    click_resolved_node "Save image" "city-postcard-save-gallery" --owned-label
+    assert_ui_contains "Image saved in Pictures / Zero to Empire." "city-postcard-gallery-success"
+    postcard_gallery_names > "$EVIDENCE/city-postcard-gallery-after.txt"
+    comm -13 "$EVIDENCE/city-postcard-gallery-before.txt" "$EVIDENCE/city-postcard-gallery-after.txt" > "$EVIDENCE/city-postcard-gallery-added.txt"
+    mapfile -t new_cards < "$EVIDENCE/city-postcard-gallery-added.txt"
+    [[ -z "$(comm -23 "$EVIDENCE/city-postcard-gallery-before.txt" "$EVIDENCE/city-postcard-gallery-after.txt")" ]] ||
+      fail "city-postcard-gallery-existing-file-removed"
+    [[ "${#new_cards[@]}" -eq 1 && "${new_cards[0]}" =~ ^zero_to_empire_[0-9]+\.png$ ]] ||
+      fail "city-postcard-gallery-file-count-or-name"
+    timeout -k 3s 15s adb exec-out "cat '/sdcard/Pictures/Zero to Empire/${new_cards[0]}'" > "$EVIDENCE/city-postcard-gallery-export.png" ||
+      fail "city-postcard-gallery-copy"
+    python3 - "$EVIDENCE/city-postcard-gallery-export.png" <<'PY_POSTCARD_PNG'
+import struct
+import sys
+from pathlib import Path
+
+png = Path(sys.argv[1]).read_bytes()
+assert png.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR")
+assert struct.unpack(">II", png[16:24]) == (1080, 1350)
+assert png.endswith(b"\x00\x00\x00\x00IEND\xaeB`\x82")
+PY_POSTCARD_PNG
+    echo "FUNCTIONAL_CITY_POSTCARD_GALLERY_PNG_PASS=1"
+  fi
+  click_resolved_node "Close preview" "city-postcard-preview-close" --owned-label
+  assert_ui_not_contains "Close preview" "city-postcard-preview-dismissed"
+  [[ "$cache_before" == "$(share_cache_contents)" ]] || fail "city-postcard-preview-wrote-a-share-file"
+  echo "FUNCTIONAL_CITY_POSTCARD_PREVIEW_LOCAL_PASS=1"
+}
+
 APK="app/build/outputs/apk/debug/app-debug.apk"
 test -s "$APK" || fail "apk-missing"
 adb install -r "$APK" >/dev/null
 adb shell pm clear "$PKG" >/dev/null
 adb logcat -c
+if [[ "$MODE" == postcard ]]; then
+  original_font_scale=$(adb shell settings get system font_scale | tr -d '\r')
+  restore_postcard_font() {
+    if [[ -z "$original_font_scale" || "$original_font_scale" == null ]]; then
+      adb shell settings delete system font_scale >/dev/null
+    else
+      adb shell settings put system font_scale "$original_font_scale"
+    fi
+  }
+  trap restore_postcard_font EXIT
+  adb shell settings put system font_scale 1.2
+  [[ "$(adb shell settings get system font_scale | tr -d '\r')" == 1.2 ]] || fail "postcard-font-scale-not-applied"
+  [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 29 ]] || fail "postcard-gallery-requires-android-10"
+  adb shell am broadcast --include-stopped-packages -a "$PKG.DEBUG_SMOKE_SEED" \
+    -n "$PKG/.SmokeSeedReceiver" --ez firstExpansion true > "$EVIDENCE/postcard-seed.txt"
+  adb shell am force-stop "$PKG"
+  adb shell am start -W -n "$ACT" > "$EVIDENCE/postcard-start.txt"
+  check_alive
+  dismiss_offline_dialog_if_present "postcard-offline"
+  click_resolved_node "Inspect plot: Corner Shop" "postcard-inspect-shop" --owned-label
+  assert_ui_snapshot "postcard-shop-quote" "Construction price: 120" "postcard-one-shop-price"
+  click_resolved_node "Build level 1 · 120" "postcard-build-shop" --owned-label
+  assert_ui_snapshot "postcard-shop-receipt" "Current level: 1" "postcard-shop-level" "Construction paid: 120" "postcard-paid"
+  check_city_postcard
+  assert_ui_snapshot "postcard-original-receipt-restored" \
+    "Current level: 1" "postcard-restored-level" \
+    "Construction paid: 120" "postcard-restored-paid" \
+    "In-game base +" "postcard-restored-income"
+  adb exec-out run-as "$PKG" cat files/zero_empire_backup.json > "$EVIDENCE/postcard-checkpoint.json"
+  python3 - "$EVIDENCE/postcard-checkpoint.json" <<'PY_POSTCARD_SPEND' || fail "postcard-receipt-not-single-debit"
+import json, math, sys
+from pathlib import Path
+
+state = json.loads(json.loads(Path(sys.argv[1]).read_text())["progress"])
+levels = state["businessLevels"]
+assert levels[:2] == [9, 1] and not any(levels[2:]), levels
+assert state["hiredManagerIds"] == [0], state["hiredManagerIds"]
+assert state["meta"]["totalPurchases"] == 10, state["meta"]["totalPurchases"]
+assert math.isclose(state["lifetimeCash"] - state["cash"], 120.0, rel_tol=0, abs_tol=.01)
+PY_POSTCARD_SPEND
+  check_no_fatal
+  echo "FUNCTIONAL_CITY_POSTCARD_SMOKE_PASS=1 font_scale=1.2 debit=120"
+  exit 0
+fi
+
 if [[ "$MODE" == rewards ]]; then
   adb shell am start -W -n "$ACT" > "$EVIDENCE/rewards-locale-start.txt"
   click_node "SETTINGS" "rewards-settings"
@@ -1706,92 +1858,7 @@ seek_city_ascension "postcard" "city-progress-postcard"
 timeout -k 3s 15s adb exec-out screencap -p > "$EVIDENCE/city-progress-postcard.png" || fail "city-postcard-capture-failed"
 test -s "$EVIDENCE/city-progress-postcard.png" || fail "city-postcard-capture-empty"
 echo "FUNCTIONAL_CITY_POSTCARD_ENTRY_PASS=1"
-share_cache_contents() {
-  adb shell "run-as '$PKG' sh -c 'test ! -d cache/share || ls -1 cache/share'" | tr -d '\r' | sort
-}
-POSTCARD_CACHE_BEFORE=$(share_cache_contents)
-click_resolved_node "Preview my city card" "city-postcard-preview-tap" --owned-label
-for attempt in {1..5}; do
-  dump_ui "city-postcard-preview-$attempt"
-  snapshot="$EVIDENCE/city-postcard-preview-$attempt.xml"
-  if grep -Fq 'My city card' "$snapshot" &&
-     grep -Eiq 'content-desc="[^"]+districts[^"]+Featured district: [^"]+' "$snapshot" &&
-     python3 "$SCRIPT_DIR/ui_click_target.py" "$snapshot" "Share my before & after" --owned-label >/dev/null 2>&1; then
-    break
-  fi
-  (( attempt < 5 )) || fail "city-postcard-preview-image-not-visible"
-  sleep 1
-done
-timeout -k 3s 15s adb exec-out screencap -p > "$EVIDENCE/city-postcard-preview.png" || fail "city-postcard-preview-capture"
-test -s "$EVIDENCE/city-postcard-preview.png" || fail "city-postcard-preview-empty"
-# With multiple built districts, switching must redraw the card, not just
-# change its caption. It remains a local preview until an explicit share.
-postcard_featured() {
-  python3 - "$1" <<'PY_POSTCARD_FEATURED'
-import sys
-import xml.etree.ElementTree as ET
-
-for node in ET.parse(sys.argv[1]).iter("node"):
-    description = node.get("content-desc", "")
-    if "Featured district: " in description:
-        print(description.rsplit("Featured district: ", 1)[1])
-        break
-else:
-    raise SystemExit(1)
-PY_POSTCARD_FEATURED
-}
-if grep -Eq 'Districts built: ([2-9]|[1-9][0-9]+)/' "$snapshot"; then
-  initial_landmark=$(postcard_featured "$snapshot") || fail "city-postcard-first-landmark-missing"
-  click_resolved_node "Choose featured district" "city-postcard-open-selector" --owned-label
-  alternate_target="Street Stand"
-  if [[ "$initial_landmark" == "Street Stand." ]]; then alternate_target="Corner Shop"; fi
-  click_resolved_node "$alternate_target" "city-postcard-choose-landmark" --owned-label
-  for attempt in {1..5}; do
-    dump_ui "city-postcard-alternate-$attempt"
-    alternate_snapshot="$EVIDENCE/city-postcard-alternate-$attempt.xml"
-    if alternate_landmark=$(postcard_featured "$alternate_snapshot") &&
-       [[ "$alternate_landmark" == "$alternate_target." ]] &&
-       python3 "$SCRIPT_DIR/ui_click_target.py" "$alternate_snapshot" "Share my before & after" --owned-label >/dev/null 2>&1; then
-      break
-    fi
-    (( attempt < 5 )) || fail "city-postcard-alternate-not-visible"
-    sleep 1
-  done
-  echo "FUNCTIONAL_CITY_POSTCARD_LANDMARK_SWITCH_PASS=1"
-fi
-# On a disposable Android 10+ emulator the gallery action must produce one
-# complete full-size PNG, outside the chooser cache. Check the real file.
-postcard_gallery_names() {
-  adb shell 'dir="/sdcard/Pictures/Zero to Empire"; if [ -d "$dir" ]; then cd "$dir" && ls -1; fi' |
-    tr -d '\r' | sort
-}
-if [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 29 ]]; then
-  postcard_gallery_names > "$EVIDENCE/city-postcard-gallery-before.txt"
-  click_resolved_node "Save image" "city-postcard-save-gallery" --owned-label
-  assert_ui_contains "Image saved in Pictures / Zero to Empire." "city-postcard-gallery-success"
-  postcard_gallery_names > "$EVIDENCE/city-postcard-gallery-after.txt"
-  mapfile -t new_cards < <(comm -13 "$EVIDENCE/city-postcard-gallery-before.txt" "$EVIDENCE/city-postcard-gallery-after.txt")
-  [[ "${#new_cards[@]}" -eq 1 && "${new_cards[0]}" =~ ^zero_to_empire_[0-9]+\.png$ ]] ||
-    fail "city-postcard-gallery-file-count-or-name"
-  timeout -k 3s 15s adb exec-out "cat '/sdcard/Pictures/Zero to Empire/${new_cards[0]}'" > "$EVIDENCE/city-postcard-gallery-export.png" ||
-    fail "city-postcard-gallery-copy"
-  python3 - "$EVIDENCE/city-postcard-gallery-export.png" <<'PY_POSTCARD_PNG'
-import struct
-import sys
-from pathlib import Path
-
-png = Path(sys.argv[1]).read_bytes()
-assert png.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR")
-assert struct.unpack(">II", png[16:24]) == (1080, 1350)
-assert png.endswith(b"\x00\x00\x00\x00IEND\xaeB`\x82")
-PY_POSTCARD_PNG
-  echo "FUNCTIONAL_CITY_POSTCARD_GALLERY_PNG_PASS=1"
-fi
-click_resolved_node "Close preview" "city-postcard-preview-close" --owned-label
-assert_ui_not_contains "Close preview" "city-postcard-preview-dismissed"
-[[ "$POSTCARD_CACHE_BEFORE" == "$(share_cache_contents)" ]] || fail "city-postcard-preview-wrote-a-share-file"
-echo "FUNCTIONAL_CITY_POSTCARD_PREVIEW_LOCAL_PASS=1"
-
+check_city_postcard
 
 # The industrial fixture has earned Legacy. Inspect the preview and cancel;
 # this route must never spend or reset the prepared state.
