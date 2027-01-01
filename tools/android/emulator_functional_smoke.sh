@@ -212,8 +212,8 @@ PY_PROBE
 }
 
 dismiss_launcher_anr_if_present() {
-  local attempt probe coords x y
-  for attempt in 1 2 3 4 5 6; do
+  local attempt probe home launcher
+  for attempt in 1 2 3 4; do
     probe="$EVIDENCE/system-dialog-$attempt.xml"
     if ! ui_dump_with_retry "$probe"; then
       sleep 2
@@ -223,18 +223,18 @@ dismiss_launcher_anr_if_present() {
       return 0
     fi
     echo "SYSTEM_FLAKE_DETECTED=launcher-or-quickstep-anr attempt=$attempt"
-    coords=$(python3 "$SCRIPT_DIR/ui_click_target.py" "$probe" "Wait" 2>/dev/null || true)
-    if [[ -n "$coords" ]]; then
-      read -r x y <<<"$coords"
-      if [[ "$x" =~ ^[0-9]+$ && "$y" =~ ^[0-9]+$ ]]; then
-        adb shell input tap "$x" "$y"
-        sleep 3
-        continue
-      fi
+    home=$(adb shell cmd package resolve-activity --brief \
+      -a android.intent.action.MAIN -c android.intent.category.HOME | tail -n 1 | tr -d '\r')
+    # Restart only the launcher on this disposable AVD. Waiting on the same
+    # stalled launcher can leave its dialog covering a healthy game window.
+    if [[ "$home" =~ ^([a-zA-Z0-9._]+)/[a-zA-Z0-9._]+$ ]]; then
+      launcher="${BASH_REMATCH[1]}"
+      [[ "$launcher" != "$PKG" && "$launcher" != android ]] || fail "launcher-resolution-invalid"
+      adb shell am force-stop "$launcher"
+      adb shell am start -W -n "$ACT" > "$EVIDENCE/launcher-recovery-$attempt.txt"
+    else
+      fail "launcher-resolution-unavailable"
     fi
-    # Android's standard ANR dialog uses KEYCODE_ENTER on the focused action
-    # only as a last resort. Never force-stop the app under test here.
-    adb shell input keyevent KEYCODE_BACK || true
     sleep 3
   done
   fail "system-launcher-anr-dialog-persisted"
@@ -296,6 +296,9 @@ assert save["campaign"]["journey"]["fleet"]["stages"] == int(sys.argv[1]), "expe
 [[ $(adb shell getprop ro.kernel.qemu | tr -d '\r') == 1 ]] || fail "requires-disposable-emulator"
 APK="${ZTE_CANDIDATE_APK:-app/build/outputs/apk/debug/app-debug.apk}"
 test -s "$APK" || fail "apk-missing"
+# Let the freshly booted launcher settle before installing the first build.
+adb shell input keyevent KEYCODE_WAKEUP
+sleep 8
 
 # Optional in-place upgrade check against the prior debug APK, signed with the same key.
 if [[ -n ${ZTE_BASELINE_APK:-} ]]; then
