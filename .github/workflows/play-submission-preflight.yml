@@ -37,23 +37,36 @@ jobs:
       - name: Print actionable Play Console checklist
         if: always()
         run: |
-          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          python3 - <<'PY'
           import json
+          import os
           from pathlib import Path
+
           path=Path('marketing/play-store-assets/play-release-preflight.json')
+          summary=Path(os.environ['GITHUB_STEP_SUMMARY'])
           if not path.is_file():
-              print('## Play Release Preflight\nPreflight did not produce an audit report.')
+              summary.write_text('## Play Release Preflight\nPreflight did not produce an audit report.\n')
+              print('::warning title=Play preflight::Release readiness could not be determined.')
               raise SystemExit(0)
           report=json.loads(path.read_text())
-          print('## Play Store release preflight')
-          print(f"Assets: **{report['strict_done']}/{report['target_assets']}**")
-          for key,passed in report['repo_checks'].items():
-              print(f"- {'PASS' if passed else 'ACTION REQUIRED'}: {key}")
           missing=report['missing_secret_names']
-          print(f"Missing production GitHub Actions secret names: **{len(missing)}**")
-          for item in missing:
-              print(f"- {item}")
-          print('Even if all checks pass, Play Console policy declarations and signed-AAB installation still require separate verification.')
+          with summary.open('a') as output:
+              print('## Play Store release preflight', file=output)
+              print(f"Assets: **{report['strict_done']}/{report['target_assets']}**", file=output)
+              for key,passed in report['repo_checks'].items():
+                  print(f"- {'PASS' if passed else 'ACTION REQUIRED'}: {key}", file=output)
+              print(f"Missing production GitHub Actions secret names: **{len(missing)}**", file=output)
+              for name in missing:
+                  print(f"- {name}", file=output)
+              print('Verify Play Console policy declarations and the Play-installed signed bundle separately.', file=output)
+          if missing:
+              print('::warning title=Missing release configuration::' + ', '.join(missing))
+          else:
+              print('::notice title=Release configuration::All seven required secret names are available to this workflow.')
+          failed = [key for key, passed in report['repo_checks'].items()
+                    if not passed and key != 'production_signing_and_ad_ids_configured']
+          if failed:
+              print('::warning title=Play source checks require action::' + ', '.join(failed))
           PY
       - name: Archive metadata-only preflight report
         if: always()
